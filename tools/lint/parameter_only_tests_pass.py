@@ -23,7 +23,7 @@ def index() -> dict[str, list[tuple[str | None, Path, ast.Call | None]]]:
         uses = [n for n in nodes if type(getattr(n, "ctx", 0)) is ast.Load]
         for n in (n for n in uses if id(n) not in held):
             *rest, name = ast.unparse(n).rsplit(".", 1)
-            here = not rest and id(n) not in heads and name not in mods
+            here = not rest and name not in mods
             stem = mods.get(rest[0]) if rest else where.stem if here else None
             calls.setdefault(name, []).append((stem, where, heads.get(id(n))))
     return calls
@@ -40,8 +40,7 @@ def values(where: Path, fn: ast.FunctionDef, param: str, default: ast.expr) -> t
         passed = dict(zip(names, call.args, strict=False)) if call else {None: 0}
         passed |= {k.arg: k.value for k in call.keywords} if call else {}
         reads = CALLER_NAME.search(text := ast.unparse(passed.get(param, default)))
-        star = any(isinstance(v, ast.Starred) for v in passed.values())
-        text = None if None in passed or star or (param in passed and reads) else text
+        text = None if None in passed or (reads and text != shown) else text
         sets[caller.match("*_test.py") > where.match("*_test.py")].add(text)
     return sets[False] or {shown}, bool(sets[True] - {shown})
 

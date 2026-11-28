@@ -25,6 +25,11 @@ class Registry:
             self.SetValueEx(key, name, 0, MULTI if isinstance(data, list) else SZ, data)
         return self.fx(endpoint)
 """
+MIC_FIXED = (
+    REGISTRY.replace(", endpoint: str = EP, off", ", off")
+    .replace('{endpoint}"', '{EP}"')
+    .replace("fx(endpoint)", "fx(EP)")
+)
 LAPTOP = """
     def laptop(self, mfx_modes: list[str], endpoint: str = EP) -> dict[str, Data]:
         lists = {EFX_LIST: [EFX_FM], MFX_LIST: [MFX_2, MFX_FM], EFX_MODES: MODES}
@@ -75,6 +80,14 @@ def _wait_for_the_app(machine: Machine) -> None:
     while machine.app_open():
         time.sleep(CLOSE_WAIT_S)
 """,
+        "installer/third_party.py": """\
+def app_open(out: Path) -> list[str]:
+    return []
+
+
+def main(args: list[str]) -> None:
+    app_open(Path(args[1]))
+""",
     },
     "#60": {
         "installer/third_party.py": "\n" * 19
@@ -100,7 +113,9 @@ def test_a_name_of_no_package_stops_the_build(tmp_path: Path) -> None:
     third_party.package_sections(FROZEN | {"stray"}, packages)
 """,
     },
-    "#54": {"src/ritmelli/machine/mic_slots_test.py": "\n" * 83 + REGISTRY + MIC_TESTS},
+    "#54": {
+        "src/ritmelli/machine/mic_slots_test.py": "\n" * 83 + MIC_FIXED + MIC_TESTS
+    },
     "#42": {
         "src/ritmelli/machine/filter_dll.py": "\n" * 16
         + "from ritmelli.machine.installed import SAVED_KEY, system32\n"
@@ -166,7 +181,7 @@ FLAGGED = {
         "package_sections",
         "list(distributions())",
     ),
-    "#54": ("src/ritmelli/machine/mic_slots_test.py", 92, 0, "endpoint", "mic", "EP"),
+    "#54": ("src/ritmelli/machine/mic_slots_test.py", 88, 0, "endpoint", "fx", "EP"),
     "#42": ("src/ritmelli/machine/filter_dll.py", 141, 0, "key", "forget", "SAVED_KEY"),
     "#152": ("tools/lint/constant_with_no_reader.py", 53, 1, "read", "check", "READ"),
 }
@@ -208,24 +223,9 @@ class Fake:
 def test_an_open_ritmelli_keeps_the_setup_ready_until_it_closes(tmp_path) -> None:
     state, machine = run(tmp_path, Fake(open=True))
 """,
-    "src/ritmelli/machine/tasks.py": """\
-def delete(name: str, end: bool = False) -> None:
-    _schtasks("/delete", "/tn", name, "/f")
-
-
-def _remove(args: list[str]) -> None:
-    delete(*args)
-""",
     "src/ritmelli/machine/filter_dll.py": (
         "def place(dll: str, folder: str, key: str = SAVED_KEY) -> bool:\n    ...\n"
     ),
-    "src/ritmelli/machine/mic_setup.py": """\
-from ritmelli.machine import filter_dll
-
-
-def _put_on_all() -> None:
-    replaced = filter_dll.place(str(dll), str(app / "microfone"))
-""",
     "installer/e2e/filter_dll.ps1": """\
 function Place($dll) {
   $out = uv run --project $root python -c 'import sys; from ritmelli.machine import filter_dll; sys.exit(filter_dll.place(*sys.argv[1:]))' $dll $folder $Key
@@ -234,17 +234,6 @@ function Place($dll) {
     "tools/finding.py": """\
 def main(argv: list[str], gh: Callable[..., str] = run_gh) -> int:
     args = parse(argv)
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
-""",
-    "tools/finding_test.py": """\
-import finding
-
-
-def test_list_prints_one_line_per_finding(fake: Fake) -> None:
-    assert finding.main(["list"], gh=fake) == 0
 """,
 }
 

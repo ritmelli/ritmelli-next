@@ -10,7 +10,7 @@ import json
 import os
 import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
@@ -27,11 +27,7 @@ def read(folder: Path) -> dict[str, object]:
     return cast(dict[str, object], state) if isinstance(state, dict) else {}
 
 
-def write(
-    folder: Path,
-    changes: Mapping[str, object],
-    sleep: Callable[[float], None] = time.sleep,
-) -> None:
+def write(folder: Path, changes: Mapping[str, object]) -> None:
     """Merges changes into the state on disk and swaps the whole file at once.
 
     Each write drops the error of the one before and stamps the time, as v0.7.0 does.
@@ -44,14 +40,14 @@ def write(
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             json.dump(state, file, ensure_ascii=False, indent=1)
-        _swap(temporary, folder / NAME, sleep)
+        _swap(temporary, folder / NAME)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(temporary)
         raise
 
 
-def _swap(temporary: str, path: Path, sleep: Callable[[float], None]) -> None:
+def _swap(temporary: str, path: Path) -> None:
     """Windows refuses it while the screen reads the file: a round gave up over it."""
     for attempt in range(1, TRIES + 1):
         try:
@@ -60,4 +56,4 @@ def _swap(temporary: str, path: Path, sleep: Callable[[float], None]) -> None:
         except PermissionError:
             if attempt == TRIES:
                 raise
-            sleep(min(0.05 * attempt, 0.5))
+            time.sleep(min(0.05 * attempt, 0.5))
