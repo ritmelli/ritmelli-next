@@ -4,24 +4,24 @@ administrators write, and is checked again right before it starts: checked earli
 program could swap it in the middle. app.py checks the protected folder first and
 gives the round the Windows side."""
 
-import contextlib
-import time
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Protocol, cast
+import contextlib  # touched
+import time  # touched
+from collections.abc import Mapping, Sequence  # touched
+from dataclasses import dataclass  # touched
+from pathlib import Path  # touched
+from typing import Protocol, cast  # touched
 
-from ritmelli.update import download, run_state
+from ritmelli.update import download, run_state  # touched
 from ritmelli.update.manifest import (
     MANIFEST_MAX,
     SIGNATURE_MAX,
     Manifest,
     check,
     parse_version,
-)
-from ritmelli.update.verify import Refused
+)  # touched
+from ritmelli.update.verify import Refused  # touched
 
-CLOSE_WAIT_S = 20.0
+CLOSE_WAIT_S = 20.0  # touched
 SETUP_TRIES = 2
 SETUP_ARGS = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
 DOWNLOADING = ".baixando"
