@@ -54,6 +54,7 @@ def frozen() -> None: ...
 def test_the_limit(frozen: None) -> None:
     assert LIMIT == 3
 """,
+    "src/ritmelli/audio/latency_measure.py": "def test_latency() -> None: ...\n",
     "src/ritmelli/kernel/__init__.py": "ROLES = ()\n",
     "src/ritmelli/app.py": """\
 from ritmelli.kernel import ROLES
@@ -98,11 +99,16 @@ def test_a_read_in_the_same_file_or_of_a_package_and_what_it_skips_pass(
     assert flagged(tmp_path, NOT_CHECKED) == []
 
 
-def test_an_annotated_constant_and_a_test_outside_the_test_files_are_flagged(
+def test_an_annotated_constant_an_unasked_fixture_and_a_test_outside_the_test_files_are_flagged(
     tmp_path: Path,
 ) -> None:
     files = {
         "src/ritmelli/slots.py": "SLOTS: tuple[str, ...] = ()\n",
         "src/ritmelli/machine/mic_check.py": "def test_tone() -> None: ...\n",
+        "src/ritmelli/machine/plug_test.py": "@pytest.fixture\ndef plug() -> None: ...\n",
     }
-    assert flagged(tmp_path, files) == [f"{where}:1" for where in files]
+    assert flagged(tmp_path, files) == [
+        "src/ritmelli/slots.py:1",
+        "src/ritmelli/machine/mic_check.py:1",
+        "src/ritmelli/machine/plug_test.py:2",
+    ]

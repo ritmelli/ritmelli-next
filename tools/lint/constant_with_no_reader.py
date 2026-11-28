@@ -43,7 +43,8 @@ def targets(node: ast.stmt) -> list[ast.expr]:
 def defined(node: ast.stmt, path: Path) -> list[tuple[int, str]]:
     if isinstance(node, ast.FunctionDef):
         test = node.name.startswith("test") and any(map(path.match, COLLECTED))
-        return [] if test or node.decorator_list else [(node.lineno, node.name)]
+        registered = {ast.unparse(d) for d in node.decorator_list} - {"pytest.fixture"}
+        return [] if test or registered else [(node.lineno, node.name)]
     names = [t for t in targets(node) if isinstance(t, ast.Name) and t.id.isupper()]
     return [(name.lineno, name.id) for name in names]
 
@@ -53,6 +54,7 @@ def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     names = [n for n in ast.walk(tree) if isinstance(n, ast.Name)]
     known = {name for module, name in READ if module == stem}
     known |= {n.id for n in names if isinstance(n.ctx, ast.Load)}
+    known |= {n.arg for n in ast.walk(tree) if isinstance(n, ast.arg)}
     body = [] if path.is_relative_to(CASES) else tree.body
     found = [pair for node in body for pair in defined(node, path)]
     return [(line, MESSAGE.format(name)) for line, name in found if name not in known]
