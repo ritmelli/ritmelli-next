@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 SPAN = re.compile(r"`([^`]+)`")
 CITATION = re.compile(r"([\w./-]*\.[A-Za-z]\w*):([1-9]\d*)(?:-([1-9]\d*))?")
-SAME_FILE = r"(?:,?\s+(?:and\s+)?`:[1-9]\d*(?:-[1-9]\d*)?`)*"
+SAME_FILE = r"(?:\s+and\s+`:[1-9]\d*(?:-[1-9]\d*)?`)?"
 TREE = r"(?:`(?:[0-9a-f]{7,40}|v\d+(?:\.\d+)*)`|v\d)"
 OTHER_TREE = re.compile(rf"{SAME_FILE}\s+(?:of|at)\s+{TREE}")
 

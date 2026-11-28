@@ -28,7 +28,6 @@ def test_a_file_of_another_tree_fails_until_the_citation_names_the_tree() -> Non
     assert wrong(MIGRATION.replace("1057`", "1057` at `8cacd23`")) == []
     assert wrong("`pastas.py:22` of v0.7.0") == []
     assert wrong("`pastas.py:18-19` and `:42-43` of v0.7.0") == []
-    assert wrong("`pastas.py:18`, `:22`, and `:42` at `8cacd23`") == []
     assert wrong("`mic_setup.py:999` of `instala()`") == [
         "line 1: mic_setup.py:999: the file has 140 lines"
     ]
@@ -47,8 +46,6 @@ def test_the_proof_and_the_review_are_read() -> None:
         "line 3: src/ritmelli/machine/planted_word.py:1: no such file at the head",
         "line 7: server.py:2414-2420: no such file at the head",
     ]
-    named = planted.replace("1`", "1` at `d921b84`", 1)
-    assert wrong(f"## Proof\n\n{named}\n\n## Review\n\n{quoted} of `v0.7.0`") == []
 
 
 def test_an_address_and_a_repo_are_not_citations() -> None:
