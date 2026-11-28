@@ -144,10 +144,11 @@ other kind covers. Only the `core` kind covers it.
 
 It is what the rest stands on: the update and the installer that reach each PC, the filter on the microphone, the
 kernel, and the checks themselves. A mistake there reaches every PC that updates, or lets the next PRs through. So
-only the owner merges it.
+only the owner asks for it.
 
 Write `Kind: core` only when the owner asked for the change. If your change is core and nobody asked, open an issue
-first. A core PR fails the Budget check on purpose. The owner merges it after its proof card.
+first. A core PR goes in through the merge queue with every check green, after its proof card and the decision of the
+final reviewer the owner named. No agent bypasses a check.
 
 ### Its proof
 
