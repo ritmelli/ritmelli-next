@@ -143,8 +143,7 @@ Core is `kernel/`, `update/`, `machine/`, `storage/legacy/`, `filter/`, `install
 other kind covers. Only the `core` kind covers it.
 
 It is what the rest stands on: the update and the installer that reach each PC, the filter on the microphone, the
-kernel, and the checks themselves. A mistake there reaches every PC that updates, or lets the next PRs through. So
-only the owner asks for it.
+kernel, and the checks themselves. A mistake there reaches every PC that updates, or lets the next PRs through.
 
 Write `Kind: core` only when the owner asked for the change. If your change is core and nobody asked, open an issue
 first. A core PR goes in through the merge queue with every check green, after its proof card and the decision of the
