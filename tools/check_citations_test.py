@@ -27,6 +27,10 @@ def test_a_file_of_another_tree_fails_until_the_citation_names_the_tree() -> Non
     assert wrong(SERVER.replace("2420`", "2420` of `v0.7.0`")) == []
     assert wrong(MIGRATION.replace("1057`", "1057` at `8cacd23`")) == []
     assert wrong("`pastas.py:22` of v0.7.0") == []
+    assert wrong("`pastas.py:18-19` and `:42-43` of v0.7.0") == []
+    assert wrong("`mic_setup.py:999` of `instala()`") == [
+        "line 1: mic_setup.py:999: the file has 140 lines"
+    ]
 
 
 def test_a_line_past_the_end_of_the_file_fails() -> None:
@@ -35,16 +39,18 @@ def test_a_line_past_the_end_of_the_file_fails() -> None:
     assert check_citations.lines("a\r\nb\r\n".encode("utf-16")) == 2
 
 
-def test_the_proof_and_the_review_are_not_read() -> None:
+def test_the_proof_and_the_review_are_read() -> None:
     planted = "exit 1 (`src/ritmelli/machine/planted_word.py:1`, `MIC_ACTIONS[1]`)"
     quoted = "the cut list cited a path that does not exist for `server.py:2414-2420`"
-    assert wrong(f"## Proof\n\n{planted}\n\n## Review\n\n{quoted}") == []
-    assert len(wrong(f"## What was cut\n\n{planted}\n{quoted}")) == 2
+    assert wrong(f"## Proof\n\n{planted}\n\n## Review\n\n{quoted}") == [
+        "line 3: src/ritmelli/machine/planted_word.py:1: no such file at the head",
+        "line 7: server.py:2414-2420: no such file at the head",
+    ]
 
 
 def test_an_address_and_a_repo_are_not_citations() -> None:
     body = (
-        "serves the test manifests on `127.0.0.1:8765`, as"
+        "serves the test manifests on `127.0.0.1:8765` and `example.com:8443`, as"
         " `ritmelli/ritmelli:app/server.py:2414-2420` does"
     )
     assert wrong(body) == []
