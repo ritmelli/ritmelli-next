@@ -42,8 +42,24 @@ LIMIT = 3
 Target = tuple[int, str]
 
 
-def test_the_limit() -> None:
+@pytest.fixture(autouse=True)
+def no_network() -> None: ...
+
+
+@pytest.fixture
+def frozen() -> None: ...
+
+
+def test_the_limit(frozen: None) -> None:
     assert LIMIT == 3
+""",
+    "src/ritmelli/kernel/__init__.py": "ROLES = ()\n",
+    "src/ritmelli/app.py": """\
+from ritmelli.kernel import ROLES
+
+
+@atexit.register
+def restore() -> None: ...
 """,
     "tools/lint/ruff/ERA001/pr31.py": "def stop(grace: float) -> float:\n    return grace\n",
 }
@@ -75,10 +91,17 @@ def test_the_reader_a_later_commit_added_passes(pr: str, tmp_path: Path) -> None
     assert flagged(tmp_path, {where: text, reader: read}) == []
 
 
-def test_a_read_in_the_same_file_and_what_it_skips_pass(tmp_path: Path) -> None:
+def test_a_read_in_the_same_file_or_of_a_package_and_what_it_skips_pass(
+    tmp_path: Path,
+) -> None:
     assert flagged(tmp_path, NOT_CHECKED) == []
 
 
-def test_an_annotated_constant_is_a_constant_too(tmp_path: Path) -> None:
-    files = {"src/ritmelli/slots.py": "SLOTS: tuple[str, ...] = ()\n"}
-    assert flagged(tmp_path, files) == ["src/ritmelli/slots.py:1"]
+def test_an_annotated_constant_and_a_test_outside_the_test_files_are_flagged(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "src/ritmelli/slots.py": "SLOTS: tuple[str, ...] = ()\n",
+        "src/ritmelli/machine/mic_check.py": "def test_tone() -> None: ...\n",
+    }
+    assert flagged(tmp_path, files) == [f"{where}:1" for where in files]
