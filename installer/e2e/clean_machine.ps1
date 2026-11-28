@@ -9,8 +9,8 @@
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
-# Get-Build, Install, the test hook and, from crossing_photo.ps1, Read-State, Compare-State, Wait-Until, Get-Busy,
-# Invoke-Uninstall, Get-Five and the names v0.7.0 left
+# Get-Build, Install, the test hook and, from crossing_photo.ps1, Read-State, Compare-State, Get-Busy,
+# Invoke-Uninstall and the names v0.7.0 left
 . "$PSScriptRoot\test_build.ps1"
 $info, $setup = Get-Build $Build
 $app = Join-Path $env:ProgramFiles 'Ritmelli-2'
@@ -72,7 +72,10 @@ try {
   $log = Join-Path $logs 'uninstall.log'
   $ran = @(Invoke-Uninstall $app $log)
   if (Get-Busy $app) { throw 'the uninstaller still runs after 5 min' }
-  $five = Get-Five $app
+  $sys = [Environment]::SystemDirectory
+  $five = "$app\ritmelli.exe --atualizador remove", "$sys\taskkill.exe /F /IM ritmelli.exe",
+    "$app\ritmelli.exe --microfone remove", "$sys\netsh.exe advfirewall firewall delete rule name=`"Ritmelli`"",
+    "$sys\netsh.exe advfirewall firewall delete rule name=`"Vitrola`""
   $lines = Get-Content -LiteralPath $log
   $skipped = @($lines -match 'Skipping RunOnceId ').Count
   if ((@($ran) -join '|') -ne ($five -join '|') -or $skipped -ne $five.Count) {

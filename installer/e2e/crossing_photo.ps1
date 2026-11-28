@@ -176,13 +176,6 @@ function Get-Busy([string]$App) {
     ($_.Name -eq 'ritmelli.exe' -and $_.ExecutablePath -like "$App\*") }
 }
 
-# The five lines of [UninstallRun] that v0.7.0 left, in order, as an uninstall log names them.
-function Get-Five([string]$App) {
-  $sys = [Environment]::SystemDirectory
-  "$App\ritmelli.exe --atualizador remove", "$sys\taskkill.exe /F /IM ritmelli.exe", "$App\ritmelli.exe --microfone remove",
-    "$sys\netsh.exe advfirewall firewall delete rule name=`"Ritmelli`"", "$sys\netsh.exe advfirewall firewall delete rule name=`"Vitrola`""
-}
-
 # The uninstaller in silence, and the lines of [UninstallRun] its log says it ran. Its copy in the temporary folder,
 # _unins.tmp in Inno 6.7.3, removes the folder after unins000.exe exits: it waits up to 5 min, until neither runs
 # and the folder is gone.

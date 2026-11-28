@@ -371,7 +371,9 @@ try {
   $before = Read-Map 'before-uninstall.json'
   $ran = @(Invoke-Uninstall $app (Join-Path $Proof 'uninstall.log'))
   if ((Get-Busy $app) -or (Test-Path -LiteralPath $app)) { throw 'the uninstall did not end in 5 min' }
-  $five = Get-Five $app
+  $sys = [Environment]::SystemDirectory
+  $five = "$app\ritmelli.exe --atualizador remove", "$sys\taskkill.exe /F /IM ritmelli.exe", "$app\ritmelli.exe --microfone remove",
+    "$sys\netsh.exe advfirewall firewall delete rule name=`"Ritmelli`"", "$sys\netsh.exe advfirewall firewall delete rule name=`"Vitrola`""
   $cur = Read-State $app
   $saved = Get-MicIds $photo 'saved'
   $new = @(Get-MicIds $before 'saved' | Where-Object { $_ -notin $saved })
