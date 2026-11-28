@@ -104,9 +104,15 @@ def mutate(root: Path, base: str, listed: str = "") -> subprocess.CompletedProce
 
 
 def test_each_change_on_a_changed_line_is_shown_unless_listed(tmp_path: Path) -> None:
-    base = plant(tmp_path, {"src/pkg/mod.py": BEFORE}, {"src/pkg/mod.py": AFTER})
-    done = mutate(tmp_path, base, LISTED)
-    assert (done.stdout, done.returncode) == (SHOWN, 1)
+    files = {
+        "src/pkg/mod.py": BEFORE,
+        "bad/calls.py": "def run(log):\n    return log\n",
+        "bad/calls_measure.py": "def test_run():\n    assert False\n",
+    }
+    changes = {"src/pkg/mod.py": AFTER, "bad/calls.py": CALLS}
+    done = mutate(tmp_path, plant(tmp_path, files, changes), LISTED)
+    failing = "bad/calls.py: the tests next to it fail with no change\n"
+    assert (done.stdout, done.returncode) == (failing + SHOWN, 1)
     assert (tmp_path / "src/pkg/mod.py").read_bytes() == AFTER.encode()
 
 
@@ -127,15 +133,9 @@ def test_a_mutant_the_tests_next_to_it_kill_is_not_shown(tmp_path: Path) -> None
     files = {
         "pkg/calls.py": "def run(log):\n    return log\n",
         "pkg/calls_test.py": CALLS_TEST,
-        "bad/calls.py": "def run(log):\n    return log\n",
-        "bad/calls_measure.py": "def test_run():\n    assert False\n",
     }
-    changes = {"pkg/calls.py": CALLS, "bad/calls.py": CALLS}
-    done = mutate(tmp_path, plant(tmp_path, files, changes))
-    shown = (
-        "bad/calls.py: the tests next to it fail with no change\n"
-        "pkg/calls.py:2: run: log.append('b') -> pass\n"
-    )
+    done = mutate(tmp_path, plant(tmp_path, files, {"pkg/calls.py": CALLS}))
+    shown = "pkg/calls.py:2: run: log.append('b') -> pass\n"
     assert (done.stdout, done.returncode) == (shown, 1)
 
 
