@@ -11,6 +11,13 @@ def check(path, tree, source):
     return [(c.lineno, "a planted call") for c in calls if ast.unparse(c) == "plant()"]
 """
 TEST = "# The occurrences that promoted it: #3 and #5.\n"
+TEXT_RULE = """FILES = "docs/*.txt"
+
+
+def check(path, tree, source):
+    lines = enumerate(source.splitlines(), 1)
+    return [(n, "a planted line") for n, text in lines if text == "plant()"]
+"""
 SOURCES = ("installer/ritmelli.spec", "src/a.py", "typings/sounddevice.pyi")
 
 
@@ -36,6 +43,16 @@ def test_a_rule_flags_the_planted_occurrence(
     assert run.main(plant(tmp_path, lines(RULE, 60), TEST)) == 1
     out = capsys.readouterr().out
     assert out == "".join(f"{s}:2: planted-call: a planted call\n" for s in SOURCES)
+
+
+def test_a_rule_with_files_runs_only_on_them(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = plant(tmp_path, TEXT_RULE, TEST)
+    (root / "docs").mkdir()
+    (root / "docs" / "a.txt").write_text("x = 1\nplant()\n", "utf-8")
+    assert run.main(root) == 1
+    assert capsys.readouterr().out == "docs/a.txt:2: planted-call: a planted line\n"
 
 
 @pytest.mark.parametrize(

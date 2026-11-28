@@ -248,7 +248,9 @@ so the merge closes the issue.
 **5. A rule of ours, when ruff has none.** Say `finding: manager-class` got `promote` from #36 and #39: two classes
 with `Manager` in the name, which AGENTS.md bans. A rule of ours is `tools/lint/<name>.py`, the issue name with `_` for
 `-`. Its `check(path, tree, source)` gets the path from the repository root and the `ast` of the source. It returns
-`(line, message)` pairs. Its test, `<name>_test.py`, holds the real occurrences and cites each PR as `#<n>`:
+`(line, message)` pairs. A rule that sets `FILES`, a glob from the root such as `.github/workflows/*.yml`, runs on
+those files instead, with an empty tree. Its test, `<name>_test.py`, holds the real occurrences and cites each PR as
+`#<n>`:
 
 ```sh
 cat > tools/lint/manager_class.py <<'EOF'
@@ -292,7 +294,7 @@ with 1 when a rule:
 - imports anything but `ast`, `collections`, `dataclasses`, `pathlib`, `re`, `tokenize` and `typing`:
   `tools/lint/manager_class.py: imports os. A rule imports only ast, collections, dataclasses, pathlib, re, tokenize, typing.`
 
-A rule stays small, and reads code only through Python's own `ast`: no parser of ours, no library from outside.
+A rule stays small, and reads Python only through Python's own `ast`: no parser of ours, no library from outside.
 Take the test away to see the first refusal:
 
 ```sh
