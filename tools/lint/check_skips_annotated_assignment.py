@@ -26,14 +26,12 @@ def says_why(test: Path) -> bool:
     return any(isinstance(t, ast.FunctionDef) and "annotated" in t.name for t in tests)
 
 
-def check(
-    path: Path, tree: ast.Module, _source: str, root: Path = ROOT
-) -> list[tuple[int, str]]:
+def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     if path.parent != RULES or path.stem.endswith("_test"):
         return []
     read = types(tree)
     lines = sorted(n.lineno for n in read if n.attr == "Assign")
     if not lines or "AnnAssign" in {n.attr for n in read}:
         return []
-    test = root / path.with_name(f"{path.stem}_test.py")
+    test = ROOT / path.with_name(f"{path.stem}_test.py")
     return [] if says_why(test) else [(lines[0], MESSAGE)]
