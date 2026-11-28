@@ -30,7 +30,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
-          BASE: ${{ github.event.pull_request.base.sha }}
           ASSOCIATION: ${{ github.event.pull_request.author_association }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
@@ -40,7 +39,7 @@ jobs:
           esac
           re='^Kind: ([^[:space:]]+)$'
           if [[ $(head -n 1 <<< "$BODY" | tr -d '\r') =~ $re ]]; then want+=("kind:${BASH_REMATCH[1]}"); fi
-          list=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/uncounted-paths.txt?ref=$BASE" -H 'Accept: application/vnd.github.raw')
+          list=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/uncounted-paths.txt?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw')
           mapfile -t uncounted <<< "$list"
           files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --paginate --jq '.[] | [.additions + .deletions, .filename] | @tsv')
           lines=0
@@ -56,7 +55,6 @@ jobs:
           elif ((lines <= 400)); then want+=(size:L)
           else want+=(size:over-400)
           fi
-          echo "$lines counted lines: ${want[*]}"
           wanted=$(printf '%s\n' "${want[@]}")
           labels="repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels"
           have=$(gh api "$labels" --paginate --jq '.[].name')
