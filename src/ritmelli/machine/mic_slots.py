@@ -4,15 +4,15 @@ The filter takes two slots, and Windows uses one. The EFX list runs for every st
 raw included; a driver with no processing modes reads only the LFX. A vendor MFX that
 covers the raw mode gives its last place to a host, which runs the vendor APO inside
 it: Windows takes an echo canceller only as the last MFX.
-"""
+"""  # touched
 
-from __future__ import annotations
+from __future__ import annotations  # touched
 
-import contextlib
-import itertools
-import sys
-from collections.abc import Callable, Iterator
-from typing import Any
+import contextlib  # touched
+import itertools  # touched
+import sys  # touched
+from collections.abc import Callable, Iterator  # touched
+from typing import Any  # touched
 
 from ritmelli.machine.installed import (
     ANY_NODE,
@@ -41,149 +41,149 @@ from ritmelli.machine.installed import (
     SAVED_SLOTS,
     SAVED_VERSION,
     SFX,
-)
+)  # touched
 
-if sys.platform == "win32":
-    import winreg
+if sys.platform == "win32":  # touched
+    import winreg  # touched
 
-NAME = "{a45c254e-df1c-4efd-8020-67d146a850e0},2"
-DEVICE = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6"
-NOT_PRESENT = 4
+NAME = "{a45c254e-df1c-4efd-8020-67d146a850e0},2"  # touched
+DEVICE = "{b3f8fa53-0004-438e-9003-51a46e139bfc},6"  # touched
+NOT_PRESENT = 4  # touched
 
 
-class LeftOut(OSError):
+class LeftOut(OSError):  # touched
     """A microphone the mic setup leaves out with no error: it has no Properties, or
-    it left the PC and Windows does not let us create its FxProperties."""
+    it left the PC and Windows does not let us create its FxProperties."""  # touched
 
 
-def _open(path: str, access: int) -> winreg.HKEYType:
-    return winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path, 0, access)
+def _open(path: str, access: int) -> winreg.HKEYType:  # touched
+    return winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path, 0, access)  # touched
 
 
-def _create(path: str, access: int) -> winreg.HKEYType:
-    return winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, path, 0, access)
+def _create(path: str, access: int) -> winreg.HKEYType:  # touched
+    return winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, path, 0, access)  # touched
 
 
-def _read(key: winreg.HKEYType, name: str) -> tuple[Any, int] | None:
-    try:
-        return winreg.QueryValueEx(key, name)
-    except OSError:
-        return None
+def _read(key: winreg.HKEYType, name: str) -> tuple[Any, int] | None:  # touched
+    try:  # touched
+        return winreg.QueryValueEx(key, name)  # touched
+    except OSError:  # touched
+        return None  # touched
 
 
-def _get(key: winreg.HKEYType, name: str, default: Any) -> Any:
-    return default if (value := _read(key, name)) is None else value[0]
+def _get(key: winreg.HKEYType, name: str, default: Any) -> Any:  # touched
+    return default if (value := _read(key, name)) is None else value[0]  # touched
 
 
-def _upper(key: winreg.HKEYType, name: str) -> list[str]:
-    return [str(clsid).upper() for clsid in _get(key, name, [])]
+def _upper(key: winreg.HKEYType, name: str) -> list[str]:  # touched
+    return [str(clsid).upper() for clsid in _get(key, name, [])]  # touched
 
 
-def _each[T](enum: Callable[[Any, int], T], key: winreg.HKEYType) -> Iterator[T]:
-    for index in itertools.count():
-        try:
-            item = enum(key, index)
-        except OSError:
-            return
-        yield item
+def _each[T](enum: Callable[[Any, int], T], key: winreg.HKEYType) -> Iterator[T]:  # touched
+    for index in itertools.count():  # touched
+        try:  # touched
+            item = enum(key, index)  # touched
+        except OSError:  # touched
+            return  # touched
+        yield item  # touched
 
 
-def ours(fx: winreg.HKEYType) -> bool:
-    """The filter or a host is on some slot of these FxProperties."""
-    singles = [str(_get(fx, name, "")).upper() for name in (LFX, SFX, EFX)]
-    lists = _upper(fx, EFX_LIST) + _upper(fx, MFX_LIST)
-    return FILTER_CLSID in singles or any(clsid in OUR_CLSIDS for clsid in lists)
+def ours(fx: winreg.HKEYType) -> bool:  # touched
+    """The filter or a host is on some slot of these FxProperties."""  # touched
+    singles = [str(_get(fx, name, "")).upper() for name in (LFX, SFX, EFX)]  # touched
+    lists = _upper(fx, EFX_LIST) + _upper(fx, MFX_LIST)  # touched
+    return FILTER_CLSID in singles or any(clsid in OUR_CLSIDS for clsid in lists)  # touched
 
 
-def has_filter(endpoint: str) -> bool:
-    try:
-        with _open(rf"{CAPTURE_KEY}\{endpoint}\FxProperties", winreg.KEY_READ) as fx:
-            return ours(fx)
-    except OSError:
-        return False
+def has_filter(endpoint: str) -> bool:  # touched
+    try:  # touched
+        with _open(rf"{CAPTURE_KEY}\{endpoint}\FxProperties", winreg.KEY_READ) as fx:  # touched
+            return ours(fx)  # touched
+    except OSError:  # touched
+        return False  # touched
 
 
-def microphones(active_only: bool = False) -> list[tuple[str, str, str]]:
+def microphones(active_only: bool = False) -> list[tuple[str, str, str]]:  # touched
     """The id, name and device of each microphone. Without active_only, also the
-    disabled and unplugged ones: the filter is on them when they come back."""
-    found: list[tuple[str, str, str]] = []
-    with contextlib.suppress(OSError), _open(CAPTURE_KEY, winreg.KEY_READ) as root:
-        for endpoint in _each(winreg.EnumKey, root):
-            with contextlib.suppress(OSError):
-                with winreg.OpenKey(root, endpoint) as key:
-                    if active_only and _get(key, "DeviceState", 0) != 1:
-                        continue
-                with winreg.OpenKey(root, endpoint + r"\Properties") as props:
-                    name, device = _get(props, NAME, "?"), _get(props, DEVICE, "?")
-                found.append((endpoint, str(name), str(device)))
-    return found
+    disabled and unplugged ones: the filter is on them when they come back."""  # touched
+    found: list[tuple[str, str, str]] = []  # touched
+    with contextlib.suppress(OSError), _open(CAPTURE_KEY, winreg.KEY_READ) as root:  # touched
+        for endpoint in _each(winreg.EnumKey, root):  # touched
+            with contextlib.suppress(OSError):  # touched
+                with winreg.OpenKey(root, endpoint) as key:  # touched
+                    if active_only and _get(key, "DeviceState", 0) != 1:  # touched
+                        continue  # touched
+                with winreg.OpenKey(root, endpoint + r"\Properties") as props:  # touched
+                    name, device = _get(props, NAME, "?"), _get(props, DEVICE, "?")  # touched
+                found.append((endpoint, str(name), str(device)))  # touched
+    return found  # touched
 
 
-def _gone(base: str) -> bool:
-    """The microphone left the PC, and has no FxProperties."""
-    try:
-        with _open(base, winreg.KEY_READ) as key:
-            state, kind = winreg.QueryValueEx(key, "DeviceState")
-    except OSError:
-        return False
-    if kind != winreg.REG_DWORD or state & 0xF != NOT_PRESENT:
-        return False
-    try:
-        with _open(base + r"\FxProperties", winreg.KEY_READ):
-            return False
-    except FileNotFoundError:
-        return True
-    except OSError:
-        return False
+def _gone(base: str) -> bool:  # touched
+    """The microphone left the PC, and has no FxProperties."""  # touched
+    try:  # touched
+        with _open(base, winreg.KEY_READ) as key:  # touched
+            state, kind = winreg.QueryValueEx(key, "DeviceState")  # touched
+    except OSError:  # touched
+        return False  # touched
+    if kind != winreg.REG_DWORD or state & 0xF != NOT_PRESENT:  # touched
+        return False  # touched
+    try:  # touched
+        with _open(base + r"\FxProperties", winreg.KEY_READ):  # touched
+            return False  # touched
+    except FileNotFoundError:  # touched
+        return True  # touched
+    except OSError:  # touched
+        return False  # touched
 
 
-def _open_fx(base: str) -> winreg.HKEYType:
-    try:
-        return _create(base + r"\FxProperties", winreg.KEY_READ | winreg.KEY_SET_VALUE)
-    except PermissionError as error:
-        if not _gone(base):
-            raise
-        raise LeftOut(*error.args) from error
+def _open_fx(base: str) -> winreg.HKEYType:  # touched
+    try:  # touched
+        return _create(base + r"\FxProperties", winreg.KEY_READ | winreg.KEY_SET_VALUE)  # touched
+    except PermissionError as error:  # touched
+        if not _gone(base):  # touched
+            raise  # touched
+        raise LeftOut(*error.args) from error  # touched
 
 
-def _save(fx: winreg.HKEYType, saved: winreg.HKEYType, off: int) -> None:
-    for name in SAVED_SLOTS:
-        if (value := _read(fx, name)) is None:
-            with contextlib.suppress(OSError):
-                winreg.DeleteValue(saved, name)
-        else:
-            winreg.SetValueEx(saved, name, 0, value[1], value[0])
-    winreg.SetValueEx(saved, ENHANCEMENTS_OFF, 0, winreg.REG_DWORD, 1 if off else 0)
-    missing = [name for name in CREATED_SLOTS if _read(fx, name) is None]
-    winreg.SetValueEx(saved, MISSING, 0, winreg.REG_MULTI_SZ, missing)
+def _save(fx: winreg.HKEYType, saved: winreg.HKEYType, off: int) -> None:  # touched
+    for name in SAVED_SLOTS:  # touched
+        if (value := _read(fx, name)) is None:  # touched
+            with contextlib.suppress(OSError):  # touched
+                winreg.DeleteValue(saved, name)  # touched
+        else:  # touched
+            winreg.SetValueEx(saved, name, 0, value[1], value[0])  # touched
+    winreg.SetValueEx(saved, ENHANCEMENTS_OFF, 0, winreg.REG_DWORD, 1 if off else 0)  # touched
+    missing = [name for name in CREATED_SLOTS if _read(fx, name) is None]  # touched
+    winreg.SetValueEx(saved, MISSING, 0, winreg.REG_MULTI_SZ, missing)  # touched
 
 
-def _put_efx(fx: winreg.HKEYType) -> bool:
+def _put_efx(fx: winreg.HKEYType) -> bool:  # touched
     """Ours on the LFX and last on the EFX list, the vendor single EFX first on it,
-    with the DEFAULT and RAW modes. True when something changed."""
-    changed = str(_get(fx, LFX, "")).upper() != FILTER_CLSID
-    if changed:
-        winreg.SetValueEx(fx, LFX, 0, winreg.REG_SZ, FILTER_CLSID)
-    efx = [str(c) for c in _get(fx, EFX_LIST, []) if str(c).upper() != FILTER_CLSID]
-    single = str(_get(fx, EFX, ""))
-    if single and single.upper() not in [FILTER_CLSID, *(c.upper() for c in efx)]:
-        efx.insert(0, single)
-    if single:
-        winreg.DeleteValue(fx, EFX)
-    if _upper(fx, EFX_LIST) != [c.upper() for c in [*efx, FILTER_CLSID]]:
-        winreg.SetValueEx(fx, EFX_LIST, 0, winreg.REG_MULTI_SZ, [*efx, FILTER_CLSID])
-        changed = True
-    modes, have = [str(m) for m in _get(fx, EFX_MODES, [])], _upper(fx, EFX_MODES)
-    if missing := [m for m in (MODE_DEFAULT, MODE_RAW) if m not in have]:
-        winreg.SetValueEx(fx, EFX_MODES, 0, winreg.REG_MULTI_SZ, modes + missing)
-        changed = True
-    return changed
+    with the DEFAULT and RAW modes. True when something changed."""  # touched
+    changed = str(_get(fx, LFX, "")).upper() != FILTER_CLSID  # touched
+    if changed:  # touched
+        winreg.SetValueEx(fx, LFX, 0, winreg.REG_SZ, FILTER_CLSID)  # touched
+    efx = [str(c) for c in _get(fx, EFX_LIST, []) if str(c).upper() != FILTER_CLSID]  # touched
+    single = str(_get(fx, EFX, ""))  # touched
+    if single and single.upper() not in [FILTER_CLSID, *(c.upper() for c in efx)]:  # touched
+        efx.insert(0, single)  # touched
+    if single:  # touched
+        winreg.DeleteValue(fx, EFX)  # touched
+    if _upper(fx, EFX_LIST) != [c.upper() for c in [*efx, FILTER_CLSID]]:  # touched
+        winreg.SetValueEx(fx, EFX_LIST, 0, winreg.REG_MULTI_SZ, [*efx, FILTER_CLSID])  # touched
+        changed = True  # touched
+    modes, have = [str(m) for m in _get(fx, EFX_MODES, [])], _upper(fx, EFX_MODES)  # touched
+    if missing := [m for m in (MODE_DEFAULT, MODE_RAW) if m not in have]:  # touched
+        winreg.SetValueEx(fx, EFX_MODES, 0, winreg.REG_MULTI_SZ, modes + missing)  # touched
+        changed = True  # touched
+    return changed  # touched
 
 
-def _unhosted(clsid: str) -> str | None:
-    """The vendor MFX that a host runs, or the CLSID itself when it is no host."""
-    if clsid.upper() not in HOST_CLSIDS:
-        return clsid
+def _unhosted(clsid: str) -> str | None:  # touched
+    """The vendor MFX that a host runs, or the CLSID itself when it is no host."""  # touched
+    if clsid.upper() not in HOST_CLSIDS:  # touched
+        return clsid  # touched
     slot = HOST_CLSIDS.index(clsid.upper())
     with _open(SAVED_KEY, winreg.KEY_READ) as root:
         return _get(root, f"{HOSTED}{slot}", None)
