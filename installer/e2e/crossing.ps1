@@ -8,10 +8,9 @@
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Builds)
 $ErrorActionPreference = 'Stop'
-if (-not [Environment]::Is64BitProcess) { throw 'run it in the 64-bit PowerShell' }
-$Proof = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Proof)
 # the photo, the finish, Read-State, Compare-State, Wait-Until and the names v0.7.0 left
 . "$PSScriptRoot\crossing_photo.ps1" -Proof $Proof -Setup $Setup
+$Proof = Resolve-Proof $Proof
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Url = 'http://127.0.0.1:8765'
 $Api = 'http://127.0.0.1:8799/api'
@@ -248,7 +247,7 @@ Stop-Transcript | Out-Null
 Move-Item -LiteralPath $early (Join-Path $Proof 'crossing.log')
 Start-Transcript -LiteralPath (Join-Path $Proof 'crossing.log') -Append | Out-Null
 $photo = Read-Map 'photo.json'
-$app = $photo['app|Inno Setup: App Path'] -replace $Kind
+$app = Get-App $photo
 'R1: PASS'
 $failed = $null
 try {
@@ -324,11 +323,7 @@ try {
   'R10: PASS: no new version on latest'
 
   $at = 'R11'
-  Remove-ItemProperty -LiteralPath $HookKey -Name Manifesto, Chave, SoHttps
-  foreach ($t in $Tasks) { Invoke-Tool schtasks.exe /end, /tn, $t | Out-Null }
-  if (-not (Wait-Until 1800 { -not (Get-Busy $app) })) {
-    throw "still running after 30 min, not stopped: $((Get-Busy $app).Name -join ', '). Call the owner."
-  }
+  Stop-Rounds $app 'Call the owner.'
   $out = @(Install-Published $photo)
   Move-Item -LiteralPath (Join-Path $Proof 'setup-0.7.0.log') (Join-Path $Proof 'R11-setup-0.7.0.log')
   $diff = @(Compare-State $photo (Read-State $app) 'app|DisplayVersion', 'dll', 'task|')
@@ -374,14 +369,9 @@ try {
   $at = 'R13'
   Invoke-BeforeUninstall
   $before = Read-Map 'before-uninstall.json'
-  $log = Join-Path $Proof 'uninstall.log'
-  Start-Process -FilePath "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`""
-  if (-not (Wait-Until 300 { -not ((Get-Busy $app) -or (Test-Path -LiteralPath $app)) })) { throw 'the uninstall did not end in 5 min' }
-  $sys = [Environment]::SystemDirectory
-  $five = "$app\ritmelli.exe --atualizador remove", "$sys\taskkill.exe /F /IM ritmelli.exe", "$app\ritmelli.exe --microfone remove",
-    "$sys\netsh.exe advfirewall firewall delete rule name=`"Ritmelli`"", "$sys\netsh.exe advfirewall firewall delete rule name=`"Vitrola`""
-  $exec = @(Get-Content -LiteralPath $log) -match 'Running Exec (filename|parameters): ' -replace '.*Running Exec (filename|parameters): '
-  $ran = for ($i = 0; $i -lt $exec.Count; $i += 2) { "$($exec[$i]) $($exec[$i + 1])" }
+  $ran = @(Invoke-Uninstall $app (Join-Path $Proof 'uninstall.log'))
+  if ((Get-Busy $app) -or (Test-Path -LiteralPath $app)) { throw 'the uninstall did not end in 5 min' }
+  $five = Get-Five $app
   $cur = Read-State $app
   $saved = Get-MicIds $photo 'saved'
   $new = @(Get-MicIds $before 'saved' | Where-Object { $_ -notin $saved })
