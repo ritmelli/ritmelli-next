@@ -27,12 +27,12 @@ def cases(node: ast.expr, names: dict[str, ast.expr]) -> int:
 
 
 def parametrize(node: ast.expr, names: dict[str, ast.expr]) -> int:
-    if isinstance(node, ast.Name) and node.id in names:
-        node = names[node.id]
+    node = names.get(node.id, node) if isinstance(node, ast.Name) else node
     if not isinstance(node, ast.Call):
         return 1
     marked = ast.unparse(node.func).endswith("mark.parametrize")
-    return cases(node.args[1], names) if marked else 1
+    values = node.args[1:] + [k.value for k in node.keywords if k.arg == "argvalues"]
+    return cases(values[0], names) if marked else 1
 
 
 def scenarios(test: ast.FunctionDef, names: dict[str, ast.expr]) -> int:

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 INSTALLED = "src/ritmelli/machine/installed.py"
-COMMON_WORD = re.compile(r"[a-z-]+")
+COMMON_WORD = re.compile(r"[a-z]+")
 WHERE_THE_NAMES_ARE_USED = ("src/ritmelli/app.py", "src/ritmelli/machine")
 
 
