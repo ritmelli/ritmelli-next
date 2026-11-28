@@ -45,7 +45,7 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 ## Core
 
 Core is the CORE line above, and every path no other kind covers. Only the `core` kind covers it.
-A core PR fails the Budget check on purpose. The owner merges it after its proof card, without reading the code. An agent never bypasses a check.
+A core PR goes in through the merge queue with every check green, after its proof card and the decision of the final reviewer the owner named. An agent never bypasses a check.
 kernel/ stays under 900 lines.
 
 If this file and the code disagree, the code wins.

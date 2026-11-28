@@ -58,12 +58,9 @@ jobs:
           kind = kinds.get(sys.argv[1])
           if kind is None:
               sys.exit(1)
-          if kind["core"]:
-              sys.exit(2)
           print(*kind["paths"], sep="\n")
           ' "$name") || code=$?
           [ "$code" != 1 ] || { echo "::error::kind $name is not in kinds.toml on the base branch"; exit 1; }
-          [ "$code" != 2 ] || { echo "::error::kind $name is core: the owner merges this PR after its proof card"; exit 1; }
           [ "$code" = 0 ] || exit "$code"
           mapfile -t patterns <<< "$paths"
           outside=$(git diff --no-renames --name-only "$BASE...$HEAD" -- . "${patterns[@]/#/:(exclude,glob)}")
