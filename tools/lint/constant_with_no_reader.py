@@ -48,12 +48,10 @@ def defined(node: ast.stmt, path: Path) -> list[tuple[int, str]]:
     return [(name.lineno, name.id) for name in names]
 
 
-def check(
-    path: Path, tree: ast.Module, _source: str, read: set[tuple[str, str]] = READ
-) -> list[tuple[int, str]]:
+def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     stem = path.parent.name if path.stem == "__init__" else path.stem
     names = [n for n in ast.walk(tree) if isinstance(n, ast.Name)]
-    known = {name for module, name in read if module == stem}
+    known = {name for module, name in READ if module == stem}
     known |= {n.id for n in names if isinstance(n.ctx, ast.Load)}
     body = [] if path.is_relative_to(CASES) else tree.body
     found = [pair for node in body for pair in defined(node, path)]

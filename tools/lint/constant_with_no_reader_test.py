@@ -1,5 +1,6 @@
 import ast
 from pathlib import Path
+from unittest import mock
 
 import constant_with_no_reader as rule
 import pytest
@@ -69,12 +70,12 @@ def flagged(root: Path, files: dict[str, str]) -> list[str]:
     for where, text in files.items():
         (root / where).parent.mkdir(parents=True, exist_ok=True)
         (root / where).write_text(text, "utf-8")
-    read = rule.read_elsewhere(root)
-    return [
-        f"{where}:{line}"
-        for where, text in files.items()
-        for line, _ in rule.check(Path(where), ast.parse(text), text, read)
-    ]
+    with mock.patch.object(rule, "READ", rule.read_elsewhere(root)):
+        return [
+            f"{where}:{line}"
+            for where, text in files.items()
+            for line, _ in rule.check(Path(where), ast.parse(text), text)
+        ]
 
 
 @pytest.mark.parametrize("pr", OCCURRENCES)

@@ -61,7 +61,6 @@ def download(
     out: BinaryIO,
     https_only: bool,
     progress: Progress,
-    sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     """Writes size bytes of url into out, over https unless the hook has SoHttps 0.
 
@@ -83,7 +82,7 @@ def download(
             raise OSError(f"the download {stopped}")
         wait = RETRY_WAITS_S[max(stalled - 1, 0)]
         print(f"update: the download {stopped}; again in {wait:.0f} s", flush=True)
-        sleep(wait)
+        time.sleep(wait)
 
 
 def _attempt(url: str, size: int, out: BinaryIO, progress: Progress) -> object:
