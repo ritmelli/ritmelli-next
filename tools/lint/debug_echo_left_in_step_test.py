@@ -49,6 +49,10 @@ SOMETHING_READS_IT = r"""
           echo "run=$run" \
             >> "$GITHUB_OUTPUT"
 """
+NOTHING_READS_IT = r"""          while IFS= read -r file; do
+            echo "$file"
+          done < <(git diff --name-only | sort)
+"""
 
 
 def flagged(path: str, first: int, step: str) -> list[int]:
@@ -63,6 +67,6 @@ def test_it_flags_each_occurrence(pr: str) -> None:
     assert flagged(path, first, step) == [line]
 
 
-def test_an_echo_that_something_reads_or_with_no_variable_passes() -> None:
-    step = SOMETHING_READS_IT + "          echo run=true\n"
-    assert flagged(".github/workflows/check.yml", 1, step) == []
+def test_only_an_echo_that_nothing_reads_is_flagged() -> None:
+    step = SOMETHING_READS_IT + "          echo run=true\n" + NOTHING_READS_IT
+    assert flagged(".github/workflows/check.yml", 1, step) == [28]

@@ -8,7 +8,7 @@ VARIABLE = re.compile(r"\$[A-Za-z_]")
 MORE_THAN_AN_ECHO = re.compile(r"[|>]|\\$")
 WORKFLOW_COMMAND = re.compile(r'"?::')
 BRANCH = re.compile(r"\s*(else|elif)")
-SENDS_THE_BLOCK = re.compile(r"\s*(\}|fi|done)[^|>]*[|>]")
+SENDS_THE_BLOCK = re.compile(r"\s*(\}|fi|done)[^|>(]*[|>]")
 MESSAGE = (
     "an echo that only prints a variable to the log. Drop it, or send it to"
     " $GITHUB_OUTPUT, $GITHUB_STEP_SUMMARY or a ::error::."
