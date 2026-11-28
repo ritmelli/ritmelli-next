@@ -33,10 +33,8 @@ SOMETHING_READS_IT = r"""
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
           echo "::add-mask::$token"
           {
-            echo "files<<$delimiter"
             echo "$files"
 
-            echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
           if [ -n "$files" ]; then
             echo "run=$files"
@@ -45,9 +43,9 @@ SOMETHING_READS_IT = r"""
           else
             echo "run=$none"
           fi >> "$GITHUB_OUTPUT"
-          for file in $files; do
+          while IFS= read -r file; do
             echo "- $file"
-          done | tee -a "$GITHUB_STEP_SUMMARY"
+          done <<< "$files" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "run=$run" \
             >> "$GITHUB_OUTPUT"
 """
