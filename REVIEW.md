@@ -28,6 +28,18 @@ This file says when a review stops. Where another review rule disagrees, this fi
 - `comment-states-false-fact`: a comment that states something false, in a file that can have comments, such as a `.ps1`, `.iss` or `.yml` (#84).
 - `doc-rule-the-check-refuses`: docs that teach something a check refuses (#97).
 - `check-satisfied-by-generic-text`: a check that matches text so generic it passes without the thing it looks for (#111).
+- `wrong-count-in-pr-body`: a number in the PR body that its own command, run again, does not give (#93).
+- `cut-effect-missing-from-pr-body`: a cut the PR body lists without what it changes, such as a case it now lets through or a step that now runs first (#102).
+- `check-matches-a-common-word`: a check that keys on a common word, such as `remove` or `start`, so code that means something else fails it or passes it (#109).
+- `exemption-wider-than-its-reason`: an exemption that lets through more than the case it was made for, such as every function named `test*` in any file (#123).
+- `rule-scope-narrower-than-its-text`: a lint rule that reads fewer files or cases than the written rule it enforces (#130).
+- `check-passes-on-empty-read`: a check that passes when it reads nothing, because it does not require the lines or files it compares (#131).
+- `proof-script-leaves-pc-changed`: a proof script that leaves the PC other than it found it, on its way out or when it dies halfway (#132).
+- `error-text-names-another-cause`: an error text that names a cause other than the one that failed, or one text for two causes (#141).
+- `proof-run-by-a-commit-author`: a proof item that only an author of the head's commits ran, with no verifier that did not write the code (#143).
+- `fix-brings-no-scenario`: a fix whose failing input ran only by hand or outside the repo, with no scenario next to the code (#145).
+- `test-input-no-mutation-fails`: a test input that no mutation of the code makes fail, so the tests catch the same mutations without it (#157).
+- `check-fails-a-correct-form`: a check that fails or crashes on a correct form of what it reads, such as a keyword argument or a host with a port (#161).
 
 ## What does not count
 

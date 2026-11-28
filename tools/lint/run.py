@@ -1,4 +1,5 @@
-"""Check our lint rules, then run each one on src/, installer/ and tools/.
+"""Check our lint rules, then run each one on the .py, .pyi and .spec files of src/,
+installer/, tools/ and typings/.
 
 A rule is tools/lint/<name>.py with check(path, tree, source) -> [(line, message)].
 The path is relative to the repository root; the tree is the ast of the source."""
@@ -11,7 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ("src", "installer", "tools")
+FOLDERS = ("src", "installer", "tools", "typings")
+SOURCES = (".py", ".pyi", ".spec")
 MODULES = {"ast", "re", "tokenize", "pathlib", "dataclasses", "typing", "collections"}
 MAX_LINES = 60
 
@@ -54,7 +56,8 @@ def refusals(rule: Path) -> list[str]:
 
 def hits(root: Path, checks: dict[str, Check]) -> list[str]:
     found: list[str] = []
-    for path in sorted(p for f in FOLDERS for p in (root / f).rglob("*.py")):
+    paths = [p for f in FOLDERS for p in (root / f).rglob("*") if p.suffix in SOURCES]
+    for path in sorted(paths):
         where = path.relative_to(root)
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=str(where))

@@ -64,6 +64,7 @@ from ritmelli.kernel import ROLES
 def restore() -> None: ...
 """,
     "tools/lint/ruff/ERA001/pr31.py": "def stop(grace: float) -> float:\n    return grace\n",
+    "typings/sounddevice.pyi": "def __getattr__(name: str) -> Any: ...\n",
 }
 
 
