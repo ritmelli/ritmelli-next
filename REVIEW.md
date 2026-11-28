@@ -59,7 +59,7 @@ The files pytest collects: `*_test.py` and `*_measure.py`.
 
 ### Docs and comments
 
-`*.md`, and the comments of the files that can have them: `*.ps1`, `*.iss` and `*.yml`.
+`*.md`, and the comments in `*.ps1`, `*.iss`, `*.yml`, `*.cpp`, `*.h`, `*.bat` and `*.psd1`.
 
 - `comment-states-false-fact`: a comment that states something false, in a file that can have comments, such as a `.ps1`, `.iss` or `.yml` (#84).
 - `doc-rule-the-check-refuses`: docs that teach something a check refuses (#97).
