@@ -91,10 +91,13 @@ after the fix (`the build stops when ...`). No PR number.
    "Its proof".
 5. `## Review`, the review rounds: each finding and what was done with it.
 
-Outside `## Proof` and `## Review`, the `Citations` step of the Budget check reads each `path:N` or `path:N-M` in
-backticks as a file at the head whose path ends with `path`, and fails when the head lacks the file or the line, unless
-the citation names its tree: `server.py:2414-2420` of `v0.7.0`, at `8cacd23`, or
-`ritmelli/ritmelli:app/server.py:2414`.
+The `Citations` step of the Budget check reads each `path:N` or `path:N-M` in backticks, in every section, as a file at
+the head whose path ends with `path`. It fails when the head lacks the file or the line. A citation of another tree,
+such as an old commit, v0.7.0 or a tree that a proof plants, names the tree right after it: of `<ref>` or at `<ref>`,
+with a sha of 7 to 40 hex digits or a version tag as the ref. For example `server.py:2414-2420` of `v0.7.0`, or
+`pastas.py:18-19` and `:42-43` at `8cacd23`. A citation of another repo starts with the repo:
+`ritmelli/ritmelli:app/server.py:2414`. A `name.ext:N` whose `.ext` no file at the head has, such as the address
+`example.com:8443`, is not read.
 
 Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output that carries one.
 
