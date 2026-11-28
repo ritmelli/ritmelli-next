@@ -1,4 +1,5 @@
-"""Check our lint rules, then run each one on src/, installer/ and tools/.
+"""Check our lint rules, then run each one on the .py, .pyi and .spec files of src/,
+installer/, tools/ and typings/.
 
 A rule is tools/lint/<name>.py with check(path, tree, source) -> [(line, message)].
 The path is relative to the repository root; the tree is the ast of the source.
@@ -12,7 +13,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ("src", "installer", "tools")
+FOLDERS = ("src", "installer", "tools", "typings")
+SOURCES = (".py", ".pyi", ".spec")
 MODULES = {"ast", "re", "tokenize", "pathlib", "dataclasses", "typing", "collections"}
 MAX_LINES = 60
 
@@ -58,7 +60,7 @@ def hits(root: Path, name: str, check: Check, paths: list[Path]) -> list[str]:
     for path in paths:
         where = path.relative_to(root)
         source = path.read_text(encoding="utf-8")
-        python = path.suffix == ".py"
+        python = path.suffix in SOURCES
         tree = ast.parse(source if python else "", filename=str(where))
         for line, message in check(where, tree, source):
             found.append(f"{where.as_posix()}:{line}: {name}: {message}")
@@ -69,7 +71,9 @@ def main(root: Path) -> int:
     lint = root / "tools" / "lint"
     found = [line for rule in rules(lint) for line in refusals(rule)]
     if not found:
-        python = sorted(p for f in FOLDERS for p in (root / f).rglob("*.py"))
+        python = sorted(
+            p for f in FOLDERS for p in (root / f).rglob("*") if p.suffix in SOURCES
+        )
         for rule in rules(lint):
             loaded = runpy.run_path(str(rule))
             paths = sorted(root.glob(loaded["FILES"])) if "FILES" in loaded else python

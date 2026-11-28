@@ -53,6 +53,6 @@ def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     names = [n for n in ast.walk(tree) if isinstance(n, ast.Name)]
     known = {name for module, name in READ if module == path.stem}
     known |= {n.id for n in names if isinstance(n.ctx, ast.Load)}
-    body = [] if path.is_relative_to(CASES) else tree.body
+    body = [] if path.is_relative_to(CASES) or path.suffix == ".pyi" else tree.body
     found = [pair for node in body for pair in defined(node)]
     return [(line, MESSAGE.format(name)) for line, name in found if name not in known]
