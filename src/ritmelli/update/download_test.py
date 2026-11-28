@@ -4,6 +4,7 @@ import threading
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import ClassVar
+from unittest import mock
 
 import pytest
 
@@ -59,8 +60,11 @@ def url() -> Iterator[str]:
 def run(url: str, path: Path, plan: Sequence[Step], waits: list[float]) -> list[float]:
     Planned.plan[:] = plan
     seen: list[float] = []
-    with path.open("wb") as out:
-        download.download(url, SIZE, out, False, seen.append, waits.append)
+    with (
+        path.open("wb") as out,
+        mock.patch.object(download.time, "sleep", waits.append),
+    ):
+        download.download(url, SIZE, out, False, seen.append)
     return seen
 
 
