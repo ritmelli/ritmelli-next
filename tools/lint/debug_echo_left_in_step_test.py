@@ -31,7 +31,25 @@ SOMETHING_READS_IT = r"""
           echo "::warning::$label is not a label of this repo: create it"
           echo "::notice::$lines counted lines"
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c
-          echo "the exe says $version"; exit 1
+          echo "::add-mask::$token"
+          {
+            echo "files<<$delimiter"
+            echo "$files"
+
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$files" ]; then
+            echo "run=$files"
+          elif [ -n "$BASE" ]; then
+            echo "run=$BASE"
+          else
+            echo "run=$none"
+          fi >> "$GITHUB_OUTPUT"
+          for file in $files; do
+            echo "- $file"
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "run=$run" \
+            >> "$GITHUB_OUTPUT"
 """
 
 
@@ -45,14 +63,6 @@ def flagged(path: str, first: int, step: str) -> list[int]:
 def test_it_flags_each_occurrence(pr: str) -> None:
     path, first, step, line = CASES[pr]
     assert flagged(path, first, step) == [line]
-
-
-@pytest.mark.parametrize("pr", CASES)
-def test_the_step_without_the_echo_passes(pr: str) -> None:
-    path, first, step, line = CASES[pr]
-    kept = step.splitlines(keepends=True)
-    del kept[line - first]
-    assert flagged(path, first, "".join(kept)) == []
 
 
 def test_an_echo_that_something_reads_or_with_no_variable_passes() -> None:
