@@ -1,8 +1,10 @@
 import ast
 import copy
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
@@ -102,30 +104,36 @@ def survivors(
     if not passes(root, tests):
         return [f"{path}: the tests next to it fail with no change"]
     found: list[str] = []
-    try:
-        for function, parent, field, node in sites(ast.parse(source), "<module>"):
-            made = [*removals(parent, field, node), *swaps(node, lines)]
-            for new in map(ast.unparse, made):
-                change = f"{ast.unparse(node)} -> {new}"
-                touched = lines & set(range(node.lineno, node.end_lineno + 1))
-                if touched and (path, function, change) not in equivalent:
-                    file.write_bytes(mutant(source, node, new))
-                    if passes(root, tests):
-                        found.append(f"{path}:{node.lineno}: {function}: {change}")
-    finally:
-        file.write_bytes(source)
+    for function, parent, field, node in sites(ast.parse(source), "<module>"):
+        made = [*removals(parent, field, node), *swaps(node, lines)]
+        for new in map(ast.unparse, made):
+            change = f"{ast.unparse(node)} -> {new}"
+            touched = lines & set(range(node.lineno, node.end_lineno + 1))
+            if touched and (path, function, change) not in equivalent:
+                file.write_bytes(mutant(source, node, new))
+                if passes(root, tests):
+                    found.append(f"{path}:{node.lineno}: {function}: {change}")
     return found
+
+
+def copied(root: Path, into: Path) -> Path:
+    git = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
+    listed = subprocess.run(git, cwd=root, capture_output=True)
+    for name in listed.stdout.decode().split("\0"):
+        if (root / name).is_file():
+            (into / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / name, into / name)
+    return into
 
 
 def main(root: Path, base: str) -> int:
     listed = (root / "tools" / "mutation" / "equivalent.toml").read_text("utf-8")
     mutants = tomllib.loads(listed).get("mutant", [])
     equivalent = {(m["file"], m["function"], m["change"]) for m in mutants}
-    found = [
-        line
-        for path, numbers in changed(root, base).items()
-        for line in survivors(root, path, numbers, equivalent)
-    ]
+    found: list[str] = []
+    for path, numbers in changed(root, base).items():
+        with tempfile.TemporaryDirectory() as copy:
+            found += survivors(copied(root, Path(copy)), path, numbers, equivalent)
     sys.stdout.buffer.write("".join(f"{line}\n" for line in found).encode())
     return 1 if found else 0
 
