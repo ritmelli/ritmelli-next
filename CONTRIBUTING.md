@@ -123,11 +123,15 @@ After the first line, up to 15 lines say what changes for the person using the a
 
 ### Its size
 
-- At most 400 changed lines, added plus removed. `uv.lock` and the fixtures and files AGENTS.md lists do not count.
-  Bigger: split it.
+- At most 400 changed lines, added plus removed. The paths in `.github/uncounted-paths.txt`, such as `uv.lock` and the
+  fixtures, do not count. Bigger: split it.
 - At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan.
 
 The Budget check counts both.
+
+From outside the repo, a big PR is welcome. The 400 lines are the rule for a PR to go in as it is. A PR past them gets
+the label `size:over-400` and stays open for triage, which may ask you to split it. Core, the CORE line of AGENTS.md,
+is the owner's alone.
 
 ### Core
 

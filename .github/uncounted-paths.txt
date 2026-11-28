@@ -1,0 +1,13 @@
+uv.lock
+ui/src/pixel/sheets
+src/ritmelli/storage/legacy/fixtures
+src/ritmelli/update/fixtures
+src/ritmelli/machine/fixtures
+filter/abi/ring.layout.json
+filter/apo/anel.h
+filter/apo/voz.h
+filter/apo/reamostra.h
+filter/apo/micfx.cpp
+filter/apo/voz.cpp
+filter/apo/micfx.def
+filter/apo/version.rc
