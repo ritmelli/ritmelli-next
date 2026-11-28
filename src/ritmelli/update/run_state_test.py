@@ -47,12 +47,13 @@ def test_the_swap_windows_refuses_is_tried_again(
 
     monkeypatch.setattr(os, "replace", busy)
     waits: list[float] = []
-    run_state.write(tmp_path, {"estado": "baixando"}, waits.append)
+    monkeypatch.setattr(run_state.time, "sleep", waits.append)
+    run_state.write(tmp_path, {"estado": "baixando"})
     assert run_state.read(tmp_path)["estado"] == "baixando"
     assert waits == pytest.approx([0.05, 0.1, 0.15])
 
     refusals = run_state.TRIES
     with pytest.raises(PermissionError):
-        run_state.write(tmp_path, {"estado": "pronta"}, waits.append)
+        run_state.write(tmp_path, {"estado": "pronta"})
     assert run_state.read(tmp_path)["estado"] == "baixando"
     assert [path.name for path in tmp_path.iterdir()] == [run_state.NAME]

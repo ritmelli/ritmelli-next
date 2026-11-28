@@ -137,12 +137,14 @@ def restart(only_service: bool) -> str | None:
     return error
 
 
-def forget(key: str = SAVED_KEY) -> None:
+def forget() -> None:
     """The remove, when no microphone keeps the filter: the DLL goes, and so does what
     describes it."""
     with (
         contextlib.suppress(OSError),
-        winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key, 0, winreg.KEY_SET_VALUE) as k,
+        winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, SAVED_KEY, 0, winreg.KEY_SET_VALUE
+        ) as k,
     ):
         for name in (SOURCES, DLL_SHA256):
             winreg.DeleteValue(k, name)

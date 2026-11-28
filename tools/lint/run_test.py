@@ -11,6 +11,7 @@ def check(path, tree, source):
     return [(c.lineno, "a planted call") for c in calls if ast.unparse(c) == "plant()"]
 """
 TEST = "# The occurrences that promoted it: #3 and #5.\n"
+SOURCES = ("installer/ritmelli.spec", "src/a.py", "typings/sounddevice.pyi")
 
 
 def lines(text: str, count: int) -> str:
@@ -23,8 +24,9 @@ def plant(root: Path, rule: str, test: str | None) -> Path:
     (lint / "planted_call.py").write_text(rule, "utf-8")
     if test is not None:
         (lint / "planted_call_test.py").write_text(test, "utf-8")
-    (root / "src").mkdir()
-    (root / "src" / "a.py").write_text("x = 1\nplant()\n", "utf-8")
+    for where in (*SOURCES, "installer/build.ps1"):
+        (root / where).parent.mkdir(exist_ok=True)
+        (root / where).write_text("x = 1\nplant()\n", "utf-8")
     return root
 
 
@@ -32,7 +34,8 @@ def test_a_rule_flags_the_planted_occurrence(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert run.main(plant(tmp_path, lines(RULE, 60), TEST)) == 1
-    assert capsys.readouterr().out == "src/a.py:2: planted-call: a planted call\n"
+    out = capsys.readouterr().out
+    assert out == "".join(f"{s}:2: planted-call: a planted call\n" for s in SOURCES)
 
 
 @pytest.mark.parametrize(
