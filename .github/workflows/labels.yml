@@ -1,0 +1,73 @@
+name: Labels
+
+# pull_request_target runs this file from the default branch, with a token that can label a PR from a fork.
+# So no step checks out or runs the code of the PR: the step reads its body, its author and its files through the API.
+# https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target
+# https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  labels:
+    name: Labels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Author, kind and size
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          case $ASSOCIATION in
+            OWNER | MEMBER | COLLABORATOR) want=(author:collaborator) ;;
+            *) want=(author:outside) ;;
+          esac
+          re='^Kind: ([^[:space:]]+)$'
+          if [[ $(head -n 1 <<< "$BODY" | tr -d '\r') =~ $re ]]; then want+=("kind:${BASH_REMATCH[1]}"); fi
+          list=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/uncounted-paths.txt?ref=$BASE" -H 'Accept: application/vnd.github.raw')
+          mapfile -t uncounted <<< "$list"
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --paginate --jq '.[] | [.additions + .deletions, .filename] | @tsv')
+          lines=0
+          while IFS=$'\t' read -r n file; do
+            for path in "${uncounted[@]}"; do
+              if [[ $file == "$path" || $file == "$path"/* ]]; then continue 2; fi
+            done
+            lines=$((lines + n))
+          done <<< "$files"
+          if ((lines < 10)); then want+=(size:XS)
+          elif ((lines < 30)); then want+=(size:S)
+          elif ((lines < 100)); then want+=(size:M)
+          elif ((lines <= 400)); then want+=(size:L)
+          else want+=(size:over-400)
+          fi
+          echo "$lines counted lines: ${want[*]}"
+          wanted=$(printf '%s\n' "${want[@]}")
+          labels="repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels"
+          have=$(gh api "$labels" --paginate --jq '.[].name')
+          known=$(gh api "repos/$GITHUB_REPOSITORY/labels" --paginate --jq '.[].name')
+          while IFS= read -r label; do
+            case $label in
+              author:* | kind:* | size:*) grep -qxF "$label" <<< "$wanted" || gh api -X DELETE "$labels/$label" --silent ;;
+            esac
+          done <<< "$have"
+          for label in "${want[@]}"; do
+            if grep -qxF "$label" <<< "$have"; then continue; fi
+            if ! grep -qxF "$label" <<< "$known"; then echo "::warning::$label is not a label of this repo: create it"; continue; fi
+            gh api "$labels" -f "labels[]=$label" --silent
+          done
