@@ -21,7 +21,7 @@ def test_a_failure_after_the_stop_starts_the_sound_before_it_rises(pc, tmp_path)
 """
 THIRD = '    "#45": ("src/ritmelli/app.py", UPDATE, {}),\n'
 INSTALLED = """\
-CASES = {
+CASES: dict[str, Case] = {
     "#26": ("src/ritmelli/app.py", UPDATE, {'"remove"': "UPDATE_ACTIONS[1]"}),
     "#54": ("src/ritmelli/machine/mic_slots.py", SAVE, {'"_ausentes"': "MISSING"}),
     "#45": ("src/ritmelli/app.py", UPDATE, {}),
