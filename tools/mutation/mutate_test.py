@@ -1,0 +1,170 @@
+import io
+import runpy
+import subprocess
+import sys
+from pathlib import Path
+
+import mutate
+import pytest
+
+TOOL = Path(__file__).with_name("mutate.py")
+BEFORE = '''"""The planted module."""
+
+NAMES = ("a", "b")
+
+
+def check(path, items):
+    if path in items:
+        pass
+    return path
+
+
+LAST = (
+    "a",
+    "b",
+)
+'''
+AFTER = '''"""The planted module, now with Água."""
+
+NAMES = ("a", "b")
+MORE = ["a", "b"]
+
+
+def check(path, items):
+    if path in items and path is not None:
+        pass
+    with contextlib.suppress(OSError), open(path) as handle:
+        handle.read()
+    try:
+        return path < items >= path
+    except OSError:
+        return False
+    return path
+
+
+class Box:
+    def size(self):
+        return [len(self), True]
+
+
+LAST = (
+    "a",
+    "【",
+)
+'''
+LISTED = """[[mutant]]
+file = "src/pkg/mod.py"
+function = "check"
+change = "handle.read() -> pass"
+why = "listed"
+
+[[mutant]]
+file = "src/pkg/mod.py"
+function = "Box"
+change = "True -> False"
+why = "listed under the class, not the method"
+"""
+SHOWN = """src/pkg/mod.py:4: <module>: MORE = ['a', 'b'] -> pass
+src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['b']
+src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['a']
+src/pkg/mod.py:8: check: path in items -> path not in items
+src/pkg/mod.py:8: check: path is not None -> path is None
+src/pkg/mod.py:10: check: contextlib.suppress(OSError) -> __import__('contextlib').nullcontext()
+src/pkg/mod.py:13: check: return path < items >= path -> pass
+src/pkg/mod.py:13: check: path < items >= path -> path <= items >= path
+src/pkg/mod.py:13: check: path < items >= path -> path < items > path
+src/pkg/mod.py:14: check: OSError -> ()
+src/pkg/mod.py:15: check: return False -> pass
+src/pkg/mod.py:15: check: False -> True
+src/pkg/mod.py:21: Box.size: return [len(self), True] -> pass
+src/pkg/mod.py:21: Box.size: True -> False
+src/pkg/mod.py:24: <module>: LAST = ('a', '【') -> pass
+src/pkg/mod.py:24: <module>: ('a', '【') -> ('a',)
+"""
+CALLS = 'def run(log):\n    log.append("b")\n    return [*log, "a"]\n'
+FAILING = "def test_run():\n    assert False\n"
+SAME = "def same(a, b):\n    if a == b:\n        return 1\n    return 0\n"
+SAME_TIME_TEST = """import os
+from pathlib import Path
+
+os.utime(Path(__file__).with_name("same.py"), (0, 0))
+
+import same
+
+
+def test_same():
+    assert same.same(1, 1) == 1
+"""
+
+
+@pytest.fixture(scope="module")
+def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
+    root = tmp_path_factory.mktemp("planted")
+    others = ["src/m/b_measure.py", "conftest.py", "tools/lint/ruff/E1/pr1.py"]
+    files = {
+        "src/pkg/mod.py": BEFORE,
+        "bad/calls.py": "def run(log):\n    return log\n",
+        ".gitignore": "src/pkg/mod_test.py\n",
+        "src/pkg/mod_test.py": FAILING,
+        "src/t/a_test.py": "def test_x():\n    pass\n",
+        "src/gone.py": "X = 1\n",
+        "tools/mutation/equivalent.toml": LISTED,
+    } | dict.fromkeys(others, "X = 1\n")
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_bytes(text.encode())
+    for git in (["init", "-q"], ["add", "-A"], ["write-tree"]):
+        done = subprocess.run(["git", *git], cwd=root, capture_output=True, check=True)
+    changes = {
+        "src/pkg/mod.py": AFTER,
+        "bad/calls.py": CALLS,
+        "bad/calls_measure.py": FAILING,
+        "src/t/a_test.py": "def test_x():\n    assert True\n",
+    } | dict.fromkeys(others, "X = True\n")
+    for path, text in changes.items():
+        (root / path).write_bytes(text.encode())
+    (root / "src/gone.py").unlink()
+    return root, done.stdout.decode().strip()
+
+
+def test_tests_ruff_cases_and_removed_files_are_left_out(
+    planted: tuple[Path, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert sorted(mutate.changed(*planted)) == ["bad/calls.py", "src/pkg/mod.py"]
+    monkeypatch.setattr(mutate, "changed", lambda root, base: {})
+    assert mutate.main(*planted) == 0
+
+
+def test_each_change_on_a_changed_line_is_shown_unless_listed(
+    planted: tuple[Path, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    written = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", [str(TOOL), planted[1]])
+    monkeypatch.chdir(planted[0])
+    with pytest.raises(SystemExit) as done:
+        runpy.run_path(str(TOOL), run_name="__main__")
+    code = done.value.code
+    failing = "bad/calls.py: the tests next to it fail with no change\n"
+    assert (written.getvalue().decode(), code) == (failing + SHOWN, 1)
+    assert capfd.readouterr() == ("", "")
+    assert (planted[0] / "src/pkg/mod.py").read_bytes() == AFTER.encode()
+
+
+def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg/same.py").write_text(SAME, "utf-8")
+    (tmp_path / "pkg/same_test.py").write_text(SAME_TIME_TEST, "utf-8")
+    assert mutate.survivors(tmp_path, "pkg/same.py", {2}, set()) == []
+    assert (tmp_path / "pkg/same.py").read_text("utf-8") == SAME.replace("==", "!=")
+
+
+def test_a_base_git_does_not_know_stops_the_step(planted: tuple[Path, str]) -> None:
+    tool = [sys.executable, str(TOOL), "no-such-base"]
+    done = subprocess.run(tool, cwd=planted[0], capture_output=True, encoding="utf-8")
+    assert (done.stdout, done.returncode) == ("", 1)
