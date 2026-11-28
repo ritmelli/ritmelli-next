@@ -25,10 +25,8 @@ class Registry:
             self.SetValueEx(key, name, 0, MULTI if isinstance(data, list) else SZ, data)
         return self.fx(endpoint)
 """
-MIC_FIXED = (
-    REGISTRY.replace(", endpoint: str = EP, off", ", off")
-    .replace('{endpoint}"', '{EP}"')
-    .replace("fx(endpoint)", "fx(EP)")
+MIC_FIXED = REGISTRY.replace(", endpoint: str = EP, off", ", off").replace(
+    "fx(endpoint)", "fx(EP)"
 )
 LAPTOP = """
     def laptop(self, mfx_modes: list[str], endpoint: str = EP) -> dict[str, Data]:
