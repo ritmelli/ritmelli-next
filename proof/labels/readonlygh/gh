@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+[ "${1-}" = api ] || { printf 'REFUSED %s\n' "$*" >> "$RO_LOG"; echo "read-only gh: refused $*" >&2; exit 97; }
+for a in "$@"; do
+  case $a in
+    -X | --method | -f | -F | --raw-field | --field | --input) printf 'REFUSED %s\n' "$*" >> "$RO_LOG"; echo "read-only gh: refused write $*" >&2; exit 97 ;;
+  esac
+done
+printf 'READ %s\n' "$*" >> "$RO_LOG"
+exec "$REAL_GH" "$@"

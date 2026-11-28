@@ -1,0 +1,41 @@
+name: Labels proof
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  proof:
+    name: Labels proof
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - name: Sample events with a fake gh
+        run: |
+          jq --version
+          bash --version | head -n 1
+          chmod +x proof/labels/fakegh/gh proof/labels/readonlygh/gh
+          uv run --no-project --with pyyaml==6.0.2 python -I proof/labels/proof_labels.py "$PWD" "$RUNNER_TEMP/runs" "$(command -v jq)" "" /usr/bin/bash
+      - name: Real API, read only
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          chmod +x proof/labels/readonlygh/gh
+          { gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER"; gh api "repos/$GITHUB_REPOSITORY/pulls/168"; } | jq -s . > "$RUNNER_TEMP/pulls.json"
+          uv run --no-project --with pyyaml==6.0.2 python -I proof/labels/xcheck.py "$PWD" "$PWD/.git" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/xcheck" /usr/bin/bash "$(command -v gh)" "$GITHUB_SHA"

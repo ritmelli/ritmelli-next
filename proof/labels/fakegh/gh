@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Fake gh for the label proof. Serves canned API reads from $FAKE_STATE, records every call,
+# records label writes, and refuses anything else (exit 1, logged as REFUSED).
+set -u
+state=$FAKE_STATE
+log=$state/calls.log
+{ printf 'CALL'; printf '\037%s' "$@"; printf '\036'; } >> "$log"
+refuse() { { printf 'REFUSED\037%s' "$1"; printf '\036'; } >> "$log"; echo "fake gh: refused: $1" >&2; exit 1; }
+
+[ "${1-}" = api ] || refuse "not an api call: ${1-}"
+shift
+method=''; jqexpr=''; paginate=0; silent=0; endpoint=''; fields=(); headers=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    -X | --method) method=$2; shift 2 ;;
+    -H | --header) headers+=("$2"); shift 2 ;;
+    -q | --jq) jqexpr=$2; shift 2 ;;
+    --paginate) paginate=1; shift ;;
+    --silent) silent=1; shift ;;
+    -f | --raw-field) fields+=("$2"); shift 2 ;;
+    -*) refuse "unknown flag $1" ;;
+    *) [ -z "$endpoint" ] || refuse "second endpoint $1"; endpoint=$1; shift ;;
+  esac
+done
+if [ -z "$method" ]; then
+  if [ ${#fields[@]} -gt 0 ]; then method=POST; else method=GET; fi
+fi
+repo=$GITHUB_REPOSITORY
+num=$(cat "$state/number")
+
+emit() {
+  # $1 = a directory of JSON pages (page1.json, page2.json, ...)
+  local pages=("$1"/page*.json)
+  [ "$paginate" = 1 ] || pages=("$1/page1.json")
+  local p
+  for p in "${pages[@]}"; do
+    if [ -n "$jqexpr" ]; then
+      "$FAKE_JQ" $FAKE_JQ_FLAGS -r "$jqexpr" "$p" || exit 1
+    else
+      cat "$p"
+    fi
+  done
+}
+
+case "$method $endpoint" in
+  "GET repos/$repo/contents/.github/uncounted-paths.txt?ref="*)
+    ref=${endpoint#*\?ref=}
+    if [ "$ref" != "$(cat "$state/tip_sha")" ]; then
+      echo "gh: Not Found (HTTP 404)" >&2; exit 1
+    fi
+    raw=0
+    for h in "${headers[@]}"; do [ "$h" = 'Accept: application/vnd.github.raw' ] && raw=1; done
+    if [ "$raw" = 1 ]; then cat "$state/uncounted.txt"; else printf '{"type":"file","encoding":"base64","content":"..."}\n'; fi
+    ;;
+  "GET repos/$repo/pulls/$num/files") emit "$state/files" ;;
+  "GET repos/$repo/issues/$num/labels") emit "$state/issue_labels" ;;
+  "GET repos/$repo/labels") emit "$state/repo_labels" ;;
+  "DELETE repos/$repo/issues/$num/labels/"*)
+    label=${endpoint#repos/"$repo"/issues/"$num"/labels/}
+    { printf 'DELETE\037%s' "$label"; printf '\036'; } >> "$log"
+    grep -qxF "$label" "$state/issue_labels.names" || { echo "gh: Label does not exist (HTTP 404)" >&2; exit 1; }
+    [ "$silent" = 1 ] || echo '[]'
+    ;;
+  "POST repos/$repo/issues/$num/labels")
+    for f in "${fields[@]}"; do
+      case $f in
+        'labels[]='*) { printf 'ADD\037%s' "${f#labels[]=}"; printf '\036'; } >> "$log" ;;
+        *) refuse "unknown field $f" ;;
+      esac
+    done
+    [ "$silent" = 1 ] || echo '[]'
+    ;;
+  *) refuse "$method $endpoint" ;;
+esac
