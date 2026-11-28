@@ -140,6 +140,10 @@ function Read-Map([string]$Name) {
   $m
 }
 
+function Get-App($Photo) {
+  $Photo['app|Inno Setup: App Path'] -replace $Kind
+}
+
 function Compare-State($Ref, $Cur, [string[]]$Prefixes) {
   $wanted = '^(' + (($Prefixes | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')'
   foreach ($k in @($Ref.Keys) + @($Cur.Keys) | Sort-Object -Unique) {
@@ -170,6 +174,16 @@ function Get-Busy([string]$App) {
   Get-CimInstance Win32_Process | Where-Object {
     $_.Name -like 'Ritmelli-*-setup*' -or $_.Name -like 'unins000*' -or $_.Name -eq '_unins.tmp' -or
     ($_.Name -eq 'ritmelli.exe' -and $_.ExecutablePath -like "$App\*") }
+}
+
+# The uninstaller in silence, and the lines of [UninstallRun] its log says it ran. Its copy in the temporary folder,
+# _unins.tmp in Inno 6.7.3, removes the folder after unins000.exe exits: it waits up to 5 min, until neither runs
+# and the folder is gone.
+function Invoke-Uninstall([string]$App, [string]$Log) {
+  Start-Process -FilePath "$App\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$Log`""
+  $null = Wait-Until 300 { -not ((Get-Busy $App) -or (Test-Path -LiteralPath $App)) }
+  $exec = @(Get-Content -LiteralPath $Log) -match 'Running Exec (filename|parameters): ' -replace '.*Running Exec (filename|parameters): '
+  for ($i = 0; $i -lt $exec.Count; $i += 2) { "$($exec[$i]) $($exec[$i + 1])" }
 }
 
 # reg import cannot write the keys of a microphone: Administrators only set values there, as the mic setup does.
@@ -241,7 +255,7 @@ function Invoke-BeforeUninstall {
     $f = Join-Path $LocalRoot "$n\metricas.json"
     if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f (Join-Path $Proof "metricas-$n.json") -Force }
   }
-  Save-Map (Read-State ($photo['app|Inno Setup: App Path'] -replace $Kind)) 'before-uninstall.json'
+  Save-Map (Read-State (Get-App $photo)) 'before-uninstall.json'
 }
 
 # The registry goes back only when a microphone is not on the original that 0.7.0 saved, or that original changed:
@@ -295,14 +309,20 @@ function Test-Round([string]$App) {
   if (-not $done) { "the update round did not say 'no new version (installed 0.7.0, published 0.7.0)' in 5 min" }
 }
 
-function Invoke-Finish {
-  $photo = Read-Map 'photo.json'
-  $app = $photo['app|Inno Setup: App Path'] -replace $Kind
+# The hook values go and both tasks end. Then it waits up to 30 min, until no setup, uninstaller or ritmelli.exe of
+# the app folder runs.
+function Stop-Rounds([string]$App, [string]$Then) {
   Remove-ItemProperty -LiteralPath $HookKey -Name Manifesto, Chave, SoHttps -ErrorAction SilentlyContinue
   foreach ($t in $Tasks) { Invoke-Tool schtasks.exe /end, /tn, $t | Out-Null }
-  if (-not (Wait-Until 1800 { -not (Get-Busy $app) })) {
-    throw "still running after 30 min, not stopped: $((Get-Busy $app).Name -join ', '). Run the finish again later."
+  if (-not (Wait-Until 1800 { -not (Get-Busy $App) })) {
+    throw "still running after 30 min, not stopped: $((Get-Busy $App).Name -join ', '). $Then"
   }
+}
+
+function Invoke-Finish {
+  $photo = Read-Map 'photo.json'
+  $app = Get-App $photo
+  Stop-Rounds $app 'Run the finish again later.'
   $pidFile = Join-Path $Proof 'server.pid'
   if (Test-Path -LiteralPath $pidFile) {
     Get-CimInstance Win32_Process -Filter "ProcessId = $([int](Get-Content -LiteralPath $pidFile))" |
@@ -348,10 +368,14 @@ function Invoke-Finish {
   'the PC is back on Ritmelli 0.7.0 as in the photo: open it from the Start menu and play music to the microphone'
 }
 
-if ($Step) {
+function Resolve-Proof([string]$Proof) {
   if (-not [Environment]::Is64BitProcess) { throw 'run it in the 64-bit PowerShell' }
   if (-not $Proof) { throw 'give the proof folder: -Proof <folder>' }
-  $Proof = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Proof)
+  $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Proof)
+}
+
+if ($Step) {
+  $Proof = Resolve-Proof $Proof
   switch ($Step) {
     'photo' { Invoke-Photo $Setup }
     'before-uninstall' { Invoke-BeforeUninstall }
