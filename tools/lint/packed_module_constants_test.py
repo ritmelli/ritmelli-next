@@ -73,5 +73,7 @@ def test_one_constant_per_line_passes(pr: str) -> None:
     assert flagged(ONE_PER_LINE[pr]) == []
 
 
-def test_the_cases_that_do_not_count_pass() -> None:
+def test_what_does_not_count_passes_and_an_annotated_pack_does_not_parse() -> None:
     assert flagged(NOT_PACKED) == []
+    with pytest.raises(SyntaxError, match="only single target"):
+        ast.parse("A, B: tuple[str, str] = 'a', 'b'\n")

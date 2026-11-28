@@ -71,3 +71,5 @@ def test_a_test_file_passes_and_elsewhere_a_common_word_does() -> None:
     )
     found = hits("src/ritmelli/update/planted_word.py", planted)
     assert [n for n, _ in found] == [2, 3, 3, 3]
+    typed = 'PLANTED: Final = "_planted_name"\n'
+    assert rule.names(typed) == {"_planted_name": ["PLANTED"]}

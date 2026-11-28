@@ -37,6 +37,8 @@ def names(source: str) -> dict[str, list[str]]:
     for node in ast.parse(source).body:
         if isinstance(node, ast.Assign):
             known.update(pairs(node.targets[0], node.value, known))
+        elif isinstance(node, ast.AnnAssign) and node.value:
+            known.update(pairs(node.target, node.value, known))
     found: dict[str, list[str]] = {}
     for name, value in known.items():
         found.setdefault(value, []).append(name)

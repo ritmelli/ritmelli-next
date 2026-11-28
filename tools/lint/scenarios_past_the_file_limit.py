@@ -49,10 +49,9 @@ def scenarios(test: ast.FunctionDef, names: dict[str, ast.expr]) -> int:
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     if not path.name.endswith("_test.py"):
         return []
-    assigned = [node for node in tree.body if isinstance(node, ast.Assign)]
-    names = {
-        t.id: n.value for n in assigned for t in n.targets if isinstance(t, ast.Name)
-    }
+    pairs = [(n.targets, n.value) for n in tree.body if isinstance(n, ast.Assign)]
+    pairs += [([n.target], n.value) for n in tree.body if isinstance(n, ast.AnnAssign)]
+    names = {t.id: v for ts, v in pairs for t in ts if isinstance(t, ast.Name) and v}
     tests = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
     count = sum(scenarios(n, names) for n in tests if n.name.startswith("test"))
     most = limit(path)
