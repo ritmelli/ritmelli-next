@@ -1,4 +1,5 @@
 import io
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -128,8 +129,11 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
 
 def test_tests_ruff_cases_and_removed_files_are_left_out(
     planted: tuple[Path, str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert sorted(mutate.changed(*planted)) == ["bad/calls.py", "src/pkg/mod.py"]
+    monkeypatch.setattr(mutate, "changed", lambda root, base: {})
+    assert mutate.main(*planted) == 0
 
 
 def test_each_change_on_a_changed_line_is_shown_unless_listed(
@@ -139,7 +143,11 @@ def test_each_change_on_a_changed_line_is_shown_unless_listed(
 ) -> None:
     written = io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
-    code = mutate.main(*planted)
+    monkeypatch.setattr(sys, "argv", [str(TOOL), planted[1]])
+    monkeypatch.chdir(planted[0])
+    with pytest.raises(SystemExit) as done:
+        runpy.run_path(str(TOOL), run_name="__main__")
+    code = done.value.code
     failing = "bad/calls.py: the tests next to it fail with no change\n"
     assert (written.getvalue().decode(), code) == (failing + SHOWN, 1)
     assert capfd.readouterr() == ("", "")
