@@ -1,6 +1,12 @@
-from ritmelli.audio.effects import DeckFailed, DeckStarted, LoadDeck
-from ritmelli.audio.mock import load_deck
+from ritmelli.audio.effects import DeckFailed, DeckStarted, LoadDeck, SetMusicGain
+from ritmelli.audio.mock import gains, load_deck, set_music_gain
 from ritmelli.kernel import Event
+
+
+def test_the_mock_keeps_the_music_gain_and_emits_nothing() -> None:
+    events: list[Event] = []
+    set_music_gain(SetMusicGain(0.7), events.append)
+    assert (gains, events) == ({"music": 0.7}, [])
 
 
 def test_the_mock_starts_the_deck_at_frame_0_and_fails_a_broken_stream() -> None:

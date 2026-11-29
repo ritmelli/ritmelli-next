@@ -4,6 +4,11 @@ from ritmelli.kernel import Effect, Event
 
 
 @dataclass(frozen=True)
+class SetMusicGain(Effect):
+    level: float
+
+
+@dataclass(frozen=True)
 class LoadDeck(Effect):
     stream: str
 
