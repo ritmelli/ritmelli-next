@@ -12,7 +12,7 @@ This file says when a review stops. Where another review rule disagrees, this fi
 - A finding blocks only with the command the reviewer ran and its output. Without them, it is dropped.
 - An input that can only be built by hand does not block.
 - It is one of three kinds: `bug` (a wrong result or a crash), `leftover` (something that does nothing now) or `rule` (a written rule broken, that no check catches yet).
-- Each round walks the groups of "Findings no lint rule catches" that apply to the diff: "Any code" when the diff has code, each group whose paths the diff touches, and always "The PR body and its proof".
+- Each round walks each group of "Findings no lint rule catches" whose paths the diff touches, and always "Every PR".
 - For each item of those groups, the round says whether it occurs.
 - An item that occurs is a finding like any other, with the command and its output.
 - Before the fix, run the command again. A finding that does not reproduce is dropped.
@@ -44,7 +44,7 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 
 ### Checks
 
-Lint rules, CI steps and check scripts: `tools/**` and `.github/**`.
+Lint rules, CI steps, check scripts and the root files that hold a rule or an exemption of a check: `tools/**`, `.github/**`, `ruff.toml`, `.importlinter`, `pyrightconfig.json`, `pytest.ini`, `kinds.toml`, `conftest.py`, `pyproject.toml`, `.gitignore` and `.gitattributes`.
 
 - `check-matches-a-common-word`: a check that keys on a common word, such as `remove` or `start`, so code that means something else fails it or passes it (#109).
 - `exemption-wider-than-its-reason`: an exemption that lets through more than the case it was made for, such as every function named `test*` in any file (#123).
@@ -59,20 +59,20 @@ The files pytest collects: `*_test.py` and `*_measure.py`.
 
 ### Docs and comments
 
-`*.md`, and the comments in `*.ps1`, `*.iss`, `*.yml`, `*.cpp`, `*.h`, `*.bat` and `*.psd1`.
+`*.md`, the comments and docstrings in `*.py`, and the comments in `*.ps1`, `*.iss`, `*.yml`, `*.cpp`, `*.h`, `*.bat` and `*.psd1`.
 
 - `comment-states-false-fact`: a comment that states something false, in a file that can have comments, such as a `.ps1`, `.iss` or `.yml` (#84).
-- `doc-rule-the-check-refuses`: docs that teach something a check refuses (#97).
 
-### The PR body and its proof
+### Every PR
 
-Every PR.
+Every PR: its body, its proof and every file of its diff.
 
 - `cut-missing-from-pr-body`: a port that leaves something out that the PR body does not list (#55).
 - `wrong-count-in-pr-body`: a number in the PR body that its own command, run again, does not give (#93).
 - `cut-effect-missing-from-pr-body`: a cut the PR body lists without what it changes, such as a case it now lets through or a step that now runs first (#102).
 - `proof-script-leaves-pc-changed`: a proof script that leaves the PC other than it found it, on its way out or when it dies halfway (#132).
 - `proof-run-by-a-commit-author`: a proof item that only an author of the head's commits ran, with no verifier that did not write the code (#143).
+- `doc-rule-the-check-refuses`: docs that teach something a check refuses (#97).
 
 ## What does not count
 
