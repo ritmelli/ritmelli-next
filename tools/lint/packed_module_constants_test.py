@@ -13,6 +13,15 @@ ASSOCIATION, LFX, GFX, SFX = f"{_FX},0", f"{_FX},1", f"{_FX},2", f"{_FX},5"
 MFX, EFX, MFX_LIST, EFX_LIST = f"{_FX},6", f"{_FX},7", f"{_FX},14", f"{_FX},15"
 SFX_MODES, MFX_MODES, EFX_MODES = f"{_MODES},5", f"{_MODES},6", f"{_MODES},7"
 """,
+    "#91": """\
+class Registry:
+    HKEY_LOCAL_MACHINE, KEY_SET_VALUE, REG_SZ = "HKLM", 0x2, 1
+
+
+class Registry:
+    HKEY_LOCAL_MACHINE, REG_SZ, REG_DWORD, REG_MULTI_SZ = "HKLM", SZ, DWORD, MULTI
+    KEY_READ, KEY_SET_VALUE, KEY_ALL_ACCESS = 0x20019, 0x2, 0xF003F
+""",
 }
 ONE_PER_LINE = {
     "#13": """\
@@ -34,6 +43,22 @@ EFX_LIST = f"{_FX},15"
 SFX_MODES = f"{_MODES},5"
 MFX_MODES = f"{_MODES},6"
 EFX_MODES = f"{_MODES},7"
+""",
+    "#91": """\
+class Registry:
+    HKEY_LOCAL_MACHINE = "HKLM"
+    KEY_SET_VALUE = 0x2
+    REG_SZ = 1
+
+
+class Registry:
+    HKEY_LOCAL_MACHINE = "HKLM"
+    REG_SZ = SZ
+    REG_DWORD = DWORD
+    REG_MULTI_SZ = MULTI
+    KEY_READ = 0x20019
+    KEY_SET_VALUE = 0x2
+    KEY_ALL_ACCESS = 0xF003F
 """,
 }
 NOT_PACKED = """\
@@ -59,18 +84,18 @@ def flagged(source: str) -> list[int]:
     return [line for line, _ in found]
 
 
-@pytest.mark.parametrize(("pr", "lines"), [("#13", [1]), ("#54", [1, 2, 3])])
-def test_it_flags_each_occurrence(pr: str, lines: list[int]) -> None:
+@pytest.mark.parametrize(
+    ("pr", "lines"), [("#13", [1]), ("#54", [1, 2, 3]), ("#91", [2, 6, 7])]
+)
+def test_it_flags_each_occurrence_and_passes_it_one_per_line(
+    pr: str, lines: list[int]
+) -> None:
     assert flagged(PACKED[pr]) == lines
+    assert flagged(ONE_PER_LINE[pr]) == []
 
 
 def test_it_flags_a_list_of_names_too() -> None:
     assert flagged("[A, B] = 1, 2\n") == [1]
-
-
-@pytest.mark.parametrize("pr", ONE_PER_LINE)
-def test_one_constant_per_line_passes(pr: str) -> None:
-    assert flagged(ONE_PER_LINE[pr]) == []
 
 
 def test_what_does_not_count_passes_and_an_annotated_pack_does_not_parse() -> None:

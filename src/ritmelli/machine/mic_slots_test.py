@@ -61,8 +61,13 @@ class Registry:
     A path in locked cannot be created, as Windows refuses the FxProperties of some
     microphones that left the PC."""
 
-    HKEY_LOCAL_MACHINE, REG_SZ, REG_DWORD, REG_MULTI_SZ = "HKLM", SZ, DWORD, MULTI
-    KEY_READ, KEY_SET_VALUE, KEY_ALL_ACCESS = 0x20019, 0x2, 0xF003F
+    HKEY_LOCAL_MACHINE = "HKLM"
+    REG_SZ = SZ
+    REG_DWORD = DWORD
+    REG_MULTI_SZ = MULTI
+    KEY_READ = 0x20019
+    KEY_SET_VALUE = 0x2
+    KEY_ALL_ACCESS = 0xF003F
 
     def __init__(self) -> None:
         self.keys: dict[str, dict[str, tuple[str, Data, int]]] = {}
