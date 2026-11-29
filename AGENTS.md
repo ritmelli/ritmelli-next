@@ -13,6 +13,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 - A PR changes at most 400 lines. The paths in .github/uncounted-paths.txt, such as uv.lock, the fixtures and the seven filter sources kept as in v0.7.0, do not count. Bigger: split it.
 - At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan.
 - A fix brings the input that failed, as a scenario next to the code.
+- A new or changed command or field goes first in catalog/, in a PR of Kind: catalog.
 - Tests sit next to the code: at most 3 scenarios per command, 6 per test file elsewhere. A new voice effect, source or piece brings none; the catalog conformance covers it. The conformance of a catalog sits in its folder or a folder above it, where the Mutation check finds it. The rule is tools/lint/scenarios_past_the_file_limit.py.
 - English everywhere, one name per concept, from GLOSSARY.md. No `utils.py`, `helpers.py`, `common/` or `Manager`. No date, round, PR number or song name in code. The exception is tools/lint/<name>_test.py: it cites the PRs of its occurrences as `#<n>`, and tools/lint/run.py requires it.
 - No comment in Python: the why goes in a name, a test, the PR or docs/. The rule is tools/lint/no_comments.py.
@@ -24,6 +25,8 @@ After the first line, the body has up to 15 lines on what changes for the person
 Command, or a rule of a command ............ src/ritmelli/features/<subject>/<command>.py
 What happens when something finishes ....... src/ritmelli/features/<subject>/on_<event>.py
 A rule shared by several commands .......... src/ritmelli/features/<subject>/ops/<operation>.py
+The frozen name of a command or a field .... catalog/<subject>.toml
+The proof script of a command .............. src/ritmelli/features/<subject>/<command>.proof.toml
 A new side effect (file dialog, OS call) ... src/ritmelli/ports/<lib>/effects.py and run.py
 Voice effect ............................... src/ritmelli/features/voice/effects/
 Music source, YouTube fix .................. src/ritmelli/sources/
@@ -32,12 +35,13 @@ Where a piece sits on the screen ........... ui/src/layouts/
 A tuned number ............................. the tuning.py next to the code that uses it
 What is saved to disk ...................... src/ritmelli/storage/
 CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installer/, .github/, tools/,
-                  .claude/, sources/conformance.py, and every file at the root but pyproject.toml and uv.lock
+                  .claude/, sources/conformance.py, transports/, features/*_test.py, and every file at
+                  the root but pyproject.toml and uv.lock
 ```
 
 ## What to read first, after this file
 
-- New command: the docstring of src/ritmelli/kernel/command.py, a neighbour command, the state.py of its feature.
+- New command, or a shell to fill: the docstring of src/ritmelli/kernel/command.py, catalog/<subject>.toml, a neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
 - Rule of a command that exists: the command, the ops/ it calls, the state.py of each slice it crosses, the on_<event>.py files of its folder.
 - Voice effect: a sibling effect and src/ritmelli/features/voice/effects/README.md.
 - Screen piece: the piece and the header of ui/src/mirror.js.
