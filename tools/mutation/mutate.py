@@ -141,8 +141,8 @@ def main(root: Path, base: str) -> int:
     equivalent = {(m["file"], m["function"], m["change"]) for m in mutants}
     found: list[str] = []
     for path, numbers in changed(root, base).items():
-        with tempfile.TemporaryDirectory() as copy:
-            found += survivors(copied(root, Path(copy)), path, numbers, equivalent)
+        with tempfile.TemporaryDirectory() as folder:
+            found += survivors(copied(root, Path(folder)), path, numbers, equivalent)
     sys.stdout.buffer.write("".join(f"{line}\n" for line in found).encode())
     return 1 if found else 0
 
