@@ -1,3 +1,8 @@
+from ritmelli.kernel.command import Command as Command
+from ritmelli.kernel.command import Outcome as Outcome
+from ritmelli.kernel.command import Rejected as Rejected
+from ritmelli.kernel.command import Result as Result
+from ritmelli.kernel.command import command as command
 from ritmelli.kernel.constant import Constant as Constant
 from ritmelli.kernel.message import Message as Message
 from ritmelli.kernel.message import message as message

@@ -1,0 +1,7 @@
+["kernel.unknown_command"]
+en = "There is no command named {name}."
+pt = "Não há comando chamado {name}."
+
+["kernel.not_implemented"]
+en = "The command {name} does not work yet."
+pt = "O comando {name} ainda não funciona."
