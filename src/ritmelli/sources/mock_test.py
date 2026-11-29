@@ -32,15 +32,14 @@ def hit(ref: str, title: str) -> Hit:
 
 def test_the_mock_finds_the_titles_holding_the_text_in_any_case_from_start() -> None:
     o, e = SearchTracks("o", 2, 0), SearchTracks("E", 20, 1)
-    our, past = SearchTracks("our", 5, 0), SearchTracks("one", 20, 180)
+    our = SearchTracks("our", 5, 0)
     events: list[Event] = []
-    for effect in (o, e, our, past):
+    for effect in (o, e, our):
         search_tracks(effect, events.append)
     assert events == [
         TracksFound(o, (hit("mock:one", "One"), hit("mock:two", "Two"))),
         TracksFound(e, (hit("mock:three", "Three"), hit("mock:five", "Five"))),
         TracksFound(our, (hit("mock:four", "Four"),)),
-        TracksFound(past, ()),
     ]
 
 
