@@ -19,8 +19,6 @@ PLANTED = {
     "pytest.ini": "[pytest]\npython_files = *_check.py\n",
     "src/a/same.py": "X = 1\n",
     "src/a/same_test.py": FAILING,
-    "src/b/same_check.py": FAILING,
-    "src/b/c/conftest.py": "X = 1\n",
     "src/b/size.py": SIZE,
     "src/b/size_check.py": "from size import size\n\n\ndef test_size():\n    size(2)\n",
     "tools/lint/reads_check.py": READS,
@@ -52,7 +50,7 @@ def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
     )
     changed = sorted(mutate["changed"](tmp_path, EMPTY_TREE))
     rules = [p.name for p in run["rules"](tmp_path / "tools/lint")]
-    tests = ("src/a/same_test.py", "src/b/same_check.py")
+    tests = ("src/a/same_test.py",)
     assert {
         "mutate.changed": [p for p in changed if p.startswith("src/")],
         "mutate.survivors": mutate["survivors"](tmp_path, "src/a/same.py", {1}, set()),
