@@ -44,6 +44,10 @@ class Ticked(Event):
     pass
 
 
+class Loaded(Event):
+    of: Resolve
+
+
 def reaction(event: str, returns: str = "") -> str:
     return REACTION.format(event=event, returns=returns)
 
@@ -84,10 +88,13 @@ def test_a_reaction_to_an_event_of_another_feature_is_refused(
 def test_a_reaction_sits_in_the_file_named_for_its_event(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    both = reaction("Resolved") + reaction("TrackEnded")
     planted = {
         "planted_misnamed": {"queue/on_resolve.py": reaction("Resolved")},
         "planted_elsewhere": {"queue/skip.py": reaction("Resolved")},
         "planted_two_reactions": {"queue/on_resolved.py": reaction("Resolved") * 2},
+        "planted_two_events": {"queue/on_resolved.py": both},
+        "planted_in_ops": {"queue/ops/on_resolved.py": reaction("Resolved")},
     }
     refusals: list[str] = []
     for package, files in planted.items():
@@ -96,6 +103,25 @@ def test_a_reaction_sits_in_the_file_named_for_its_event(
         refusals.append(str(refused.value))
     assert refusals == [
         "features/queue/on_resolve.py reacts to Resolved. Name the file on_resolved.py.",
-        "features/queue/skip.py reacts to Resolved. Move it to on_resolved.py.",
+        (
+            "features/queue/skip.py reacts to Resolved."
+            " Move it to features/queue/on_resolved.py."
+        ),
         "features/queue/on_resolved.py has two reactions to Resolved. Keep one.",
+        (
+            "features/queue/on_resolved.py reacts to TrackEnded."
+            " Move it to features/queue/on_track_ended.py."
+        ),
+        (
+            "features/queue/ops/on_resolved.py reacts to Resolved."
+            " Move it to features/queue/on_resolved.py."
+        ),
     ]
+
+
+def test_a_result_event_with_no_dataclass_is_left_to_pyright(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {"queue/on_loaded.py": reaction("Loaded")}
+    registry = discover(features(tmp_path, monkeypatch, "planted_loaded", files))
+    assert set(registry.reactions) == {("queue", Loaded)}
