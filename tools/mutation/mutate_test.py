@@ -135,7 +135,11 @@ def test_tests_ruff_cases_and_removed_files_are_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert sorted(mutate.changed(*planted)) == ["bad/calls.py", "src/pkg/mod.py"]
-    monkeypatch.setattr(mutate, "changed", lambda root, base: {})
+
+    def nothing(root: Path, base: str) -> dict[str, set[int]]:
+        return {}
+
+    monkeypatch.setattr(mutate, "changed", nothing)
     assert mutate.main(*planted) == 0
 
 

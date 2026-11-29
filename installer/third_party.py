@@ -103,7 +103,7 @@ def terms(package: Distribution) -> str:
 def texts(package: Distribution) -> list[tuple[str, str]]:
     """The license files in the .dist-info of the package, and in its licenses\\."""
     return [
-        (file.as_posix(), read(Path(package.locate_file(file))))
+        (file.as_posix(), read(Path(str(package.locate_file(file)))))
         for file in package.files or []
         if file.parts[0].endswith(".dist-info")
         and (LICENSE_NAME.search(file.name) or "licenses" in file.parts[1:-1])
