@@ -8,8 +8,8 @@ HERE = Path(__file__).resolve().relative_to(ROOT)
 FOLDERS = (".github", "filter", "installer", "src", "tools")
 SUFFIXES = (".ps1", ".yml", ".sh", ".bat", ".iss")
 TRIVIAL = r".{0,25}$|#Requires |\$\w+Preference = "
-SKIPPED = {".py": r"import |from \S+ import ", ".yml": rf"{TRIVIAL}|(- )?[\w-]+:( |$)"}
-LEFT_ALONE = ("src/ritmelli/app_test.py", "src/ritmelli/machine/mic_setup_test.py")
+SKIPPED = {".py": r"|import |from \S+ import |@", ".yml": r"|(- )?[\w-]+:( |$)"}
+LEFT_ALONE = "src/ritmelli/app_test.py:30-32 repeats src/ritmelli/machine/mic_setup_test.py:54-56."
 SMALLEST_COPY = 80
 MESSAGE = "{} repeats {}. Keep one copy, in a place both files use."
 
@@ -21,7 +21,7 @@ def script(path: Path) -> list[str]:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             for n in range(node.lineno - 1, node.end_lineno or 0):
                 kept[n] = not node.name.startswith("test")
-    trivial = re.compile(SKIPPED.get(path.suffix, TRIVIAL))
+    trivial = re.compile(TRIVIAL + SKIPPED.get(path.suffix, ""))
     return [t if kept[n] and not trivial.match(t) else "" for n, t in enumerate(lines)]
 
 
@@ -47,13 +47,13 @@ def copies(texts: dict[str, list[str]]) -> abc.Iterator[str]:
     for path, n in [(p, n) for p in texts for n, t in enumerate(texts[p]) if t]:
         places[texts[path][n]].append((path, n))
     pairs = [(x, y) for s in places.values() for x in s for y in s if x[0] < y[0]]
-    for (a, i), (b, j) in [p for p in pairs if (p[0][0], p[1][0]) != LEFT_ALONE]:
+    for (a, i), (b, j) in pairs:
         counted = [n for n in run(texts[a], texts[b], i, j) if texts[a][n]]
         if sum(len(texts[a][n]) for n in counted) >= SMALLEST_COPY:
             yield MESSAGE.format(span(a, counted, 0), span(b, counted, j - i))
 
 
-FOUND = sorted(set(copies(scripts(ROOT))))
+FOUND = sorted(m for m in set(copies(scripts(ROOT))) if not m.startswith(LEFT_ALONE))
 
 
 def check(path: Path, _tree: ast.Module, _source: str) -> list[tuple[int, str]]:

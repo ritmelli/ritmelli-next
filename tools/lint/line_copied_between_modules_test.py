@@ -1,3 +1,5 @@
+import runpy
+import shutil
 from pathlib import Path
 
 import line_copied_between_scripts as rule
@@ -22,12 +24,6 @@ FAILED = [
     "    said = message(__name__, refused.key, **refused.params)",
     "    return Outcome(failed(state, said), rejected=refused)",
 ]
-WALK = [
-    "    if kind in walked:",
-    "        return False",
-    "    inner = get_type_hints(kind).values() if is_dataclass(kind) else get_args(kind)",
-]
-HOLDS = "def holds_a_path(kind: object, walked: frozenset[object], /) -> bool:"
 OCCURRENCES = {
     "#282": (
         {
@@ -43,18 +39,27 @@ OCCURRENCES = {
         },
         (f"{QUEUE}/on_deck_failed.py:12-15", f"{QUEUE}/on_resolve_failed.py:12-15"),
     ),
-    "#296": (
-        {
-            "src/ritmelli/features/conformance_test.py": (58, [HOLDS, *WALK]),
-            f"{KERNEL}/state.py": (18, WALK),
-        },
-        ("src/ritmelli/features/conformance_test.py:59-61", f"{KERNEL}/state.py:18-20"),
-    ),
 }
 IMPORTS = [
     "from ritmelli.features.playback.ops.started import NowPlaying",
     "from ritmelli.features.queue.ops.play_failed import play_failed",
     "from ritmelli.kernel import Outcome, State, on",
+]
+RESOLVE = [
+    "from ritmelli.kernel import Emit, runs",
+    "from ritmelli.sources.effects import (",
+    "    Hit,",
+    "    Resolve,",
+    "    Resolved,",
+    "    ResolveFailed,",
+    "    SearchFailed,",
+    "    SearchTracks,",
+    "    TracksFound,",
+    ")",
+    "",
+    "",
+    '@runs(Resolve, rail="sources")',
+    "def resolve(effect: Resolve, emit: Emit, /) -> None:",
 ]
 FLAGS = [
     "        subprocess.DETACHED_PROCESS",
@@ -72,11 +77,10 @@ FIELDS = [
     "    def apply(self, state: State, /) -> Outcome[VolumeSet]:",
 ]
 STATED = {
-    f"{QUEUE}/on_deck_failed.py": (
-        1,
-        ["from ritmelli.audio.effects import DeckFailed", *IMPORTS],
-    ),
+    f"{QUEUE}/on_deck_failed.py": (1, IMPORTS),
     f"{QUEUE}/on_resolve_failed.py": (1, IMPORTS),
+    "src/ritmelli/sources/mock.py": (1, RESOLVE),
+    "src/ritmelli/sources/run.py": (1, RESOLVE),
     "src/ritmelli/ports/process/run.py": (40, ["    flags = (", *FLAGS, "    )"]),
     "src/ritmelli/ports/process/run_test.py": (
         71,
@@ -92,17 +96,13 @@ STATED = {
     "src/ritmelli/features/mix/volume.py": (40, FIELDS),
     "src/ritmelli/testing_test.py": (26, ['VOLUME = """', *FIELDS, '"""']),
 }
-UPDATE = "src/ritmelli/update"
-FIXTURE = "def url() -> Iterator[str]:"
-SERVER = '    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), {})'
 STARTED = "    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()"
 FROZEN = [
-    "@pytest.fixture",
-    "def frozen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:",
     '    monkeypatch.setattr(sys, "frozen", True, raising=False)',
     '    monkeypatch.setattr(sys, "executable", str(tmp_path / "ritmelli.exe"))',
     '    monkeypatch.setattr(protected_folder, "unprotected_reason", lambda: None)',
 ]
+FIXTURE = "def {}(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:"
 
 
 @pytest.mark.parametrize("pr", OCCURRENCES)
@@ -111,7 +111,7 @@ def test_it_flags_each_python_occurrence(pr: str, tmp_path: Path) -> None:
     assert plant(tmp_path, files) == [rule.MESSAGE.format(*places)]
 
 
-def test_imports_an_idiom_the_lines_of_a_test_and_its_module_level_pass(
+def test_imports_decorators_an_idiom_and_what_a_test_states_pass(
     tmp_path: Path,
 ) -> None:
     assert plant(tmp_path, STATED) == []
@@ -119,23 +119,21 @@ def test_imports_an_idiom_the_lines_of_a_test_and_its_module_level_pass(
 
 def test_a_copy_of_80_characters_fails(tmp_path: Path) -> None:
     files = {
-        f"{UPDATE}/download_refusal_test.py": (
-            22,
-            [FIXTURE, SERVER.format("Whole"), STARTED],
-        ),
-        f"{UPDATE}/download_test.py": (
-            52,
-            [FIXTURE, SERVER.format("Planned"), STARTED],
-        ),
+        "src/ritmelli/update/download.py": (54, [STARTED]),
+        "src/ritmelli/update/run.py": (54, [STARTED]),
     }
-    places = (f"{UPDATE}/download_refusal_test.py:24", f"{UPDATE}/download_test.py:54")
+    places = ("src/ritmelli/update/download.py:54", "src/ritmelli/update/run.py:54")
     assert plant(tmp_path, files) == [rule.MESSAGE.format(*places)]
 
 
-def test_only_app_test_and_mic_setup_test_may_share_a_helper(tmp_path: Path) -> None:
+def test_only_the_frozen_copy_of_app_test_and_mic_setup_test_passes(
+    tmp_path: Path,
+) -> None:
     alone = ("src/ritmelli/app_test.py", "src/ritmelli/machine/mic_setup_test.py")
-    other = "src/ritmelli/other_test.py"
-    files = dict.fromkeys((*alone, other), (13, FROZEN))
-    assert plant(tmp_path, files) == [
-        rule.MESSAGE.format(f"{where}:14-17", f"{other}:14-17") for where in alone
-    ]
+    later = [FIXTURE.format("frozen"), *FROZEN, "", "", FIXTURE.format("pc"), *FROZEN]
+    files = {alone[0]: (29, later), alone[1]: (53, [FIXTURE.format("pc"), *FROZEN])}
+    plant(tmp_path, files)
+    (lint := tmp_path / "tools" / "lint").mkdir(parents=True)
+    places = (f"{alone[0]}:35-38", f"{alone[1]}:53-56")
+    found = runpy.run_path(shutil.copy(rule.__file__, lint))["FOUND"]
+    assert found == [rule.MESSAGE.format(*places)]
