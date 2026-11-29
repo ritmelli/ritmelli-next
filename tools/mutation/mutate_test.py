@@ -84,6 +84,9 @@ src/pkg/mod.py:24: <module>: ('a', '【') -> ('a',)
 CALLS = 'def run(log):\n    log.append("b")\n    return [*log, "a"]\n'
 FAILING = "def test_run():\n    assert False\n"
 SAME = "def same(a, b):\n    if a == b:\n        return 1\n    return 0\n"
+ABOVE = (
+    "from pkg.demo.same import same\n\n\ndef test_same():\n    assert same(1, 1) == 1\n"
+)
 SAME_TIME_TEST = """import os
 from pathlib import Path
 
@@ -148,7 +151,9 @@ def test_each_change_on_a_changed_line_is_shown_unless_listed(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     code = done.value.code
-    failing = "bad/calls.py: the tests next to it fail with no change\n"
+    failing = (
+        "bad/calls.py: the tests of its folder and those above fail with no change\n"
+    )
     assert (written.getvalue().decode(), code) == (failing + SHOWN, 1)
     assert capfd.readouterr() == ("", "")
     assert (planted[0] / "src/pkg/mod.py").read_bytes() == AFTER.encode()
@@ -162,6 +167,20 @@ def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
     (tmp_path / "pkg/same_test.py").write_text(SAME_TIME_TEST, "utf-8")
     assert mutate.survivors(tmp_path, "pkg/same.py", {2}, set()) == []
     assert (tmp_path / "pkg/same.py").read_text("utf-8") == SAME.replace("==", "!=")
+
+
+def test_the_tests_up_to_the_root_run_and_those_of_a_sibling_folder_do_not(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "pkg/demo/same.py": SAME,
+        "same_test.py": ABOVE,
+        "pkg/sibling/sibling_test.py": FAILING,
+    }
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, "utf-8")
+    assert mutate.survivors(tmp_path, "pkg/demo/same.py", {2}, set()) == []
 
 
 def test_a_base_git_does_not_know_stops_the_step(planted: tuple[Path, str]) -> None:

@@ -20,7 +20,7 @@ This file says when a review stops. Where another review rule disagrees, this fi
 - Every finding that reproduced is recorded with `tools/finding.py record`, after its name is checked with `tools/finding.py list`.
 - The fix for a finding changes a scenario of the command. It does not add one.
 - A finding that was turned down does not come back without a new argument.
-- The Mutation check changes each line the PR changed, one change at a time, and shows each change that no test next to the file caught. Each survivor gets the first answer that fits:
+- The Mutation check changes each line the PR changed, one change at a time, and shows each change that no test of the file's folder or of a folder above it caught. Each survivor gets the first answer that fits:
   1. The line does not need to exist: the code leaves.
   2. The test that should catch it is weak: that test is fixed, such as an `endswith` that takes any end becoming an exact comparison.
   3. A behavior has no test: a new scenario comes in, within the limits of AGENTS.md.
