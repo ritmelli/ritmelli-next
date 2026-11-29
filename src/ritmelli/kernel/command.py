@@ -107,7 +107,7 @@ def discover(package: ModuleType, /) -> Registry:
             if kind.__name__ != title:
                 raise TypeError(
                     f"{where}: {kind.__name__} is not {title}."
-                    f" Move {kind.__name__} to a file named for it."
+                    f" Rename it to {title}, or move it to a file named for it."
                 )
             if stem in commands:
                 raise TypeError(

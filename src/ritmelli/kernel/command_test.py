@@ -98,16 +98,16 @@ def test_the_commands_and_slices_of_a_package_are_found_by_folder(
 def test_a_command_is_named_for_its_file_and_one_file_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    renamed = features(
-        tmp_path, monkeypatch, "planted_renamed", {"queue/next.py": SKIP}
-    )
+    copied = {"queue/next.py": SKIP, "queue/skip.py": SKIP}
+    renamed = features(tmp_path, monkeypatch, "planted_renamed", copied)
     twice = {"playback/skip.py": SKIP, "queue/skip.py": SKIP}
     with pytest.raises(TypeError) as wrong:
         discover(renamed)
     with pytest.raises(TypeError) as again:
         discover(features(tmp_path, monkeypatch, "planted_twice", twice))
     assert str(wrong.value) == (
-        "features/queue/next.py: Skip is not Next. Move Skip to a file named for it."
+        "features/queue/next.py: Skip is not Next."
+        " Rename it to Next, or move it to a file named for it."
     )
     assert str(again.value) == (
         "features/queue/skip.py: command 'skip' is also declared in"
