@@ -33,13 +33,13 @@ from dataclasses import dataclass
 from ritmelli.kernel import Command, Role, command
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PHONE}, example=None)
 @dataclass(frozen=True)
 class PlayQueued(Command):
     qid: str
 """
 QUEUE = """[command.play_queued]
-roles = ["pc", "phone"]
+roles = ["phone"]
 args.qid = {type = "str"}
 
 [slice]
@@ -48,7 +48,7 @@ items = {type = "tuple[Item, ...]", default = "()", shown = ["phone"]}
 [type.Item]
 qid = {type = "str"}
 """
-LIST = """play_queued  features/queue/play_queued.py  pc phone
+LIST = """play_queued  features/queue/play_queued.py  phone
 """
 
 
