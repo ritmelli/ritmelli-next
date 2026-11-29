@@ -5,11 +5,11 @@ from ritmelli.kernel import Message, Outcome, Rejected, State
 
 
 def test_an_entry_whose_deck_failed_stays_out_and_the_deck_says_why() -> None:
-    loading = State().put(PlaybackState(Track("mock:broken", "Broken"), "loading"))
+    deck = State().put(PlaybackState(Track("mock:broken", "Broken")))
     event = DeckFailed(LoadDeck("memory:mock:broken"), "mock stream broken")
     why = {"title": "Broken", "reason": "mock stream broken"}
     text = 'Couldn\'t play "Broken" from the queue (mock stream broken).'
-    assert deck_failed(loading, event) == Outcome(
+    assert deck_failed(deck, event) == Outcome(
         State().put(PlaybackState(error=Message("queue.play_failed", why, text))),
         rejected=Rejected("queue.play_failed", **why),
     )
