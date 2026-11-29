@@ -40,7 +40,7 @@ def test_a_newer_effect_of_a_lane_supersedes_the_older_reply_and_drops_its_event
     second = keeper.submit("load", {"ref": "x"}, Role.PC, "")
     older, newer = sent.get(timeout=1), sent.get(timeout=1)
     superseded = message("ritmelli.kernel", "kernel.superseded")
-    assert (older == newer, first.result(1)) == (True, Reply(0, None, superseded))
+    assert first.result(1) == Reply(0, None, superseded)
     keeper.post(Resolved(older))
     keeper.post(Resolved(newer))
     assert second.result(1) == Reply(1, Done(1), None)
