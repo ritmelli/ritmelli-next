@@ -14,6 +14,7 @@ SAME_FILE = r"(?:\s+and\s+`:[1-9]\d*(?:-[1-9]\d*)?`)?"
 TREE = rf"(?:`([0-9a-f]{{7,40}}|{VERSION})`|({VERSION}))"
 OTHER_TREE = re.compile(rf"{SAME_FILE}\s+(?:of|at)\s+{TREE}")
 FOR = re.compile(rf"(?:\s+(?:of|at)\s+{TREE})?\s+for\s+`([^`]+)`")
+REPORTED = re.compile(r"\bcite[sd]\s+$")
 RELEASES = "https://github.com/ritmelli/ritmelli.git"
 Citation = tuple[int, str, str, int, int, str | None, str | None]
 
@@ -22,10 +23,12 @@ def citations(body: str) -> Iterator[Citation]:
     for number, line in enumerate(body.replace("\r", "").split("\n"), 1):
         for span in SPAN.finditer(line):
             cited = CITATION.fullmatch(span[1])
-            named = FOR.match(line, span.end())
+            reported = REPORTED.search(line, 0, span.start())
+            named = None if reported else FOR.match(line, span.end())
             if cited and (named or not OTHER_TREE.match(line, span.end())):
                 path, first, last = cited.groups()
-                tree, code = (named[1] or named[2], named[3]) if named else (None, None)
+                code = named and named[3].replace("\\|", "|")
+                tree = named and (named[1] or named[2])
                 yield number, span[1], path, int(first), int(last or first), tree, code
 
 
@@ -43,9 +46,9 @@ def wrong(
         contents = [read(tree, name) for name in files]
         lines = max(map(len, contents), default=0)
         cited = [b"\n".join(content[first - 1 : last]) for content in contents]
-        if tree is None and not files:
-            found.append(f"line {number}: {text}: no such file at the head")
-        elif tree is None and last > lines:
+        if not files and names(tree):
+            found.append(f"line {number}: {text}: no such file at {tree or 'the head'}")
+        elif files and last > lines:
             found.append(f"line {number}: {text}: the file has {lines} lines")
         elif code and files and all(code.encode() not in part for part in cited):
             found.append(f"line {number}: {text}: `{code}` is not on the cited lines")
@@ -73,7 +76,9 @@ def main(head: str) -> int:
         def names(tree: str | None) -> list[str]:
             if where(tree):
                 clone = ["--depth=1", "--branch", str(tree), RELEASES, where(tree)[1]]
-                git("clone", "--quiet", "--bare", *clone)
+                subprocess.run(
+                    ["git", "clone", "--quiet", "--bare", *clone], check=True
+                )
             listed = ["git", *where(tree), "ls-tree", "-r", "--name-only", tree or head]
             done = subprocess.run(listed, capture_output=True, check=tree is None)
             return done.stdout.decode().splitlines()

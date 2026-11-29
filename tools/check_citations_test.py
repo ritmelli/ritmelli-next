@@ -12,15 +12,11 @@ NAMES = [
     "src/ritmelli/update/client.py",
 ]
 DOWNLOAD = "src/ritmelli/update/download.py"
-PARAMETERS = [b"def download(", *[b"    url: str,"] * 5]
 TREES = {
     None: {
         name: [b""] * size for name, size in zip(NAMES, (120, 140, 210), strict=True)
     }
-    | {DOWNLOAD: [b""] * 57 + PARAMETERS + [b") -> None:"]},
-    "bd800e9": {
-        DOWNLOAD: [b""] * 57 + PARAMETERS + [b"    sleep: Sleep = time.sleep,"]
-    },
+    | {DOWNLOAD: [b""] * 57 + [b"def download(url: str | None) -> None:"]},
     "v0.7.0": {
         "server.py": [b""] * 2635 + [b'    ap.add_argument("--port", type=int)']
     },
@@ -36,7 +32,7 @@ MIGRATION = (
 
 def wrong(body: str) -> list[str]:
     return check_citations.wrong(
-        body, lambda tree: list(TREES.get(tree, {})), lambda t, n: TREES[t][n]
+        body, lambda tree: list(TREES[tree]), lambda t, n: TREES[t][n]
     )
 
 
@@ -80,10 +76,17 @@ def test_an_address_and_a_repo_are_not_citations() -> None:
 def test_the_code_after_for_is_on_the_cited_lines_of_the_cited_tree() -> None:
     hit = f"`{DOWNLOAD}:58` for `sleep`"
     draft = "`server.py:1845-1848` of v0.7.0 for `--port`"
-    fixed = f"`{DOWNLOAD}:64` at `bd800e9` for `sleep`, `server.py:2636` of v0.7.0 for `--port`"
-    assert wrong(f"{hit}\n{draft}\n{fixed}") == [
+    moved = "`app/server.py:2636` of v0.7.0 for `--port`"
+    past = "`server.py:2637` of v0.7.0 for `--no-browser`"
+    fixed = "`server.py:2636` of v0.7.0 for `--port`"
+    table = f"| 1 | `{DOWNLOAD}:58` for `url: str \\| None` | PASS |"
+    reported = "this body cited `comandos.py:11-16` of v0.7.0 for `AVANCO_ESPERA_S`"
+    body = [hit, draft, moved, past, fixed, table, reported]
+    assert wrong("\n".join(body)) == [
         f"line 1: {DOWNLOAD}:58: `sleep` is not on the cited lines",
         "line 2: server.py:1845-1848: `--port` is not on the cited lines",
+        "line 3: app/server.py:2636: no such file at v0.7.0",
+        "line 4: server.py:2637: the file has 2636 lines",
     ]
 
 
@@ -92,11 +95,14 @@ def test_a_release_is_cloned_to_be_read_and_a_tree_the_clone_lacks_is_not(
 ) -> None:
     trees = {("", "head"): {"tools/a.py": b""}}
 
-    def run(args: list[str], capture_output: bool, check: bool) -> SimpleNamespace:
-        assert capture_output
+    def run(
+        args: list[str], check: bool, capture_output: bool = False
+    ) -> SimpleNamespace:
         if args[1] == "clone":
+            assert check
             trees[args[-1], args[-3]] = {"server.py": b"\n--port\n"}
             return SimpleNamespace(stdout=b"")
+        assert capture_output
         tree, _, name = args[-1].partition(":")
         files = trees.get((args[2] if args[1] == "-C" else "", tree), {})
         if check and not files:
