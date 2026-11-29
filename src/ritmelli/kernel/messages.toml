@@ -9,3 +9,15 @@ pt = "O comando {name} ainda não funciona."
 ["kernel.bad_argument"]
 en = "The argument {name} {reason}."
 pt = "O argumento {name} está errado: {reason}."
+
+["kernel.not_allowed"]
+en = "You can't send this command."
+pt = "Você não pode enviar este comando."
+
+["kernel.defect"]
+en = "Something went wrong inside the app."
+pt = "Algo deu errado dentro do app."
+
+["kernel.effect_failed"]
+en = "An effect failed: {reason}."
+pt = "Um efeito falhou: {reason}."

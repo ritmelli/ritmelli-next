@@ -1,0 +1,157 @@
+import sys
+import threading
+from collections.abc import Callable, Mapping
+from concurrent.futures import Future
+from functools import partial
+from queue import SimpleQueue
+from typing import Any, NamedTuple, get_type_hints
+
+from ritmelli.kernel.codec import Json, decode
+from ritmelli.kernel.command import Outcome, Registry, Rejected, Result
+from ritmelli.kernel.effect import THREADS, Effect, Emit, Event, Executor
+from ritmelli.kernel.message import Message, message
+from ritmelli.kernel.roles import Role
+from ritmelli.kernel.state import State
+
+type Line = SimpleQueue[Callable[[], None] | None]
+
+
+class Snapshot(NamedTuple):
+    rev: int
+    state: State
+
+
+class Reply(NamedTuple):
+    rev: int
+    result: Result | None
+    error: Message | None
+
+
+def _drain(line: Line) -> None:
+    while (job := line.get()) is not None:
+        job()
+
+
+def _said(refused: Rejected, module: str) -> Message:
+    owner = "ritmelli.kernel" if refused.key.startswith("kernel.") else module
+    return message(owner, refused.key, **refused.params)
+
+
+class Keeper:
+    def __init__(
+        self,
+        registry: Registry,
+        executors: Mapping[type[Effect], Executor],
+        state: State,
+        /,
+    ) -> None:
+        defaults = {kind: kind() for kind in registry.slices}
+        self._registry = registry
+        self._executors = executors
+        self._now = Snapshot(0, State({**defaults, **state.slices}))
+        self._inbox: Line = SimpleQueue()
+        self._rails: dict[str, Line] = {rail: SimpleQueue() for rail in THREADS}
+        self._lines = [
+            self._rails[r] for r, count in THREADS.items() for _ in range(count)
+        ]
+        self._threads: list[threading.Thread] = []
+        self._subscribers: dict[object, Callable[[Snapshot], None]] = {}
+        self._emitted: dict[int, tuple[Effect, str]] = {}
+        self._awaited = {
+            (feature, get_type_hints(event)["of"])
+            for feature, event in registry.reactions
+            if event.feature is None
+        }
+
+    def start(self) -> None:
+        for line in (self._inbox, *self._lines):
+            thread = threading.Thread(target=_drain, args=(line,), daemon=True)
+            self._threads.append(thread)
+            thread.start()
+
+    def stop(self) -> None:
+        for line in (self._inbox, *self._lines):
+            line.put(None)
+        for thread in self._threads:
+            thread.join()
+
+    def submit(
+        self, name: str, args: Mapping[str, Json], role: Role, _request_id: str, /
+    ) -> Future[Reply]:
+        reply: Future[Reply] = Future()
+        reply.set_running_or_notify_cancel()
+        self._inbox.put(partial(self._answer, name, args, role, reply))
+        return reply
+
+    def snapshot(self) -> Snapshot:
+        return self._now
+
+    def subscribe(self, callback: Callable[[Snapshot], None], /) -> Callable[[], None]:
+        key = object()
+        self._subscribers[key] = callback
+        return partial(self._subscribers.__delitem__, key)
+
+    def post(self, event: Event, /) -> None:
+        self._inbox.put(partial(self._arrive, event))
+
+    def _answer(
+        self, name: str, args: Mapping[str, Json], role: Role, reply: Future[Reply]
+    ) -> None:
+        module = "ritmelli.kernel"
+        if (kind := self._registry.commands.get(name)) is None:
+            done = Rejected("kernel.unknown_command", name=name)
+        elif role not in kind.ROLES:
+            done = Rejected("kernel.not_allowed")
+        elif (apply := getattr(kind, "apply", None)) is None:
+            done = Rejected("kernel.not_implemented", name=name)
+        elif isinstance(command := decode(kind, args), Rejected):
+            done = command
+        else:
+            module = kind.__module__
+            done = self._settle(module.split(".")[2], partial(apply, command))
+        if isinstance(done, Rejected):
+            done = Outcome[Any](self._now.state, rejected=done)
+        if done.reply_on is None:
+            error = done.rejected and _said(done.rejected, module)
+            reply.set_result(Reply(self._now.rev, done.result, error))
+
+    def _settle(
+        self, feature: str, work: Callable[..., Outcome[Any]], *args: object
+    ) -> Outcome[Any] | Rejected:
+        try:
+            done = work(self._now.state, *args)
+        except Exception:
+            return Rejected("kernel.defect")
+        if done.state != self._now.state:
+            self._now = Snapshot(self._now.rev + 1, done.state)
+            for subscriber in tuple(self._subscribers.values()):
+                subscriber(self._now)
+        for effect in filter(None, (*done.effects, done.reply_on)):
+            self._send(feature, effect)
+        for event in done.events:
+            self.post(event)
+        return done
+
+    def _send(self, feature: str, effect: Effect) -> None:
+        if (feature, type(effect)) in self._awaited:
+            self._emitted[id(effect)] = (effect, feature)
+        executor = self._executors[type(effect)]
+        if executor.rail == "sound":
+            self._run(executor.run, effect)
+        else:
+            self._rails[executor.rail].put(partial(self._run, executor.run, effect))
+
+    def _run(self, run: Callable[[Any, Emit], None], effect: Effect) -> None:
+        try:
+            run(effect, self.post)
+        except Exception as error:
+            reason = f"{type(effect).__name__}: {error!r}"
+            said = message("ritmelli.kernel", "kernel.effect_failed", reason=reason)
+            print(said.text, file=sys.stderr)
+
+    def _arrive(self, event: Event) -> None:
+        emitter = self._emitted.pop(id(getattr(event, "of", None)), (None, ""))[1]
+        feature = event.feature or emitter
+        react = self._registry.reactions.get((feature, type(event)))
+        if react is not None:
+            self._settle(feature, react, event)
