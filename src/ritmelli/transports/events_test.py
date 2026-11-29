@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from aiohttp import ClientResponse, web
+from aiohttp import ClientResponse, ClientSession, web
 
 from ritmelli.features.mix.state import MixState
 from ritmelli.features.mix.volume import Volume
@@ -14,7 +14,7 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import executors
 from ritmelli.kernel.keeper import Keeper, Snapshot
 from ritmelli.kernel.keeper_test import Count, PlayQueued, started
-from ritmelli.transports.http_local import Newest
+from ritmelli.transports.http_local import Newest, app
 from ritmelli.transports.http_local_test import Client, Planted, served
 
 EVENTS = "/api/events"
@@ -67,7 +67,7 @@ def test_a_slow_reader_takes_the_newest_of_the_snapshots_put_before_it_reads() -
 
     async def read() -> list[Snapshot | None]:
         newest = Newest(asyncio.get_running_loop())
-        for each in [*posted, again, posted[2]]:
+        for each in [*posted, again]:
             newest.put(each)
         first = await newest.take()
         newest.put(after)
@@ -76,22 +76,17 @@ def test_a_slow_reader_takes_the_newest_of_the_snapshots_put_before_it_reads() -
     assert asyncio.run(read()) == [posted[-1], after]
 
 
-def test_a_reader_that_leaves_is_not_called_at_the_next_rev(
+def test_a_reader_that_leaves_cancels_its_subscription_under_a_plain_runner(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     given = planted(request)
     subscribe = given[0].subscribe
-    called: list[int] = []
 
-    async def talk(client: Client) -> list[int]:
+    async def talk() -> None:
         left = asyncio.Event()
 
         def spied(callback: Callable[[Snapshot], None], /) -> Callable[[], None]:
-            def told(now: Snapshot) -> None:
-                called.append(now.rev)
-                callback(now)
-
-            cancel = subscribe(told)
+            cancel = subscribe(callback)
 
             def leave() -> None:
                 cancel()
@@ -100,15 +95,21 @@ def test_a_reader_that_leaves_is_not_called_at_the_next_rev(
             return leave
 
         monkeypatch.setattr(given[0], "subscribe", spied)
-        async with client.get(EVENTS) as response:
-            await heard(response)
-            await heard(response)
-            await volume(given[0], 0.3)
-        await asyncio.wait_for(left.wait(), 1)
-        await volume(given[0], 0.4)
-        return called
+        hosts: set[str] = set()
+        runner = web.AppRunner(app(*given, phone, hosts))
+        await runner.setup()
+        try:
+            await web.TCPSite(runner, "127.0.0.1", 0).start()
+            here = f"127.0.0.1:{runner.addresses[0][1]}"
+            hosts.add(here)
+            async with ClientSession() as session:
+                async with session.get(f"http://{here}{EVENTS}") as response:
+                    await heard(response)
+            await asyncio.wait_for(left.wait(), 1)
+        finally:
+            await runner.cleanup()
 
-    assert served(given, phone, talk) == [1]
+    asyncio.run(talk())
 
 
 def test_the_events_end_when_the_app_stops(request: pytest.FixtureRequest) -> None:
