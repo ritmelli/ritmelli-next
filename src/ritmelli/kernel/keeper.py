@@ -10,6 +10,7 @@ from ritmelli.kernel.codec import Json, decode
 from ritmelli.kernel.command import Outcome, Registry, Rejected, Result
 from ritmelli.kernel.effect import THREADS, Effect, Emit, Event, Executor
 from ritmelli.kernel.message import Message, message
+from ritmelli.kernel.reply import Replies, expire, finish
 from ritmelli.kernel.roles import Role
 from ritmelli.kernel.state import State
 
@@ -57,6 +58,7 @@ class Keeper:
         self._threads: list[threading.Thread] = []
         self._subscribers: dict[object, Callable[[Snapshot], None]] = {}
         self._emitted: dict[int, tuple[Effect, str]] = {}
+        self._replies = Replies[Reply]()
         self._awaited = {
             (feature, get_type_hints(event)["of"])
             for feature, event in registry.reactions
@@ -76,11 +78,11 @@ class Keeper:
             thread.join()
 
     def submit(
-        self, name: str, args: Mapping[str, Json], role: Role, _request_id: str, /
+        self, name: str, args: Mapping[str, Json], role: Role, request_id: str, /
     ) -> Future[Reply]:
         reply: Future[Reply] = Future()
         reply.set_running_or_notify_cancel()
-        self._inbox.put(partial(self._answer, name, args, role, reply))
+        self._inbox.put(partial(self._answer, name, args, role, request_id, reply))
         return reply
 
     def snapshot(self) -> Snapshot:
@@ -95,8 +97,15 @@ class Keeper:
         self._inbox.put(partial(self._arrive, event))
 
     def _answer(
-        self, name: str, args: Mapping[str, Json], role: Role, reply: Future[Reply]
+        self,
+        name: str,
+        args: Mapping[str, Json],
+        role: Role,
+        request_id: str,
+        reply: Future[Reply],
     ) -> None:
+        if self._replies.joined(role, request_id, reply):
+            return
         module = "ritmelli.kernel"
         if (kind := self._registry.commands.get(name)) is None:
             done = Rejected("kernel.unknown_command", name=name)
@@ -109,11 +118,28 @@ class Keeper:
         else:
             module = kind.__module__
             done = self._settle(module.split(".")[2], partial(apply, command))
+            if not isinstance(done, Rejected) and done.reply_on is not None:
+                late = partial(self._inbox.put, partial(self._expire, reply))
+                expire(reply, kind.TIMEOUT, late)
+        self._close(done, module, reply)
+
+    def _close(
+        self, done: Outcome[Any] | Rejected, module: str, reply: Future[Reply]
+    ) -> None:
         if isinstance(done, Rejected):
             done = Outcome[Any](self._now.state, rejected=done)
-        if done.reply_on is None:
+        if done.reply_on is not None:
+            self._replies.wait(done.reply_on, reply)
+        else:
             error = done.rejected and _said(done.rejected, module)
-            reply.set_result(Reply(self._now.rev, done.result, error))
+            finish(reply, Reply(self._now.rev, done.result, error))
+
+    def _expire(self, reply: Future[Reply]) -> None:
+        said = message("ritmelli.kernel", "kernel.timeout")
+        finish(reply, Reply(self._now.rev, None, said))
+
+    def _fail(self, effect: Effect, said: Message) -> None:
+        finish(self._replies.take(effect), Reply(self._now.rev, None, said))
 
     def _settle(
         self, feature: str, work: Callable[..., Outcome[Any]], *args: object
@@ -148,10 +174,15 @@ class Keeper:
             reason = f"{type(effect).__name__}: {error!r}"
             said = message("ritmelli.kernel", "kernel.effect_failed", reason=reason)
             print(said.text, file=sys.stderr)
+            self._inbox.put(partial(self._fail, effect, said))
 
     def _arrive(self, event: Event) -> None:
-        emitter = self._emitted.pop(id(getattr(event, "of", None)), (None, ""))[1]
+        of = getattr(event, "of", None)
+        emitter = self._emitted.pop(id(of), (None, ""))[1]
+        reply = self._replies.take(of)
         feature = event.feature or emitter
         react = self._registry.reactions.get((feature, type(event)))
         if react is not None:
-            self._settle(feature, react, event)
+            done = self._settle(feature, react, event)
+            if reply is not None:
+                self._close(done, react.__module__, reply)

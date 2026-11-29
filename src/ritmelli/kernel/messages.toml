@@ -21,3 +21,7 @@ pt = "Algo deu errado dentro do app."
 ["kernel.effect_failed"]
 en = "An effect failed: {reason}."
 pt = "Um efeito falhou: {reason}."
+
+["kernel.timeout"]
+en = "The app took too long to answer."
+pt = "O app demorou demais para responder."

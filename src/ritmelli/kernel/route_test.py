@@ -7,7 +7,7 @@ import pytest
 from ritmelli.kernel import Command, Emit, Event, Outcome, Role, State, command
 from ritmelli.kernel.command import Registry
 from ritmelli.kernel.command_test import Done
-from ritmelli.kernel.keeper import Snapshot
+from ritmelli.kernel.keeper import Reply, Snapshot
 from ritmelli.kernel.keeper_test import Heard, Resolve, kept, started
 from ritmelli.kernel.reaction import Reactions
 
@@ -72,4 +72,4 @@ def test_each_event_reaches_its_emitter_or_its_feature_in_order_and_a_reply_on_w
         (3, ("ticked", "route_test", "autoplay")),
         (4, ("ticked", "route_test", "autoplay", "b")),
     ]
-    assert (seen.empty(), reply.done()) == (True, False)
+    assert (seen.empty(), reply.result(1)) == (True, Reply(2, None, None))
