@@ -35,7 +35,6 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 
 - `hand-rolled-library-call`: a loop or a walk that does what a library call already does (#34).
 - `assert-repeats-earlier-check`: an `assert` or a check that repeats an earlier one (#37).
-- `guard-for-hand-built-state`: a `try` or an `if` that guards a state only a hand-built input reaches (#46).
 - `timeout-skips-the-restore`: a call that runs past its timeout and skips the step that puts the old state back (#43).
 - `check-satisfied-by-generic-text`: a check that matches text so generic it passes without the thing it looks for (#111).
 - `check-passes-on-empty-read`: a check that passes when it reads nothing, because it does not require the lines or files it compares (#131).
@@ -50,6 +49,7 @@ Lint rules, CI steps, check scripts and the root files that hold a rule or an ex
 - `exemption-wider-than-its-reason`: an exemption that lets through more than the case it was made for, such as every function named `test*` in any file (#123).
 - `rule-scope-narrower-than-its-text`: a lint rule that reads fewer files or cases than the written rule it enforces (#130).
 - `check-fails-a-correct-form`: a check that fails or crashes on a correct form of what it reads, such as a keyword argument or a host with a port (#161).
+- `shared-list-read-two-ways`: a list or a file that two places read by different rules, such as a line of a paths file taken as a literal prefix in one and as a git pathspec in the other (#175).
 
 ### Tests
 
@@ -61,13 +61,16 @@ The files pytest collects: `*_test.py` and `*_measure.py`.
 
 `*.md`, the comments and docstrings in `*.py`, and the comments in `*.ps1`, `*.iss`, `*.yml`, `*.cpp`, `*.h`, `*.bat` and `*.psd1`.
 
-- `comment-states-false-fact`: a comment that states something false, in a file that can have comments, such as a `.ps1`, `.iss` or `.yml` (#84).
+- `doc-sentence-repeats-a-nearby-one`: a sentence that says again what a nearby sentence, step or table row of the same file says (#200).
 
 ### Every PR
 
 Every PR: its body, its proof and every file of its diff.
 
+- `guard-for-hand-built-state`: a `try`, an `if`, a `match` case, a branch of a check or a part of a pattern that handles or matches a state or a form only a hand-built input reaches, such as `ast.AsyncFunctionDef` in a repo with no `async def` (#46).
 - `cut-missing-from-pr-body`: a port that leaves something out that the PR body does not list (#55).
+- `overstated-claim-in-pr-body`: the PR body or a commit message claims more than the diff or the proof shows (#83).
+- `comment-states-false-fact`: a comment, a docstring, a doc or the `proof` of a kind that states something false, such as a step that leaves out a condition the code keeps (#84).
 - `wrong-count-in-pr-body`: a number in the PR body that its own command, run again, does not give (#93).
 - `cut-effect-missing-from-pr-body`: a cut the PR body lists without what it changes, such as a case it now lets through or a step that now runs first (#102).
 - `proof-script-leaves-pc-changed`: a proof script that leaves the PC other than it found it, on its way out or when it dies halfway (#132).
