@@ -1,29 +1,33 @@
 import ast
 import re
-from collections import defaultdict
+from collections import abc, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().relative_to(ROOT)
 FOLDERS = (".github", "filter", "installer", "src", "tools")
 SUFFIXES = (".ps1", ".yml", ".sh", ".bat", ".iss")
-TRIVIAL = re.compile(r".{0,25}$|#Requires |\$\w+Preference = ")
-YAML_KEY = re.compile(r"(- )?[\w-]+:( |$)")
+TRIVIAL = r".{0,25}$|#Requires |\$\w+Preference = "
+SKIPPED = {".py": r"import |from \S+ import ", ".yml": rf"{TRIVIAL}|(- )?[\w-]+:( |$)"}
+LEFT_ALONE = ("src/ritmelli/app_test.py", "src/ritmelli/machine/mic_setup_test.py")
 SMALLEST_COPY = 80
-MESSAGE = "{} repeats {}. Keep one copy, in a place both scripts use."
-
-
-def weight(text: str) -> int:
-    return 0 if TRIVIAL.match(text) else len(text)
+MESSAGE = "{} repeats {}. Keep one copy, in a place both files use."
 
 
 def script(path: Path) -> list[str]:
-    lines = [t.strip() for t in path.read_text("utf-8-sig").splitlines()]
-    return ["" if path.suffix == ".yml" and YAML_KEY.match(t) else t for t in lines]
+    lines = list(map(str.strip, (source := path.read_text("utf-8-sig")).splitlines()))
+    kept = [not path.name.endswith("_test.py")] * len(lines)
+    for node in [] if all(kept) else ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            for n in range(node.lineno - 1, node.end_lineno or 0):
+                kept[n] = not node.name.startswith("test")
+    trivial = re.compile(SKIPPED.get(path.suffix, TRIVIAL))
+    return [t if kept[n] and not trivial.match(t) else "" for n, t in enumerate(lines)]
 
 
 def scripts(root: Path) -> dict[str, list[str]]:
     paths = [p for f in FOLDERS for p in (root / f).rglob("*") if p.suffix in SUFFIXES]
+    paths += (root / "src").rglob("*.py")
     return {p.relative_to(root).as_posix(): script(p) for p in sorted(paths)}
 
 
@@ -34,26 +38,22 @@ def run(one: list[str], two: list[str], i: int, j: int) -> range:
     return range(i, i + same.index(False))
 
 
-def span(path: str, counted: list[int], shift: int) -> str:
-    first, last = counted[0] + shift + 1, counted[-1] + shift + 1
-    return f"{path}:{first}" + (f"-{last}" if last > first else "")
+def span(path: str, at: list[int], by: int) -> str:
+    return f"{path}:{at[0] + by + 1}" + (f"-{at[-1] + by + 1}" if len(at) > 1 else "")
 
 
-def copies(texts: dict[str, list[str]]) -> list[str]:
+def copies(texts: dict[str, list[str]]) -> abc.Iterator[str]:
     places: dict[str, list[tuple[str, int]]] = defaultdict(list)
-    for path, lines in texts.items():
-        for n in [n for n, text in enumerate(lines) if weight(text)]:
-            places[lines[n]].append((path, n))
-    found: set[str] = set()
-    for spots in places.values():
-        for (a, i), (b, j) in [(x, y) for x in spots for y in spots if x[0] < y[0]]:
-            counted = [n for n in run(texts[a], texts[b], i, j) if weight(texts[a][n])]
-            if sum(len(texts[a][n]) for n in counted) >= SMALLEST_COPY:
-                found.add(MESSAGE.format(span(a, counted, 0), span(b, counted, j - i)))
-    return sorted(found)
+    for path, n in [(p, n) for p in texts for n, t in enumerate(texts[p]) if t]:
+        places[texts[path][n]].append((path, n))
+    pairs = [(x, y) for s in places.values() for x in s for y in s if x[0] < y[0]]
+    for (a, i), (b, j) in [p for p in pairs if (p[0][0], p[1][0]) != LEFT_ALONE]:
+        counted = [n for n in run(texts[a], texts[b], i, j) if texts[a][n]]
+        if sum(len(texts[a][n]) for n in counted) >= SMALLEST_COPY:
+            yield MESSAGE.format(span(a, counted, 0), span(b, counted, j - i))
 
 
-FOUND = copies(scripts(ROOT))
+FOUND = sorted(set(copies(scripts(ROOT))))
 
 
 def check(path: Path, _tree: ast.Module, _source: str) -> list[tuple[int, str]]:

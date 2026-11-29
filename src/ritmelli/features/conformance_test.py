@@ -1,18 +1,17 @@
 from collections.abc import Iterator
-from dataclasses import is_dataclass
-from typing import Any, get_args, get_type_hints
+from typing import Any, get_type_hints
 
 import pytest
 from aiohttp import ClientTimeout
-from aiohttp.test_utils import TestClient, TestServer, loop_context
 
 import ritmelli.features
-from ritmelli.kernel import LocalPath, Role, State
+from ritmelli.kernel import Role, State
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
-from ritmelli.kernel.state import visible
-from ritmelli.transports.http_local import REQUEST_ID, app
+from ritmelli.kernel.state import holds_a_path, visible
+from ritmelli.transports.http_local import REQUEST_ID
+from ritmelli.transports.http_local_test import Client, served
 
 REGISTRY = discover(ritmelli.features)
 ROLE = "X-Role"
@@ -33,36 +32,23 @@ def sent(keeper: Keeper, name: str, asked: list[tuple[Role, str]], /) -> list[Sa
     path = f"/api/command/{name}"
     args = REGISTRY.commands[name].EXAMPLE or {}
 
-    async def talk() -> list[Said]:
-        hosts: set[str] = set()
-        made = app(keeper, {}, lambda each: Role(each.headers[ROLE]), hosts)
+    async def talk(client: Client) -> list[Said]:
         said: list[Said] = []
-        async with TestClient(TestServer(made, host="127.0.0.1", port=0)) as client:
-            hosts.add(f"{client.host}:{client.port}")
-            for role, request_id in asked:
-                headers = {ROLE: role.value, REQUEST_ID: request_id}
-                async with client.post(
-                    path, json=args, headers=headers, timeout=WAIT
-                ) as response:
-                    said.append((response.status, await response.json()))
+        for role, request_id in asked:
+            headers = {ROLE: role.value, REQUEST_ID: request_id}
+            async with client.post(
+                path, json=args, headers=headers, timeout=WAIT
+            ) as response:
+                said.append((response.status, await response.json()))
         return said
 
-    with loop_context() as loop:
-        return loop.run_until_complete(talk())
+    return served((keeper, {}), lambda each: Role(each.headers[ROLE]), talk)
 
 
 def verdict(status: int, said: dict[str, Any], /) -> str:
     key = said["error"]["key"] if status >= 400 else ""
     refused = status == 409
     return "answered" if status < 400 or refused else f"{status} {key}"
-
-
-def holds_a_path(kind: object, walked: frozenset[object], /) -> bool:
-    if kind in walked:
-        return False
-    inner = get_type_hints(kind).values() if is_dataclass(kind) else get_args(kind)
-    walk = walked | {kind}
-    return kind is LocalPath or any(holds_a_path(each, walk) for each in inner)
 
 
 @pytest.mark.parametrize("name", sorted(REGISTRY.commands))
