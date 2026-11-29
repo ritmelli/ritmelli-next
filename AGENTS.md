@@ -16,6 +16,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 - Tests sit next to the code: at most 3 scenarios per command, 6 per test file elsewhere. A new voice effect, source or piece brings none; the catalog conformance covers it. The conformance of a catalog sits in its folder or a folder above it, where the Mutation check finds it. The rule is tools/lint/scenarios_past_the_file_limit.py.
 - English everywhere, one name per concept, from GLOSSARY.md. No `utils.py`, `helpers.py`, `common/` or `Manager`. No date, round, PR number or song name in code. The exception is tools/lint/<name>_test.py: it cites the PRs of its occurrences as `#<n>`, and tools/lint/run.py requires it.
 - No comment in Python: the why goes in a name, a test, the PR or docs/. The rule is tools/lint/no_comments.py.
+- A finding is recorded with tools/finding.py, as "Findings" in CONTRIBUTING.md shows.
 
 ## Where things live
 
@@ -44,34 +45,12 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 
 ## Core
 
-Core is the CORE line above, and every path no other kind covers. Only the `core` kind covers it.
+Core is the CORE line above, and every path no other kind covers. Only the `core` kind covers it. kernel/ stays under 900 lines of code, its tests aside.
 A core PR goes in through the merge queue with every check green, after its proof card and the decision of the final reviewer the owner named. An agent never bypasses a check.
-kernel/ stays under 900 lines.
 
 If this file and the code disagree, the code wins.
 
 ## Proof
 
-The proof of a PR is what its kind says in `proof`.
-A verifier that did not write the code runs it and reports PASS or FAIL.
-The merge queue takes only PASS.
-The verifier's report, the proof card, sits under `## Proof` in the PR body and ends with `Verdict: PASS on <head>`.
-The Budget check reads it on the current head: a push after the proof asks for the proof again.
-
-## Findings
-
-Look for the name before you record a finding: the same problem keeps the same name.
-Record it after its command ran again and reproduced, with that output saved to a file.
-Fill in the upper-case words. KIND is bug, leftover or rule. `--dry-run` prints what it would do and writes nothing.
-
-```text
-uv run python tools/finding.py list
-uv run python tools/finding.py record --name NAME --kind KIND --pr N --file PATH --line N \
-  --command "COMMAND" --output-file FILE
-```
-
-An issue with the label `promote` gets one PR that adds a lint rule and closes the issue.
-An issue that also has `no-lint` gets no lint rule: it stays open, and REVIEW.md lists it.
-A ready ruff rule comes first: its code in `select` in ruff.toml, and each occurrence in tools/lint/ruff/<CODE>/pr<n>.py.
-With no ruff rule, write tools/lint/<name>.py and a <name>_test.py that cites both PRs.
-CONTRIBUTING.md walks through a whole example.
+The proof of a PR is what its kind says in `proof`, run by a verifier that did not write the code. The merge queue takes only PASS.
+The proof card sits under `## Proof` in the PR body and ends with `Verdict: PASS on <head>`. The Budget check reads it on the current head: a push after the proof asks for it again.
