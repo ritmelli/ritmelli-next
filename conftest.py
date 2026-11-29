@@ -39,7 +39,7 @@ def real_registry() -> None:
 @pytest.fixture(autouse=True)
 def no_real_effect(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[list[str]]:
+) -> Iterator[None]:
     reached: list[str] = []
     ports: list[str] = list(PROGRAMS)
     if sys.platform == "win32" and "real_registry" not in request.fixturenames:
@@ -52,6 +52,6 @@ def no_real_effect(
     monkeypatch.setitem(
         sys.modules, "sounddevice", types.SimpleNamespace(query_hostapis=sound)
     )
-    yield reached
+    yield
     if reached:
         pytest.fail(reached[0])

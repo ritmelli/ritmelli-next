@@ -22,9 +22,9 @@ def test_a_port_reached_with_no_fake_fails_the_test(
     root = request.config.rootpath / "conftest.py"
     pytester.makeconftest(root.read_text(encoding="utf-8"))
     pytester.makepyfile(
-        "import contextlib, importlib\n"
+        "import importlib, pytest\n"
         "def test_caught():\n"
-        "    with contextlib.suppress(Exception):\n"
+        "    with pytest.raises(RuntimeError):\n"
         f"        importlib.import_module({module!r}).{name}(0)\n"
     )
     result = pytester.runpytest_inprocess()
