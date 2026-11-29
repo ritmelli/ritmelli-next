@@ -49,16 +49,6 @@ class Registry:
     HKEY_LOCAL_MACHINE = "HKLM"
     KEY_SET_VALUE = 0x2
     REG_SZ = 1
-
-
-class Registry:
-    HKEY_LOCAL_MACHINE = "HKLM"
-    REG_SZ = SZ
-    REG_DWORD = DWORD
-    REG_MULTI_SZ = MULTI
-    KEY_READ = 0x20019
-    KEY_SET_VALUE = 0x2
-    KEY_ALL_ACCESS = 0xF003F
 """,
 }
 NOT_PACKED = """\
@@ -94,8 +84,9 @@ def test_it_flags_each_occurrence_and_passes_it_one_per_line(
     assert flagged(ONE_PER_LINE[pr]) == []
 
 
-def test_it_flags_a_list_of_names_too() -> None:
-    assert flagged("[A, B] = 1, 2\n") == [1]
+def test_it_flags_a_list_of_names_and_a_name_stored_in_the_value() -> None:
+    source = "[A, B] = 1, 2\nclass R:\n    C, D = (n for n in 'ab'), 2\n"
+    assert flagged(source) == [1, 3]
 
 
 def test_what_does_not_count_passes_and_an_annotated_pack_does_not_parse() -> None:

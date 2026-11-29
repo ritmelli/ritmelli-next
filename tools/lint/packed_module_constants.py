@@ -1,5 +1,6 @@
 import ast
 from pathlib import Path
+from typing import TypeGuard
 
 MESSAGE = "constants packed in one assignment. Write one constant per line."
 
@@ -10,15 +11,15 @@ def names(target: ast.expr, count: int) -> bool:
     return all(isinstance(item, ast.Name) for item in target.elts)
 
 
-def packed(node: ast.stmt) -> bool:
+def packed(node: ast.stmt) -> TypeGuard[ast.Assign]:
     if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Tuple):
         return False
     return any(names(target, len(node.value.elts)) for target in node.targets)
 
 
-def uppercase(node: ast.stmt) -> bool:
-    every = [n for n in ast.walk(node) if isinstance(n, ast.Name)]
-    return all(n.id.isupper() for n in every if isinstance(n.ctx, ast.Store))
+def uppercase(node: ast.Assign) -> bool:
+    every = [n for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)]
+    return all(n.id.isupper() for n in every)
 
 
 def check(_path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
