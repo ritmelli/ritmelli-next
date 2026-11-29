@@ -9,7 +9,7 @@ import pytest
 
 TOOL = Path(__file__).with_name("prove.py")
 FAKE = """
-import json, sys, threading
+import json, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 STATE = json.loads(open(sys.argv[2]).read()) if sys.argv[1:] else {}
@@ -40,7 +40,9 @@ class Door(BaseHTTPRequestHandler):
         role = "phone" if self.server is PHONE else "remote" if remote else "pc"
         status = STATUS.get((name, role), 403)
         SENT.extend([{"name": name, "role": role}] * (status == 200))
-        self.answer(status, json.dumps({"ok": status == 200}).encode())
+        time.sleep(status == 504)
+        said = json.dumps({"ok": status == 200}).encode()
+        self.answer(status, b"500 Internal Server Error" if status == 500 else said)
 
 
 PC = ThreadingHTTPServer(("127.0.0.1", 0), Door)
@@ -66,7 +68,7 @@ volume = 0.5
 role = "pc"
 command = "play"
 args = {}
-reply = {ok = true, status = 200}
+reply = {ok = true}
 
 [[step]]
 state = {"mix.volume" = 0.5, "fake.sent" = [{name = "play"}]}
@@ -81,6 +83,9 @@ reply = {ok = true}
 [[step]]
 stat = {}
 state = {"fake.sent" = [{name = "play"}]}
+
+[[step]]
+reply = {ok = true}
 """
 
 
@@ -117,19 +122,24 @@ def test_every_check_passes_and_each_app_exits_by_itself_when_its_stdin_closes(
 
 
 def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    fake = FAKE.replace('("pause", "pc"): 501', '("pause", "pc"): 500')
+    monkeypatch.setattr(prove, "READ_TIMEOUT", 0.3)
+    fake = FAKE.replace('409, ("pause", "pc"): 501', '500, ("pause", "pc"): 504')
     assert prove.main(faked(tmp_path, fake, "broken.proof.toml", BROKEN)) == 1
-    reply = '{"ok": false, "status": 409} does not match {"ok": true}'
+    said = '{"text": "500 Internal Server Error"}'
+    reply = '{"text": "500 Internal Server Error", "status": 500} does not match {"ok": true}'
     state = (
         'stat is not a key of a step; fake.sent [] does not match [{"name": "play"}]'
     )
     assert capsys.readouterr().out.splitlines() == [
-        *GENERIC[:3],
-        'FAIL pause shell answers 501 as pc: 500 {"ok": false}',
+        GENERIC[0],
+        f"FAIL play example as phone: 500 {said}",
+        GENERIC[2],
+        "FAIL every command: pause shell answers 501 as pc: timed out",
         f"FAIL broken.proof.toml step 1: the reply {reply}",
         f"FAIL broken.proof.toml step 2: {state}",
+        "FAIL broken.proof.toml step 3: 'role'",
     ]
 
 
@@ -158,6 +168,7 @@ def test_an_app_that_stays_open_with_no_ports_fails_at_the_timeout_and_is_ended(
     started = spied(monkeypatch)
     assert prove.main([sys.executable, "-c", "import time; time.sleep(30)"]) == 1
     assert capsys.readouterr().out.splitlines() == [
-        "FAIL every command: the app printed no ports in 0.2 s"
+        "FAIL src/ritmelli/features: not a folder",
+        "FAIL every command: the app printed no ports in 0.2 s",
     ]
     assert started[0].returncode not in (None, 0)

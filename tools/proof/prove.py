@@ -59,7 +59,11 @@ def _sent(ports: dict[str, str], role: str, name: str, args: object) -> tuple[in
     body = json.dumps(args)
     door.request("POST", f"/api/command/{name}", body, headers if remote else {})
     reply = door.getresponse()
-    return reply.status, json.loads(reply.read())
+    raw = reply.read()
+    try:
+        return reply.status, json.loads(raw)
+    except ValueError:
+        return reply.status, {"text": raw.decode()}
 
 
 def _state(pc: str) -> dict[str, Any]:
@@ -85,8 +89,11 @@ def _matches(want: Any, got: Any) -> bool:
 
 def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> list[str]:
     def asked(role: str, args: object, wanted: tuple[int, ...], what: str) -> str:
-        status, said = _sent(ports, role, name, args)
         line = f"{name} {what} as {role}"
+        try:
+            status, said = _sent(ports, role, name, args)
+        except OSError as error:
+            raise OSError(f"{line}: {error}") from error
         if status in wanted:
             return f"PASS {line}"
         return f"FAIL {line}: {status} {json.dumps(said)}"
@@ -116,7 +123,7 @@ def _every_command(app: list[str]) -> list[str]:
 
 def _step(ports: dict[str, str], step: dict[str, Any]) -> list[str]:
     wrong = [f"{key} is not a key of a step" for key in sorted(step.keys() - STEP_KEYS)]
-    if "command" in step:
+    if "command" in step or "reply" in step:
         status, said = _sent(ports, step["role"], step["command"], step["args"])
         got = {**said, "status": status}
         if not _matches(step.get("reply", {}), got):
@@ -158,10 +165,11 @@ def main(argv: list[str]) -> int:
         folder, argv = argv[1], argv[2:]
     app = argv or [sys.executable, "-m", "ritmelli.app", "--mock"]
     scripts = sorted(Path(folder).glob("*/*.proof.toml"))
+    missing = [] if Path(folder).is_dir() else [f"FAIL {folder}: not a folder"]
     with ThreadPoolExecutor(AT_ONCE) as pool:
         checks = [pool.submit(_every_command, app)]
         checks += [pool.submit(_script, app, script) for script in scripts]
-        lines = [line for check in checks for line in check.result()]
+        lines = missing + [line for check in checks for line in check.result()]
     for line in lines:
         print(line)
     return 1 if any(line.startswith("FAIL") for line in lines) else 0
