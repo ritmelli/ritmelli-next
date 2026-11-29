@@ -290,8 +290,8 @@ so the merge closes the issue.
 with `Manager` in the name, which AGENTS.md bans. A rule of ours is `tools/lint/<name>.py`, the issue name with `_` for
 `-`. Its `check(path, tree, source)` gets the path from the repository root and the `ast` of the source. It returns
 `(line, message)` pairs. A rule that sets `FILES`, a glob from the root such as `.github/workflows/*.yml`, runs on
-those files instead, with an empty tree. Its test, `<name>_test.py`, holds the real occurrences and cites each PR as
-`#<n>`:
+those files instead, with an empty tree. No rule gets a file under `tools/lint/ruff/`, the cases of step 4. Its test,
+`<name>_test.py`, holds the real occurrences and cites each PR as `#<n>`:
 
 ```sh
 cat > tools/lint/manager_class.py <<'EOF'

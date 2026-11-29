@@ -44,12 +44,12 @@ def wrong(
             continue
         files = [n for n in names(tree) if n == path or n.endswith(f"/{path}")]
         contents = [read(tree, name) for name in files]
-        lines = max(map(len, contents), default=0)
+        count = max(map(len, contents), default=0)
         cited = [b"\n".join(content[first - 1 : last]) for content in contents]
         if not files and names(tree):
             found.append(f"line {number}: {text}: no such file at {tree or 'the head'}")
-        elif files and last > lines:
-            found.append(f"line {number}: {text}: the file has {lines} lines")
+        elif files and last > count:
+            found.append(f"line {number}: {text}: the file has {count} lines")
         elif code and files and all(code.encode() not in part for part in cited):
             found.append(f"line {number}: {text}: `{code}` is not on the cited lines")
     return found

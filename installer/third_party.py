@@ -147,11 +147,11 @@ def package_sections(names: set[str]) -> list[Section]:
 
 def write(out: Path, version: str, sections: list[Section]) -> list[str]:
     """Writes the list of the parts, then the text of each, and returns the list."""
-    listing = [f"  {title:<40} {terms}" for title, terms, _ in sections]
+    listing = [f"  {title:<40} {named}" for title, named, _ in sections]
     rule = "=" * 100
     parts = [
-        f"{rule}\n{title} ({terms})\n{rule}\n\n{text}\n"
-        for title, terms, text in sections
+        f"{rule}\n{title} ({named})\n{rule}\n\n{text}\n"
+        for title, named, text in sections
     ]
     head = HEADER.format(version=version)
     out.write_text(
