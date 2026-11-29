@@ -65,9 +65,9 @@ The `Title` step of the Budget check enforces these rules. It runs again when th
 | `chore` | Upkeep of the repo that is none of the above, such as a lint rule. |
 | `revert` | Undoes a merged PR. The title the Revert button of GitHub writes, `Revert "<title>"`, passes as it is. |
 
-The scope is the folder the PR is about: `machine`, `update`, `audio`, `features`, `kernel`, `storage`, `sources` or
-`ports` in `src/ritmelli/`, or `installer`, `filter`, `ui` or `tools` at the root. Use `lint` for `tools/lint/`, and
-the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
+The scope is the folder the PR is about: `machine`, `update`, `audio`, `features`, `kernel`, `storage`, `sources`,
+`ports` or `transports` in `src/ritmelli/`, or `installer`, `filter`, `ui` or `tools` at the root. Use `lint` for
+`tools/lint/`, and the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
 
 Write the description in plain words, in the imperative (`port the silent device check`). In a `fix`, say what is true
 after the fix (`the build stops when ...`). No PR number.
@@ -180,6 +180,21 @@ A rule enters only with two real cases, so the lint grows with the problems that
 Each finding is one issue titled `finding: <name>`, with the label `finding`. Only `tools/finding.py` writes it.
 Each occurrence adds the PR, the file, the line, the command and its output.
 When a second PR has the same finding, the script adds the label `promote`.
+
+Look for the name before you record a finding: the same problem keeps the same name.
+Record it after its command ran again and reproduced, with that output saved to a file.
+Fill in the upper-case words. KIND is bug, leftover or rule. `--dry-run` prints what it would do and writes nothing.
+
+```text
+uv run python tools/finding.py list
+uv run python tools/finding.py record --name NAME --kind KIND --pr N --file PATH --line N \
+  --command "COMMAND" --output-file FILE
+```
+
+An issue with the label `promote` gets one PR that adds a lint rule and closes the issue.
+An issue that also has `no-lint` gets no lint rule: it stays open, and REVIEW.md lists it.
+A ready ruff rule comes first: its code in `select` in ruff.toml, and each occurrence in tools/lint/ruff/<CODE>/pr<n>.py.
+With no ruff rule, write tools/lint/<name>.py and a <name>_test.py that cites both PRs.
 
 ### An example, start to end
 
