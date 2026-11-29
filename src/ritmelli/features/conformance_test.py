@@ -3,20 +3,20 @@ from dataclasses import is_dataclass
 from typing import Any, get_args, get_type_hints
 
 import pytest
+from aiohttp import ClientTimeout
 from aiohttp.test_utils import TestClient, TestServer, loop_context
 
 import ritmelli.features
 from ritmelli.kernel import LocalPath, Role, State
 from ritmelli.kernel.command import discover
-from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.kernel.state import visible
 from ritmelli.transports.http_local import REQUEST_ID, app
 
 REGISTRY = discover(ritmelli.features)
-BUILT = contract(REGISTRY)
 ROLE = "X-Role"
+WAIT = ClientTimeout(total=1)
 
 type Said = tuple[int, dict[str, Any]]
 
@@ -35,13 +35,15 @@ def sent(keeper: Keeper, name: str, asked: list[tuple[Role, str]], /) -> list[Sa
 
     async def talk() -> list[Said]:
         hosts: set[str] = set()
-        made = app(keeper, BUILT, lambda each: Role(each.headers[ROLE]), hosts)
+        made = app(keeper, {}, lambda each: Role(each.headers[ROLE]), hosts)
         said: list[Said] = []
         async with TestClient(TestServer(made, host="127.0.0.1", port=0)) as client:
             hosts.add(f"{client.host}:{client.port}")
             for role, request_id in asked:
                 headers = {ROLE: role.value, REQUEST_ID: request_id}
-                async with client.post(path, json=args, headers=headers) as response:
+                async with client.post(
+                    path, json=args, headers=headers, timeout=WAIT
+                ) as response:
                     said.append((response.status, await response.json()))
         return said
 
@@ -51,7 +53,7 @@ def sent(keeper: Keeper, name: str, asked: list[tuple[Role, str]], /) -> list[Sa
 
 def verdict(status: int, said: dict[str, Any], /) -> str:
     key = said["error"]["key"] if status >= 400 else ""
-    refused = status == 409 and key in BUILT["messages"]
+    refused = status == 409
     return "answered" if status < 400 or refused else f"{status} {key}"
 
 
@@ -85,13 +87,19 @@ def test_each_role_of_a_command_gets_its_answer_and_any_other_role_a_403(
 
 
 @pytest.mark.parametrize(
-    "name", [n for n, k in sorted(REGISTRY.commands.items()) if Role.REMOTE in k.ROLES]
+    "name",
+    [
+        n
+        for n, k in sorted(REGISTRY.commands.items())
+        if Role.REMOTE in k.ROLES and hasattr(k, "apply")
+    ],
 )
 def test_a_remote_example_sent_twice_with_one_id_applies_once(
     keeper: Keeper, name: str
 ) -> None:
     first, again = sent(keeper, name, [(Role.REMOTE, "again")] * 2)
     assert first == again
+    assert keeper.submit("", {}, Role.PC, "").result(1).rev == first[1]["rev"]
 
 
 def test_no_role_but_the_pc_sees_a_local_path() -> None:

@@ -77,7 +77,6 @@ forbidden_modules =
     sounddevice
 ignore_imports =
     ritmelli.features.conformance_test -> aiohttp
-    ritmelli.features.conformance_test -> ritmelli.kernel.contract
     ritmelli.features.conformance_test -> ritmelli.kernel.keeper
     ritmelli.features.conformance_test -> ritmelli.transports.http_local
     ritmelli.features.catalog_test -> ritmelli.kernel.contract
