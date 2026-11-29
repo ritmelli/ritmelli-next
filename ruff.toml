@@ -57,6 +57,7 @@ extend-immutable-calls = ["ritmelli.kernel.shown"]
 "tempfile".msg = "A handler does no I/O. Return an effect."
 "threading".msg = "A handler starts no thread. Return an effect."
 "time".msg = "A handler reads no clock. The time comes in the event an executor emits."
+"typing.cast".msg = "A cast hides a None. Check for None, and say what happens then."
 "urllib.request".msg = "A handler does no I/O. Return an effect."
 "uuid".msg = "A handler draws nothing at random. Keep a counter or a seed in the state."
 "wave".msg = "A handler does no I/O. Return an effect."
