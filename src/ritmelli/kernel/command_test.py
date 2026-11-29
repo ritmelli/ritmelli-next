@@ -1,5 +1,4 @@
 import importlib
-import sys
 from dataclasses import FrozenInstanceError, asdict, dataclass
 from pathlib import Path
 from types import ModuleType
@@ -82,7 +81,7 @@ def features(
         (root / name).write_text(source, "utf-8")
     for folder in (p for p in [root.parent, root, *root.rglob("*")] if p.is_dir()):
         (folder / "__init__.py").touch()
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     return importlib.import_module(f"{package}.features")
 
 

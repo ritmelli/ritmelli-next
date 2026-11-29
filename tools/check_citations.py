@@ -28,11 +28,11 @@ def wrong(body: str, names: list[str], length: Callable[[str], int]) -> list[str
         if PurePosixPath(path).suffix not in suffixes:
             continue
         files = [name for name in names if name == path or name.endswith(f"/{path}")]
-        lines = max(map(length, files), default=0)
+        count = max(map(length, files), default=0)
         if not files:
             found.append(f"line {number}: {text}: no such file at the head")
-        elif last > lines:
-            found.append(f"line {number}: {text}: the file has {lines} lines")
+        elif last > count:
+            found.append(f"line {number}: {text}: the file has {count} lines")
     return found
 
 
