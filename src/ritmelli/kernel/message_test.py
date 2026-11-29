@@ -1,4 +1,3 @@
-import sys
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -23,7 +22,7 @@ def test_a_message_takes_the_text_of_its_feature(
     feature = tmp_path / "planted_messages" / "features" / "queue"
     feature.mkdir(parents=True)
     (feature / "messages.toml").write_text(TEXTS, "utf-8")
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     reason = message("planted_messages.features.queue.ops.drop", "queue.refused")
     failed = message(
         "planted_messages.features.queue.on_resolve_failed",

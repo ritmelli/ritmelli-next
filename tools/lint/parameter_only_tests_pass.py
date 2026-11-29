@@ -47,12 +47,12 @@ def values(where: Path, fn: ast.FunctionDef, param: str, default: ast.expr) -> t
 
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     skip = {id(f) for c in ast.walk(tree) if getattr(c, "bases", 0) for f in c.body}
-    hits = []
+    hits, stub = [], path.suffix == ".pyi"
     for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
         a, pos = fn.args, fn.args.posonlyargs + fn.args.args
         defaults = [None] * (len(pos) - len(a.defaults)) + a.defaults + a.kw_defaults
         params = zip(pos + a.kwonlyargs, defaults, strict=True)
-        for p, d in [] if id(fn) in skip or fn.name[:2] == "__" else params:
+        for p, d in [] if stub or id(fn) in skip or fn.name[:2] == "__" else params:
             found, tests = values(path, fn, p.arg, d or ast.Name(""))
             if len(found) == 1 and found.isdisjoint({None, ""}) and (tests or d):
                 hits.append((p.lineno, SAY.format(WHO[tests], p.arg, fn.name, *found)))
