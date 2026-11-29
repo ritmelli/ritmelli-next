@@ -1,45 +1,61 @@
 import codecs
+import functools
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable, Iterator
 from pathlib import PurePosixPath
 
 SPAN = re.compile(r"`([^`]+)`")
 CITATION = re.compile(r"([\w./-]*\.[A-Za-z]\w*):([1-9]\d*)(?:-([1-9]\d*))?")
+VERSION = r"v\d+(?:\.\d+)*"
 SAME_FILE = r"(?:\s+and\s+`:[1-9]\d*(?:-[1-9]\d*)?`)?"
-TREE = r"(?:`(?:[0-9a-f]{7,40}|v\d+(?:\.\d+)*)`|v\d)"
+TREE = rf"(?:`([0-9a-f]{{7,40}}|{VERSION})`|({VERSION}))"
 OTHER_TREE = re.compile(rf"{SAME_FILE}\s+(?:of|at)\s+{TREE}")
+FOR = re.compile(rf"(?:\s+(?:of|at)\s+{TREE})?\s+for\s+`([^`]+)`")
+RELEASES = "https://github.com/ritmelli/ritmelli.git"
+Citation = tuple[int, str, str, int, int, str | None, str | None]
 
 
-def citations(body: str) -> Iterator[tuple[int, str, str, int]]:
+def citations(body: str) -> Iterator[Citation]:
     for number, line in enumerate(body.replace("\r", "").split("\n"), 1):
         for span in SPAN.finditer(line):
             cited = CITATION.fullmatch(span[1])
-            if cited and not OTHER_TREE.match(line, span.end()):
+            named = FOR.match(line, span.end())
+            if cited and (named or not OTHER_TREE.match(line, span.end())):
                 path, first, last = cited.groups()
-                yield number, span[1], path, int(last or first)
+                tree, code = (named[1] or named[2], named[3]) if named else (None, None)
+                yield number, span[1], path, int(first), int(last or first), tree, code
 
 
-def wrong(body: str, names: list[str], length: Callable[[str], int]) -> list[str]:
-    suffixes = {PurePosixPath(name).suffix for name in names}
+def wrong(
+    body: str,
+    names: Callable[[str | None], list[str]],
+    read: Callable[[str | None, str], list[bytes]],
+) -> list[str]:
+    suffixes = {PurePosixPath(name).suffix for name in names(None)}
     found: list[str] = []
-    for number, text, path, last in citations(body):
+    for number, text, path, first, last, tree, code in citations(body):
         if PurePosixPath(path).suffix not in suffixes:
             continue
-        files = [name for name in names if name == path or name.endswith(f"/{path}")]
-        lines = max(map(length, files), default=0)
-        if not files:
+        files = [n for n in names(tree) if n == path or n.endswith(f"/{path}")]
+        contents = [read(tree, name) for name in files]
+        lines = max(map(len, contents), default=0)
+        cited = [b"\n".join(content[first - 1 : last]) for content in contents]
+        if tree is None and not files:
             found.append(f"line {number}: {text}: no such file at the head")
-        elif last > lines:
+        elif tree is None and last > lines:
             found.append(f"line {number}: {text}: the file has {lines} lines")
+        elif code and files and all(code.encode() not in part for part in cited):
+            found.append(f"line {number}: {text}: `{code}` is not on the cited lines")
     return found
 
 
-def lines(data: bytes) -> int:
+def lines(data: bytes) -> list[bytes]:
     if data.startswith(codecs.BOM_UTF16_LE):
         data = data.decode("utf-16").encode()
-    return len(data.splitlines())
+    return data.splitlines()
 
 
 def git(*args: str) -> bytes:
@@ -47,11 +63,25 @@ def git(*args: str) -> bytes:
 
 
 def main(head: str) -> int:
-    def length(name: str) -> int:
-        return lines(git("show", f"{head}:{name}"))
+    with tempfile.TemporaryDirectory() as releases:
 
-    names = git("ls-tree", "-r", "--name-only", head).decode().splitlines()
-    found = wrong(sys.stdin.buffer.read().decode(), names, length)
+        def where(tree: str | None) -> list[str]:
+            release = tree and re.fullmatch(VERSION, tree)
+            return ["-C", f"{releases}/{tree}"] if release else []
+
+        @functools.cache
+        def names(tree: str | None) -> list[str]:
+            if where(tree):
+                clone = ["--depth=1", "--branch", str(tree), RELEASES, where(tree)[1]]
+                git("clone", "--quiet", "--bare", *clone)
+            listed = ["git", *where(tree), "ls-tree", "-r", "--name-only", tree or head]
+            done = subprocess.run(listed, capture_output=True, check=tree is None)
+            return done.stdout.decode().splitlines()
+
+        def read(tree: str | None, name: str) -> list[bytes]:
+            return lines(git(*where(tree), "show", f"{tree or head}:{name}"))
+
+        found = wrong(sys.stdin.buffer.read().decode(), names, read)
     for line in found:
         print(line)
     return 1 if found else 0
