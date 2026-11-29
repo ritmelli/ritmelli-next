@@ -44,7 +44,7 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 
 ### Checks
 
-Lint rules, CI steps, check scripts and the root files that hold a rule or an exemption of a check: `tools/**`, `.github/**`, `ruff.toml`, `.importlinter`, `pyrightconfig.json`, `pytest.ini`, `kinds.toml`, `conftest.py`, `pyproject.toml` and `.gitignore`.
+Lint rules, CI steps, check scripts and the root files that hold a rule or an exemption of a check: `tools/**`, `.github/**`, `ruff.toml`, `.importlinter`, `pyrightconfig.json`, `pytest.ini`, `kinds.toml`, `conftest.py`, `pyproject.toml`, `.gitignore` and `.gitattributes`.
 
 - `check-matches-a-common-word`: a check that keys on a common word, such as `remove` or `start`, so code that means something else fails it or passes it (#109).
 - `exemption-wider-than-its-reason`: an exemption that lets through more than the case it was made for, such as every function named `test*` in any file (#123).
