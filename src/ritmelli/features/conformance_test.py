@@ -7,6 +7,7 @@ from aiohttp import ClientTimeout
 from aiohttp.test_utils import TestClient, TestServer, loop_context
 
 import ritmelli.features
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import LocalPath, Role, State
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
@@ -100,6 +101,24 @@ def test_a_remote_example_sent_twice_with_one_id_applies_once(
     first, again = sent(keeper, name, [(Role.REMOTE, "again")] * 2)
     assert first == again
     assert keeper.submit("", {}, Role.PC, "").result(1).rev == first[1]["rev"]
+
+
+def test_the_keeper_waits_30_s_for_a_search_and_20_s_for_a_skip(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waits: list[float] = []
+
+    def arm(_reply: object, seconds: float, _then: object, /) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr("ritmelli.kernel.keeper.expire", arm)
+    queue = QueueState(items=(Entry("q1", "mock:one", "One"),))
+    kept = Keeper(REGISTRY, executors("mock", EFFECT_PACKAGES), State().put(queue))
+    request.addfinalizer(kept.stop)
+    kept.start()
+    kept.submit("search", {"text": "one"}, Role.PC, "").result(1)
+    kept.submit("skip", {}, Role.PC, "").result(1)
+    assert waits == [30.0, 20.0]
 
 
 def test_no_role_but_the_pc_sees_a_local_path() -> None:

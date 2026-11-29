@@ -1,5 +1,5 @@
 from ritmelli.features.library.search import Search
-from ritmelli.kernel import Outcome, Rejected, Role, State
+from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import SearchTracks
 from ritmelli.testing import run
 
@@ -16,8 +16,3 @@ def test_a_text_of_only_spaces_is_refused() -> None:
     assert run(State(), Search("  ")) == Outcome(
         State(), rejected=Rejected("search.empty")
     )
-
-
-def test_the_pc_and_the_phone_search_and_wait_up_to_30_s() -> None:
-    assert Search.ROLES == {Role.PC, Role.PHONE}
-    assert Search.TIMEOUT == 30.0
