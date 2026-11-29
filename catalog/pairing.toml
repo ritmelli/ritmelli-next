@@ -1,0 +1,26 @@
+[command.disconnect]
+roles = ["pc"]
+args.id = {type = "str"}
+
+[command.new_code]
+roles = ["pc"]
+
+[command.pair]
+roles = ["pc", "phone", "public"]
+args.code = {type = "str"}
+
+[command.show_pairing]
+roles = ["pc"]
+args.path = {type = "str"}
+
+[slice]
+phones = {type = "tuple[Phone, ...]", default = "()"}
+code = {type = "str | None", default = "None"}
+burned = {type = "bool", default = "False"}
+home_url = {type = "str | None", default = "None"}
+
+[type.Phone]
+id = {type = "str"}
+name = {type = "str"}
+since = {type = "str"}
+seen = {type = "str"}
