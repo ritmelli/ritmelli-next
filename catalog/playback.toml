@@ -1,0 +1,8 @@
+[slice]
+track = {type = "Track | None", default = "None", shown = ["phone", "remote"]}
+status = {type = "str", default = "'idle'", shown = ["phone", "remote"]}
+error = {type = "Message | None", default = "None", shown = ["phone"]}
+
+[type.Track]
+ref = {type = "str"}
+title = {type = "str"}
