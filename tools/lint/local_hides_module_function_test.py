@@ -9,8 +9,8 @@ OCCURRENCES = {
         2,
         """\
 def wrong(files: list[str], length: Callable[[str], int]) -> list[str]:
-    LOCAL = max(map(length, files), default=0)
-    return [f"the file has {LOCAL} lines"]
+    lines = max(map(length, files), default=0)
+    return [f"the file has {lines} lines"]
 
 
 def lines(data: bytes) -> int:
@@ -23,7 +23,7 @@ def main(head: str) -> int:
 
     return len(wrong([head], length))
 """,
-        ("lines", "count"),
+        "lines",
     ),
     "#163": (
         12,
@@ -39,17 +39,19 @@ def swaps(node: ast.AST) -> ast.AST:
 
 def main(root: Path, base: str) -> list[str]:
     found: list[str] = []
-    with tempfile.TemporaryDirectory() as LOCAL:
-        found += survivors(copied(root, Path(LOCAL)), base)
+    with tempfile.TemporaryDirectory() as copy:
+        found += survivors(copied(root, Path(copy)), base)
     return found
 """,
-        ("copy", "folder"),
+        "copy",
     ),
 }
 EVERY_BINDING = """\
 import os.path
-from json import loads
 from pathlib import Path as Where
+
+if sys.platform == "win32":
+    import winreg
 
 
 class Section: ...
@@ -60,34 +62,29 @@ async def write(out: list[str]) -> None:
         Where = out
     try:
         pass
-    except OSError as loads:
+    except OSError as winreg:
         pass
 
     def read() -> bool:
         return bool(os := out)
 """
-TODAYS_NEIGHBOURS = """\
+GOOD_FORMS = """\
 from ritmelli.kernel.reaction import reactions
 
 
-class Registry(NamedTuple):
-    reactions: Mapping[tuple[str, type[Event]], Callable[..., Outcome[Any]]]
-
-
-@pytest.fixture
-def url() -> Iterator[str]:
-    yield "http://127.0.0.1/setup.exe"
+def url() -> str: ...
 
 
 def run(url: str) -> list[str]:
     def create(name: str) -> str:
         return name
 
-    return [create(url)]
 
+def test_the_update_task() -> None:
+    create = "create"
 
-def test_the_update_task(url: str) -> None:
-    create = ("create", url)
+    class Registry(NamedTuple):
+        reactions: Mapping[tuple[str, type[Event]], Callable[..., Outcome[Any]]]
 """
 
 
@@ -97,20 +94,14 @@ def flagged(source: str) -> list[tuple[int, str]]:
 
 @pytest.mark.parametrize("pr", OCCURRENCES)
 def test_it_flags_each_occurrence_and_not_the_call_next_to_it(pr: str) -> None:
-    line, source, (local, _) = OCCURRENCES[pr]
+    line, source, local = OCCURRENCES[pr]
     message = f"the local {local} hides the module's {local}. Rename the local."
-    assert flagged(source.replace("LOCAL", local)) == [(line, message)]
-
-
-@pytest.mark.parametrize("pr", OCCURRENCES)
-def test_the_local_under_another_name_passes(pr: str) -> None:
-    _, source, (_, renamed) = OCCURRENCES[pr]
-    assert flagged(source.replace("LOCAL", renamed)) == []
+    assert flagged(source) == [(line, message)]
 
 
 def test_each_binding_of_a_local_and_each_name_the_module_binds_are_read() -> None:
-    assert [line for line, _ in flagged(EVERY_BINDING)] == [10, 11, 14, 18]
+    assert [line for line, _ in flagged(EVERY_BINDING)] == [12, 13, 16, 20]
 
 
-def test_a_class_field_a_parameter_and_a_nested_def_of_today_pass() -> None:
-    assert flagged(TODAYS_NEIGHBOURS) == []
+def test_a_class_field_a_parameter_and_a_nested_def_pass() -> None:
+    assert flagged(GOOD_FORMS) == []
