@@ -80,6 +80,8 @@ def command[C: type[Command]](
 
 
 def discover(package: ModuleType, /) -> Registry:
+    from ritmelli.kernel.codec import refuse_unknown
+
     commands: dict[str, type[Command]] = {}
     slices: list[type[object]] = []
     for found in pkgutil.walk_packages(package.__path__, f"{package.__name__}."):
@@ -100,6 +102,8 @@ def discover(package: ModuleType, /) -> Registry:
                 " two features."
             )
         slices += shaped
+        for kind in [*declared, *shaped]:
+            refuse_unknown(kind, where)
         title = "".join(map(str.capitalize, stem.split("_")))
         for kind in declared:
             if "ROLES" not in vars(kind):
