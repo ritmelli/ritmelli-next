@@ -7,7 +7,7 @@ from types import ModuleType
 import pytest
 
 from ritmelli.kernel import Outcome, Rejected, State, slice_
-from ritmelli.kernel.testing import run
+from ritmelli.testing import run
 
 VOLUME = """
 from dataclasses import dataclass
