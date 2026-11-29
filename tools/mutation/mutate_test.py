@@ -169,12 +169,12 @@ def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
     assert (tmp_path / "pkg/same.py").read_text("utf-8") == SAME.replace("==", "!=")
 
 
-def test_the_tests_up_to_the_root_run_and_those_of_a_sibling_folder_do_not(
+def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
     tmp_path: Path,
 ) -> None:
     files = {
         "pkg/demo/same.py": SAME,
-        "same_test.py": ABOVE,
+        "pkg/same_test.py": ABOVE,
         "pkg/sibling/sibling_test.py": FAILING,
     }
     for path, text in files.items():
