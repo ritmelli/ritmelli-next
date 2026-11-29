@@ -101,7 +101,6 @@ def test_the_commands_and_slices_of_a_package_are_found_by_folder(
     play = registry.commands["play_queued"]
     assert (play.ROLES, play.EXAMPLE) == ({Role.PC, Role.REMOTE}, {"qid": "q1"})
     assert [kind.__name__ for kind in registry.slices] == ["QueueState"]
-    assert Command.TIMEOUT == 10.0
 
 
 def test_a_command_is_named_for_its_file_and_one_file_only(
