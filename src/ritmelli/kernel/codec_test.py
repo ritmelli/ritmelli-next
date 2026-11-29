@@ -87,10 +87,20 @@ def test_a_float_takes_ints_and_the_largest() -> None:
 
 
 def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
-    volumes = ('{"step": "sideways"}', '{"level": "x"}', '{"level": true}')
-    volumes += ('{"level": NaN}', '{"level": Infinity}', '{"extra": 1}')
-    shelves = ('{"count": true}', '{"count": 5.0}', '{"tracks": [{"title": "One"}]}')
-    shelves += ('{"tracks": [{"title": "One", "path": "p", "size": 1}]}',)
+    volumes = (
+        '{"step": "sideways"}',
+        '{"level": "x"}',
+        '{"level": true}',
+        '{"level": NaN}',
+        '{"level": Infinity}',
+        '{"extra": 1}',
+    )
+    shelves = (
+        '{"count": true}',
+        '{"count": 5.0}',
+        '{"tracks": [{"title": "One"}]}',
+        '{"tracks": [{"title": "One", "path": "p", "size": 1}]}',
+    )
     got = [decode(Volume, json.loads(each)) for each in volumes]
     got += [decode(ShelfState, json.loads(each)) for each in shelves]
     assert got == [
