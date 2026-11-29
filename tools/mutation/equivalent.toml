@@ -1,0 +1,5 @@
+[[mutant]]
+file = "src/ritmelli/kernel/reaction.py"
+function = "<module>"
+change = "from ritmelli.kernel.command import Outcome -> pass"
+why = "Only the type checker reads it, as the bound of R in on. kernel/command.py imports this module, so the same import at run time is circular."

@@ -10,8 +10,7 @@ features/<subject>/<command>.py holds one command, named for the file:
         def apply(self, state: State, /) -> Outcome[VolumeSet]: ...
 
 A shell is the same class with example=None and no apply.
-features/<subject>/on_<event>.py holds the reaction to one event, such as
-on_resolved.py for Resolved:
+features/<subject>/on_<event>.py holds the reaction to that event (on_resolved.py):
 
     @on(Resolved)
     def resolved(state: State, event: Resolved, /) -> Outcome[NowPlaying]: ...
@@ -47,7 +46,7 @@ from typing import Any, ClassVar, NamedTuple, get_type_hints
 from ritmelli.kernel.constant import Constant
 from ritmelli.kernel.effect import Effect, Event
 from ritmelli.kernel.message import Message
-from ritmelli.kernel.reaction import reactions
+from ritmelli.kernel.reaction import Reactions, reactions
 from ritmelli.kernel.roles import Role
 from ritmelli.kernel.state import SLICES, State
 
@@ -124,7 +123,7 @@ def command[C: type[Command]](
 def discover(package: ModuleType, /) -> Registry:
     commands: dict[str, type[Command]] = {}
     slices: list[type[object]] = []
-    reacting: dict[tuple[str, type[Event]], Callable[..., Any]] = {}
+    reacting: Reactions = {}
     for found in pkgutil.walk_packages(package.__path__, f"{package.__name__}."):
         name, where = found.name, _file(found.name)
         if found.ispkg or name.endswith(("_test", "_measure")):
