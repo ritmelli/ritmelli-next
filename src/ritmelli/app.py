@@ -22,6 +22,7 @@ from ritmelli.machine.installed import (
     UPDATE_MODE,
     UPDATE_TASK,
 )
+from ritmelli.transports import contract
 from ritmelli.update import client, keys, manifest
 
 UNKNOWN = 2
@@ -112,6 +113,7 @@ def _create_task() -> int:
 
 MODES: dict[str, Callable[[Sequence[str]], int]] = {
     "--describe": describe,
+    "--contract": contract.main,
     UPDATE_MODE: update,
     MIC_MODE: mic_setup.main,
 }
