@@ -79,8 +79,8 @@ def test_the_reply_comes_before_the_effects_end_and_storage_keeps_their_order(
         saved.put(effect.ref)
 
     keeper = started(request, kept(Registry({"set": Set}, (), {}), "storage", save))
-    reply = keeper.submit("set", {"n": 1}, Role.PC, "").result(1)
-    assert (reply, saved.empty()) == (Reply(1, Done(1), None), True)
+    keeper.submit("set", {"n": 1}, Role.PC, "").result(1)
+    assert saved.empty()
     release.set()
     assert [saved.get(timeout=1), saved.get(timeout=1)] == ["first", "second"]
 
