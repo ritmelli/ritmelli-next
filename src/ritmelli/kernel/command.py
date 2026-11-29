@@ -81,6 +81,7 @@ class Outcome[R: Result]:
     events: tuple[Event, ...] = ()
     result: R | None = None
     rejected: Rejected | None = None
+    reply_on: Effect | None = None
 
 
 class Registry(NamedTuple):

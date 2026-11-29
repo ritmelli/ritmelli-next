@@ -18,3 +18,31 @@ class Resolved(Event):
 class ResolveFailed(Event):
     of: Resolve
     reason: str
+
+
+@dataclass(frozen=True)
+class SearchTracks(Effect):
+    text: str
+    count: int
+    start: int
+
+
+@dataclass(frozen=True)
+class Hit:
+    ref: str
+    title: str
+    duration: float | None
+    channel: str | None
+    thumb: str | None
+
+
+@dataclass(frozen=True)
+class TracksFound(Event):
+    of: SearchTracks
+    hits: tuple[Hit, ...]
+
+
+@dataclass(frozen=True)
+class SearchFailed(Event):
+    of: SearchTracks
+    reason: str
