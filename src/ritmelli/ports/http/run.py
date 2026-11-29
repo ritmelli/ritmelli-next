@@ -1,3 +1,4 @@
+import http.client
 import ssl
 import urllib.request
 
@@ -17,11 +18,11 @@ def tls() -> ssl.SSLContext:
 
 @runs(Post, rail="general")
 def post(effect: Post, emit: Emit, /) -> None:
-    request = urllib.request.Request(effect.url, data=effect.body, method="POST")
+    request = urllib.request.Request(effect.url, data=effect.body)
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT, context=tls()) as reply:
             status: int = reply.status
-    except OSError as error:
+    except (OSError, http.client.HTTPException) as error:
         emit(PostFailed(effect, str(error)))
     else:
         emit(Posted(effect, status))

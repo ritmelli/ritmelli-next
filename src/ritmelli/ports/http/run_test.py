@@ -31,7 +31,9 @@ class Served(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         Served.bodies.append(self.rfile.read(int(self.headers["Content-Length"])))
-        if self.path != "/drop":
+        if self.path == "/drop":
+            self.wfile.write(b"HTTP/1.1 2")
+        else:
             self.send_response(204 if self.path == "/ok" else 503)
             self.end_headers()
 
@@ -61,9 +63,9 @@ def test_an_error_status_fails_with_the_status_and_the_post_that_failed() -> Non
     assert failed.reason == "HTTP Error 503: Service Unavailable"
 
 
-def test_a_server_that_closes_with_no_reply_fails_as_the_network() -> None:
+def test_a_server_that_closes_halfway_through_its_reply_fails_as_the_network() -> None:
     sent, events = posted("/drop")
-    reason = "Remote end closed connection without response"
+    reason = "HTTP/1.1 2"
     assert events == [PostFailed(sent, reason)]
 
 
