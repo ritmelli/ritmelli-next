@@ -5,6 +5,7 @@ from typing import Any, NewType, get_args, get_type_hints
 from ritmelli.kernel.roles import Role
 
 LocalPath = NewType("LocalPath", str)
+SLICES: set[type[object]] = set()
 
 
 def shown[T](default: T, /, *, to: set[Role]) -> T:
@@ -35,6 +36,7 @@ def slice_[T: type[object]](cls: T, /) -> T:
                 f"{cls.__name__}.{each.name}: a local path is never shown."
                 " Leave the field unmarked: only the pc sees it."
             )
+    SLICES.add(cls)
     return cls
 
 
