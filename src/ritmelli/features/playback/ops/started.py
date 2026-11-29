@@ -1,6 +1,7 @@
 from dataclasses import dataclass, replace
+from typing import cast
 
-from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import Result, State
 
 
@@ -12,7 +13,6 @@ class NowPlaying(Result):
 
 def started(state: State, /) -> tuple[State, NowPlaying]:
     deck = state[PlaybackState]
-    if (track := deck.track) is None:
-        raise LookupError("The deck started with no track on it.")
+    track = cast(Track, deck.track)
     playing = replace(deck, status="playing")
     return state.put(playing), NowPlaying(track.ref, track.title)
