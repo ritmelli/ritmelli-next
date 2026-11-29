@@ -19,6 +19,9 @@ max-statements = 40
 [lint.flake8-bandit]
 check-typed-exception = true
 
+[lint.flake8-bugbear]
+extend-immutable-calls = ["ritmelli.kernel.shown"]
+
 [lint.flake8-tidy-imports.banned-api]
 "asyncio".msg = "A handler does no I/O. Return an effect."
 "bz2".msg = "A handler does no I/O. Return an effect."
