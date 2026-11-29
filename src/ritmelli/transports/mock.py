@@ -10,7 +10,7 @@ from typing import Any
 from aiohttp import web
 
 import ritmelli.features
-from ritmelli.kernel import Constant, Rejected, Role, State
+from ritmelli.kernel import Rejected, Role, State
 from ritmelli.kernel.codec import decode
 from ritmelli.kernel.command import Registry, discover
 from ritmelli.kernel.contract import contract
@@ -20,11 +20,6 @@ from ritmelli.transports.http_local import REMOTE, app
 
 UNKNOWN = 2
 HOST = "127.0.0.1"
-CLOSING = Constant(
-    0.5,
-    "s",
-    why="Past this, a request open when stdin closes is cut; aiohttp waits 60 s.",
-)
 
 
 def _seeded(registry: Registry, file: str, /) -> State:
@@ -41,7 +36,7 @@ def _seeded(registry: Registry, file: str, /) -> State:
 
 
 def _pc_or_remote(token: str, request: web.Request, /) -> Role:
-    given = request.headers.get(REMOTE, "").encode("utf-8", "surrogatepass")
+    given = request.headers.get(REMOTE, "").encode()
     return Role.REMOTE if secrets.compare_digest(given, token.encode()) else Role.PC
 
 
@@ -58,9 +53,7 @@ async def _serve(keeper: Keeper, built: dict[str, Any], /) -> None:
         (Role.PC, partial(_pc_or_remote, token)),
         (Role.PHONE, _phone),
     ):
-        runner = web.AppRunner(
-            app(keeper, built, role_of, hosts), shutdown_timeout=CLOSING
-        )
+        runner = web.AppRunner(app(keeper, built, role_of, hosts))
         await runner.setup()
         site = web.TCPSite(runner, HOST, 0)
         await site.start()
