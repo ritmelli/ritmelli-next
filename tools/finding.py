@@ -19,7 +19,7 @@ EXAMPLE = """examples:
 GUIDE = "https://github.com/ritmelli/ritmelli-next/blob/main/CONTRIBUTING.md#findings"
 INTRO = f"""A problem that reviews found, recorded by `tools/finding.py`, one PR per \
 occurrence. When a second PR has it, the issue gets the label `promote`. A lint \
-rule comes only when the owner's triage picks one. See [Findings]({GUIDE}).
+rule comes only when the owner's triage picks one. See [the elevator in Findings]({GUIDE}).
 
 """
 LABELS = {

@@ -12,6 +12,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - catálogo = catalog (the frozen names of commands and fields, in `catalog/`)
 - dono do estado = keeper (the one thread that changes the state)
 - efeito = effect
+- elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - evento = event
 - executor = executor

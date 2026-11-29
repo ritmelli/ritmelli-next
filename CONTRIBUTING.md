@@ -173,6 +173,8 @@ A review runs in rounds: two, three when the PR touches core. REVIEW.md has the 
 
 ## Findings
 
+### The elevator: the path of a finding
+
 A problem that a review finds climbs four steps, each with one actor:
 
 1. **Recorded**, by the reviewer. The review reproduces the problem and runs `tools/finding.py record`, which opens
@@ -197,7 +199,6 @@ A rule enters only with two real cases, so the lint grows with the problems that
 
 Each finding is one issue titled `finding: <name>`, with the label `finding`. Only `tools/finding.py` writes it.
 Each occurrence adds the PR, the file, the line, the command and its output.
-When a second PR has the same finding, the script adds the label `promote`.
 
 Record a finding after its command ran again and reproduced, with that output saved to a file.
 Fill in the upper-case words. KIND is bug, leftover or rule.
