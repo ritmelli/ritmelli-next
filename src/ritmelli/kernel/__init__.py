@@ -10,6 +10,7 @@ from ritmelli.kernel.effect import Event as Event
 from ritmelli.kernel.effect import runs as runs
 from ritmelli.kernel.message import Message as Message
 from ritmelli.kernel.message import message as message
+from ritmelli.kernel.reaction import on as on
 from ritmelli.kernel.roles import Role as Role
 from ritmelli.kernel.state import LocalPath as LocalPath
 from ritmelli.kernel.state import State as State

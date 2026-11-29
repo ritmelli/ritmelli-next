@@ -6,7 +6,16 @@ from types import ModuleType
 
 import pytest
 
-from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
+from ritmelli.kernel import (
+    Command,
+    Effect,
+    Outcome,
+    Rejected,
+    Result,
+    Role,
+    State,
+    command,
+)
 from ritmelli.kernel.command import discover
 
 QUEUE_STATE = """
@@ -172,7 +181,7 @@ def test_a_command_types_each_argument_and_a_filled_one_has_an_example() -> None
 
 def test_an_outcome_carries_a_result_or_a_refusal() -> None:
     refusal = Rejected("queue.play_failed", title="One", reason="gone")
-    done = Outcome(State(), effects=("save",), result=Done(n=1), rejected=refusal)
+    done = Outcome(State(), effects=(Effect(),), result=Done(n=1), rejected=refusal)
     assert asdict(refusal) == {
         "key": "queue.play_failed",
         "params": {"title": "One", "reason": "gone"},
