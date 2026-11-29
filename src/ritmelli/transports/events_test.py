@@ -1,0 +1,122 @@
+import asyncio
+import json
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from aiohttp import ClientResponse, web
+
+from ritmelli.features.mix.state import MixState
+from ritmelli.features.mix.volume import Volume
+from ritmelli.kernel import Role, State
+from ritmelli.kernel.command import Registry
+from ritmelli.kernel.contract import contract
+from ritmelli.kernel.effect import executors
+from ritmelli.kernel.keeper import Keeper, Snapshot
+from ritmelli.kernel.keeper_test import Count, PlayQueued, started
+from ritmelli.transports.http_local import Newest
+from ritmelli.transports.http_local_test import Client, Planted, served
+
+EVENTS = "/api/events"
+
+
+def planted(request: pytest.FixtureRequest) -> Planted:
+    named = {"play_queued": PlayQueued, "volume": Volume}
+    registry = Registry(named, (MixState, Count), {})
+    found = executors("mock", ("ritmelli.audio", "ritmelli.storage"))
+    keeper = Keeper(registry, found, State().put(MixState(volume=0.5)))
+    return started(request, keeper), contract(registry)
+
+
+def phone(_: web.Request, /) -> Role:
+    return Role.PHONE
+
+
+async def heard(response: ClientResponse, /) -> tuple[str, Any]:
+    event = await response.content.readuntil(b"\n\n")
+    name, data = event.decode().strip().splitlines()
+    return name.removeprefix("event: "), json.loads(data.removeprefix("data: "))
+
+
+async def volume(keeper: Keeper, level: float, /) -> None:
+    await asyncio.wrap_future(keeper.submit("volume", {"level": level}, Role.PC, ""))
+
+
+def test_a_phone_hears_its_caps_then_its_part_of_the_state_at_each_new_rev(
+    request: pytest.FixtureRequest,
+) -> None:
+    given = planted(request)
+
+    async def talk(client: Client) -> list[tuple[str, Any]]:
+        async with client.get(EVENTS) as response:
+            first = [await heard(response), await heard(response)]
+            await volume(given[0], 0.3)
+            return [*first, await heard(response)]
+
+    assert served(given, phone, talk) == [
+        ("caps", ["volume"]),
+        ("state", {"rev": 0, "state": {"mix": {"volume": 0.5}, "keeper_test": {}}}),
+        ("state", {"rev": 1, "state": {"mix": {"volume": 0.3}, "keeper_test": {}}}),
+    ]
+
+
+def test_a_slow_reader_takes_the_newest_of_the_snapshots_put_before_it_reads() -> None:
+    posted = [Snapshot(rev, State().put(Count(rev))) for rev in range(1, 51)]
+    again = Snapshot(50, State())
+    after = Snapshot(51, State())
+
+    async def read() -> list[Snapshot | None]:
+        newest = Newest(asyncio.get_running_loop())
+        for each in [*posted, again, posted[2]]:
+            newest.put(each)
+        first = await newest.take()
+        newest.put(after)
+        return [first, await newest.take()]
+
+    assert asyncio.run(read()) == [posted[-1], after]
+
+
+def test_a_reader_that_leaves_is_not_called_at_the_next_rev(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    given = planted(request)
+    subscribe = given[0].subscribe
+    called: list[int] = []
+
+    async def talk(client: Client) -> list[int]:
+        left = asyncio.Event()
+
+        def spied(callback: Callable[[Snapshot], None], /) -> Callable[[], None]:
+            def told(now: Snapshot) -> None:
+                called.append(now.rev)
+                callback(now)
+
+            cancel = subscribe(told)
+
+            def leave() -> None:
+                cancel()
+                left.set()
+
+            return leave
+
+        monkeypatch.setattr(given[0], "subscribe", spied)
+        async with client.get(EVENTS) as response:
+            await heard(response)
+            await heard(response)
+            await volume(given[0], 0.3)
+        await asyncio.wait_for(left.wait(), 1)
+        await volume(given[0], 0.4)
+        return called
+
+    assert served(given, phone, talk) == [1]
+
+
+def test_the_events_end_when_the_app_stops(request: pytest.FixtureRequest) -> None:
+    async def talk(client: Client) -> bytes:
+        async with client.get(EVENTS) as response:
+            await heard(response)
+            await heard(response)
+            await client.server.close()
+            return await response.content.read()
+
+    assert served(planted(request), phone, talk) == b""

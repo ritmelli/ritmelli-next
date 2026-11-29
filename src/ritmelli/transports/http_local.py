@@ -1,5 +1,6 @@
 import asyncio
 import json
+import weakref
 from collections.abc import Callable, Container
 from typing import Any
 
@@ -8,8 +9,10 @@ from aiohttp.typedefs import Handler, Middleware
 
 from ritmelli.kernel import Role
 from ritmelli.kernel.codec import Json, encode
-from ritmelli.kernel.keeper import Keeper
+from ritmelli.kernel.keeper import Keeper, Snapshot
 from ritmelli.kernel.message import Message, message
+from ritmelli.kernel.state import State, visible
+from ritmelli.transports.contract import caps
 
 REMOTE = "X-Ritmelli-Remote"
 REQUEST_ID = "X-Ritmelli-Id"
@@ -31,6 +34,31 @@ ROLE = web.RequestKey("role", Role)
 type RoleOf = Callable[[web.Request], Role]
 
 
+class Newest:
+    def __init__(self, loop: asyncio.AbstractEventLoop, /) -> None:
+        self._loop = loop
+        self._ready = asyncio.Event()
+        self._now = Snapshot(-1, State())
+        self._open = True
+
+    def put(self, now: Snapshot, /) -> None:
+        self._loop.call_soon_threadsafe(self._keep, now)
+
+    def end(self) -> None:
+        self._open = False
+        self._ready.set()
+
+    def _keep(self, now: Snapshot) -> None:
+        if now.rev > self._now.rev:
+            self._now = now
+            self._ready.set()
+
+    async def take(self) -> Snapshot | None:
+        await self._ready.wait()
+        self._ready.clear()
+        return self._now if self._open else None
+
+
 def _replied(rev: int, result: object, error: Message | None) -> web.Response:
     if error is None:
         status, said = 200, {"ok": True, "rev": rev, "data": result}
@@ -42,6 +70,10 @@ def _replied(rev: int, result: object, error: Message | None) -> web.Response:
 
 def _refused(keeper: Keeper, key: str, /) -> web.Response:
     return _replied(keeper.snapshot().rev, None, message("ritmelli.kernel", key))
+
+
+def _event(name: str, data: object, /) -> bytes:
+    return f"event: {name}\ndata: {encode(data)}\n\n".encode()
 
 
 def _guard(keeper: Keeper, role_of: RoleOf, hosts: Container[str], /) -> Middleware:
@@ -65,6 +97,8 @@ def _guard(keeper: Keeper, role_of: RoleOf, hosts: Container[str], /) -> Middlew
 def app(
     keeper: Keeper, contract: dict[str, Any], role_of: RoleOf, hosts: Container[str], /
 ) -> web.Application:
+    readers: weakref.WeakSet[Newest] = weakref.WeakSet()
+
     async def command(request: web.Request) -> web.Response:
         try:
             args: Json = json.loads(await request.text() or "{}")
@@ -79,7 +113,32 @@ def app(
     async def served(_: web.Request) -> web.Response:
         return web.json_response(contract)
 
-    made = web.Application(middlewares=[_guard(keeper, role_of, hosts)])
+    async def events(request: web.Request) -> web.StreamResponse:
+        role, newest = request[ROLE], Newest(asyncio.get_running_loop())
+        readers.add(newest)
+        cancel = keeper.subscribe(newest.put)
+        newest.put(keeper.snapshot())
+        response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        try:
+            await response.prepare(request)
+            await response.write(_event("caps", caps(contract, role)))
+            while now := await newest.take():
+                seen = {"rev": now.rev, "state": visible(now.state, role)}
+                await response.write(_event("state", seen))
+        finally:
+            cancel()
+        return response
+
+    async def stopped(_: web.Application) -> None:
+        for each in readers:
+            each.end()
+
+    made = web.Application(
+        middlewares=[_guard(keeper, role_of, hosts)],
+        handler_args={"handler_cancellation": True},
+    )
     made.router.add_post("/api/command/{name}", command)
     made.router.add_get("/api/contract", served)
+    made.router.add_get("/api/events", events)
+    made.on_shutdown.append(stopped)
     return made
