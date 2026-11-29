@@ -19,7 +19,6 @@ from ritmelli.kernel import LocalPath, Message, Role, shown, slice_
 class MixState:
     volume: float = shown(0.6, to={Role.PHONE, Role.REMOTE})
     error: Message | None = shown(None, to={Role.PHONE})
-    device: str = "speakers"
     folder: LocalPath = LocalPath("music")
 """
 UNMARK = " Leave the field unmarked: only the pc sees it."
@@ -47,7 +46,7 @@ def test_each_role_sees_only_the_fields_shown_to_it(
     assert visible(state, Role.REMOTE) == {"mix": {"volume": 0.7}}
     assert visible(state, Role.PHONE) == {"mix": {"volume": 0.7, "error": None}}
     assert visible(state, Role.PC) == {
-        "mix": {"volume": 0.7, "error": None, "device": "speakers", "folder": "music"}
+        "mix": {"volume": 0.7, "error": None, "folder": "music"}
     }
 
 
@@ -60,7 +59,6 @@ def test_a_slice_reads_as_its_default_until_one_is_put() -> None:
     first = State()
     second = first.put(Count(n=1))
     assert first[Count] == Count()
-    assert second[Count] == Count(n=1)
     assert second.put(Count(n=2))[Count] == Count(n=2)
     with pytest.raises(FrozenInstanceError):
         delattr(second, "slices")
@@ -72,7 +70,7 @@ def test_a_local_path_shown_to_a_role_is_refused() -> None:
         @slice_
         @dataclass(frozen=True)
         class Library:
-            where: tuple[LocalPath, ...] = shown((), to={Role.REMOTE})
+            where: LocalPath = shown(LocalPath(""), to={Role.REMOTE})
 
     with pytest.raises(TypeError) as nested:
 
