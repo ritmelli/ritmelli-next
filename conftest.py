@@ -1,6 +1,6 @@
 import sys
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import NoReturn
 
 import pytest
@@ -16,7 +16,6 @@ REGISTRY_WRITES = (
     "winreg.DeleteValue",
     "winreg.DeleteKey",
 )
-SOUNDDEVICE = ("query_hostapis", "query_devices", "RawInputStream", "RawOutputStream")
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -24,11 +23,12 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         session.exitstatus = pytest.ExitCode.OK
 
 
-def guard(port: str, fake: str) -> Callable[..., NoReturn]:
-    def reached(*_: object, **__: object) -> NoReturn:
-        pytest.fail(f"{port} acts on this PC. Fake it in the test: {fake}")
+def guard(port: str, fake: str, reached: list[str]) -> Callable[..., NoReturn]:
+    def call(*_: object, **__: object) -> NoReturn:
+        reached.append(f"{port} acts on this PC. Fake it in the test: {fake}")
+        raise RuntimeError(reached[-1])
 
-    return reached
+    return call
 
 
 @pytest.fixture
@@ -39,12 +39,19 @@ def real_registry() -> None:
 @pytest.fixture(autouse=True)
 def no_real_effect(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    ports = list(PROGRAMS)
+) -> Iterator[list[str]]:
+    reached: list[str] = []
+    ports: list[str] = list(PROGRAMS)
     if sys.platform == "win32" and "real_registry" not in request.fixturenames:
         ports += REGISTRY_WRITES
     for port in ports:
-        monkeypatch.setattr(port, guard(port, f'monkeypatch.setattr("{port}", fake)'))
+        fake = f'monkeypatch.setattr("{port}", fake)'
+        monkeypatch.setattr(port, guard(port, fake, reached))
     fake = 'monkeypatch.setitem(sys.modules, "sounddevice", fake)'
-    sound = {name: guard(f"sounddevice.{name}", fake) for name in SOUNDDEVICE}
-    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(**sound))
+    sound = guard("sounddevice.query_hostapis", fake, reached)
+    monkeypatch.setitem(
+        sys.modules, "sounddevice", types.SimpleNamespace(query_hostapis=sound)
+    )
+    yield reached
+    if reached:
+        pytest.fail(reached[0])
