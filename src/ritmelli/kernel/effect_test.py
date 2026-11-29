@@ -1,5 +1,4 @@
 import importlib
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -82,7 +81,7 @@ def test_a_mode_reads_only_the_effects_and_executors_of_its_packages(
             "planted_kept/mock.py": planted_mock("planted_kept.effects"),
         },
     )
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     with pytest.raises(ValueError) as refused:
         executors("mock", ("planted_left",))
     kept = importlib.import_module("planted_kept.mock")
@@ -107,7 +106,7 @@ def test_two_executors_of_one_effect_are_refused_with_both_modules(
             "planted_runs/two/mock.py": planted_mock("planted_runs.one.effects"),
         },
     )
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     with pytest.raises(ValueError) as refused:
         executors("mock", ("planted_runs",))
     assert str(refused.value) == (

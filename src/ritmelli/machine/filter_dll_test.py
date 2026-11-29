@@ -22,7 +22,9 @@ Handle = contextlib.nullcontext[Values]
 class Registry:
     """The part of winreg the filter DLL uses, in memory. A key is its values."""
 
-    HKEY_LOCAL_MACHINE, KEY_SET_VALUE, REG_SZ = "HKLM", 0x2, 1
+    HKEY_LOCAL_MACHINE = "HKLM"
+    KEY_SET_VALUE = 0x2
+    REG_SZ = 1
 
     def __init__(self) -> None:
         self.keys: dict[str, Values] = {}
