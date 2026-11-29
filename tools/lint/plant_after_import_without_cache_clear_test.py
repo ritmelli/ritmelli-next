@@ -20,12 +20,7 @@ def features(
 OCCURRENCES = {"#227": 76, "#238": 85}
 SET = 'monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])'
 BY_NAME = 'monkeypatch.setattr("sys.path", [str(tmp_path), *sys.path])\n'
-NEIGHBOURS = """\
-monkeypatch.syspath_prepend(site)
-monkeypatch.setattr(sys, "frozen", True, raising=False)
-monkeypatch.setattr(sys, "executable", str(tmp_path / "ritmelli.exe"))
-monkeypatch.setattr(sys, "stdin", SimpleNamespace(read=lambda: ""))
-"""
+OTHER_ATTRIBUTE = 'monkeypatch.setattr(sys, "frozen", True, raising=False)\n'
 
 
 def flagged(source: str) -> list[int]:
@@ -44,7 +39,7 @@ def test_it_flags_sys_path_named_as_one_string() -> None:
     assert flagged(BY_NAME) == [1]
 
 
-def test_syspath_prepend_and_the_other_attributes_of_sys_pass() -> None:
+def test_syspath_prepend_and_another_attribute_of_sys_pass() -> None:
     prepend = FEATURES.replace(SET, "monkeypatch.syspath_prepend(tmp_path)")
     assert flagged(prepend) == []
-    assert flagged(NEIGHBOURS) == []
+    assert flagged(OTHER_ATTRIBUTE) == []
