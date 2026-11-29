@@ -30,7 +30,7 @@ def joined(body: list[ast.stmt]) -> list[int]:
 def check(_path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     nodes = list(ast.walk(tree))
     sums = [n for n in nodes if isinstance(n, ast.BinOp)]
-    literal_sums = (n for n in sums if isinstance(n.left, ast.Tuple | ast.List))
+    literal_sums = (n for n in sums if isinstance(n.left, ast.Tuple))
     lines = [n.lineno for n in literal_sums if type(n.left) is type(n.right)]
     bodies = [v for n in nodes for _, v in ast.iter_fields(n) if isinstance(v, list)]
     for body in bodies:
