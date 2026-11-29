@@ -44,3 +44,34 @@ protected_modules =
     subprocess
 allowed_importers =
     ritmelli.ports.process
+
+[importlinter:contract:features-apart]
+name = features-apart: a feature imports from another only its state and its ops
+type = independence
+modules =
+    ritmelli.features.*
+ignore_imports =
+    ritmelli.features.** -> ritmelli.features.*.state
+    ritmelli.features.** -> ritmelli.features.*.ops
+    ritmelli.features.** -> ritmelli.features.*.ops.**
+unmatched_ignore_imports_alerting = none
+
+[importlinter:contract:features-edges]
+name = features-edges: a feature imports from outside only the modules of types
+type = forbidden
+source_modules =
+    ritmelli.features
+forbidden_modules =
+    ritmelli.transports
+    ritmelli.kernel.keeper
+    ritmelli.kernel.contract
+    ritmelli.app
+    ritmelli.machine
+    ritmelli.update
+    ritmelli.ports.*.run
+    ritmelli.ports.*.mock
+    ritmelli.audio.mock
+    ritmelli.sources.mock
+    ritmelli.storage.mock
+    aiohttp
+    sounddevice
