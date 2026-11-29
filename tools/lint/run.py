@@ -3,7 +3,8 @@ installer/, tools/ and typings/.
 
 A rule is tools/lint/<name>.py with check(path, tree, source) -> [(line, message)].
 The path is relative to the repository root; the tree is the ast of the source.
-A rule that sets FILES, a glob from the root, runs on those files instead, with an empty tree."""
+A rule that sets FILES, a glob from the root, runs on those files instead, with an empty tree.
+No rule gets a file under tools/lint/ruff/, the cases ruff_cases_test.py runs ruff on."""
 
 import ast
 import importlib.util
@@ -97,7 +98,8 @@ def main(root: Path) -> int:
         for rule in rules(lint):
             loaded = runpy.run_path(str(rule))
             paths = sorted(root.glob(loaded["FILES"])) if "FILES" in loaded else python
-            found += hits(root, rule.stem.replace("_", "-"), loaded["check"], paths)
+            given = [p for p in paths if not p.is_relative_to(lint / "ruff")]
+            found += hits(root, rule.stem.replace("_", "-"), loaded["check"], given)
     for line in found:
         print(line)
     return 1 if found else 0

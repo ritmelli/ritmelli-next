@@ -47,10 +47,14 @@ def plant(root: Path, rule: str, test: str | None) -> Path:
     return root
 
 
-def test_a_rule_flags_the_planted_occurrence(
+def test_a_rule_flags_the_planted_occurrence_and_not_a_ruff_case(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert run.main(plant(tmp_path, lines(RULE, 60), TEST)) == 1
+    root = plant(tmp_path, lines(RULE, 60), TEST)
+    case = root / "tools" / "lint" / "ruff" / "E1" / "pr1.py"
+    case.parent.mkdir(parents=True)
+    case.write_text("plant()\n", "utf-8")
+    assert run.main(root) == 1
     out = capsys.readouterr().out
     assert out == "".join(f"{s}:2: planted-call: a planted call\n" for s in SOURCES)
 
