@@ -1,0 +1,159 @@
+name: Proof 211
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  proof:
+    name: Proof 211
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      BASE: 0e8c1cdfad32ea014768e1ad9ec241fe83fb3eae
+      HEAD: 5b541059495393845ca2b7b32801a71a4cb62afb
+      PYTHONPATH: ${{ github.workspace }}\proofsrc\proof
+      STUCK: src/ritmelli/machine/mic_setup_test.py::test_a_check_stuck_in_a_driver_ends_the_process_after_the_result
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: proofsrc
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.BASE }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.HEAD }}
+          path: head
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - name: Sync the base and the head
+        run: |
+          (cd base && git log --oneline -1 && uv sync --locked)
+          (cd head && git log --oneline -1 && uv sync --locked)
+      - name: The audio service on, as on a PC
+        shell: pwsh
+        run: |
+          Set-Service audiosrv -StartupType Manual
+          Start-Service audiosrv
+          Get-Service audiosrv
+      - name: "Item 2, base: app.py:70 mutant, a real schtasks /delete reaches subprocess"
+        if: ${{ !cancelled() }}
+        working-directory: base
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/base-app.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/app.py "if action == remove:" "if action != remove:"
+          git diff -U0 -- src
+          set +e
+          uv run --no-sync pytest -p recorder src/ritmelli/app_test.py
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/app.py
+          echo "pytest exit: $code"
+          echo "--- each argv that reached subprocess"
+          cat "$PROOF_LOG"
+          echo "--- schtasks with /delete"
+          grep -E 'schtasks\.exe", "/delete"' "$PROOF_LOG"
+      - name: "Item 2, head: app.py:70 mutant, the guard fails app_test.py and no schtasks runs"
+        if: ${{ !cancelled() }}
+        working-directory: head
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/head-app.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/app.py "if action == remove:" "if action != remove:"
+          git diff -U0 -- src
+          set +e
+          uv run --no-sync pytest -p recorder src/ritmelli/app_test.py > "$RUNNER_TEMP/head-app.txt"
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/app.py
+          cat "$RUNNER_TEMP/head-app.txt"
+          echo "pytest exit: $code"
+          echo "--- each argv that reached subprocess"
+          cat "$PROOF_LOG" 2>/dev/null || echo "(no record: nothing reached subprocess)"
+          [ "$code" -ne 0 ]
+          echo "--- the guard"
+          grep -F "Failed: ritmelli.machine.tasks.run acts on this PC" "$RUNNER_TEMP/head-app.txt"
+          if grep -q schtasks "$PROOF_LOG" 2>/dev/null; then echo "::error::schtasks reached subprocess"; exit 1; fi
+      - name: "Item 3, base: mic_setup.py:136 mutant, the real sounddevice is reached"
+        if: ${{ !cancelled() }}
+        working-directory: base
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/base-mic.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/machine/mic_setup.py 'options.action == "confere"' 'options.action != "confere"'
+          git diff -U0 -- src
+          set +e
+          uv run --no-sync pytest -p recorder src/ritmelli/machine/mic_setup_test.py --deselect "$STUCK"
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/machine/mic_setup.py
+          echo "pytest exit: $code"
+          echo "--- each sounddevice call and subprocess argv"
+          cat "$PROOF_LOG"
+          grep -F '"query_hostapis"' "$PROOF_LOG"
+      - name: "Item 3, head: mic_setup.py:136 mutant, the guard fails the 4 scenarios and no audio device opens"
+        if: ${{ !cancelled() }}
+        working-directory: head
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/head-mic.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/machine/mic_setup.py 'options.action == "confere"' 'options.action != "confere"'
+          git diff -U0 -- src
+          set +e
+          uv run --no-sync pytest -p recorder src/ritmelli/machine/mic_setup_test.py --deselect "$STUCK" > "$RUNNER_TEMP/head-mic.txt"
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/machine/mic_setup.py
+          cat "$RUNNER_TEMP/head-mic.txt"
+          echo "pytest exit: $code"
+          echo "--- each sounddevice call and subprocess argv"
+          cat "$PROOF_LOG" 2>/dev/null || echo "(no record: no real sounddevice import, call or subprocess)"
+          [ "$code" -ne 0 ]
+          echo "--- the guard"
+          grep -F "Failed: sounddevice.query_hostapis acts on this PC" "$RUNNER_TEMP/head-mic.txt"
+          tail -n 1 "$RUNNER_TEMP/head-mic.txt" | grep -E "4 failed.*1 deselected"
+          if grep -q sounddevice "$PROOF_LOG" 2>/dev/null; then echo "::error::the real sounddevice was reached"; exit 1; fi
+      - name: "Item 3, head: the fifth scenario alone with the mutant, how it ends, and no device opened"
+        if: ${{ !cancelled() }}
+        working-directory: head
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/head-stuck.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/machine/mic_setup.py 'options.action == "confere"' 'options.action != "confere"'
+          set +e
+          timeout -k 5 30 uv run --no-sync pytest -p recorder "$STUCK" > "$RUNNER_TEMP/head-stuck.txt" 2>&1
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/machine/mic_setup.py
+          tail -n 15 "$RUNNER_TEMP/head-stuck.txt"
+          echo "pytest exit: $code (124 or 137: still running after 30 s, ended by timeout)"
+          cat "$PROOF_LOG" 2>/dev/null || echo "(no record: no real sounddevice import, call or subprocess)"
+          if grep -q sounddevice "$PROOF_LOG" 2>/dev/null; then echo "::error::the real sounddevice was reached"; exit 1; fi
+      - name: "Item 3, head: the run the Mutation check makes for mic_setup.py (-x, its folder and those above)"
+        if: ${{ !cancelled() }}
+        working-directory: head
+        run: |
+          export PROOF_LOG="$RUNNER_TEMP/head-mut.jsonl"
+          uv run --no-sync python ../proofsrc/proof/mutant.py src/ritmelli/machine/mic_setup.py 'options.action == "confere"' 'options.action != "confere"'
+          mapfile -t tests < <(uv run --no-sync python ../proofsrc/proof/above.py src/ritmelli/machine/mic_setup.py | tr -d '\r')
+          echo "${tests[*]}"
+          set +e
+          timeout -k 5 300 uv run --no-sync python -B -m pytest -p recorder -x "${tests[@]}" > "$RUNNER_TEMP/head-mut.txt" 2>&1
+          code=$?
+          set -e
+          git checkout -- src/ritmelli/machine/mic_setup.py
+          tail -n 25 "$RUNNER_TEMP/head-mut.txt"
+          echo "pytest exit: $code"
+          echo "--- sounddevice records"
+          grep sounddevice "$PROOF_LOG" 2>/dev/null || echo "(none)"
+          [ "$code" -eq 1 ]
+          grep -F "acts on this PC" "$RUNNER_TEMP/head-mut.txt"
+          if grep -q sounddevice "$PROOF_LOG" 2>/dev/null; then echo "::error::the real sounddevice was reached"; exit 1; fi
