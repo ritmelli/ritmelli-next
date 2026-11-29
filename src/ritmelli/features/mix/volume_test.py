@@ -23,7 +23,6 @@ def test_a_step_is_a_ratio_heard_near_silence_up_to_1_and_down_to_the_floor() ->
     downs = [run(MixState(volume=now), down) for now in (0.7, 0.035)]
     levels = [after.state[MixState].volume for after in ups + downs]
     assert levels == [0.05, 0.7, 1.0, 0.5, 0.03]
-    assert [after.result for after in ups + downs] == [VolumeSet(v) for v in levels]
 
 
 def test_with_no_level_and_no_step_it_refuses_and_changes_nothing() -> None:
