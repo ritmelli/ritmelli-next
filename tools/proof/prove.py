@@ -87,7 +87,7 @@ def _matches(want: Any, got: Any) -> bool:
     return want == got
 
 
-def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> list[str]:
+def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> Iterator[str]:
     def asked(role: str, args: object, wanted: tuple[int, ...], what: str) -> str:
         line = f"{name} {what} as {role}"
         try:
@@ -101,10 +101,11 @@ def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> list[st
     roles = [role for role in OPENED if role in about["roles"]]
     outside = [role for role in OPENED if role not in about["roles"]]
     if not about["filled"]:
-        return [asked(role, {}, (501,), "shell answers 501") for role in roles[:1]]
+        yield from (asked(role, {}, (501,), "shell answers 501") for role in roles[:1])
+        return
     example = about["example"]
-    lines = [asked(role, example, (200, 409), "example") for role in roles]
-    return lines + [asked(role, example, (403,), "refused") for role in outside[:1]]
+    yield from (asked(role, example, (200, 409), "example") for role in roles)
+    yield from (asked(role, example, (403,), "refused") for role in outside[:1])
 
 
 def _every_command(app: list[str]) -> list[str]:

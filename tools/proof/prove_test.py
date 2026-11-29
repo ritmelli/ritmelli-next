@@ -125,7 +125,7 @@ def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(prove, "READ_TIMEOUT", 0.3)
-    fake = FAKE.replace('409, ("pause", "pc"): 501', '500, ("pause", "pc"): 504')
+    fake = FAKE.replace(": 409,", ': 500, ("play", "remote"): 504,')
     assert prove.main(faked(tmp_path, fake, "broken.proof.toml", BROKEN)) == 1
     said = '{"text": "500 Internal Server Error"}'
     reply = '{"text": "500 Internal Server Error", "status": 500} does not match {"ok": true}'
@@ -135,8 +135,7 @@ def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
     assert capsys.readouterr().out.splitlines() == [
         GENERIC[0],
         f"FAIL play example as phone: 500 {said}",
-        GENERIC[2],
-        "FAIL every command: pause shell answers 501 as pc: timed out",
+        "FAIL every command: play refused as remote: timed out",
         f"FAIL broken.proof.toml step 1: the reply {reply}",
         f"FAIL broken.proof.toml step 2: {state}",
         "FAIL broken.proof.toml step 3: 'role'",
