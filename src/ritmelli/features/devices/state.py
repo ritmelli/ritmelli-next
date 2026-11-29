@@ -1,0 +1,24 @@
+from dataclasses import dataclass
+
+from ritmelli.kernel import Role, shown, slice_
+
+
+@dataclass(frozen=True)
+class FilterStatus:
+    ring: bool
+    readers: int
+    headroom_min_ms: float | None
+    dry_outs: int
+    lap_max_ms: float
+    preparing: str | None
+    effect_in_filter: bool
+
+
+@slice_
+@dataclass(frozen=True)
+class DevicesState:
+    chosen_mic: str = shown("default", to={Role.PHONE})
+    chosen_headphones: str = shown("default", to={Role.PHONE})
+    active_mic: str | None = shown(None, to={Role.PHONE})
+    active_headphones: str | None = shown(None, to={Role.PHONE})
+    filter: FilterStatus | None = shown(None, to={Role.PHONE})
