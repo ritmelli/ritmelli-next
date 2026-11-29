@@ -38,7 +38,7 @@ class Heard(Result):
     stream: str
 
 
-@command(roles={Role.PC, Role.REMOTE}, example={"ref": "x"})
+@command(roles={Role.PC}, example={"ref": "x"})
 @dataclass(frozen=True)
 class Look(Command):
     ref: str
