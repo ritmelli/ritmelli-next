@@ -45,7 +45,7 @@ def passes_emptied(rule: Path, test: Path) -> bool:
     emptied = importlib.util.module_from_spec(spec)
     with mock.patch.dict(sys.modules, {rule.stem: emptied}):
         spec.loader.exec_module(emptied)
-        emptied.check = lambda *_, **__: []
+        emptied.check = lambda *_: []
         rootdir = f"--rootdir={rule.parents[2]}"
         args = [str(test), rootdir, "-p", "no:terminal", "-p", "no:cacheprovider"]
         return pytest.main(args) == 0
@@ -60,11 +60,6 @@ def refusals(rule: Path) -> list[str]:
         found.append(
             f"tools/lint/{test.name}: cites fewer than two PRs. Cite each as #<n>."
         )
-    elif passes_emptied(rule, test):
-        found.append(
-            f"tools/lint/{test.name}: passes with the rule emptied."
-            " Test it on its occurrences."
-        )
     source = rule.read_text(encoding="utf-8")
     if (lines := len(source.splitlines())) > MAX_LINES:
         found.append(f"{where}: {lines} lines, over {MAX_LINES}.")
@@ -72,6 +67,11 @@ def refusals(rule: Path) -> list[str]:
         if name.split(".")[0] not in MODULES:
             allowed = ", ".join(sorted(MODULES))
             found.append(f"{where}: imports {name}. A rule imports only {allowed}.")
+    if not found and passes_emptied(rule, test):
+        found.append(
+            f"tools/lint/{test.name}: passes with the rule emptied."
+            " Test it on its occurrences."
+        )
     return found
 
 
