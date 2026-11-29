@@ -58,6 +58,7 @@ class Keeper:
         self._threads: list[threading.Thread] = []
         self._subscribers: dict[object, Callable[[Snapshot], None]] = {}
         self._emitted: dict[int, tuple[Effect, str]] = {}
+        self._lanes: dict[str, Effect] = {}
         self._replies = Replies[Reply]()
         self._awaited = {
             (feature, get_type_hints(event)["of"])
@@ -138,7 +139,7 @@ class Keeper:
         said = message("ritmelli.kernel", "kernel.timeout")
         finish(reply, Reply(self._now.rev, None, said))
 
-    def _fail(self, effect: Effect, said: Message) -> None:
+    def _fail(self, effect: object, said: Message) -> None:
         finish(self._replies.take(effect), Reply(self._now.rev, None, said))
 
     def _settle(
@@ -159,6 +160,10 @@ class Keeper:
         return done
 
     def _send(self, feature: str, effect: Effect) -> None:
+        if effect.lane is not None:
+            superseded = message("ritmelli.kernel", "kernel.superseded")
+            self._fail(self._lanes.get(effect.lane), superseded)
+            self._lanes[effect.lane] = effect
         if (feature, type(effect)) in self._awaited:
             self._emitted[id(effect)] = (effect, feature)
         executor = self._executors[type(effect)]
@@ -179,6 +184,9 @@ class Keeper:
     def _arrive(self, event: Event) -> None:
         of = getattr(event, "of", None)
         emitter = self._emitted.pop(id(of), (None, ""))[1]
+        lane = getattr(of, "lane", None)
+        if lane is not None and self._lanes.get(lane) is not of:
+            return
         reply = self._replies.take(of)
         feature = event.feature or emitter
         react = self._registry.reactions.get((feature, type(event)))
