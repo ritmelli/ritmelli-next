@@ -73,6 +73,8 @@ jobs:
           Exits 0 "--describe `"$json`""
           $described = (Get-Content $json -Raw | ConvertFrom-Json).version
           if ($described -ne $env:VERSION) { throw "--describe wrote the version $described" }
+          $contract = Join-Path (Resolve-Path dist).Path 'contract.json'
+          Exits 0 "--contract `"$contract`""
           Exits 0 ''
       - name: Build info
         shell: powershell
@@ -84,11 +86,20 @@ jobs:
           Get-Content dist\build-info.json
           $sources = Get-Content dist\ritmelli\_internal\microfone\micfx.sources -Raw
           if ((Get-Content dist\build-info.json -Raw | ConvertFrom-Json).filter_sources -ne $sources) { throw "filter_sources is not the micfx.sources $sources" }
+      - name: The contract of the exe is the one of the source
+        shell: powershell
+        run: |
+          $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\ritmelli-next-build"
+          uv run --no-sync python -m ritmelli.app --contract "$env:RUNNER_TEMP\contract.json"
+          if ($LASTEXITCODE -ne 0) { throw "the --contract of the source exited with $LASTEXITCODE" }
+          uv run --no-sync python installer\build_info.py contract dist\contract.json "$env:RUNNER_TEMP\contract.json"
+          if ($LASTEXITCODE -ne 0) { throw "build_info.py contract exited with $LASTEXITCODE" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: build-${{ env.VERSION }}
           path: |
             dist/build-info.json
+            dist/contract.json
             dist/ritmelli/ritmelli.exe
             dist/Ritmelli-${{ env.VERSION }}-setup.exe
           if-no-files-found: error
