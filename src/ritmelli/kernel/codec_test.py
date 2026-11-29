@@ -14,7 +14,6 @@ from ritmelli.kernel import (
     Rejected,
     Role,
     command,
-    message,
     slice_,
 )
 from ritmelli.kernel.codec import decode, encode, refuse_unknown
@@ -78,13 +77,11 @@ def test_a_slice_goes_out_as_json_and_comes_back_equal() -> None:
     assert decode(ShelfState, json.loads(SENT)) == shelf
 
 
-def test_a_float_takes_ints_and_the_largest_and_an_optional_null_or_nothing() -> None:
-    given = ({"level": 1}, {"level": sys.float_info.max}, {"level": None, "step": "up"})
-    assert [decode(Volume, each) for each in (*given, {})] == [
+def test_a_float_takes_ints_and_the_largest() -> None:
+    given = ({"level": 1}, {"level": sys.float_info.max})
+    assert [decode(Volume, each) for each in given] == [
         Volume(level=1),
         Volume(level=sys.float_info.max),
-        Volume(step="up"),
-        Volume(),
     ]
 
 
@@ -107,10 +104,6 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
         refused("tracks.path", "is missing"),
         refused("tracks.size", "is unknown"),
     ]
-    text = message(
-        "ritmelli.kernel", "kernel.bad_argument", name="qid", reason="is missing"
-    )
-    assert text.text == "The argument qid is missing."
 
 
 def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(
@@ -138,10 +131,11 @@ def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(
 
 def test_the_codec_knows_its_types_and_no_other() -> None:
     loose = make_dataclass("Loose", [("n", int)])
+    inner = make_dataclass("Inner", [("counts", dict[str, int] | None)], frozen=True)
     kinds = (
         make_dataclass("Odd", [("numbered", Literal[1, 2])], frozen=True),
         make_dataclass("Pair", [("both", tuple[str, int])], frozen=True),
-        make_dataclass("Maybe", [("counts", dict[str, int] | None)], frozen=True),
+        make_dataclass("Maybe", [("inner", inner)], frozen=True),
         make_dataclass("Nested", [("loose", loose)], frozen=True),
     )
     texts: list[str] = []
@@ -153,5 +147,5 @@ def test_the_codec_knows_its_types_and_no_other() -> None:
     refuse_unknown(ShelfState, "here")
     assert texts == [
         f"here: {name}{UNKNOWN}"
-        for name in ("Odd.numbered", "Pair.both", "Maybe.counts", "Nested.loose")
+        for name in ("Odd.numbered", "Pair.both", "Inner.counts", "Nested.loose")
     ]

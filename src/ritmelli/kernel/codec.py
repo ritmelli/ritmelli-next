@@ -31,7 +31,7 @@ def decode[T](kind: type[T], given: Mapping[str, Json], /) -> T | Rejected:
 
 def refuse_unknown(kind: type, where: str, /) -> None:
     for name, hint in get_type_hints(kind).items():
-        if not _known(hint):
+        if not _known(hint, where):
             raise TypeError(
                 f"{where}: {kind.__name__}.{name} has a type the codec does not know."
                 " Use str, int, float, bool, a Literal of texts, tuple[X, ...],"
@@ -76,13 +76,14 @@ def _fits(kind: Any, given: Json) -> bool:
     return isinstance(given, str if kind is LocalPath else kind)
 
 
-def _known(kind: Any) -> bool:
+def _known(kind: Any, where: str) -> bool:
     origin, args = get_origin(kind), get_args(kind)
     params = getattr(kind, "__dataclass_params__", None)
     if origin is Literal:
         return all(isinstance(each, str) for each in args)
     if origin in (Union, UnionType) or (origin is tuple and args[1:] == (...,)):
-        return all(_known(each) for each in args if each is not ...)
+        return all(_known(each, where) for each in args if each is not ...)
     if params and kind is not Message:
-        return params.frozen and all(map(_known, get_type_hints(kind).values()))
+        refuse_unknown(kind, where)
+        return params.frozen
     return origin is ClassVar or kind in LEAVES

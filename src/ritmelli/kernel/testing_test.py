@@ -28,7 +28,7 @@ class Volume(Command):
     step: Literal["up", "down"] | None = None
 
     def apply(self, state: State, /) -> Outcome[VolumeSet]:
-        level = {"up": 0.7, "down": 0.3}.get(self.step or "", self.level)
+        level = {"up": 0.7}.get(self.step or "", self.level)
         if level is None:
             return Outcome(state, rejected=Rejected(KEY, name="volume"))
         return Outcome(state, result=VolumeSet(level))
@@ -65,8 +65,8 @@ def test_run_takes_a_slice_or_a_state_and_applies_the_command(
 ) -> None:
     planted = volume(tmp_path, monkeypatch, "planted_run", VOLUME.replace("KEY", NEEDS))
     up = run(MixState(volume=0.5), planted.Volume(step="up"))
-    level = run(State(), planted.Volume(level=0.2))
-    assert up.state[MixState] == MixState(volume=0.5)
+    level = run(State().put(MixState(volume=0.5)), planted.Volume(level=0.2))
+    assert up.state == level.state == State().put(MixState(volume=0.5))
     assert (up.result, level.result) == (planted.VolumeSet(0.7), planted.VolumeSet(0.2))
 
 
