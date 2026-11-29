@@ -6,7 +6,7 @@ from types import ModuleType
 
 import pytest
 
-from ritmelli.kernel import Outcome, Rejected, State, slice_
+from ritmelli.kernel import Outcome, Rejected, State, message, slice_
 from ritmelli.testing import run
 
 VOLUME = """
@@ -75,9 +75,12 @@ def test_run_sends_the_command_through_the_codec_before_it_applies(
 ) -> None:
     down = VOLUME.replace('Literal["up", "down"]', 'Literal["down"]')
     planted = volume(tmp_path, monkeypatch, "planted_down", down.replace("KEY", NEEDS))
+    wrong = message(
+        "ritmelli.kernel", "kernel.bad_argument.reason.cannot_be", given='"up"'
+    )
     assert run(MixState(), planted.Volume(step="up")) == Outcome(
         State().put(MixState()),
-        rejected=Rejected("kernel.bad_argument", name="step", reason='cannot be "up"'),
+        rejected=Rejected("kernel.bad_argument", name="step", reason=wrong),
     )
 
 
