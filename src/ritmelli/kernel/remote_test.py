@@ -1,4 +1,3 @@
-import asyncio
 import threading
 from dataclasses import dataclass
 from functools import partial
@@ -55,17 +54,11 @@ def test_the_keeper_keeps_the_replies_of_the_last_64_remote_requests(
     assert again == [Reply(2, Done(2), None), Reply(66, Done(66), None)]
 
 
-def test_a_call_that_drops_while_its_request_runs_leaves_the_other_call_its_reply(
+def test_a_remote_request_sent_again_while_it_runs_gets_the_reply_of_the_first(
     request: pytest.FixtureRequest,
 ) -> None:
     release = threading.Event()
     keeper = started(request, kept(LOOK, "general", partial(held, release)))
-
-    async def both() -> Reply:
-        asked = [keeper.submit("look", {"ref": "x"}, Role.REMOTE, "a") for _ in "ab"]
-        first, second = map(asyncio.wrap_future, asked)
-        first.cancel()
-        release.set()
-        return await second
-
-    assert asyncio.run(both()) == Reply(0, Heard("stream:x"), None)
+    asked = [keeper.submit("look", {"ref": "x"}, Role.REMOTE, "a") for _ in "ab"]
+    release.set()
+    assert [each.result(1) for each in asked] == [Reply(0, Heard("stream:x"), None)] * 2

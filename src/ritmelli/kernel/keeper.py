@@ -186,3 +186,5 @@ class Keeper:
             done = self._settle(feature, react, event)
             if reply is not None:
                 self._close(done, react.__module__, reply)
+        elif reply is not None:
+            self._close(Rejected("kernel.defect"), "ritmelli.kernel", reply)

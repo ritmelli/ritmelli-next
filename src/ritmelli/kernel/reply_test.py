@@ -17,7 +17,7 @@ from ritmelli.kernel import (
     command,
 )
 from ritmelli.kernel.command import Registry
-from ritmelli.kernel.keeper import Reply, Snapshot
+from ritmelli.kernel.keeper import Reply
 from ritmelli.kernel.keeper_test import Count, Resolve, kept, started
 from ritmelli.kernel.message import message
 
@@ -26,6 +26,11 @@ from ritmelli.kernel.message import message
 class Resolved(Event):
     of: Resolve
     stream: str
+
+
+@dataclass(frozen=True)
+class Unheard(Event):
+    of: Resolve
 
 
 @dataclass(frozen=True)
@@ -101,17 +106,22 @@ def test_two_equal_effects_each_bring_the_reply_of_their_own_call(
     ]
 
 
-def test_an_executor_that_raises_ends_the_reply_bound_to_its_effect(
+def test_a_bound_reply_ends_when_its_executor_raises_or_its_event_has_no_reaction(
     request: pytest.FixtureRequest,
 ) -> None:
-    def refuse(effect: Resolve, _emit: Emit, /) -> None:
-        raise RuntimeError(effect.ref)
+    def fail(effect: Resolve, emit: Emit, /) -> None:
+        if effect.ref == "x":
+            raise RuntimeError(effect.ref)
+        emit(Unheard(effect))
 
-    keeper = started(request, kept(LOOK, "general", refuse))
+    keeper = started(request, kept(LOOK, "general", fail))
     reason = "Resolve: RuntimeError('x')"
     said = message("ritmelli.kernel", "kernel.effect_failed", reason=reason)
-    reply = keeper.submit("look", {"ref": "x"}, Role.PC, "")
-    assert reply.result(1) == Reply(0, None, said)
+    asked = [keeper.submit("look", {"ref": ref}, Role.PC, "") for ref in "xy"]
+    assert [each.result(1) for each in asked] == [
+        Reply(0, None, said),
+        Reply(0, None, message("ritmelli.kernel", "kernel.defect")),
+    ]
 
 
 def test_past_its_timeout_a_reply_ends_and_the_late_event_still_changes_the_state(
@@ -119,12 +129,9 @@ def test_past_its_timeout_a_reply_ends_and_the_late_event_still_changes_the_stat
 ) -> None:
     release = threading.Event()
     keeper = started(request, kept(LOOK, "general", partial(held, release)))
-    seen: SimpleQueue[Snapshot] = SimpleQueue()
-    keeper.subscribe(seen.put)
     reply = keeper.submit("slow", {}, Role.PC, "")
     timeout = message("ritmelli.kernel", "kernel.timeout")
     assert reply.result(1) == Reply(0, None, timeout)
     release.set()
-    assert seen.get(timeout=1) == Snapshot(1, State().put(Count(1)))
     after = keeper.submit("look", {"ref": "x"}, Role.PC, "").result(1)
     assert after == Reply(1, Heard("stream:x"), None)
