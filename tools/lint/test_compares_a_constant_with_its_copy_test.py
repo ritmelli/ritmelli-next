@@ -52,18 +52,11 @@ def test_a_skip_waits_20_s_for_its_stream() -> None:
         [29],
     ),
 }
-PLANTED = """\
-from ritmelli.kernel import Role
-
-
-def test_the_commands_of_a_planted_package(registry, kind) -> None:
-    play = registry.commands["play_queued"]
-    assert play.ROLES == {Role.PC, Role.REMOTE}
-    assert registry.commands["skip"].ROLES == {Role.PC}
+BARE = """\
+def test_a_command_has_roles(kind) -> None:
     assert kind.ROLES
 """
 SPELLED = """\
-import ritmelli.kernel.effect
 from ritmelli.features.queue import skip
 from ritmelli.kernel import reply as kept
 
@@ -72,7 +65,7 @@ def test_each_spelling() -> None:
     assert 20.0 == skip.Skip.TIMEOUT
     assert kept.KEPT == -64
     assert skip.NAMES == {"one": 1, "two": [2, skip.Role.PC]}
-    assert ritmelli.kernel.effect.EFFECT_PACKAGES == ()
+    assert REGISTRY.commands["search"].TIMEOUT == 30.0
 """
 
 
@@ -88,11 +81,11 @@ def test_it_flags_each_occurrence(pr: str) -> None:
     assert flagged(where, imports + padding + body) == lines
 
 
-def test_what_the_test_built_and_a_file_that_is_not_a_test_pass() -> None:
+def test_an_assert_with_no_comparison_and_a_file_that_is_not_a_test_pass() -> None:
     where, imports, _, body, _ = OCCURRENCES["#261"]
-    assert flagged("src/ritmelli/kernel/command_test.py", PLANTED) == []
+    assert flagged("src/ritmelli/kernel/command_test.py", BARE) == []
     assert flagged(where.replace("_test", ""), imports + body) == []
 
 
-def test_a_flipped_negative_nested_or_dotted_copy_is_flagged() -> None:
-    assert flagged("tools/a_test.py", SPELLED) == [7, 8, 9, 10]
+def test_a_flipped_negative_nested_or_registry_copy_is_flagged() -> None:
+    assert flagged("tools/a_test.py", SPELLED) == [6, 7, 8, 9]
