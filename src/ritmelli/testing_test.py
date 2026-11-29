@@ -1,5 +1,4 @@
 import importlib
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -56,7 +55,7 @@ def volume(
     (mix / "messages.toml").write_text(TEXTS, "utf-8")
     for folder in (mix, mix.parent, mix.parent.parent):
         (folder / "__init__.py").touch()
-    monkeypatch.setattr(sys, "path", [str(tmp_path / package), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path / package)
     return importlib.import_module(f"{package}.features.mix.volume")
 
 

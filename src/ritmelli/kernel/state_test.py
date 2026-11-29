@@ -1,5 +1,4 @@
 import importlib
-import sys
 from dataclasses import FrozenInstanceError, dataclass
 from pathlib import Path
 
@@ -39,7 +38,7 @@ def test_each_role_sees_only_the_fields_shown_to_it(
     feature = tmp_path / "planted_slices" / "features" / "mix"
     feature.mkdir(parents=True)
     (feature / "state.py").write_text(MIX, "utf-8")
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     mix = importlib.import_module("planted_slices.features.mix.state").MixState
     state = State().put(mix(volume=0.7))
     assert [role.value for role in Role] == ["pc", "phone", "public", "remote"]
