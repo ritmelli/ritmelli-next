@@ -92,7 +92,7 @@ def compare(exe: dict[str, Any], source: dict[str, Any], where: str) -> None:
         theirs = json.dumps(source[key])
         if mine == theirs:
             continue
-        if isinstance(exe[key], dict) and isinstance(source[key], dict):
+        if isinstance(exe[key], dict):
             compare(exe[key], source[key], f"{place}.")
         else:
             sys.exit(f"{place} differs: {mine} in the exe, {theirs} in the source")
