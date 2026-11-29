@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from dataclasses import is_dataclass
+from importlib.resources import files
 from typing import Any, get_args, get_type_hints
 
 import pytest
@@ -17,6 +18,7 @@ from ritmelli.transports.http_local import REQUEST_ID, app
 REGISTRY = discover(ritmelli.features)
 ROLE = "X-Role"
 WAIT = ClientTimeout(total=1)
+PROOF = "Write one: CONTRIBUTING.md, Its proof."
 
 type Said = tuple[int, dict[str, Any]]
 
@@ -72,6 +74,22 @@ def test_each_command_has_roles_and_an_example_only_when_it_is_filled(
     kind = REGISTRY.commands[name]
     assert kind.ROLES
     assert (kind.EXAMPLE is not None) == hasattr(kind, "apply")
+
+
+def test_each_filled_command_has_a_proof_script_next_to_it() -> None:
+    filled = sorted(
+        kind.__module__.rpartition(".")
+        for kind in REGISTRY.commands.values()
+        if hasattr(kind, "apply")
+    )
+    missing = [
+        f"{package.removeprefix('ritmelli.').replace('.', '/')}/{name}.py is filled"
+        f" and has no {name}.proof.toml next to it."
+        for package, _, name in filled
+        if not files(package).joinpath(f"{name}.proof.toml").is_file()
+    ]
+    assert filled
+    assert missing == [], "\n".join([*missing, PROOF])
 
 
 @pytest.mark.parametrize("name", sorted(REGISTRY.commands))
