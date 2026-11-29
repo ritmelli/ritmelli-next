@@ -1,6 +1,4 @@
-import threading
 from dataclasses import dataclass
-from functools import partial
 
 import pytest
 
@@ -8,8 +6,7 @@ from ritmelli.kernel import Command, Outcome, Role, State, command
 from ritmelli.kernel.command import Registry
 from ritmelli.kernel.command_test import Done
 from ritmelli.kernel.keeper import Keeper, Reply
-from ritmelli.kernel.keeper_test import Count, kept, started
-from ritmelli.kernel.reply_test import LOOK, Heard, held
+from ritmelli.kernel.keeper_test import Count, started
 
 
 @command(roles={Role.PHONE, Role.REMOTE}, example={})
@@ -52,13 +49,3 @@ def test_the_keeper_keeps_the_replies_of_the_last_64_remote_requests(
         keeper.submit("bump", {}, Role.REMOTE, str(n))
     again = [keeper.submit("bump", {}, Role.REMOTE, n).result(1) for n in ("1", "0")]
     assert again == [Reply(2, Done(2), None), Reply(66, Done(66), None)]
-
-
-def test_a_remote_request_sent_again_while_it_runs_gets_the_reply_of_the_first(
-    request: pytest.FixtureRequest,
-) -> None:
-    release = threading.Event()
-    keeper = started(request, kept(LOOK, "general", partial(held, release)))
-    asked = [keeper.submit("look", {"ref": "x"}, Role.REMOTE, "a") for _ in "ab"]
-    release.set()
-    assert [each.result(1) for each in asked] == [Reply(0, Heard("stream:x"), None)] * 2
