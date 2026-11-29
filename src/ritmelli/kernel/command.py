@@ -66,7 +66,8 @@ def command[C: type[Command]](
         cls.EXAMPLE = example
         hints = get_type_hints(cls)
         for name, value in vars(cls).items():
-            if not (name in hints or name.startswith("_") or callable(value)):
+            data = not (callable(value) or hasattr(value, "__get__"))
+            if data and not (name in hints or name.startswith("_")):
                 raise TypeError(
                     f"{where}.{name} has no type annotation."
                     " The contract is built from the annotations. Write the type."
@@ -87,10 +88,10 @@ def discover(package: ModuleType, /) -> Registry:
             continue
         module = importlib.import_module(name)
         mine = [k for _, k in getmembers(module, isclass) if k.__module__ == name]
-        declared = [k for k in mine if issubclass(k, Command) and "ROLES" in vars(k)]
+        declared = [k for k in mine if issubclass(k, Command)]
         shaped = [k for k in mine if k in SLICES]
         stem = name.rsplit(".", 1)[-1]
-        named = stem == "tuning" or stem.startswith("on_") or ".ops." in name
+        named = stem == "tuning" or ".ops." in name
         if not (declared or shaped or named):
             raise TypeError(
                 f"{where} declares no command, reaction, state or ops. A feature folder"
@@ -101,9 +102,11 @@ def discover(package: ModuleType, /) -> Registry:
         slices += shaped
         title = "".join(map(str.capitalize, stem.split("_")))
         for kind in declared:
+            if "ROLES" not in vars(kind):
+                raise TypeError(f"{where}: {kind.__name__} needs @command over it.")
             if kind.__name__ != title:
                 raise TypeError(
-                    f"{where}: rename {kind.__name__} to {title}, or the file."
+                    f"{where}: {kind.__name__} is not {title}. One command per file."
                 )
             if stem in commands:
                 raise TypeError(

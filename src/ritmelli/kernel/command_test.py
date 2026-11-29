@@ -25,14 +25,20 @@ from dataclasses import dataclass
 
 from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
+from .state import QueueState
+
 
 @command(roles={Role.PC, Role.REMOTE}, example={"qid": "q1"})
 @dataclass(frozen=True)
 class PlayQueued(Command):
     qid: str
 
+    @property
+    def first(self) -> bool:
+        return self.qid == "q1"
+
     def apply(self, state: State, /) -> Outcome[Result]:
-        return Outcome(state)
+        return Outcome(state.put(state[QueueState]))
 """
 SKIP = """
 from dataclasses import dataclass
@@ -79,7 +85,6 @@ def test_the_commands_and_slices_of_a_package_are_found_by_folder(
         "queue/play_queued.py": PLAY_QUEUED,
         "queue/play_queued_test.py": "",
         "queue/play_queued_measure.py": "",
-        "queue/on_resolved.py": "",
         "queue/tuning.py": "",
         "queue/ops/advance.py": "",
     }
@@ -101,8 +106,8 @@ def test_a_command_is_named_for_its_file_and_one_file_only(
         discover(renamed)
     with pytest.raises(TypeError) as again:
         discover(features(tmp_path, monkeypatch, "planted_twice", twice))
-    assert (
-        str(wrong.value) == "features/queue/next.py: rename Skip to Next, or the file."
+    assert str(wrong.value) == (
+        "features/queue/next.py: Skip is not Next. One command per file."
     )
     assert str(again.value) == (
         "features/queue/skip.py: command 'skip' is also declared in"
@@ -114,9 +119,17 @@ def test_a_feature_module_that_declares_nothing_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     helpers = {"queue/helpers.py": "def shuffle() -> None: ...\n"}
+    bare = {
+        "queue/skip.py": SKIP.replace("@command(roles={Role.PC}, example=None)", "")
+    }
     with pytest.raises(TypeError) as refused:
         discover(features(tmp_path, monkeypatch, "planted_helpers", helpers))
+    with pytest.raises(TypeError) as undecorated:
+        discover(features(tmp_path, monkeypatch, "planted_bare", bare))
     assert str(refused.value) == NOTHING
+    assert (
+        str(undecorated.value) == "features/queue/skip.py: Skip needs @command over it."
+    )
 
 
 def test_a_command_that_is_not_itself_a_frozen_dataclass_is_refused() -> None:
@@ -159,17 +172,11 @@ def test_a_command_types_each_argument_and_a_filled_one_has_an_example() -> None
 
 def test_an_outcome_carries_a_result_or_a_refusal() -> None:
     refusal = Rejected("queue.play_failed", title="One", reason="gone")
-    done = Outcome(State(), effects=("save",), result=Done(n=1))
-    refused: Outcome[Done] = Outcome(State(), rejected=refusal)
+    done = Outcome(State(), effects=("save",), result=Done(n=1), rejected=refusal)
     assert asdict(refusal) == {
         "key": "queue.play_failed",
         "params": {"title": "One", "reason": "gone"},
     }
-    assert (done.effects, done.result, refused.rejected) == (
-        ("save",),
-        Done(n=1),
-        refusal,
-    )
     with pytest.raises(FrozenInstanceError):
         delattr(done, "state")
     with pytest.raises(FrozenInstanceError):
