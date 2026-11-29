@@ -10,7 +10,7 @@ from typing import Any
 from aiohttp import web
 
 import ritmelli.features
-from ritmelli.kernel import Rejected, Role, State
+from ritmelli.kernel import Rejected, Role, State, message
 from ritmelli.kernel.codec import decode
 from ritmelli.kernel.command import Registry, discover
 from ritmelli.kernel.contract import contract
@@ -30,7 +30,8 @@ def _seeded(registry: Registry, file: str, /) -> State:
             raise ValueError(f"no feature named {feature} has a slice")
         part = decode(kinds[feature], fields)
         if isinstance(part, Rejected):
-            raise ValueError(f"{feature}.{part.params['name']} {part.params['reason']}")
+            said = message("ritmelli.kernel", part.key, **part.params)
+            raise ValueError(f"{feature}: {said.text}")
         state = state.put(part)
     return state
 

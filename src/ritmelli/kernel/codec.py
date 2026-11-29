@@ -7,7 +7,7 @@ from types import NoneType, UnionType
 from typing import Any, ClassVar, Literal, Union, get_args, get_origin, get_type_hints
 
 from ritmelli.kernel.command import Rejected
-from ritmelli.kernel.message import Message
+from ritmelli.kernel.message import Message, message
 from ritmelli.kernel.state import LocalPath
 
 type Json = str | int | float | bool | list[Json] | dict[str, Json] | None
@@ -25,8 +25,9 @@ def decode[T](kind: type[T], given: Mapping[str, Json], /) -> T | Rejected:
     try:
         return _object(kind, given, "")
     except Misfit as misfit:
-        name, reason = misfit.args
-        return Rejected("kernel.bad_argument", name=name, reason=reason)
+        name, case, params = misfit.args
+        why = message("ritmelli.kernel", f"kernel.bad_argument.reason.{case}", **params)
+        return Rejected("kernel.bad_argument", name=name, reason=why)
 
 
 def refuse_unknown(kind: type, where: str, /) -> None:
@@ -42,10 +43,10 @@ def refuse_unknown(kind: type, where: str, /) -> None:
 def _object(kind: Any, given: Mapping[str, Json], path: str) -> Any:
     hints, own = get_type_hints(kind), {each.name: each for each in fields(kind)}
     if extra := sorted(given.keys() - own.keys()):
-        raise Misfit(path + extra[0], "is unknown")
+        raise Misfit(path + extra[0], "is_unknown", {})
     needed = {name for name, each in own.items() if each.default is MISSING}
     if missing := sorted(needed - given.keys()):
-        raise Misfit(path + missing[0], "is missing")
+        raise Misfit(path + missing[0], "is_missing", {})
     return kind(**{k: _decode(hints[k], v, path + k) for k, v in given.items()})
 
 
@@ -65,7 +66,7 @@ def _decode(kind: Any, given: Json, name: str) -> object:
         return _object(kind, given, f"{name}.")
     if origin is None and _fits(kind, given):
         return given
-    raise Misfit(name, f"cannot be {json.dumps(given)}")
+    raise Misfit(name, "cannot_be", {"given": json.dumps(given)})
 
 
 def _fits(kind: Any, given: Json) -> bool:

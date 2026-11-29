@@ -3,5 +3,5 @@ en = "The queue is empty: there's no next record."
 pt = "A fila está vazia: não há próximo disco."
 
 ["queue.play_failed"]
-en = "Couldn't play \"{title}\" from the queue ({reason})."
-pt = "Não foi possível tocar \"{title}\" da fila ({reason})."
+en = "Couldn't play \"{title}\" from the queue ({detail})."
+pt = "Não foi possível tocar \"{title}\" da fila."
