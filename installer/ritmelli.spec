@@ -15,7 +15,7 @@ messages = collect_data_files("ritmelli", includes=["**/messages.toml"])
 
 a = Analysis(
     [os.path.join(SPECPATH, os.pardir, "src", "ritmelli", "app.py")],
-    datas=[(version_file, "."), (icon, "icone"), *filter_files, *messages],
+    datas=[(version_file, "."), (icon, "icone"), *filter_files],
     hiddenimports=collect_submodules("ritmelli", filter=lambda name: not name.endswith(("_test", "_measure"))),
 )
 numbers = (*map(int, VERSION.split(".")), 0)
