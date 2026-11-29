@@ -1,4 +1,3 @@
-import sys
 from codecs import BOM_UTF8
 from pathlib import Path
 
@@ -26,7 +25,7 @@ def venv(
             (info / where).write_text(f"the license of {name}\n")
             files.append(f"{info.name}/{where}")
         (info / "RECORD").write_text("".join(f"{f},,\n" for f in files))
-    monkeypatch.setattr(sys, "path", [str(site), *sys.path])
+    monkeypatch.syspath_prepend(site)
 
 
 def test_with_a_license_file_for_each_package_the_notices_hold_every_text(

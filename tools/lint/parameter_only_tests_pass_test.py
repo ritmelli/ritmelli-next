@@ -233,6 +233,10 @@ function Place($dll) {
 def main(argv: list[str], gh: Callable[..., str] = run_gh) -> int:
     args = parse(argv)
 """,
+    "typings/_pytest/monkeypatch.pyi": """\
+class MonkeyPatch:
+    def delenv(self, name: str, raising: bool = ...) -> None: ...
+""",
 }
 
 
@@ -244,7 +248,7 @@ def hits(
         (root / where).write_text(text, "utf-8")
     monkeypatch.setattr(rule, "ROOT", root)
     monkeypatch.setattr(rule, "CALLS", rule.index())
-    python = {where: text for where, text in files.items() if where.endswith(".py")}
+    python = {w: text for w, text in files.items() if w.endswith((".py", ".pyi"))}
     return [
         f"{where}:{line}: {said}"
         for where, text in python.items()

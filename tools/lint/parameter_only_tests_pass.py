@@ -50,10 +50,10 @@ def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     classes = [c for c in ast.walk(tree) if isinstance(c, ast.ClassDef) and c.bases]
     skip, hits = {id(f) for c in classes for f in c.body}, list[tuple[int, str]]()
     for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
-        a, pos = fn.args, fn.args.posonlyargs + fn.args.args
+        a, pos, stub = fn.args, fn.args.posonlyargs + fn.args.args, path.match("*.pyi")
         defaults = [None] * (len(pos) - len(a.defaults)) + a.defaults + a.kw_defaults
         params = zip(pos + a.kwonlyargs, defaults, strict=True)
-        for p, d in () if id(fn) in skip or fn.name[:2] == "__" else params:
+        for p, d in () if stub or id(fn) in skip or fn.name[:2] == "__" else params:
             found, tests = values(path, fn, p.arg, d or ast.Name(""))
             if len(found) == 1 and found.isdisjoint({None, ""}) and (tests or d):
                 hits.append((p.lineno, SAY.format(WHO[tests], p.arg, fn.name, *found)))

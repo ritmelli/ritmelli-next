@@ -125,7 +125,7 @@ def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(
         (mix / f"{name}.py").write_text(source, "utf-8")
         for folder in (mix, mix.parent, mix.parent.parent):
             (folder / "__init__.py").touch()
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
+    monkeypatch.syspath_prepend(tmp_path)
     with pytest.raises(TypeError) as of_command:
         discover(importlib.import_module("planted_weigh.features"))
     with pytest.raises(TypeError) as of_slice:
