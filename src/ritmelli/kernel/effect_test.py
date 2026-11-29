@@ -26,13 +26,13 @@ class Resolved(Event):
 
 
 def planted_mock(effects: str) -> str:
-    return f"""from {effects} import Resolve, Resolved
+    return f"""from {effects} import Resolve
 from ritmelli.kernel import Emit, runs
 
 
 @runs(Resolve, rail="sources")
-def resolve(effect: Resolve, emit: Emit, /) -> None:
-    emit(Resolved(of=effect, stream=effect.ref))
+def resolve(_effect: Resolve, _emit: Emit, /) -> None:
+    pass
 """
 
 
@@ -100,19 +100,19 @@ def test_two_executors_of_one_effect_are_refused_with_both_modules(
     plant(
         tmp_path,
         {
-            "planted_twice/one/__init__.py": "",
-            "planted_twice/one/effects.py": RESOLVE,
-            "planted_twice/one/mock.py": planted_mock("planted_twice.one.effects"),
-            "planted_twice/two/__init__.py": "",
-            "planted_twice/two/mock.py": planted_mock("planted_twice.one.effects"),
+            "planted_runs/one/__init__.py": "",
+            "planted_runs/one/effects.py": RESOLVE,
+            "planted_runs/one/mock.py": planted_mock("planted_runs.one.effects"),
+            "planted_runs/two/__init__.py": "",
+            "planted_runs/two/mock.py": planted_mock("planted_runs.one.effects"),
         },
     )
     monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
     with pytest.raises(ValueError) as refused:
-        executors("mock", ("planted_twice",))
+        executors("mock", ("planted_runs",))
     assert str(refused.value) == (
-        "planted_twice.one.effects.Resolve has two executors in --mock:"
-        " in planted_twice.one.mock and in planted_twice.two.mock. Keep one."
+        "planted_runs.one.effects.Resolve has two executors in --mock:"
+        " in planted_runs.one.mock and in planted_runs.two.mock. Keep one."
     )
 
 

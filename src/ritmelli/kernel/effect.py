@@ -3,7 +3,7 @@ import pkgutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from types import ModuleType
-from typing import Any, ClassVar, NamedTuple
+from typing import Any, NamedTuple
 
 THREADS = {"storage": 1, "sources": 2, "devices": 1, "general": 1}
 RAILS = (*THREADS, "sound")
@@ -22,11 +22,8 @@ class Effect:
 
 @dataclass(frozen=True)
 class Event:
-    feature: ClassVar[str | None] = None
-
     def __init_subclass__(cls, *, feature: str | None = None) -> None:
-        if feature is not None:
-            cls.feature = feature
+        cls.feature = feature
 
 
 Emit = Callable[[Event], None]
