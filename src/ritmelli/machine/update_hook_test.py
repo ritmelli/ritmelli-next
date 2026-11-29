@@ -15,7 +15,7 @@ Hook = Callable[..., Config]
 
 
 @pytest.fixture
-def hook() -> Iterator[Hook]:
+def hook(real_registry: None) -> Iterator[Hook]:
     """Writes the values, a str as REG_SZ and an int as a DWORD, in a key of its own
     under HKCU, and reads them as the hook."""
     import winreg

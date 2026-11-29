@@ -1,6 +1,57 @@
+import sys
+import types
+from collections.abc import Callable, Iterator
+from typing import NoReturn
+
 import pytest
+
+PROGRAMS = (
+    "ritmelli.machine.tasks.run",
+    "ritmelli.machine.filter_dll.run",
+    "ritmelli.machine.processes.launch",
+)
+REGISTRY_WRITES = (
+    "winreg.CreateKeyEx",
+    "winreg.SetValueEx",
+    "winreg.DeleteValue",
+    "winreg.DeleteKey",
+)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     if exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:
         session.exitstatus = pytest.ExitCode.OK
+
+
+def guard(port: str, fake: str, reached: list[str]) -> Callable[..., NoReturn]:
+    def call(*_: object, **__: object) -> NoReturn:
+        reached.append(f"{port} acts on this PC. Fake it in the test: {fake}")
+        raise RuntimeError(reached[-1])
+
+    return call
+
+
+@pytest.fixture
+def real_registry() -> None:
+    pass
+
+
+@pytest.fixture(autouse=True)
+def no_real_effect(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
+    reached: list[str] = []
+    ports: list[str] = list(PROGRAMS)
+    if sys.platform == "win32" and "real_registry" not in request.fixturenames:
+        ports += REGISTRY_WRITES
+    for port in ports:
+        fake = f'monkeypatch.setattr("{port}", fake)'
+        monkeypatch.setattr(port, guard(port, fake, reached))
+    fake = 'monkeypatch.setitem(sys.modules, "sounddevice", fake)'
+    sound = guard("sounddevice.query_hostapis", fake, reached)
+    monkeypatch.setitem(
+        sys.modules, "sounddevice", types.SimpleNamespace(query_hostapis=sound)
+    )
+    yield
+    if reached:
+        pytest.fail(reached[0])
