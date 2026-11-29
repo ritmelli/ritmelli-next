@@ -181,11 +181,14 @@ A problem that a review finds climbs four steps, each with one actor:
    the issue `finding: <name>` with the label `finding`, or adds the new occurrence to it as a comment.
 2. **Promoted**, by the script. A second PR has the same problem, and `record` adds the label `promote`.
 3. **Triage**, by the owner, when the owner wants. The owner picks where it goes: a lint rule, whose PR closes the
-   issue, or the label `no-lint` and a line in "Findings no lint rule catches" of REVIEW.md, and the issue stays open.
+   issue; the label `no-lint` and a line in "Findings no lint rule catches" of REVIEW.md, and the issue stays open; or
+   nowhere: the owner closes the issue as not planned, and the finding is archived.
 4. **Structure**, by the owner. The owner reads the lint rules from time to time, and a rule becomes structure, such as
    a contract in `.importlinter`. Then the rule goes.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
+When it comes back after the owner archived it, `record` adds the occurrence and leaves the issue closed, with no new
+label, and `list` prints it last, marked `archived`.
 
 An agent:
 

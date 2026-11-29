@@ -28,7 +28,10 @@ LABELS = {
     "rule-missed": ("b60205", "Its lint rule let it through"),
 }
 ISSUES = "repos/{owner}/{repo}/issues?labels=finding&state=all&per_page=100"
-SHAPE = ".[] | {number, title, state, url: .html_url, labels: [.labels[].name]}"
+SHAPE = (
+    ".[] | {number, title, state, reason: .state_reason, url: .html_url,"
+    " labels: [.labels[].name]}"
+)
 NAME = "[a-z][a-z0-9-]{2,60}"
 OCCURRENCE = re.compile(r"^<!-- occurrence pr=(\d+) ", re.MULTILINE)
 LIMIT = 4000
@@ -42,6 +45,7 @@ class Issue:
     title: str
     url: str
     open: bool
+    archived: bool
     labels: frozenset[str]
     prs: frozenset[int]
     occurrences: tuple[str, ...]
@@ -104,7 +108,10 @@ def read(gh: Callable[..., str], item: dict[str, Any]) -> Issue:
     prs = frozenset(int(n) for text in texts for n in OCCURRENCE.findall(text))
     found = tuple(text[m.start() :] for text in texts if (m := OCCURRENCE.search(text)))
     labels = frozenset(item["labels"])
-    return Issue(number, title, url, item["state"] == "open", labels, prs, found)
+    archived = item["reason"] == "not_planned"
+    return Issue(
+        number, title, url, item["state"] == "open", archived, labels, prs, found
+    )
 
 
 def find(gh: Callable[..., str], name: str) -> list[Issue]:
@@ -126,11 +133,14 @@ def table(gh: Callable[..., str]) -> list[str]:
         for group in groups.values()
     ]
     lines: list[str] = []
-    for issue in sorted(issues, key=lambda i: ("promote" not in i.labels, i.title)):
+    for issue in sorted(
+        issues, key=lambda i: (i.archived, "promote" not in i.labels, i.title)
+    ):
         count = f"{len(issue.prs)} PR" + "s" * (len(issue.prs) != 1)
         labels = sorted(issue.labels & {"promote", "rule-missed"})
+        marks = ["archived"] if issue.archived else labels
         name = issue.title.removeprefix("finding: ")
-        lines.append("  ".join([name, count, *labels, issue.url]))
+        lines.append("  ".join([name, count, *marks, issue.url]))
     return lines or ["no findings yet"]
 
 
@@ -142,7 +152,8 @@ def plan(name: str, pr: int, occurrence: str, issues: list[Issue]) -> list[Step]
     issue, *twins = issues
     number = issue.number
     steps: list[Step] = []
-    if not issue.open:
+    back = not issue.open and not issue.archived
+    if back:
         steps.append((f"reopen issue #{number}", ["issue", "reopen", number]))
     comment = ["issue", "comment", number, "--body", occurrence]
     steps.append((f"comment on issue #{number}", comment))
@@ -162,7 +173,7 @@ def plan(name: str, pr: int, occurrence: str, issues: list[Issue]) -> list[Step]
         steps.append((f"close issue #{other}", close))
         steps.append((f"remove label finding from issue #{other}", unlabel))
     prs = {pr, *(n for each in issues for n in each.prs)}
-    due = {"rule-missed": not issue.open, "promote": len(prs) >= 2}
+    due = {"rule-missed": back, "promote": len(prs) >= 2 and not issue.archived}
     for label, now in due.items():
         if now and label not in issue.labels:
             edit = ["issue", "edit", number, "--add-label", label]

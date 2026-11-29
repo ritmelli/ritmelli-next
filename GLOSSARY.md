@@ -6,13 +6,14 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - âncora = anchor (the frame of the sound and the second of the track at that frame; the position now comes from it and the meter)
 - anel = ring
 - aparelho mudo = silent device (one that opens with no error and gives no frame, until its cable is pulled)
+- arquivado = archived (a finding the owner's triage closed as not planned: it stays closed when it comes back)
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
 - caixa de entrada = inbox
 - casca = shell (a command of the catalog with no `apply` yet)
 - catálogo = catalog (the frozen names of commands and fields, in `catalog/`)
 - dono do estado = keeper (the one thread that changes the state)
 - efeito = effect
-- elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure)
+- elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure, or archived)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - evento = event
 - executor = executor
@@ -41,7 +42,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - seca = dry-out
 - som rápido = quick sound (a short record of the shelf that plays on top of the music)
 - travessia = crossing (a PC going from v0.7.0 to the new line, and from each version to the next)
-- triagem = triage (the owner's call on a PR past 400 lines, or on where a promoted finding goes: a lint rule, or `no-lint` and a line in REVIEW.md)
+- triagem = triage (the owner's call on a PR past 400 lines, or on where a promoted finding goes: a lint rule, `no-lint` and a line in REVIEW.md, or archived)
 - trilho = rail
 - vaga = slot (one effect place in the FxProperties of a microphone)
 - versão nova = new version (a version the update task found, before it is installed)

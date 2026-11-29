@@ -19,14 +19,19 @@ class FakeGh:
         issue = issues[int(args[2]) - 1] if args[2].isdigit() else {}
         arg = dict(pairwise(args[2:]))
         if verb[0] == "api":
-            keys = ("number", "title", "state", "url", "labels")
+            keys = ("number", "title", "state", "reason", "url", "labels")
             newest = reversed(issues)
             return "\n".join(json.dumps({key: i[key] for key in keys}) for i in newest)
         if verb == ("issue", "view"):
             return json.dumps(issue)
         if verb == ("issue", "create"):
             number = len(issues) + 1
-            self.issue = {"number": number, "state": "open", "comments": []}
+            self.issue = {
+                "number": number,
+                "state": "open",
+                "reason": None,
+                "comments": [],
+            }
             self.issue |= {"title": arg["--title"], "body": arg["--body"]}
             self.issue["labels"] = [arg["--label"]]
             self.issue["url"] = f"{ISSUES}/{number}"
