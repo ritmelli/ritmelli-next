@@ -173,7 +173,25 @@ A review runs in rounds: two, three when the PR touches core. REVIEW.md has the 
 
 ## Findings
 
-A problem that a review finds is kept as a GitHub issue. When a second PR has it, it becomes a lint rule.
+A problem that a review finds climbs four steps, each with one actor:
+
+1. **Recorded**, by the reviewer. The review reproduces the problem and runs `tools/finding.py record`, which opens
+   the issue `finding: <name>` with the label `finding`, or adds the new occurrence to it as a comment.
+2. **Promoted**, by the script. A second PR has the same problem, and `record` adds the label `promote`.
+3. **Triage**, by the owner, when the owner wants. The owner picks where it goes: a lint rule, whose PR closes the
+   issue, or the label `no-lint` and a line in "Findings no lint rule catches" of REVIEW.md, and the issue stays open.
+4. **Structure**, by the owner. The owner reads the lint rules from time to time, and a rule becomes structure, such as
+   a contract in `.importlinter`. Then the rule goes.
+
+When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
+
+An agent:
+
+- records each finding that reproduced, under the name that exists when the problem is the same;
+- opens no PR for an issue with `promote`, adds no label `no-lint` and writes no line in REVIEW.md, until the owner
+  asks for that issue;
+- writes in the body of the PR for that issue that the owner asked for it.
+
 The lint runs in seconds, before any review, and spares the review what it already catches.
 A rule enters only with two real cases, so the lint grows with the problems that happened.
 
@@ -190,7 +208,8 @@ uv run python tools/finding.py record --name NAME --kind KIND --pr N --file PATH
   --command "COMMAND" --output-file FILE
 ```
 
-An issue with the label `promote` gets one PR that adds a lint rule and closes the issue.
+An issue with the label `promote` waits for the owner's triage. When the owner picks a lint rule, one PR adds it and
+closes the issue.
 An issue that also has `no-lint` gets no lint rule: it stays open, and REVIEW.md lists it.
 
 ### An example, start to end
@@ -240,7 +259,7 @@ uv run python tools/finding.py record --name commented-out-code --kind leftover 
 Once #41 exists, this finds it. It would comment the occurrence on #41 and add the label `promote`: two PRs had it.
 The same PR twice counts once. Here no #41 exists on GitHub, so the dry run says `would create issue` again.
 
-**4. The rule, from ruff.** An issue with `promote` becomes one PR that adds a lint rule and closes the issue.
+**4. The rule, from ruff.** Say the owner's triage picks a lint rule for #41. One PR adds it and closes the issue.
 Look for a ready ruff rule first. Here ruff has one, `ERA001`. Each real occurrence becomes a case, named for its PR:
 
 ```sh

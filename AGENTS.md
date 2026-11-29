@@ -16,7 +16,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 - Tests sit next to the code: at most 3 scenarios per command, 6 per test file elsewhere. A new voice effect, source or piece brings none; the catalog conformance covers it. The conformance of a catalog sits in its folder or a folder above it, where the Mutation check finds it. The rule is tools/lint/scenarios_past_the_file_limit.py.
 - English everywhere, one name per concept, from GLOSSARY.md. No `utils.py`, `helpers.py`, `common/` or `Manager`. No date, round, PR number or song name in code. The exception is tools/lint/<name>_test.py: it cites the PRs of its occurrences as `#<n>`, and tools/lint/run.py requires it.
 - No comment in Python: the why goes in a name, a test, the PR or docs/. The rule is tools/lint/no_comments.py.
-- A finding is recorded with tools/finding.py, as "Findings" in CONTRIBUTING.md shows.
+- Record each finding with tools/finding.py, as "Findings" in CONTRIBUTING.md shows. What a finding in two PRs becomes is the owner's triage: open no PR for it until the owner asks.
 
 ## Where things live
 
