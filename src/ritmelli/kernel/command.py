@@ -1,13 +1,53 @@
+"""How a feature is written. The kernel finds each part by its folder and file name.
+
+features/<subject>/<command>.py holds one command, named for the file:
+
+    @command(roles={Role.PC, Role.PHONE}, example={"step": "down"})
+    @dataclass(frozen=True)
+    class Volume(Command):
+        step: Literal["up", "down"]
+
+        def apply(self, state: State, /) -> Outcome[VolumeSet]: ...
+
+A shell is the same class with example=None and no apply.
+features/<subject>/on_<event>.py holds the reaction to one event, such as
+on_resolved.py for Resolved:
+
+    @on(Resolved)
+    def resolved(state: State, event: Resolved, /) -> Outcome[NowPlaying]: ...
+
+features/<subject>/ops/<operation>.py holds one public operation, named for the file.
+features/<subject>/state.py holds the slice, a @slice_ over @dataclass(frozen=True), and
+the domain events that belong to the feature.
+
+Who reacts to an event:
+1. An event that results from an effect carries the effect in `of`. It goes back only to
+   the feature whose apply or reaction returned that effect.
+2. Any other event belongs to one feature: class TrackEnded(Event, feature="queue").
+   The start refuses a reaction to it in another feature.
+3. A rule that two commands use lives in ops/.
+
+When another feature must act on such an event, the feature it belongs to reacts and
+returns a domain event of the other one: Outcome(state, events=(QueueEmptied(),)), with
+class QueueEmptied(Event, feature="autoplay") in features/autoplay/state.py.
+The domain event is handled after the new state is published.
+
+Names: a command is named for its file, an event is a past participle (TrackEnded), an
+effect is an imperative (SaveSettings), and a slice is <Subject>State.
+"""
+
 import importlib
 import pkgutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from inspect import getmembers, isclass
 from types import ModuleType
-from typing import ClassVar, NamedTuple, get_type_hints
+from typing import Any, ClassVar, NamedTuple, get_type_hints
 
 from ritmelli.kernel.constant import Constant
+from ritmelli.kernel.effect import Effect, Event
 from ritmelli.kernel.message import Message
+from ritmelli.kernel.reaction import reactions
 from ritmelli.kernel.roles import Role
 from ritmelli.kernel.state import SLICES, State
 
@@ -38,7 +78,8 @@ class Rejected:
 @dataclass(frozen=True)
 class Outcome[R: Result]:
     state: State
-    effects: tuple[object, ...] = ()
+    effects: tuple[Effect, ...] = ()
+    events: tuple[Event, ...] = ()
     result: R | None = None
     rejected: Rejected | None = None
 
@@ -46,6 +87,7 @@ class Outcome[R: Result]:
 class Registry(NamedTuple):
     commands: Mapping[str, type[Command]]
     slices: tuple[type[object], ...]
+    reactions: Mapping[tuple[str, type[Event]], Callable[[State, Any], Outcome[Any]]]
 
 
 def _file(module: str) -> str:
@@ -82,6 +124,7 @@ def command[C: type[Command]](
 def discover(package: ModuleType, /) -> Registry:
     commands: dict[str, type[Command]] = {}
     slices: list[type[object]] = []
+    reacting: dict[tuple[str, type[Event]], Callable[..., Any]] = {}
     for found in pkgutil.walk_packages(package.__path__, f"{package.__name__}."):
         name, where = found.name, _file(found.name)
         if found.ispkg or name.endswith(("_test", "_measure")):
@@ -92,7 +135,8 @@ def discover(package: ModuleType, /) -> Registry:
         shaped = [k for k in mine if k in SLICES]
         stem = name.rsplit(".", 1)[-1]
         named = stem == "tuning" or ".ops." in name
-        if not (declared or shaped or named):
+        reacts = reactions(name, where)
+        if not (declared or shaped or reacts or named):
             raise TypeError(
                 f"{where} declares no command, reaction, state or ops. A feature folder"
                 " holds commands, their <command>_test.py, on_<event> files, state.py,"
@@ -100,6 +144,7 @@ def discover(package: ModuleType, /) -> Registry:
                 " two features."
             )
         slices += shaped
+        reacting |= reacts
         title = "".join(map(str.capitalize, stem.split("_")))
         for kind in declared:
             if "ROLES" not in vars(kind):
@@ -116,4 +161,4 @@ def discover(package: ModuleType, /) -> Registry:
                     " Rename one of them."
                 )
             commands[stem] = kind
-    return Registry(commands, tuple(slices))
+    return Registry(commands, tuple(slices), reacting)
