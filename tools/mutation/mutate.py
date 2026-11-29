@@ -100,9 +100,14 @@ def survivors(
 ) -> list[str]:
     file = root / path
     source = file.read_bytes()
-    tests = sorted([*file.parent.glob("*_test.py"), *file.parent.glob("*_measure.py")])
+    folders = [root / folder for folder in Path(path).parents]
+    tests = [
+        test
+        for folder in folders
+        for test in sorted([*folder.glob("*_test.py"), *folder.glob("*_measure.py")])
+    ]
     if not passes(root, tests):
-        return [f"{path}: the tests next to it fail with no change"]
+        return [f"{path}: the tests of its folder and those above fail with no change"]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
         made = [*removals(parent, field, node), *swaps(node, lines)]
