@@ -34,6 +34,9 @@ jobs:
         if: ${{ !cancelled() }}
       - run: uv run pytest
         if: ${{ !cancelled() }}
+      - name: Proof
+        if: ${{ !cancelled() }}
+        run: uv run python tools/proof/prove.py
       - name: The ring layout under g++
         if: ${{ !cancelled() }}
         run: |
