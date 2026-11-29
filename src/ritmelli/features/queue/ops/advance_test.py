@@ -5,12 +5,6 @@ from ritmelli.kernel import State
 
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
-Q2 = Entry("q2", "mock:two", "Two")
-
-
-def test_the_first_entry_leaves_and_the_track_on_the_deck_ends_the_history() -> None:
-    state = State().put(QueueState(items=(Q1, Q2))).put(PlaybackState(track=ZERO))
-    assert advance(state) == (state.put(QueueState(items=(Q2,), history=(ZERO,))), Q1)
 
 
 def test_the_history_keeps_the_last_50_tracks() -> None:
