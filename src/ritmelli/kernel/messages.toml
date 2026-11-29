@@ -26,6 +26,10 @@ pt = "Um efeito falhou: {reason}."
 en = "The app took too long to answer."
 pt = "O app demorou demais para responder."
 
+["kernel.superseded"]
+en = "Something newer took its place before it finished."
+pt = "Algo mais novo tomou o lugar dele antes de terminar."
+
 ["kernel.bad_body"]
 en = "The body must be empty or a JSON object."
 pt = "O corpo tem de ser vazio ou um objeto JSON."
