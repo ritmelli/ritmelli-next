@@ -1,6 +1,6 @@
 import os
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 from PyInstaller.utils.win32.versioninfo import (FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo,
                                                  VarStruct, VSVersionInfo)
 
@@ -11,10 +11,11 @@ with open(version_file, "w", encoding="ascii") as f:
 icon = os.path.join(SPECPATH, "ritmelli.ico")
 filter_build = os.path.join(SPECPATH, os.pardir, "filter", "apo", "saida")
 filter_files = [(os.path.join(filter_build, name), "microfone") for name in ("micfx.dll", "voz.dll", "micfx.sources")]
+messages = collect_data_files("ritmelli", includes=["**/messages.toml"])
 
 a = Analysis(
     [os.path.join(SPECPATH, os.pardir, "src", "ritmelli", "app.py")],
-    datas=[(version_file, "."), (icon, "icone"), *filter_files],
+    datas=[(version_file, "."), (icon, "icone"), *filter_files, *messages],
     hiddenimports=collect_submodules("ritmelli", filter=lambda name: not name.endswith(("_test", "_measure"))),
 )
 numbers = (*map(int, VERSION.split(".")), 0)

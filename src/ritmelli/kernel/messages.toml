@@ -25,3 +25,11 @@ pt = "Um efeito falhou: {reason}."
 ["kernel.timeout"]
 en = "The app took too long to answer."
 pt = "O app demorou demais para responder."
+
+["kernel.bad_body"]
+en = "The body must be empty or a JSON object."
+pt = "O corpo tem de ser vazio ou um objeto JSON."
+
+["kernel.bad_token"]
+en = "The remote token is not valid."
+pt = "O token do remoto não é válido."

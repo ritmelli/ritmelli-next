@@ -2,12 +2,14 @@
 it and for the test manifest of the crossing. The modules, the modes and what the
 update trusts come from inside the frozen exe, by its --describe: they are what the
 exe will do, not what the source says. An exe that lost a module of the package or a
-mode of app.py is refused.
+mode of app.py is refused, and so is one whose --contract is not that of the source.
 
     build_info.py sources <file>
         writes the sources digest to file, for _internal\\microfone\\micfx.sources
     build_info.py <describe.json> <build-info.json> <artifact>...
         writes build-info.json from what the exe described, or exits with 1
+    build_info.py contract <the exe's contract.json> <the source's contract.json>
+        exits with 1 naming the first place where the two differ
 """
 
 import hashlib
@@ -79,9 +81,29 @@ def build_info(described: dict[str, Any], artifacts: list[Path]) -> dict[str, An
     }
 
 
+def compare(exe: dict[str, Any], source: dict[str, Any], where: str) -> None:
+    for key in sorted(exe.keys() | source.keys()):
+        place = f"{where}{key}"
+        if key not in exe:
+            sys.exit(f"the exe's contract lacks {place}")
+        if key not in source:
+            sys.exit(f"the source's contract lacks {place}")
+        mine = json.dumps(exe[key])
+        theirs = json.dumps(source[key])
+        if mine == theirs:
+            continue
+        if isinstance(exe[key], dict):
+            compare(exe[key], source[key], f"{place}.")
+        else:
+            sys.exit(f"{place} differs: {mine} in the exe, {theirs} in the source")
+
+
 def main(args: list[str]) -> None:
     if len(args) == 2 and args[0] == "sources":
         Path(args[1]).write_text(sources_digest(), encoding="ascii")
+    elif len(args) == 3 and args[0] == "contract":
+        exe, source = (json.loads(Path(arg).read_text("utf-8")) for arg in args[1:])
+        compare(exe, source, "")
     elif len(args) >= 3:
         described = json.loads(Path(args[0]).read_text(encoding="utf-8"))
         info = build_info(described, [Path(arg) for arg in args[2:]])

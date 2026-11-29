@@ -179,9 +179,10 @@ def test_a_command_types_each_argument_and_a_filled_one_has_an_example() -> None
     )
 
 
-def test_an_outcome_carries_a_result_or_a_refusal() -> None:
+def test_an_outcome_carries_a_result_a_refusal_or_what_its_reply_waits_on() -> None:
     refusal = Rejected("queue.play_failed", title="One", reason="gone")
     done = Outcome(State(), effects=(Effect(),), result=Done(n=1), rejected=refusal)
+    assert Outcome(State(), reply_on=Effect()).reply_on == Effect()
     assert asdict(refusal) == {
         "key": "queue.play_failed",
         "params": {"title": "One", "reason": "gone"},

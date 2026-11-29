@@ -12,6 +12,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - catálogo = catalog (the frozen names of commands and fields, in `catalog/`)
 - dono do estado = keeper (the one thread that changes the state)
 - efeito = effect
+- elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - evento = event
 - executor = executor
@@ -30,7 +31,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - prateleira = shelf
 - prato = deck
 - preparo do microfone = mic setup (the --microfone mode: puts the filter on each microphone and takes it off)
-- promover = promote (the label of a finding that two PRs had: it becomes a lint rule)
+- promover = promote (the label of a finding that two PRs had: it waits for the owner's triage)
 - raia = lane (an effect label: an event older than the newest effect of its lane is dropped)
 - reação = reaction
 - reprodução = playback (the feature that holds the deck, its track and its anchor)
@@ -40,6 +41,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - seca = dry-out
 - som rápido = quick sound (a short record of the shelf that plays on top of the music)
 - travessia = crossing (a PC going from v0.7.0 to the new line, and from each version to the next)
+- triagem = triage (the owner's call on a PR past 400 lines, or on where a promoted finding goes: a lint rule, or `no-lint` and a line in REVIEW.md)
 - trilho = rail
 - vaga = slot (one effect place in the FxProperties of a microphone)
 - versão nova = new version (a version the update task found, before it is installed)

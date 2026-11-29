@@ -1,0 +1,7 @@
+["search.empty"]
+en = "Type what you want to search for, or paste a YouTube link."
+pt = "Digite o que deseja buscar ou cole um link do YouTube."
+
+["search.failed"]
+en = "The YouTube search failed ({reason}). Check your internet connection and try again."
+pt = "A busca no YouTube falhou ({reason}). Verifique a conexão com a internet e tente novamente."
