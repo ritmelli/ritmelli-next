@@ -121,6 +121,8 @@ def command[C: type[Command]](
 
 
 def discover(package: ModuleType, /) -> Registry:
+    from ritmelli.kernel.codec import refuse_unknown
+
     commands: dict[str, type[Command]] = {}
     slices: list[type[object]] = []
     reacting: Reactions = {}
@@ -144,6 +146,8 @@ def discover(package: ModuleType, /) -> Registry:
             )
         slices += shaped
         reacting |= reacts
+        for kind in [*declared, *shaped]:
+            refuse_unknown(kind, where)
         title = "".join(map(str.capitalize, stem.split("_")))
         for kind in declared:
             if "ROLES" not in vars(kind):

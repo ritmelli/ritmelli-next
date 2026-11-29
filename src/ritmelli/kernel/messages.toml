@@ -5,3 +5,7 @@ pt = "Não há comando chamado {name}."
 ["kernel.not_implemented"]
 en = "The command {name} does not work yet."
 pt = "O comando {name} ainda não funciona."
+
+["kernel.bad_argument"]
+en = "The argument {name} {reason}."
+pt = "O argumento {name} está errado: {reason}."
