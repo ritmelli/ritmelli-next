@@ -16,7 +16,10 @@ TREES = {
     None: {
         name: [b""] * size for name, size in zip(NAMES, (120, 140, 210), strict=True)
     }
-    | {DOWNLOAD: [b""] * 57 + [b"def download(url: str | None) -> None:"]},
+    | {
+        DOWNLOAD: [b""] * 57
+        + [b'def download(url: str | None, sep: str = "\\|") -> None:']
+    },
     "v0.7.0": {
         "server.py": [b""] * 2635 + [b'    ap.add_argument("--port", type=int)']
     },
@@ -81,7 +84,8 @@ def test_the_code_after_for_is_on_the_cited_lines_of_the_cited_tree() -> None:
     fixed = "`server.py:2636` of v0.7.0 for `--port`"
     table = f"| 1 | `{DOWNLOAD}:58` for `url: str \\| None` | PASS |"
     reported = "this body cited `comandos.py:11-16` of v0.7.0 for `AVANCO_ESPERA_S`"
-    body = [hit, draft, moved, past, fixed, table, reported]
+    prose = f'`{DOWNLOAD}:58` for `sep: str = "\\|"`'
+    body = [hit, draft, moved, past, fixed, table, reported, prose]
     assert wrong("\n".join(body)) == [
         f"line 1: {DOWNLOAD}:58: `sleep` is not on the cited lines",
         "line 2: server.py:1845-1848: `--port` is not on the cited lines",
@@ -99,7 +103,7 @@ def test_a_release_is_cloned_to_be_read_and_a_tree_the_clone_lacks_is_not(
         args: list[str], check: bool, capture_output: bool = False
     ) -> SimpleNamespace:
         if args[1] == "clone":
-            assert check
+            assert check and not capture_output
             trees[args[-1], args[-3]] = {"server.py": b"\n--port\n"}
             return SimpleNamespace(stdout=b"")
         assert capture_output
