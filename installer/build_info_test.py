@@ -47,3 +47,16 @@ def test_a_contract_with_one_change_exits_naming_it(
     with pytest.raises(SystemExit) as exited:
         compare(tmp_path, exe, source)
     assert exited.value.code == named
+
+
+def test_the_exe_leaves_out_the_modules_pytest_ini_names_as_tests(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "pytest.ini").write_text("[pytest]\npython_files = app_*.py\n", "utf-8")
+    monkeypatch.setattr(build_info, "ROOT", tmp_path)
+    modules = build_info.source_modules()
+    named = ("ritmelli.app", "ritmelli.app_test", "ritmelli.audio.mock_test")
+    assert [m for m in named if m in modules] == [
+        "ritmelli.app",
+        "ritmelli.audio.mock_test",
+    ]

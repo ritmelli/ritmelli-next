@@ -1,4 +1,5 @@
 import ast
+import configparser
 import copy
 import re
 import shutil
@@ -10,7 +11,7 @@ from collections.abc import Iterator
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-LEFT_OUT = ("*_test.py", "*_measure.py", "conftest.py", "tools/lint/ruff/*")
+CASES = "tools/lint/ruff/*"
 PAIRS = (
     (ast.Lt, ast.LtE),
     (ast.Gt, ast.GtE),
@@ -21,6 +22,12 @@ PAIRS = (
 SWAP = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
 NO_CONTEXT = ast.parse("__import__('contextlib').nullcontext()", mode="eval").body
 Site = tuple[str, ast.AST, str, ast.AST]
+
+
+def collected(root: Path) -> list[str]:
+    pytest_ini = configparser.ConfigParser()
+    pytest_ini.read(root / "pytest.ini", encoding="utf-8")
+    return pytest_ini["pytest"]["python_files"].split()
 
 
 def changed(root: Path, base: str) -> dict[str, set[int]]:
@@ -35,10 +42,12 @@ def changed(root: Path, base: str) -> dict[str, set[int]]:
         elif hunk := re.match(r"@@ -\S+ \+(\d+),?(\d*)", text):
             start = int(hunk[1])
             current.update(range(start, start + int(hunk[2] or 1)))
+    left_out = [*collected(root), "conftest.py"]
     return {
         path: numbers
         for path, numbers in lines.items()
-        if not any(fnmatchcase(path, pattern) for pattern in LEFT_OUT)
+        if not fnmatchcase(path, CASES)
+        and not any(fnmatchcase(Path(path).name, name) for name in left_out)
     }
 
 
@@ -101,10 +110,11 @@ def survivors(
     file = root / path
     source = file.read_bytes()
     folders = [root / folder for folder in Path(path).parents]
+    names = collected(root)
     tests = [
         test
         for folder in folders
-        for test in sorted([*folder.glob("*_test.py"), *folder.glob("*_measure.py")])
+        for test in sorted({p for name in names for p in folder.glob(name)})
     ]
     if not passes(root, tests):
         return [f"{path}: the tests of its folder and those above fail with no change"]

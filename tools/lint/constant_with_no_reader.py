@@ -1,10 +1,11 @@
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("src", "installer", "tools")
 CASES = Path("tools/lint/ruff")
-COLLECTED = ("*_test.py", "*_measure.py")
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 MESSAGE = "no code in the repo reads {}. Delete it, or add it with its reader."
 
 
@@ -23,8 +24,7 @@ def module_reads(tree: ast.Module) -> set[tuple[str, str]]:
 
 def read_elsewhere(root: Path) -> set[tuple[str, str]]:
     paths = list(root.glob("*.py"))
-    for folder in FOLDERS:
-        paths += (root / folder).rglob("*.py")
+    paths += (p for f in FOLDERS for p in (root / f).rglob("*.py"))
     read: set[tuple[str, str]] = set()
     for path in [p for p in paths if not p.is_relative_to(root / CASES)]:
         read |= module_reads(ast.parse(path.read_text("utf-8")))
@@ -42,7 +42,7 @@ def targets(node: ast.stmt) -> list[ast.expr]:
 
 def defined(node: ast.stmt, path: Path) -> list[tuple[int, str]]:
     if isinstance(node, ast.FunctionDef):
-        test = node.name.startswith("test") and any(map(path.match, COLLECTED))
+        test = node.name.startswith("test") and any(map(path.match, TESTS))
         registered = {ast.unparse(d) for d in node.decorator_list} - {"pytest.fixture"}
         return [] if test or registered else [(node.lineno, node.name)]
     names = [t for t in targets(node) if isinstance(t, ast.Name) and t.id.isupper()]

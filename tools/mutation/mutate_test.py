@@ -8,6 +8,7 @@ import mutate
 import pytest
 
 TOOL = Path(__file__).with_name("mutate.py")
+PYTEST_INI = TOOL.parents[2] / "pytest.ini"
 BEFORE = '''"""The planted module."""
 
 NAMES = ("a", "b")
@@ -103,8 +104,14 @@ def test_same():
 @pytest.fixture(scope="module")
 def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     root = tmp_path_factory.mktemp("planted")
-    others = ["src/m/b_measure.py", "conftest.py", "tools/lint/ruff/E1/pr1.py"]
+    others = [
+        "src/m/b_measure.py",
+        "conftest.py",
+        "src/t/conftest.py",
+        "tools/lint/ruff/E1/pr1.py",
+    ]
     files = {
+        "pytest.ini": PYTEST_INI.read_text("utf-8"),
         "src/pkg/mod.py": BEFORE,
         "bad/calls.py": "def run(log):\n    return log\n",
         ".gitignore": "src/pkg/mod_test.py\n",
@@ -163,6 +170,7 @@ def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "pkg").mkdir()
+    (tmp_path / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
     (tmp_path / "pkg/same.py").write_text(SAME, "utf-8")
     (tmp_path / "pkg/same_test.py").write_text(SAME_TIME_TEST, "utf-8")
     assert mutate.survivors(tmp_path, "pkg/same.py", {2}, set()) == []
@@ -173,6 +181,7 @@ def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
     tmp_path: Path,
 ) -> None:
     files = {
+        "pytest.ini": PYTEST_INI.read_text("utf-8"),
         "pkg/demo/same.py": SAME,
         "pkg/same_test.py": ABOVE,
         "pkg/sibling/sibling_test.py": FAILING,
