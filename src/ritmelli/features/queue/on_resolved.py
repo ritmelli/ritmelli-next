@@ -7,4 +7,4 @@ from ritmelli.sources.effects import Resolved
 @on(Resolved)
 def resolved(state: State, event: Resolved, /) -> Outcome[NowPlaying]:
     state, load_deck = play_stream(state, event)
-    return Outcome(state, effects=(load_deck,))
+    return Outcome(state, reply_on=load_deck)

@@ -1,6 +1,6 @@
 """Skip: the first entry of the queue goes on the deck, and the track that leaves the deck
-goes to the end of the history. An empty queue refuses.
-Two skips in a row skip two entries.
+goes to the end of the history. The reply waits for the deck to start and gives the track
+that plays. An empty queue refuses. Two skips in a row skip two entries.
 """
 
 from dataclasses import dataclass
@@ -23,4 +23,4 @@ class Skip(Command):
             return Outcome(state, rejected=Rejected("queue.empty"))
         state, entry = advanced
         state, resolve = load(state, Track(entry.ref, entry.title))
-        return Outcome(state, effects=(resolve,))
+        return Outcome(state, reply_on=resolve)

@@ -15,7 +15,7 @@ def test_the_first_entry_loads_and_the_track_that_left_goes_to_the_history() -> 
         State()
         .put(QueueState(items=(q2,), history=(zero,)))
         .put(PlaybackState(track=Track("mock:one", "One"), status="loading")),
-        effects=(Resolve("mock:one", lane="deck.load"),),
+        reply_on=Resolve("mock:one", lane="deck.load"),
     )
 
 
