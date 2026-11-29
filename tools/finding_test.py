@@ -19,14 +19,19 @@ class FakeGh:
         issue = issues[int(args[2]) - 1] if args[2].isdigit() else {}
         arg = dict(pairwise(args[2:]))
         if verb[0] == "api":
-            keys = ("number", "title", "state", "url", "labels")
+            keys = ("number", "title", "state", "reason", "url", "labels")
             newest = reversed(issues)
             return "\n".join(json.dumps({key: i[key] for key in keys}) for i in newest)
         if verb == ("issue", "view"):
             return json.dumps(issue)
         if verb == ("issue", "create"):
             number = len(issues) + 1
-            self.issue = {"number": number, "state": "open", "comments": []}
+            self.issue = {
+                "number": number,
+                "state": "open",
+                "reason": None,
+                "comments": [],
+            }
             self.issue |= {"title": arg["--title"], "body": arg["--body"]}
             self.issue["labels"] = [arg["--label"]]
             self.issue["url"] = f"{ISSUES}/{number}"
@@ -81,7 +86,7 @@ def test_a_closed_issue_reopens_with_rule_missed(tmp_path: Path) -> None:
     gh = FakeGh()
     record(gh, tmp_path)
     record(gh, tmp_path, pr="8")
-    gh.issue["state"] = "closed"
+    gh.issue |= {"state": "closed", "reason": "completed"}
     record(gh, tmp_path, pr="9")
     assert gh.issue["state"] == "open"
     assert "pr=9 " in gh.issue["comments"][1]["body"]

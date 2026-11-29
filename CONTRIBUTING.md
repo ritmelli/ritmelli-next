@@ -182,11 +182,15 @@ A problem that a review finds climbs four steps, each with one actor:
    the issue `finding: <name>` with the label `finding`, or adds the new occurrence to it as a comment.
 2. **Promoted**, by the script. A second PR has the same problem, and `record` adds the label `promote`.
 3. **Triage**, by the owner, when the owner wants. The owner picks where it goes: a lint rule, whose PR closes the
-   issue, or the label `no-lint` and a line in "Findings no lint rule catches" of REVIEW.md, and the issue stays open.
+   issue; the label `no-lint` and a line in "Findings no lint rule catches" of REVIEW.md, and the issue stays open; or
+   nowhere: the owner closes the issue as not planned, and the finding is archived.
 4. **Structure**, by the owner. The owner reads the lint rules from time to time, and a rule becomes structure, such as
    a contract in `.importlinter`. Then the rule goes.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
+That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as
+not planned in triage or as a duplicate, is archived: `record` adds the occurrence and leaves it closed, with no new
+label.
 
 An agent:
 
@@ -210,10 +214,6 @@ uv run python tools/finding.py record --name NAME --kind KIND --pr N --file PATH
   --command "COMMAND" --output-file FILE
 ```
 
-An issue with the label `promote` waits for the owner's triage. When the owner picks a lint rule, one PR adds it and
-closes the issue.
-An issue that also has `no-lint` gets no lint rule: it stays open, and REVIEW.md lists it.
-
 ### An example, start to end
 
 The PRs, the issue numbers and the code here are made up. The commands run: try them in a scratch clone.
@@ -226,7 +226,8 @@ uv run python tools/finding.py list
 ```
 
 With no findings yet, it prints `no findings yet`. Otherwise it prints one line per finding: its name, how many PRs
-had it, its labels and its address. The ones with `promote` come first.
+had it, its labels and its address. The ones with `promote` come first, and the archived ones last, marked `archived`
+in place of their labels.
 
 **2. The first occurrence.** Say the review of #31 finds a line left commented out. These lines plant it, save what
 the check prints (ruff exits with 1: it found it), and record it:
