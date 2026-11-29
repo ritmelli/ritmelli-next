@@ -86,7 +86,7 @@ def test_a_closed_issue_reopens_with_rule_missed(tmp_path: Path) -> None:
     gh = FakeGh()
     record(gh, tmp_path)
     record(gh, tmp_path, pr="8")
-    gh.issue["state"] = "closed"
+    gh.issue |= {"state": "closed", "reason": "completed"}
     record(gh, tmp_path, pr="9")
     assert gh.issue["state"] == "open"
     assert "pr=9 " in gh.issue["comments"][1]["body"]

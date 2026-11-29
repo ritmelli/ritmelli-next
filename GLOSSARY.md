@@ -6,7 +6,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - âncora = anchor (the frame of the sound and the second of the track at that frame; the position now comes from it and the meter)
 - anel = ring
 - aparelho mudo = silent device (one that opens with no error and gives no frame, until its cable is pulled)
-- arquivado = archived (a finding the owner's triage closed as not planned: it stays closed when it comes back)
+- arquivado = archived (a finding whose issue is closed other than as completed, as the owner's triage closes it as not planned: it stays closed when it comes back)
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
 - caixa de entrada = inbox
 - casca = shell (a command of the catalog with no `apply` yet)

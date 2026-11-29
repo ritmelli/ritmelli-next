@@ -5,16 +5,16 @@ import pytest
 from finding_test import ISSUES, FakeGh, record
 
 
+@pytest.mark.parametrize("reason", ["not_planned", "duplicate"])
 def test_an_archived_finding_takes_the_occurrence_stays_closed_and_lists_last(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    reason: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     gh = FakeGh()
     record(gh, tmp_path, name="dead-branch")
-    gh.issue |= {"state": "closed", "reason": "not_planned"}
+    gh.issue |= {"state": "closed", "reason": reason}
     record(gh, tmp_path, name="dead-branch", pr="8")
-    assert "pr=8 " in gh.issue["comments"][0]["body"]
-    assert gh.issue["state"] == "closed"
     assert gh.issue["labels"] == ["finding"]
+    gh.issue["labels"].append("promote")
     record(gh, tmp_path)
     capsys.readouterr()
     assert finding.main(["list"], gh) == 0

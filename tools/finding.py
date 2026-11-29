@@ -1,4 +1,7 @@
-"""Record a review finding as a GitHub issue. A second PR adds the label promote."""
+"""Record a review finding as a GitHub issue.
+
+A second PR adds the label promote, unless the issue is archived.
+"""
 
 import argparse
 import json
@@ -72,7 +75,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     text = {"epilog": EXAMPLE, "formatter_class": argparse.RawDescriptionHelpFormatter}
     top = argparse.ArgumentParser(description=__doc__, **text)
     actions = top.add_subparsers(dest="action", required=True)
-    actions.add_parser("list", help="print the findings, promote first")
+    actions.add_parser("list", help="print the findings, promote first, archived last")
     parser = actions.add_parser("record", help="record one occurrence", **text)
     parser.add_argument("--name", type=valid_name, required=True)
     parser.add_argument("--kind", choices=["bug", "leftover", "rule"], required=True)
@@ -108,7 +111,7 @@ def read(gh: Callable[..., str], item: dict[str, Any]) -> Issue:
     prs = frozenset(int(n) for text in texts for n in OCCURRENCE.findall(text))
     found = tuple(text[m.start() :] for text in texts if (m := OCCURRENCE.search(text)))
     labels = frozenset(item["labels"])
-    archived = item["reason"] == "not_planned"
+    archived = item["state"] == "closed" and item["reason"] != "completed"
     return Issue(
         number, title, url, item["state"] == "open", archived, labels, prs, found
     )

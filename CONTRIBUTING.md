@@ -187,8 +187,9 @@ A problem that a review finds climbs four steps, each with one actor:
    a contract in `.importlinter`. Then the rule goes.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
-When it comes back after the owner archived it, `record` adds the occurrence and leaves the issue closed, with no new
-label, and `list` prints it last, marked `archived`.
+That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as
+not planned in triage or as a duplicate, is archived: `record` adds the occurrence and leaves it closed, with no new
+label.
 
 An agent:
 
@@ -212,10 +213,6 @@ uv run python tools/finding.py record --name NAME --kind KIND --pr N --file PATH
   --command "COMMAND" --output-file FILE
 ```
 
-An issue with the label `promote` waits for the owner's triage. When the owner picks a lint rule, one PR adds it and
-closes the issue.
-An issue that also has `no-lint` gets no lint rule: it stays open, and REVIEW.md lists it.
-
 ### An example, start to end
 
 The PRs, the issue numbers and the code here are made up. The commands run: try them in a scratch clone.
@@ -228,7 +225,8 @@ uv run python tools/finding.py list
 ```
 
 With no findings yet, it prints `no findings yet`. Otherwise it prints one line per finding: its name, how many PRs
-had it, its labels and its address. The ones with `promote` come first.
+had it, its labels and its address. The ones with `promote` come first, and the archived ones last, marked `archived`
+in place of their labels.
 
 **2. The first occurrence.** Say the review of #31 finds a line left commented out. These lines plant it, save what
 the check prints (ruff exits with 1: it found it), and record it:
