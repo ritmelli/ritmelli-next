@@ -14,8 +14,8 @@ FIX = (
 VALUES = ("name", "title", "given")
 OUTSIDE = "detail"
 FREE = (
-    "each {param} above can hold free text, whose English comes out in the pt."
-    " A {param} is one of three. A value that does not translate, such as a"
+    "each {param} above is none of the three a {param} can be."
+    " A value that does not translate, such as a"
     " number, a name or a title: call it name, title or given, or add its name to"
     " VALUES in src/ritmelli/features/catalog_test.py, which is core. Another message:"
     " pass message(...) of a key named <key>.<param>.<case>, with an en and a pt. The"

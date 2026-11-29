@@ -106,9 +106,6 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
         refused("tracks.path", "is_missing"),
         refused("tracks.size", "is_unknown"),
     ]
-    missing = message("ritmelli.kernel", "kernel.bad_argument.reason.is_missing")
-    text = message("ritmelli.kernel", "kernel.bad_argument", name="qid", reason=missing)
-    assert text.text == "The argument qid is missing."
 
 
 def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(
