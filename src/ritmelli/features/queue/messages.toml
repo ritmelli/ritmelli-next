@@ -1,0 +1,3 @@
+["queue.empty"]
+en = "The queue is empty: there's no next record."
+pt = "A fila está vazia: não há próximo disco."
