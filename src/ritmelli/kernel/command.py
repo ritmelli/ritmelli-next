@@ -106,7 +106,8 @@ def discover(package: ModuleType, /) -> Registry:
                 raise TypeError(f"{where}: {kind.__name__} needs @command over it.")
             if kind.__name__ != title:
                 raise TypeError(
-                    f"{where}: {kind.__name__} is not {title}. One command per file."
+                    f"{where}: {kind.__name__} is not {title}."
+                    f" Move {kind.__name__} to a file named for it."
                 )
             if stem in commands:
                 raise TypeError(

@@ -107,7 +107,7 @@ def test_a_command_is_named_for_its_file_and_one_file_only(
     with pytest.raises(TypeError) as again:
         discover(features(tmp_path, monkeypatch, "planted_twice", twice))
     assert str(wrong.value) == (
-        "features/queue/next.py: Skip is not Next. One command per file."
+        "features/queue/next.py: Skip is not Next. Move Skip to a file named for it."
     )
     assert str(again.value) == (
         "features/queue/skip.py: command 'skip' is also declared in"
