@@ -1,0 +1,7 @@
+[command.volume]
+roles = ["pc", "phone", "remote"]
+args.level = {type = "float | None", default = "None"}
+args.step = {type = "Literal['up', 'down'] | None", default = "None"}
+
+[slice]
+volume = {type = "float", default = "0.6", shown = ["phone", "remote"]}

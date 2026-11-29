@@ -1,0 +1,5 @@
+[command.search]
+roles = ["pc", "phone"]
+args.text = {type = "str"}
+args.count = {type = "int", default = "8"}
+args.start = {type = "int", default = "0"}

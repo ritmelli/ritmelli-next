@@ -1,0 +1,11 @@
+[command.skip]
+roles = ["pc", "phone", "remote"]
+
+[slice]
+items = {type = "tuple[Entry, ...]", default = "()", shown = ["phone", "remote"]}
+history = {type = "tuple[Track, ...]", default = "()"}
+
+[type.Entry]
+qid = {type = "str"}
+ref = {type = "str"}
+title = {type = "str"}
