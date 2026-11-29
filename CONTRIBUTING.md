@@ -327,6 +327,8 @@ with 1 when a rule:
 - has no test: `tools/lint/manager_class.py: no tools/lint/manager_class_test.py. Test it on its occurrences.`
 - has a test that cites fewer than two PRs:
   `tools/lint/manager_class_test.py: cites fewer than two PRs. Cite each as #<n>.`
+- has a test that still passes when its `check` finds nothing. `run.py` runs the test with the `check` swapped for
+  one that returns `[]`: `tools/lint/manager_class_test.py: passes with the rule emptied. Test it on its occurrences.`
 - is over 60 lines: `tools/lint/manager_class.py: 61 lines, over 60.`
 - imports anything but `ast`, `collections`, `dataclasses`, `pathlib`, `re`, `tokenize` and `typing`:
   `tools/lint/manager_class.py: imports os. A rule imports only ast, collections, dataclasses, pathlib, re, tokenize, typing.`

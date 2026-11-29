@@ -5,12 +5,24 @@ import run
 
 RULE = """import ast
 
+MESSAGE = "a planted call"
+
 
 def check(path, tree, source):
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
-    return [(c.lineno, "a planted call") for c in calls if ast.unparse(c) == "plant()"]
+    return [(c.lineno, MESSAGE) for c in calls if ast.unparse(c) == "plant()"]
 """
 TEST = "# The occurrences that promoted it: #3 and #5.\n"
+LOOSE = """# The occurrences that promoted it: #3 and #5.
+import ast
+
+import planted_call
+
+
+def test_it_reads_the_rule_and_passes_only_without_its_check() -> None:
+    assert planted_call.MESSAGE == "a planted call"
+    assert planted_call.check("src/a.py", ast.parse("plant()"), "plant()") == []
+"""
 TEXT_RULE = """FILES = "docs/*.txt"
 
 
@@ -60,10 +72,14 @@ def test_a_rule_with_files_runs_only_on_them(
     [
         (RULE, None, "tools/lint/planted_call.py: no tools/lint/planted_call_test.py"),
         (RULE, "# Only #3, twice: #3.\n", "planted_call_test.py: cites fewer than two"),
-        (lines(RULE, 61), TEST, "planted_call.py: 61 lines, over 60"),
-        ("import os\n" + RULE, TEST, "planted_call.py: imports os"),
+        (
+            lines("import os\n" + RULE, 61),
+            TEST,
+            "planted_call.py: 61 lines, over 60.\ntools/lint/planted_call.py: imports os",
+        ),
+        (RULE, LOOSE, "planted_call_test.py: passes with the rule emptied"),
     ],
-    ids=["no test", "one PR", "61 lines", "a module from outside"],
+    ids=["no test", "one PR", "61 lines and a module from outside", "emptied"],
 )
 def test_a_rule_is_refused(
     tmp_path: Path,

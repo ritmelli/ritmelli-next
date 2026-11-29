@@ -6,11 +6,15 @@ The path is relative to the repository root; the tree is the ast of the source.
 A rule that sets FILES, a glob from the root, runs on those files instead, with an empty tree."""
 
 import ast
+import importlib.util
 import re
 import runpy
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from unittest import mock
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("src", "installer", "tools", "typings")
@@ -36,6 +40,17 @@ def imported(tree: ast.Module) -> list[str]:
     return names
 
 
+def passes_emptied(rule: Path, test: Path) -> bool:
+    spec = importlib.util.spec_from_file_location(rule.stem, rule)
+    emptied = importlib.util.module_from_spec(spec)
+    with mock.patch.dict(sys.modules, {rule.stem: emptied}):
+        spec.loader.exec_module(emptied)
+        emptied.check = lambda *_, **__: []
+        rootdir = f"--rootdir={rule.parents[2]}"
+        args = [str(test), rootdir, "-p", "no:terminal", "-p", "no:cacheprovider"]
+        return pytest.main(args) == 0
+
+
 def refusals(rule: Path) -> list[str]:
     where, test = f"tools/lint/{rule.name}", rule.with_name(f"{rule.stem}_test.py")
     found: list[str] = []
@@ -44,6 +59,11 @@ def refusals(rule: Path) -> list[str]:
     elif len(set(re.findall(r"#(\d+)", test.read_text(encoding="utf-8")))) < 2:
         found.append(
             f"tools/lint/{test.name}: cites fewer than two PRs. Cite each as #<n>."
+        )
+    elif passes_emptied(rule, test):
+        found.append(
+            f"tools/lint/{test.name}: passes with the rule emptied."
+            " Test it on its occurrences."
         )
     source = rule.read_text(encoding="utf-8")
     if (lines := len(source.splitlines())) > MAX_LINES:
