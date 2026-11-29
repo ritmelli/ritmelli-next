@@ -14,6 +14,7 @@ from ritmelli.kernel import (
     Rejected,
     Role,
     command,
+    message,
     slice_,
 )
 from ritmelli.kernel.codec import decode, encode, refuse_unknown
@@ -104,6 +105,10 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
         refused("tracks.path", "is missing"),
         refused("tracks.size", "is unknown"),
     ]
+    text = message(
+        "ritmelli.kernel", "kernel.bad_argument", name="qid", reason="is missing"
+    )
+    assert text.text == "The argument qid is missing."
 
 
 def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(
