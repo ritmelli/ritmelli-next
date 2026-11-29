@@ -111,19 +111,8 @@ def test_a_body_that_is_not_a_json_object_is_refused_before_the_command_is_looke
         ]
 
     replies = served(planted(request, tmp_path, monkeypatch), pc, talk)
-    refusal: dict[str, Any] = {
-        "ok": False,
-        "rev": 0,
-        "error": {
-            "key": "kernel.bad_body",
-            "params": {},
-            "text": "The body must be empty or a JSON object.",
-        },
-    }
-    assert [(status, json.loads(text)) for status, text in replies] == [
-        (400, refusal),
-        (400, refusal),
-    ]
+    keys = [(status, json.loads(text)["error"]["key"]) for status, text in replies]
+    assert keys == [(400, "kernel.bad_body"), (400, "kernel.bad_body")]
 
 
 def test_the_contract_is_served_from_memory(

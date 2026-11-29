@@ -37,8 +37,7 @@ def _replied(rev: int, result: object, error: Message | None) -> web.Response:
     else:
         status = STATUS.get(error.key, REFUSED)
         said = {"ok": False, "rev": rev, "error": error}
-    text = encode(said)
-    return web.Response(text=text, status=status, content_type="application/json")
+    return web.json_response(said, status=status, dumps=encode)
 
 
 def _refused(keeper: Keeper, key: str, /) -> web.Response:
