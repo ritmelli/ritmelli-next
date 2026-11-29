@@ -1,19 +1,25 @@
 [[kind]]
+name = "catalog"
+title = "Name of a command or a field, new or changed, in the catalog"
+paths = ["catalog/**", "src/ritmelli/features/*/**"]
+proof = "Runs the catalog test and the conformance, shows that no file of the diff adds an apply, and the Proof step shows each new shell answering 501."
+
+[[kind]]
 name = "command"
 title = "Command, new or changed, and its button"
-paths = ["src/ritmelli/features/**", "ui/src/pieces/**"]
+paths = ["src/ritmelli/features/*/**", "ui/src/pieces/**"]
 proof = "Starts the app in --mock, sends the command through the same door as the screen, checks the state and the reply, and attaches a screenshot when there is a button."
 
 [[kind]]
 name = "io-command"
 title = "Command whose reply waits for I/O, such as a search"
-paths = ["src/ritmelli/features/**"]
+paths = ["src/ritmelli/features/*/**"]
 proof = "Starts the app in --mock, sends the command, lets the mock rail answer its effect, and checks that the reply carries the outcome."
 
 [[kind]]
 name = "shared-rule"
 title = "Rule that several commands use"
-paths = ["src/ritmelli/features/**"]
+paths = ["src/ritmelli/features/*/**"]
 proof = "Starts the app in --mock and drives each command that calls the operation through the case the PR names."
 
 [[kind]]
@@ -31,7 +37,7 @@ proof = "Runs the effect conformance and attaches a screenshot of the pedal in -
 [[kind]]
 name = "source"
 title = "New music source"
-paths = ["src/ritmelli/sources/*/**", "src/ritmelli/features/**", "ui/src/pieces/**", "pyproject.toml", "uv.lock"]
+paths = ["src/ritmelli/sources/*/**", "src/ritmelli/features/*/**", "ui/src/pieces/**", "pyproject.toml", "uv.lock"]
 proof = "Runs the source conformance through the child process, one search and one resolve against the real source, and presses the new button in --mock when there is one."
 
 [[kind]]
@@ -67,7 +73,7 @@ proof = "Starts the app in --mock, changes the preference, restarts it on the sa
 [[kind]]
 name = "sound"
 title = "Feature that crosses the sound path"
-paths = ["src/ritmelli/audio/**", "src/ritmelli/features/**", "src/ritmelli/storage/settings.py", "ui/src/pieces/**"]
+paths = ["src/ritmelli/audio/**", "src/ritmelli/features/*/**", "src/ritmelli/storage/settings.py", "ui/src/pieces/**"]
 proof = "Runs the short sound measures of the Check and the command in --mock when the PR adds one. The bench on the owner's PC gates the version, not the merge."
 
 [[kind]]
