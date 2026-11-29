@@ -48,9 +48,8 @@ def main(args: Sequence[str]) -> int:
             for name, about in sorted(built["commands"].items()):
                 print(name, about["file"], " ".join(about["roles"]), sep="  ")
         case ["--catalog", folder]:
-            Path(folder).mkdir(exist_ok=True)
             for feature, text in catalog(built).items():
-                (Path(folder) / f"{feature}.toml").write_text(text, encoding="utf-8")
+                Path(folder, f"{feature}.toml").write_text(text, "utf-8", newline="\n")
         case [file] if not file.startswith("--"):
             Path(file).write_text(json.dumps(built), encoding="utf-8")
         case _:

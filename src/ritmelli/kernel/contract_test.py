@@ -1,10 +1,9 @@
-import importlib
-import sys
 from pathlib import Path
 
 import pytest
 
-from ritmelli.kernel.command import Registry, discover
+from ritmelli.kernel.command import discover
+from ritmelli.kernel.command_test import features
 from ritmelli.kernel.contract import contract
 
 STATE = """
@@ -47,25 +46,16 @@ pt = "Nada vem depois de {title}."
 """
 
 
-def planted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Registry:
-    queue = tmp_path / "planted_contract" / "features" / "queue"
-    queue.mkdir(parents=True)
-    for name, text in {
-        "state.py": STATE,
-        "play_queued.py": PLAY_QUEUED,
-        "messages.toml": MESSAGES,
-    }.items():
-        (queue / name).write_text(text, "utf-8")
-    for folder in (queue, queue.parent, queue.parent.parent):
-        (folder / "__init__.py").touch()
-    monkeypatch.setattr(sys, "path", [str(tmp_path), *sys.path])
-    return discover(importlib.import_module("planted_contract.features"))
-
-
 def test_the_contract_types_each_field_and_carries_each_message(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    made = contract(planted(tmp_path, monkeypatch))
+    files = {
+        "queue/state.py": STATE,
+        "queue/play_queued.py": PLAY_QUEUED,
+        "queue/messages.toml": MESSAGES,
+    }
+    registry = discover(features(tmp_path, monkeypatch, "planted_contract", files))
+    made = contract(registry)
     messages = made.pop("messages")
     assert messages["queue.empty"] == {
         "params": ["title"],
