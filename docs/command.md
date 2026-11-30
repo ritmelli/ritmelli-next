@@ -12,7 +12,7 @@ an effect finishes, `ops/<operation>.py` a rule two commands use, and `state.py`
 argument or a field of a slice changes first in a PR of `Kind: catalog`: `catalog_test.py`, at the root of
 `features/`, fails while the code and `catalog/` differ.
 
-The Plan step of the Budget check fails each file outside the paths of its kind. The root of `features/` is core.
+The Budget's Plan step fails each file outside its kind but `elevator/caught/`. The root of `features/` is core.
 
 - `command`, a command, new or changed, and its button: `src/ritmelli/features/*/**` and `ui/src/pieces/**`. The
   verifier shows its proof script failing on the base, and attaches a screenshot when there is a button.
