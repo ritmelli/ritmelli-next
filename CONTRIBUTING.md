@@ -1,5 +1,6 @@
 # Contributing
 
+A PR that fills or changes a command starts in docs/command.md instead, which is enough for it.
 This file takes a change from a clone to a merge. AGENTS.md has the house rules and where each thing lives.
 REVIEW.md has the review rules. If this file and the code disagree, the code wins.
 
