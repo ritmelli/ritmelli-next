@@ -43,4 +43,5 @@ class Skip(Command):
             return Outcome(state, reply_on=resolve)
         if state[PlaybackState].track is None:
             return Outcome(state, rejected=Rejected("queue.empty"))
-        return Outcome(stopped(retire(state)), result=Stopped(stopped=True))
+        state, stop = stopped(retire(state))
+        return Outcome(state, effects=(stop,), result=Stopped(stopped=True))

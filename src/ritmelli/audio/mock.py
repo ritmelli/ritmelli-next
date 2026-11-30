@@ -1,7 +1,14 @@
-from ritmelli.audio.effects import DeckFailed, DeckStarted, LoadDeck, SetMusicGain
+from ritmelli.audio.effects import (
+    DeckFailed,
+    DeckStarted,
+    LoadDeck,
+    SetMusicGain,
+    StopDeck,
+)
 from ritmelli.kernel import Emit, runs
 
 gains: dict[str, float] = {}
+stops: list[StopDeck] = []
 
 
 @runs(SetMusicGain, rail="sound")
@@ -15,3 +22,8 @@ def load_deck(effect: LoadDeck, emit: Emit, /) -> None:
         emit(DeckFailed(effect, "mock stream broken"))
     else:
         emit(DeckStarted(effect, 0))
+
+
+@runs(StopDeck, rail="sound")
+def stop_deck(effect: StopDeck, _emit: Emit, /) -> None:
+    stops.append(effect)
