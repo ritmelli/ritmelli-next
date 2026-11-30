@@ -26,7 +26,10 @@ PLANTED = {
 }
 FOUND = {
     "mutate.changed": ["src/a/same.py", "src/a/same_test.py", "src/b/size.py"],
-    "mutate.survivors": ["src/a/same.py:1: <module>: X = 1 -> pass"],
+    "mutate.survivors": [
+        "src/a/same.py:1: <module>: X = 1 -> pass",
+        "src/a/same.py:1: <module>: 1 -> 2",
+    ],
     "run.rules": ["reads_check_test.py"],
     "check_skips_annotated_assignment": [],
     "constant_with_no_reader": ["src/a/same_test.py"],
