@@ -5,6 +5,7 @@ import shlex
 import subprocess
 import sys
 from datetime import UTC, datetime
+from operator import itemgetter
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
@@ -116,7 +117,8 @@ def written(path: Path, common: Path, branch: str, files: dict[str, str]) -> str
     recorded = [row for row in map(json.loads, lines) if row.pop("branch") == branch]
     first: dict[tuple[str, str, str], dict[str, str]] = {}
     for row in [*held, *recorded]:
-        first.setdefault((row["tool"], row["rule"], row["file"]), row)
+        key = (row["tool"], row["rule"], row["file"])
+        first[key] = min(first.get(key, row), row, key=itemgetter("time"))
     rows = ",".join(f"\n    {json.dumps(r, sort_keys=True)}" for r in first.values())
     digest = fingerprint(files)
     return f'{{\n  "caught": [{rows}\n  ],\n  "fingerprint": "{digest}"\n}}\n'

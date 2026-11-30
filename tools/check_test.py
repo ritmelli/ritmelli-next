@@ -60,12 +60,12 @@ RECORD = [
 ]
 HELD = [
     ("pyright", "reportUnknownVariableType", "src/z.py", "t0"),
-    ("ruff check", "F401", "src/a.py", "t0"),
+    ("ruff check", "F401", "src/a.py", "t5"),
 ]
 WRITTEN = """{
   "caught": [
     {"file": "src/z.py", "rule": "reportUnknownVariableType", "time": "t0", "tool": "pyright"},
-    {"file": "src/a.py", "rule": "F401", "time": "t0", "tool": "ruff check"},
+    {"file": "src/a.py", "rule": "F401", "time": "t1", "tool": "ruff check"},
     {"file": "tools/h_test.py", "rule": "uv run pytest", "time": "t4", "tool": "pytest"}
   ],
   "fingerprint": "DIGEST"
