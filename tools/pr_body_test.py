@@ -55,7 +55,7 @@ def test_each_broken_rule_prints_its_line_and_a_later_section_does_not_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     notes = "## Notes\n\nRound 3 on `1234567`: one reviewer.\nNo open findings.\n"
-    body = f"Kind: core\n\n## Review\n\nThe rounds ran.\n\n{notes}"
+    body = f"Kind: core\n\n## Review\n\n{notes}"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 3))
     rounds = "".join(NO_ROUND.format(n) for n in (1, 2, 3))
     assert (code, capsys.readouterr().out) == (1, f"{ASKED}{rounds}{OPEN}")
