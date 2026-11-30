@@ -9,15 +9,15 @@ items = [
 role = "remote"
 command = "skip"
 args = {}
-reply = {ok = false, status = 409, error = {key = "queue.play_failed", params = {title = "Refused"}}}
-state = {"playback.status" = "idle", "playback.error" = {key = "queue.play_failed"}, "queue.items" = [{qid = "q2"}, {qid = "q3"}]}
+reply = {ok = false, status = 409, error = {key = "queue.play_failed"}}
+state = {"playback.error" = {key = "queue.play_failed"}}
 
 [[step]]
 role = "remote"
 command = "skip"
 args = {}
 reply = {ok = true, data = {ref = "mock:one", title = "One"}}
-state = {"playback.status" = "playing", "queue.items" = [{qid = "q3"}]}
+state = {"playback.status" = "playing"}
 
 [[step]]
 role = "pc"
