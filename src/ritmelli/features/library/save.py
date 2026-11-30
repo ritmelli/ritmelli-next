@@ -1,6 +1,7 @@
 """Save a video to the shelf: it downloads, and the shelf gets its record when the
-download ends. A video already on the shelf, or already downloading, does not download
-again. As the POST /api/library without play of v0.7.0, server.py:2055-2073."""
+download ends. A video given by its id or link that is on the shelf already, or one
+already downloading, does not download again. As the POST /api/library without play
+of v0.7.0, server.py:2055-2073."""
 
 from dataclasses import dataclass
 

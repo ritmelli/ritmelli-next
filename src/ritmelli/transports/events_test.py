@@ -14,7 +14,6 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import executors
 from ritmelli.kernel.keeper import Keeper, Snapshot
 from ritmelli.kernel.keeper_test import Count, PlayQueued, started
-from ritmelli.kernel.state import visible
 from ritmelli.transports.http_local import Newest, app
 from ritmelli.transports.http_local_test import Client, Planted, served
 
@@ -43,10 +42,6 @@ async def volume(keeper: Keeper, level: float, /) -> None:
     await asyncio.wrap_future(keeper.submit("volume", {"level": level}, Role.PC, ""))
 
 
-def mix(level: float, /) -> dict[str, object]:
-    return visible(State().put(MixState(volume=level)), Role.PHONE)["mix"]
-
-
 def test_a_phone_hears_its_caps_then_its_part_of_the_state_at_each_new_rev(
     request: pytest.FixtureRequest,
 ) -> None:
@@ -60,8 +55,8 @@ def test_a_phone_hears_its_caps_then_its_part_of_the_state_at_each_new_rev(
 
     assert served(given, phone, talk) == [
         ("caps", ["volume"]),
-        ("state", {"rev": 0, "state": {"mix": mix(0.5), "keeper_test": {}}}),
-        ("state", {"rev": 1, "state": {"mix": mix(0.3), "keeper_test": {}}}),
+        ("state", {"rev": 0, "state": {"mix": {"volume": 0.5}, "keeper_test": {}}}),
+        ("state", {"rev": 1, "state": {"mix": {"volume": 0.3}, "keeper_test": {}}}),
     ]
 
 
