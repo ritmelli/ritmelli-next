@@ -6,12 +6,12 @@ import tempfile
 import threading
 import tomllib
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
-from typing import Any
+from typing import IO, Any, cast
 
 START_TIMEOUT = 10.0
 READ_TIMEOUT = 10.0
@@ -28,7 +28,8 @@ def _connection(url: str) -> HTTPConnection:
 
 def _ports(app: subprocess.Popen[bytes]) -> dict[str, str]:
     lines: queue.Queue[bytes] = queue.Queue()
-    threading.Thread(target=lambda: lines.put(app.stdout.readline())).start()
+    out = cast(IO[bytes], app.stdout)
+    threading.Thread(target=lambda: lines.put(out.readline())).start()
     try:
         line = lines.get(timeout=START_TIMEOUT)
     except queue.Empty:
@@ -39,12 +40,12 @@ def _ports(app: subprocess.Popen[bytes]) -> dict[str, str]:
 
 
 @contextmanager
-def _running(command: list[str]) -> Iterator[dict[str, str]]:
+def _running(command: list[str]) -> Generator[dict[str, str]]:
     app = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         yield _ports(app)
     finally:
-        app.stdin.close()
+        cast(IO[bytes], app.stdin).close()
         try:
             app.wait(STOP_TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -77,13 +78,14 @@ def _state(pc: str) -> dict[str, Any]:
 
 def _matches(want: Any, got: Any) -> bool:
     if isinstance(want, dict):
-        pairs = want.items()
+        pairs = cast(dict[str, Any], want).items()
         return isinstance(got, dict) and all(
             key in got and _matches(each, got[key]) for key, each in pairs
         )
     if isinstance(want, list):
-        same = isinstance(got, list) and len(got) == len(want)
-        return same and all(map(_matches, want, got))
+        wanted, seen = cast(list[Any], want), cast(list[Any], got)
+        same = isinstance(got, list) and len(seen) == len(wanted)
+        return same and all(map(_matches, wanted, seen))
     return want == got
 
 

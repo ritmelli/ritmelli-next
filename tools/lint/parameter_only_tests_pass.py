@@ -25,8 +25,7 @@ def index() -> dict[str, list[Use]]:
         uses = [n for n in nodes if type(getattr(n, "ctx", 0)) is ast.Load]
         for n in (n for n in uses if n not in held):
             *rest, name = ast.unparse(n).rsplit(".", 1)
-            here = not rest and name not in mods
-            stem = mods.get(rest[0]) if rest else where.stem if here else None
+            stem = mods.get(rest[0]) if rest else None if name in mods else where.stem
             calls.setdefault(name, []).append((stem, where, heads.get(id(n))))
     return calls
 
