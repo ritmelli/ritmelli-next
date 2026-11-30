@@ -126,8 +126,8 @@ After the first line, up to 15 lines say what changes for the person using the a
 | `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py`, `ui/src/pieces/**` |
 | `core` | A core change the owner asked for | everything |
 
-A new or changed command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is
-declared: the fields of a slice, and the roles and the arguments of a command. A new command comes in as a shell, with
+A new command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is declared:
+the fields of a slice, and the roles and the arguments of a command. A new command comes in as a shell, with
 `example=None` and no `apply`. Then the PR writes `catalog/` again from the code:
 
 ```sh
