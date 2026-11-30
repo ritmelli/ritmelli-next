@@ -1,0 +1,165 @@
+import hashlib
+import json
+import re
+import shlex
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from subprocess import CompletedProcess
+from typing import Any
+
+if sys.platform == "win32":
+    import msvcrt
+
+STEP = re.compile(r"^ *(?:- )?run: (uv .+)$", re.MULTILINE)
+CAUGHT = "elevator/caught"
+PR_FILES = ("--", ".", f":(exclude){CAUGHT}")
+DELETED = "0" * 40
+RECORD = "elevator-caught.jsonl"
+PATTERNS = {
+    "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
+    "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
+    "python tools/lint/run.py": re.compile(r"(?P<file>[^\s:]+):\d+: (?P<rule>[\w-]+):"),
+    "lint-imports": re.compile(r"(?P<rule>.+) BROKEN$"),
+    "pytest": re.compile(r"(?:FAILED|ERROR) (?P<file>[^\s:]+)"),
+}
+LEFT = "The multi-line steps of .github/workflows/check.yml run only in the CI."
+MISSING = "::error::run `uv run python tools/check.py` and commit {}"
+STALE = "::error::a file changed after the last run of tools/check.py, or that run saw a new file the PR does not commit: commit or delete it, run tools/check.py again and commit the file"
+BEFORE = f"::notice::the merge base has no tools/check.py: {CAUGHT}/ is checked once main is merged in"
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=True)
+    return done.stdout.decode()
+
+
+def names(root: Path, *args: str) -> set[str]:
+    return set(git(root, *args, *PR_FILES).split("\0")) - {""}
+
+
+def fingerprint(files: dict[str, str]) -> str:
+    listed = "".join(f"{path}\0{blob}\n" for path, blob in sorted(files.items()))
+    return hashlib.sha256(listed.encode()).hexdigest()
+
+
+def kept(branch: str) -> str:
+    return f"{CAUGHT}/{branch.replace('/', '-')}.json"
+
+
+def tool(step: str) -> str:
+    words = step.split()
+    if words[1] != "run":
+        return step
+    return " ".join(word for word in words[2:] if not word.startswith("-"))
+
+
+def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
+    return subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+
+
+def report(root: Path, step: str, flags: str) -> Any:
+    command = [*shlex.split(step), *flags.split()]
+    return json.loads(ran(root, command, subprocess.DEVNULL).stdout)
+
+
+def relative(root: Path, file: str) -> str:
+    path = Path(file)
+    if path.is_absolute():
+        return path.relative_to(root).as_posix()
+    return file.replace("\\", "/")
+
+
+def caught(root: Path, step: str, output: str) -> list[tuple[str, str, str]]:
+    name = tool(step)
+    found: list[tuple[str, str]] = []
+    if name == "ruff check":
+        rows = report(root, step, "--output-format json")
+        found = [(row["code"], row["filename"]) for row in rows]
+    elif name == "pyright":
+        rows = report(root, step, "--outputjson")["generalDiagnostics"]
+        errors = [row for row in rows if row["severity"] == "error"]
+        found = [(row.get("rule", step), row["file"]) for row in errors]
+    elif name in PATTERNS:
+        lines = map(PATTERNS[name].match, output.splitlines())
+        fields = [line.groupdict() for line in lines if line]
+        found = [(f.get("rule", step), f.get("file", "")) for f in fields]
+    return [(name, r, relative(root, f)) for r, f in found] or [(name, step, "")]
+
+
+def noted(common: Path, branch: str, found: list[tuple[str, str, str]]) -> None:
+    stamp = {"branch": branch, "time": datetime.now(UTC).isoformat(timespec="seconds")}
+    rows = [stamp | {"file": f, "rule": r, "tool": n} for n, r, f in found]
+    with (common / RECORD).open("ab") as record:
+        if sys.platform == "win32":
+            record.seek(1 << 40)
+            msvcrt.locking(record.fileno(), msvcrt.LK_LOCK, 1)
+        record.write("".join(f"{json.dumps(row)}\n" for row in rows).encode())
+
+
+def worktree(root: Path) -> dict[str, str]:
+    fork = git(root, "merge-base", "origin/main", "HEAD").strip()
+    changed = names(root, "diff", "-z", "--name-only", "--no-renames", fork)
+    changed |= names(root, "ls-files", "-z", "--others", "--exclude-standard")
+    present = [path for path in changed if (root / path).is_file()]
+    blobs = iter(git(root, "hash-object", "--", *present).split())
+    return dict.fromkeys(changed, DELETED) | {path: next(blobs) for path in present}
+
+
+def written(common: Path, branch: str, files: dict[str, str]) -> str:
+    record = common / RECORD
+    lines = record.read_text("utf-8").splitlines() if record.exists() else []
+    first: dict[tuple[str, str, str], dict[str, str]] = {}
+    for row in map(json.loads, lines):
+        if row.pop("branch") == branch:
+            first.setdefault((row["tool"], row["rule"], row["file"]), row)
+    rows = ",".join(f"\n    {json.dumps(r, sort_keys=True)}" for r in first.values())
+    digest = fingerprint(files)
+    return f'{{\n  "caught": [{rows}\n  ],\n  "fingerprint": "{digest}"\n}}\n'
+
+
+def main(root: Path) -> int:
+    branch = git(root, "branch", "--show-current").strip()
+    common = root / git(root, "rev-parse", "--git-common-dir").strip()
+    failed = False
+    for step in STEP.findall((root / ".github/workflows/check.yml").read_text("utf-8")):
+        print(f"$ {step}", flush=True)
+        done = ran(root, shlex.split(step), subprocess.STDOUT)
+        sys.stdout.buffer.write(done.stdout)
+        if done.returncode:
+            failed = True
+            output = done.stdout.decode("utf-8", "replace")
+            noted(common, branch, caught(root, step, output))
+    print(LEFT)
+    if failed:
+        return 1
+    path = root / kept(branch)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(written(common, branch, worktree(root)), "utf-8", newline="\n")
+    return 0
+
+
+def verify(root: Path, base: str, head: str, branch: str) -> int:
+    fork = git(root, "merge-base", base, head).strip()
+    if not git(root, "ls-tree", "--name-only", fork, "--", "tools/check.py"):
+        print(BEFORE)
+        return 0
+    shown = ran(root, ["git", "show", f"{head}:{kept(branch)}"], subprocess.DEVNULL)
+    if shown.returncode:
+        print(MISSING.format(kept(branch)))
+        return 1
+    diff = ["diff", "--raw", "-z", "--no-abbrev", "--no-renames", fork, head]
+    raw = git(root, *diff, *PR_FILES).split("\0")
+    pairs = zip(raw[::2], raw[1::2], strict=False)
+    files = {path: meta.split()[3] for meta, path in pairs}
+    if json.loads(shown.stdout)["fingerprint"] != fingerprint(files):
+        print(STALE)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    here = Path.cwd().resolve()
+    verifying = sys.argv[1:2] == ["--verify"]
+    sys.exit(verify(here, *sys.argv[2:]) if verifying else main(here))

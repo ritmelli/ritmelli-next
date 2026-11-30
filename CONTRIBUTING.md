@@ -15,7 +15,14 @@ cd ritmelli-next
 uv sync --locked
 ```
 
-The Check runs these on every PR, in this order. Run them before each push:
+Before each push, run the Check in one command, from the root of the clone:
+
+```sh
+uv run python tools/check.py
+```
+
+It runs each step of `.github/workflows/check.yml` that is one `uv` line, in the order of the file, and exits with 1
+when a step fails. Today that is `uv sync --locked`, then these:
 
 ```sh
 uv run ruff check --ignore-noqa
@@ -29,7 +36,21 @@ uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
-The Check also runs actionlint on `.github/workflows/`.
+The Check also runs two steps of more than one line: the ring layout under g++, and actionlint on
+`.github/workflows/`. They run only in the CI.
+
+When a step fails, `tools/check.py` adds what it caught to `elevator-caught.jsonl`, in the folder that
+`git rev-parse --git-common-dir` prints. Each catch is one line: the branch, the time in UTC, the tool, the rule and the
+file. A tool with no rule names, such as pytest, gives the step as the rule; a broken contract gives no file. That
+folder never goes to GitHub.
+
+When every step passes, it writes `elevator/caught/<branch>.json`, with each `/` of the branch as `-`. The file lists
+each catch of the branch once, with the first time it came. It also holds a fingerprint of the files the PR changes
+since its merge base with `origin/main`, committed or not, new files too. Commit that file with the PR.
+
+The `Caught` step of the Budget check fails when the PR lacks that file, or when a file of the PR changed after the last
+run. Merging `main` into the branch keeps the step green, unless `main` changed a file of the PR too.
+A PR whose merge base has no `tools/check.py` yet passes the step with a notice.
 
 ## A PR
 
@@ -109,7 +130,7 @@ Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output
 ### Its kind
 
 The first line of the PR body is `Kind: <name>`, one entry of `kinds.toml`.
-Every file the PR changes must match a path of that kind.
+Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind.
 The Budget check reads `kinds.toml` from the base branch.
 After the first line, up to 15 lines say what changes for the person using the app.
 
@@ -248,6 +269,9 @@ A problem that a review finds climbs four steps, each with one actor:
    nowhere: the owner closes the issue as not planned, and the finding is archived.
 4. **Structure**, by the owner. The owner reads the lint rules from time to time, and a rule becomes structure, such as
    a contract in `.importlinter`. Then the rule goes.
+
+Step zero comes before them: what the Check caught while the PR was written stays in `elevator/caught/`. That problem
+never reached a review.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
 That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as
