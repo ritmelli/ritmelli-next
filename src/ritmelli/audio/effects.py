@@ -23,3 +23,7 @@ class DeckStarted(Event):
 class DeckFailed(Event):
     of: LoadDeck
     reason: str
+
+
+@dataclass(frozen=True)
+class StopDeck(Effect): ...

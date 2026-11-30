@@ -29,4 +29,11 @@ reply = {ok = true, data = {ref = "mock:two", title = "Two"}}
 role = "phone"
 command = "skip"
 args = {}
+reply = {ok = true, data = {stopped = true}}
+state = {"playback.status" = "idle", "queue.history" = [{ref = "mock:one", title = "One"}, {ref = "mock:two", title = "Two"}]}
+
+[[step]]
+role = "remote"
+command = "skip"
+args = {}
 reply = {ok = false, status = 409, error = {key = "queue.empty"}}
