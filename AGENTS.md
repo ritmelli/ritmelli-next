@@ -42,7 +42,7 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 ## What to read first, after this file
 
 - New command, or a shell to fill: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, one neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
-- Rule of a command that exists: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, the command and the ops/ it calls, the state.py of each slice it crosses, the on_<event>.py files of its folder.
+- Rule of a command that exists: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, the command, the ops/ it calls and one neighbour command, the state.py of each slice it crosses, the on_<event>.py files of its folder.
 - Voice effect: a sibling effect and src/ritmelli/features/voice/effects/README.md.
 - Screen piece: the piece and the header of ui/src/mirror.js.
 - YouTube fix: the file in src/ritmelli/sources/youtube/ that the error points to.

@@ -1,7 +1,6 @@
 # A command PR
 
 For a PR that fills or changes a command, this file is enough. CONTRIBUTING.md is for the other kinds and the review.
-If this file and the code disagree, the code wins.
 
 ## Its files and its kind
 
@@ -13,8 +12,7 @@ an effect finishes, `ops/<operation>.py` a rule two commands use, and `state.py`
 argument or a field of a slice changes first in a PR of `Kind: catalog`: `catalog_test.py`, at the root of
 `features/`, fails while the code and `catalog/` differ.
 
-The Plan step of the Budget check fails each file outside the paths of the PR's kind, but its file in
-`elevator/caught/`. The files at the root of `features/` are core, as `kernel/` is.
+The Plan step of the Budget check fails each file outside the paths of its kind. The root of `features/` is core.
 
 - `command`, a command, new or changed, and its button: `src/ritmelli/features/*/**` and `ui/src/pieces/**`. The
   verifier shows its proof script failing on the base, and attaches a screenshot when there is a button.
@@ -33,8 +31,9 @@ The Plan step of the Budget check fails each file outside the paths of the PR's 
 - A refusal is `Outcome(state, rejected=Rejected("<key>", **params))`, and its reply is a 409. Its key is a table of
   the `messages.toml` of the feature, `["<key>"]` with `en = "..."` and `pt = "..."`: `run` fails a scenario whose key
   is not there, and `catalog_test.py` fails with no `pt`. A `{param}` of a text is a param of the `Rejected`: `name`,
-  `title` or `given` for a value, or `detail`, in `en` only, for an error from outside the app (`catalog_test.py`).
-- No comment in Python: the why goes in a name, a test, the PR or `docs/`. The rule is `tools/lint/no_comments.py`.
+  `title` or `given` for a value, `detail`, in `en` only, for an error from outside the app, or a `message()` of the
+  key `<key>.<param>.<case>`.
+- No comment in Python: the why goes in a name, a test or the PR. The rule is `tools/lint/no_comments.py`.
 - Lines copied from another file of `src/`, 80 characters or more past the imports, the decorators, the short lines
   and the test functions, fail `tools/lint/line_copied_between_scripts.py`. Keep one copy, in `ops/`.
 - The Mutation check changes each changed line of a `.py` that is not a test, one change at a time, and runs the tests
@@ -88,3 +87,4 @@ for the person using the app; `## What was cut`, what left and why, when the PR 
 with what the verifier runs, from its kind above, and last `Pending: run by a verifier who did not write the code.`;
 and `## Review`. The verifier, who wrote no commit of the PR, puts the card in place of that line, ending with
 `Verdict: PASS on <head>`. Until then the Proof step of the Budget check fails.
+No local path or secret in the body. Citations fails a `path:N` that the head lacks: cite `server.py:2136` of `v0.7.0`.
