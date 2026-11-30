@@ -1,17 +1,18 @@
 from dataclasses import replace
 
-from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.playback.ops.load import load
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Constant, State
+from ritmelli.sources.effects import Resolve
 
 HISTORY = Constant(50, "tracks", why="As many tracks back as v0.7.0 keeps.")
 
 
-def advance(state: State, /) -> tuple[State, Entry] | None:
+def advance(state: State, entry: Entry, /) -> tuple[State, Resolve]:
     queue = state[QueueState]
-    if not queue.items:
-        return None
     track = state[PlaybackState].track
     history = queue.history if track is None else (*queue.history, track)
-    left = replace(queue, items=queue.items[1:], history=history[-int(HISTORY) :])
-    return state.put(left), queue.items[0]
+    items = tuple(item for item in queue.items if item.qid != entry.qid)
+    left = replace(queue, items=items, history=history[-int(HISTORY) :])
+    return load(state.put(left), Track(entry.ref, entry.title))

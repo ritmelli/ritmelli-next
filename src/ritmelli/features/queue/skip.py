@@ -5,10 +5,9 @@ that plays. An empty queue refuses. Two skips in a row skip two entries.
 
 from dataclasses import dataclass
 
-from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.ops.started import NowPlaying
-from ritmelli.features.playback.state import Track
 from ritmelli.features.queue.ops.advance import advance
+from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Constant, Outcome, Rejected, Role, State, command
 
 
@@ -18,9 +17,8 @@ class Skip(Command):
     TIMEOUT = Constant(20.0, "s", why="Resolving a stream tries three times.")
 
     def apply(self, state: State, /) -> Outcome[NowPlaying]:
-        advanced = advance(state)
-        if advanced is None:
+        items = state[QueueState].items
+        if not items:
             return Outcome(state, rejected=Rejected("queue.empty"))
-        state, entry = advanced
-        state, resolve = load(state, Track(entry.ref, entry.title))
+        state, resolve = advance(state, items[0])
         return Outcome(state, reply_on=resolve)

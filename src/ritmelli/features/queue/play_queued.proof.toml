@@ -1,0 +1,26 @@
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One"},
+    {qid = "q2", ref = "mock:two", title = "Two"},
+    {qid = "q3", ref = "mock:three", title = "Three"},
+]
+
+[[step]]
+role = "remote"
+command = "play_queued"
+args = {qid = "q2"}
+reply = {ok = true, data = {ref = "mock:two", title = "Two"}}
+state = {"queue.items" = [{qid = "q1"}, {qid = "q3"}], "playback.status" = "playing"}
+
+[[step]]
+role = "phone"
+command = "play_queued"
+args = {qid = "q2"}
+reply = {ok = false, status = 409, error = {key = "queue.gone"}}
+
+[[step]]
+role = "pc"
+command = "play_queued"
+args = {qid = "q3"}
+reply = {ok = true, data = {ref = "mock:three", title = "Three"}}
+state = {"queue.items" = [{qid = "q1"}], "queue.history" = [{ref = "mock:two"}]}
