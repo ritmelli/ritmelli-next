@@ -9,6 +9,8 @@ dependencies = [
     "certifi",
     "pycryptodomex==3.24.2",
     "sounddevice>=0.5",
+    "yt-dlp[default]==2026.11.23",
+    "ytmusicapi==1.12.4",
 ]
 
 [dependency-groups]
