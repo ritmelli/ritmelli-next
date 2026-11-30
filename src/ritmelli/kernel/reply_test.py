@@ -116,7 +116,7 @@ def test_a_bound_reply_ends_when_its_executor_raises_or_its_event_has_no_reactio
 
     keeper = started(request, kept(LOOK, "general", fail))
     reason = "Resolve: RuntimeError('x')"
-    said = message("ritmelli.kernel", "kernel.effect_failed", reason=reason)
+    said = message("ritmelli.kernel", "kernel.effect_failed", detail=reason)
     asked = [keeper.submit("look", {"ref": ref}, Role.PC, "") for ref in "xy"]
     assert [each.result(1) for each in asked] == [
         Reply(0, None, said),
