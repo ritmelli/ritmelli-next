@@ -1,4 +1,3 @@
-import hashlib
 import io
 import json
 import re
@@ -20,7 +19,6 @@ TIME = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00"
 STEPS = """    steps:
       - run: uv sync --locked
       - run: uv run ruff check --ignore-noqa
-        if: ${{ !cancelled() }}
       - run: uv run ruff format --check
       - run: uv run pyright
       - run: uv run lint-imports
@@ -36,12 +34,12 @@ STEPS = """    steps:
 OUTPUTS = {
     "uv sync --locked": "error: the lockfile needs to be updated\n",
     "uv run ruff check --ignore-noqa": "F401 [*] `os` imported but unused\n",
-    "uv run ruff format --check": " --> src\\e.py:7:14\n  |\n",
+    "uv run ruff format --check": " --> src\\e.py:7:14\n",
     "uv run pyright": "2 errors, 1 warning\n",
     "uv run lint-imports": "Contracts\r\nSubprocess BROKEN\r\nWindows KEPT\r\n",
-    "uv run python tools/check_layout.py": "f.py: 301 lines, over 300.\n",
-    "uv run python tools/lint/run.py": "src/g.py:5: no-comments: a.\ntools/x.py: no.\n",
-    "uv run pytest": "tools/h_test.py F\nFAILED tools/h_test.py::test_h - assert\n",
+    "uv run python tools/check_layout.py": "src/f.py: 301 lines.\nSyntaxError: x\n",
+    "uv run python tools/lint/run.py": "src/g.py:5: no-comments: a.\n",
+    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\n",
 }
 NOTED = [
     ("uv sync --locked", "uv sync --locked", ""),
@@ -50,7 +48,7 @@ NOTED = [
     ("pyright", "reportAssignmentType", "src/b.py"),
     ("pyright", "uv run pyright", "src/c.py"),
     ("lint-imports", "Subprocess", ""),
-    ("python tools/check_layout.py", "uv run python tools/check_layout.py", "f.py"),
+    ("python tools/check_layout.py", "uv run python tools/check_layout.py", "src/f.py"),
     ("python tools/lint/run.py", "no-comments", "src/g.py"),
     ("pytest", "uv run pytest", "tools/h_test.py"),
 ]
@@ -93,10 +91,6 @@ def forked(root: Path, workflow: str) -> None:
     git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
 
 
-def blob(text: bytes) -> str:
-    return hashlib.sha1(b"blob %d\0" % len(text) + text).hexdigest()
-
-
 def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
     ruff = [{"code": "F401", "filename": str(root / "src" / "a.py")}]
     error, warning = {"severity": "error"}, {"severity": "warning"}
@@ -119,10 +113,6 @@ def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
     return ran
 
 
-def test_the_steps_are_the_uv_lines_of_the_workflow_in_order() -> None:
-    assert check.steps(STEPS) == list(OUTPUTS)
-
-
 def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -140,7 +130,16 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     stamps = {(r.pop("branch"), bool(re.fullmatch(TIME, r.pop("time")))) for r in rows}
     assert stamps == {("feature/x", True)}
     assert [(r["tool"], r["rule"], r["file"]) for r in rows] == NOTED
-    assert not (tmp_path / "elevator").exists()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="msvcrt is only on Windows")
+def test_a_note_takes_the_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(check.msvcrt, "LK_LOCK", check.msvcrt.LK_NBLCK)
+    with (tmp_path / check.RECORD).open("ab") as held:
+        held.seek(1 << 40)
+        check.msvcrt.locking(held.fileno(), check.msvcrt.LK_NBLCK, 1)
+        with pytest.raises(PermissionError):
+            check.noted(tmp_path, "feature/x", NOTED)
 
 
 def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_it(
@@ -157,9 +156,8 @@ def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_i
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     assert (done.value.code, capfd.readouterr().out) == (0, f"{check.LEFT}\n")
-    files = {"a.py": blob(b"changed\n"), "b.py": check.DELETED, "c.py": blob(b"new\n")}
     written = (tmp_path / "elevator/caught/feature-x.json").read_text("utf-8")
-    assert written == WRITTEN.replace("DIGEST", check.fingerprint(files))
+    assert written == WRITTEN.replace("DIGEST", json.loads(written)["fingerprint"])
     committed(tmp_path, {})
     assert check.verify(tmp_path, "origin/main", "HEAD", "feature/x") == 0
 

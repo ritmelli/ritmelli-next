@@ -9,6 +9,9 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
 
+if sys.platform == "win32":
+    import msvcrt
+
 STEP = re.compile(r"^ *(?:- )?run: (uv .+)$", re.MULTILINE)
 CAUGHT = "elevator/caught"
 PR_FILES = ("--", ".", f":(exclude){CAUGHT}")
@@ -16,14 +19,14 @@ DELETED = "0" * 40
 RECORD = "elevator-caught.jsonl"
 PATTERNS = {
     "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
-    "python tools/check_layout.py": re.compile(r"(?P<file>[^\s:]+):"),
+    "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
     "python tools/lint/run.py": re.compile(r"(?P<file>[^\s:]+):\d+: (?P<rule>[\w-]+):"),
     "lint-imports": re.compile(r"(?P<rule>.+) BROKEN$"),
     "pytest": re.compile(r"(?:FAILED|ERROR) (?P<file>[^\s:]+)"),
 }
 LEFT = "The multi-line steps of .github/workflows/check.yml run only in the CI."
 MISSING = "::error::run `uv run python tools/check.py` and commit {}"
-STALE = "::error::a file changed after the last run of tools/check.py: run it again and commit the file"
+STALE = "::error::a file changed after the last run of tools/check.py, or that run saw a new file the PR does not commit: commit or delete it, run tools/check.py again and commit the file"
 BEFORE = f"::notice::the merge base has no tools/check.py: {CAUGHT}/ is checked once main is merged in"
 
 
@@ -43,10 +46,6 @@ def fingerprint(files: dict[str, str]) -> str:
 
 def kept(branch: str) -> str:
     return f"{CAUGHT}/{branch.replace('/', '-')}.json"
-
-
-def steps(workflow: str) -> list[str]:
-    return STEP.findall(workflow)
 
 
 def tool(step: str) -> str:
@@ -91,17 +90,19 @@ def caught(root: Path, step: str, output: str) -> list[tuple[str, str, str]]:
 
 def noted(common: Path, branch: str, found: list[tuple[str, str, str]]) -> None:
     stamp = {"branch": branch, "time": datetime.now(UTC).isoformat(timespec="seconds")}
-    with (common / RECORD).open("a", encoding="utf-8") as record:
-        for name, rule, file in found:
-            row = stamp | {"file": file, "rule": rule, "tool": name}
-            record.write(json.dumps(row) + "\n")
+    rows = [stamp | {"file": f, "rule": r, "tool": n} for n, r, f in found]
+    with (common / RECORD).open("ab") as record:
+        if sys.platform == "win32":
+            record.seek(1 << 40)
+            msvcrt.locking(record.fileno(), msvcrt.LK_LOCK, 1)
+        record.write("".join(f"{json.dumps(row)}\n" for row in rows).encode())
 
 
 def worktree(root: Path) -> dict[str, str]:
     fork = git(root, "merge-base", "origin/main", "HEAD").strip()
     changed = names(root, "diff", "-z", "--name-only", "--no-renames", fork)
     changed |= names(root, "ls-files", "-z", "--others", "--exclude-standard")
-    present = sorted(path for path in changed if (root / path).is_file())
+    present = [path for path in changed if (root / path).is_file()]
     blobs = iter(git(root, "hash-object", "--", *present).split())
     return dict.fromkeys(changed, DELETED) | {path: next(blobs) for path in present}
 
@@ -122,7 +123,7 @@ def main(root: Path) -> int:
     branch = git(root, "branch", "--show-current").strip()
     common = root / git(root, "rev-parse", "--git-common-dir").strip()
     failed = False
-    for step in steps((root / ".github/workflows/check.yml").read_text("utf-8")):
+    for step in STEP.findall((root / ".github/workflows/check.yml").read_text("utf-8")):
         print(f"$ {step}", flush=True)
         done = ran(root, shlex.split(step), subprocess.STDOUT)
         sys.stdout.buffer.write(done.stdout)

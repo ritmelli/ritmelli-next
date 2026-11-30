@@ -22,7 +22,7 @@ uv run python tools/check.py
 ```
 
 It runs each step of `.github/workflows/check.yml` that is one `uv` line, in the order of the file, and exits with 1
-when a step fails. Today that is `uv sync --locked`, then these seven:
+when a step fails. Today that is `uv sync --locked`, then these:
 
 ```sh
 uv run ruff check --ignore-noqa
@@ -46,10 +46,11 @@ folder never goes to GitHub.
 
 When every step passes, it writes `elevator/caught/<branch>.json`, with each `/` of the branch as `-`. The file lists
 each catch of the branch once, with the first time it came. It also holds a fingerprint of the files the PR changes
-since its merge base with `origin/main`, committed or not. Commit that file with the PR.
+since its merge base with `origin/main`, committed or not, new files too. Commit that file with the PR.
 
 The `Caught` step of the Budget check fails when the PR lacks that file, or when a file of the PR changed after the last
 run. Merging `main` into the branch keeps the step green, unless `main` changed a file of the PR too.
+A PR whose merge base has no `tools/check.py` yet passes the step with a notice.
 
 ## A PR
 
@@ -129,7 +130,7 @@ Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output
 ### Its kind
 
 The first line of the PR body is `Kind: <name>`, one entry of `kinds.toml`.
-Every file the PR changes must match a path of that kind.
+Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind.
 The Budget check reads `kinds.toml` from the base branch.
 After the first line, up to 15 lines say what changes for the person using the app.
 
