@@ -4,8 +4,9 @@ This file says when a review stops. Where another review rule disagrees, this fi
 
 ## Rounds
 
-- Two rounds. Three when the PR touches core (see AGENTS.md).
-- The second round reads only what changed since the first.
+- Every PR has the number of review rounds that `rounds` in `review.toml` sets. The first round has three reviewers, one per lens; each other round has one.
+- A round reads what changed since the round before; when nothing changed, it reads the whole PR.
+- `## Review` in the PR body has a `Round <n>` line for each round and the line `No open findings.` once none is open. The Body step of the Budget check requires them, with the `review.toml` of the base branch.
 
 ## Findings
 
@@ -17,7 +18,8 @@ This file says when a review stops. Where another review rule disagrees, this fi
 - An item that occurs is a finding like any other, with the command and its output.
 - Before the fix, run the command again. A finding that does not reproduce is dropped.
 - Personal taste is not a finding.
-- Every finding that reproduced is recorded with `tools/finding.py record`, after its name is checked with `tools/finding.py list`.
+- Every finding that reproduced is recorded with `tools/finding.py record`, after its name is checked with `tools/finding.py list` or against the titles alone (`gh issue list --label finding --state all --limit 1000 --json title`).
+- A pattern that no written rule names is not a finding of the PR: the review lists it apart, with file:line, the command that shows it and its output, and the author records each one that reproduces with `tools/finding.py record --kind rule`, with no fix in the PR.
 - The fix for a finding changes a scenario of the command. It does not add one.
 - A finding that was turned down does not come back without a new argument.
 - The Mutation check changes each line the PR changed, one change at a time, and shows each change that no test of the file's folder or of a folder above it caught. Each survivor gets the first answer that fits:
@@ -44,7 +46,7 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 
 ### Checks
 
-Lint rules, CI steps, check scripts and the root files that hold a rule or an exemption of a check: `tools/**`, `.github/**`, `ruff.toml`, `.importlinter`, `pyrightconfig.json`, `pytest.ini`, `kinds.toml`, `conftest.py`, `pyproject.toml`, `.gitignore` and `.gitattributes`.
+Lint rules, CI steps, check scripts and the root files that hold a rule or an exemption of a check: `tools/**`, `.github/**`, `ruff.toml`, `.importlinter`, `pyrightconfig.json`, `pytest.ini`, `kinds.toml`, `conftest.py`, `pyproject.toml`, `.gitignore`, `.gitattributes`, `review.toml`, which holds the number of review rounds, and `.claude/**`, where the workflows hold the rules the checks cannot see.
 
 - `check-matches-a-common-word`: a check that keys on a common word, such as `remove` or `start`, so code that means something else fails it or passes it (#109).
 - `exemption-wider-than-its-reason`: an exemption that lets through more than the case it was made for, such as every function named `test*` in any file (#123).

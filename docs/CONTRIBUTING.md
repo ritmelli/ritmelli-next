@@ -109,12 +109,14 @@ after the fix (`the build stops when ...`). No PR number.
 
 `.github/pull_request_template.md` holds the parts of the body, in order. GitHub puts it in each new PR.
 
-1. `Kind: <name>`, the first line. The Budget check reads it: see "Its kind".
+1. `Kind: <name>`, the first line. The Budget check reads it: see "Its kind". For `Kind: core`, the next line is the
+   owner's request: see "Core".
 2. Up to 15 lines on what changes for the person using the app, then one `Closes #N` line per issue the merge closes.
 3. `## What was cut`, when the PR ports or cuts something: what left, and why.
 4. `## Proof`, the proof card. It ends with `Verdict: PASS on <head>`, and the Budget check reads that line: see
    "Its proof".
-5. `## Review`, the review rounds: each finding and what was done with it.
+5. `## Review`, the review rounds: a `Round <n>` line for each round that `review.toml` sets, each finding and what was
+   done with it, then `No open findings.` The Body step of the Budget check reads them.
 
 The `Citations` step of the Budget check reads each `path:N` or `path:N-M` in backticks, in every section, as a file at
 the head whose path ends with `path`. It fails when the head lacks the file or the line. A citation of another tree,
@@ -187,9 +189,15 @@ other kind covers. Only the `core` kind covers it.
 It is what the rest stands on: the update and the installer that reach each PC, the filter on the microphone, the
 kernel, and the checks themselves. A mistake there reaches every PC that updates, or lets the next PRs through.
 
-Write `Kind: core` only when the owner asked for the change. If your change is core and nobody asked, open an issue
-first. A core PR goes in through the merge queue with every check green, after its proof card and the decision of the
-final reviewer the owner named. No agent bypasses a check.
+Write `Kind: core` only when the owner asked for the change. The next line names the request, in one of four forms:
+
+- `Type 1: from the approved plan, by the owner's delegation on <date>.` A PR of a stage plan the owner approved.
+- `Type 2: fixes the note of the final review of #<n> at <file>:<line>.` A small fix of a note on a merged PR.
+- `Type 3: the owner's triage of <date> picked a lint rule for #<n>.` The rule of a promoted finding.
+- `Type 4: asked by the owner on <date>: <what>.` A change the owner asked for directly.
+
+If your change is core and nobody asked, open an issue first. A core PR goes in through the merge queue with every
+check green, after its proof card and the decision of the final reviewer the owner named. No agent bypasses a check.
 
 ### Its proof
 
@@ -246,7 +254,7 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
 
 ## Review
 
-A review runs in rounds: two, three when the PR touches core. REVIEW.md has the rules. In short:
+A review runs in the number of rounds that `rounds` in `review.toml` sets. REVIEW.md has the rules. In short:
 
 - A finding brings the command the reviewer ran and its output.
 - A finding is one of three kinds:
@@ -257,6 +265,9 @@ A review runs in rounds: two, three when the PR touches core. REVIEW.md has the 
 - Personal taste is not a finding. A name or an order you like better is none of the three kinds.
 - A finding that was turned down does not come back without a new argument.
 - Every finding that reproduced is recorded, as the next section shows.
+- A pattern that no written rule names is not a finding of the PR: the review lists it apart, with file:line, the
+  command that shows it and its output, and the author records each one that reproduces with
+  `tools/finding.py record --kind rule`, with no fix in the PR.
 
 ## Findings
 
