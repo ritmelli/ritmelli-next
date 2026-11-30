@@ -27,7 +27,7 @@ def citations(body: str) -> Iterator[Citation]:
             named = None if reported else FOR.match(line, span.end())
             if cited and (named or not OTHER_TREE.match(line, span.end())):
                 path, first, last = cited.groups()
-                cell = line.lstrip().startswith("|")
+                cell = line.startswith("|")
                 code = named and named[3].replace("\\|", "|" if cell else "\\|")
                 tree = named and (named[1] or named[2])
                 yield number, span[1], path, int(first), int(last or first), tree, code
