@@ -117,8 +117,8 @@ def found_in(
     ]
     review = tomllib.loads((root / REVIEW).read_text("utf-8"))
     names = [f"round-{n}" for n in range(1, review["rounds"] + 1)]
-    above = {where for _, where in marks if where.startswith("round-")} - {*names}
-    names += sorted(above)
+    above = [w for _, w in marks if w.startswith("round-") and w not in names]
+    names += sorted(dict.fromkeys(above))
     rows = [["writing", str(len(catches)), str(len({catch[0] for catch in catches}))]]
     for name in [*names, *AFTER_ROUNDS]:
         hits = [pr for pr, where in marks if where == name]

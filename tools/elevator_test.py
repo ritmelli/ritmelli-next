@@ -16,7 +16,9 @@ MARK = "<!-- occurrence pr={} file=a.py line=1 kind=bug{} -->\nFound here.\n"
 LISTED = [{"body": "A note."}] * 100
 NO_RULE_YET = [
     {"body": MARK.format(9, " found=proof")},
+    {"body": MARK.format(3, " found=round-5")},
     {"body": MARK.format(3, " found=round-4")},
+    {"body": MARK.format(3, " found=round-5")},
 ]
 ISSUES: list[dict[str, object]] = [
     {"number": 7, "title": "finding: planted-call", "body": "", "comments": LISTED},
@@ -54,7 +56,7 @@ Found in
 found in      findings  PRs
 writing       7         3
 {}
-PRs merged since review.toml: 4.
+PRs merged since review.toml: 1.
 elevator/caught/ holds what each writer's run of the Check noted, not a proof run again.
 PRs merged after tools/check.py without their file in elevator/caught/: 2
 """
@@ -62,6 +64,7 @@ FOUND_IN = """round-1       0         0
 round-2       1         1
 round-3       0         0
 round-4       1         1
+round-5       2         1
 proof         0         0
 final-review  1         1
 unknown       1         1
@@ -90,7 +93,7 @@ NOT_MERGED = kept(
     "time", (RUN, "planted-call", "2026-11-08T10"), (RUN, "new-rule", "2026-11-08T10")
 )
 COMMITS = [
-    (MAIN, "", "Start", {"tools/lint/quiet_rule.py": "", "review.toml": "rounds = 3"}),
+    (MAIN, "", "Start", {"tools/lint/quiet_rule.py": ""}),
     ("heads/side", "from :1\n", "Add the check", {"tools/check.py": ""}),
     (MAIN, "merge :2\n", "Merge pull request #2 from x/side", {"tools/check.py": ""}),
     (MAIN, "", "chore(lint): a rule (#3)", {"tools/lint/planted_call.py": ""}),
@@ -102,6 +105,7 @@ COMMITS = [
         {
             "elevator/caught/x.json": json.dumps({"caught": WITH_FILE}),
             "tools/lint/ruff/E1/pr1.py": "",
+            "review.toml": "rounds = 3",
         },
     ),
     (MAIN, "", "feat: without its file (#5)", {"tools/lint/planted_call.py": "x"}),

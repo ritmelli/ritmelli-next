@@ -5,15 +5,21 @@ import pytest
 from finding_test import FakeGh, record
 
 
-def test_found_in_goes_in_the_marker_and_in_the_line(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("found_in", "shown"),
+    [("round-2", "round 2"), ("proof", "proof"), ("final-review", "final review")],
+)
+def test_found_in_goes_in_the_marker_and_in_the_line(
+    found_in: str, shown: str, tmp_path: Path
+) -> None:
     gh = FakeGh()
-    assert record(gh, tmp_path, **{"found-in": "round-2"}) == 0
-    marker = "<!-- occurrence pr=7 file=src/a.py line=3 kind=rule found=round-2 -->"
-    line = "Found in round 2 of #7 at `src/a.py:3` (rule):"
+    assert record(gh, tmp_path, **{"found-in": found_in}) == 0
+    marker = f"<!-- occurrence pr=7 file=src/a.py line=3 kind=rule found={found_in} -->"
+    line = f"Found in {shown} of #7 at `src/a.py:3` (rule):"
     assert f"{marker}\n{line}\n" in gh.issue["body"]
 
 
-@pytest.mark.parametrize("found_in", ["writing", "round-0", "review"])
+@pytest.mark.parametrize("found_in", ["writing", "round-0"])
 def test_a_point_outside_the_cycle_exits_with_2(
     found_in: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
