@@ -17,3 +17,9 @@ def test_the_history_keeps_the_last_50_tracks() -> None:
 def test_with_no_track_on_the_deck_the_history_stays() -> None:
     state = State().put(QueueState(items=(Q1,), history=(ZERO,)))
     assert advance(state) == (State().put(QueueState(history=(ZERO,))), Q1)
+
+
+def test_a_named_entry_leaves_from_the_middle_of_the_queue() -> None:
+    q2, q3 = Entry("q2", "mock:two", "Two"), Entry("q3", "mock:three", "Three")
+    state = State().put(QueueState(items=(Q1, q2, q3)))
+    assert advance(state, qid="q2") == (State().put(QueueState(items=(Q1, q3))), q2)
