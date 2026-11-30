@@ -65,9 +65,10 @@ DUMPBIN = (
 def plant(root: Path, files: dict[str, tuple[int, list[str]]]) -> list[str]:
     for where, (line, texts) in files.items():
         (root / where).parent.mkdir(parents=True, exist_ok=True)
-        text = "\n" * (line - 1) + "".join(f"  {t}\n" for t in texts)
+        pad = "" if where.endswith(".py") else "  "
+        text = "\n" * (line - 1) + "".join(f"{pad}{t}\n" for t in texts)
         (root / where).write_text(text, "utf-8", newline="\r\n")
-    return rule.copies(rule.scripts(root))
+    return sorted(set(rule.copies(rule.scripts(root))))
 
 
 @pytest.mark.parametrize("pr", OCCURRENCES)

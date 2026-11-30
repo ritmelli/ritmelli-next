@@ -1,6 +1,9 @@
 import ast
+import re
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 CONTAINERS = ast.Tuple | ast.List | ast.Set
 MESSAGE = (
     "{} is compared with a copy of its own literal: the test fails only when one of"
@@ -38,7 +41,7 @@ def copies(test: ast.expr) -> list[str]:
 
 
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
-    if not path.name.endswith("_test.py"):
+    if not any(map(path.match, TESTS)):
         return []
     asserts = [node for node in ast.walk(tree) if isinstance(node, ast.Assert)]
     return [

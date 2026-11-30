@@ -1,10 +1,10 @@
 from collections.abc import Iterator
 from dataclasses import is_dataclass
+from importlib.resources import files
 from typing import Any, get_args, get_type_hints
 
 import pytest
 from aiohttp import ClientTimeout
-from aiohttp.test_utils import TestClient, TestServer, loop_context
 
 import ritmelli.features
 from ritmelli.features.queue.state import Entry, QueueState
@@ -13,11 +13,13 @@ from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.kernel.state import visible
-from ritmelli.transports.http_local import REQUEST_ID, app
+from ritmelli.transports.http_local import REQUEST_ID
+from ritmelli.transports.http_local_test import Client, served
 
 REGISTRY = discover(ritmelli.features)
 ROLE = "X-Role"
 WAIT = ClientTimeout(total=1)
+PROOF = "Write one: CONTRIBUTING.md, Its proof."
 
 type Said = tuple[int, dict[str, Any]]
 
@@ -34,22 +36,17 @@ def sent(keeper: Keeper, name: str, asked: list[tuple[Role, str]], /) -> list[Sa
     path = f"/api/command/{name}"
     args = REGISTRY.commands[name].EXAMPLE or {}
 
-    async def talk() -> list[Said]:
-        hosts: set[str] = set()
-        made = app(keeper, {}, lambda each: Role(each.headers[ROLE]), hosts)
+    async def talk(client: Client) -> list[Said]:
         said: list[Said] = []
-        async with TestClient(TestServer(made, host="127.0.0.1", port=0)) as client:
-            hosts.add(f"{client.host}:{client.port}")
-            for role, request_id in asked:
-                headers = {ROLE: role.value, REQUEST_ID: request_id}
-                async with client.post(
-                    path, json=args, headers=headers, timeout=WAIT
-                ) as response:
-                    said.append((response.status, await response.json()))
+        for role, request_id in asked:
+            headers = {ROLE: role.value, REQUEST_ID: request_id}
+            async with client.post(
+                path, json=args, headers=headers, timeout=WAIT
+            ) as response:
+                said.append((response.status, await response.json()))
         return said
 
-    with loop_context() as loop:
-        return loop.run_until_complete(talk())
+    return served((keeper, {}), lambda each: Role(each.headers[ROLE]), talk)
 
 
 def verdict(status: int, said: dict[str, Any], /) -> str:
@@ -73,6 +70,22 @@ def test_each_command_has_roles_and_an_example_only_when_it_is_filled(
     kind = REGISTRY.commands[name]
     assert kind.ROLES
     assert (kind.EXAMPLE is not None) == hasattr(kind, "apply")
+
+
+def test_each_filled_command_has_a_proof_script_next_to_it() -> None:
+    filled = sorted(
+        kind.__module__.rpartition(".")
+        for kind in REGISTRY.commands.values()
+        if hasattr(kind, "apply")
+    )
+    missing = [
+        f"{package.removeprefix('ritmelli.').replace('.', '/')}/{name}.py is filled"
+        f" and has no {name}.proof.toml next to it."
+        for package, _, name in filled
+        if not files(package).joinpath(f"{name}.proof.toml").is_file()
+    ]
+    assert filled
+    assert missing == [], "\n".join([*missing, PROOF])
 
 
 @pytest.mark.parametrize("name", sorted(REGISTRY.commands))

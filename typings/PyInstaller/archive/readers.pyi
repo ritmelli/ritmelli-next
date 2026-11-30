@@ -1,0 +1,6 @@
+class ZlibArchiveReader:
+    toc: dict[str, tuple[int, int, int]]
+
+class CArchiveReader:
+    def __init__(self, filename: str) -> None: ...
+    def open_embedded_archive(self, name: str) -> ZlibArchiveReader: ...

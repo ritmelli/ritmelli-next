@@ -25,6 +25,7 @@ uv run lint-imports
 uv run python tools/check_layout.py
 uv run python tools/lint/run.py
 uv run pytest
+uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
@@ -97,7 +98,11 @@ such as an old commit, v0.7.0 or a tree that a proof plants, names the tree righ
 with a sha of 7 to 40 hex digits or a version tag as the ref. For example `server.py:2414-2420` of `v0.7.0`, or
 `pastas.py:18-19` and `:42-43` at `8cacd23`. A citation of another repo starts with the repo:
 `ritmelli/ritmelli:app/server.py:2414`. A `name.ext:N` whose `.ext` no file at the head has, such as the address
-`example.com:8443`, is not read.
+`example.com:8443`, is not read. A citation followed by for and code in backticks, with at most its tree between them,
+as in `server.py:2636` of `v0.7.0` for `--port`, also fails when that tree lacks the file, the line or the code on the
+cited lines. The step reads the head, a commit of the clone, or a version tag it clones from ritmelli/ritmelli. It does
+not read the code for a commit the clone lacks, a group with and, or a citation right after cites or cited, which
+reports another text.
 
 Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output that carries one.
 
@@ -124,6 +129,18 @@ After the first line, up to 15 lines say what changes for the person using the a
 | `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py`, `src/ritmelli/storage/settings.py` |
 | `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py`, `ui/src/pieces/**` |
 | `core` | A core change the owner asked for | everything |
+
+A new command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is declared:
+the fields of a slice, and the roles and the arguments of a command. A new command comes in as a shell, with
+`example=None` and no `apply`. Then the PR writes `catalog/` again from the code:
+
+```sh
+uv run python -m ritmelli.app --contract --catalog catalog
+```
+
+`src/ritmelli/features/catalog_test.py` fails while the commands and the fields differ from `catalog/`. A later PR,
+such as one of `Kind: command`, fills the shell: its `apply`, its `example` and its proof script. The tests at the root
+of `src/ritmelli/features/`, such as the catalog test and the conformance, are core.
 
 ### Its size
 
@@ -157,6 +174,51 @@ Someone who did not write the code runs it and reports PASS or FAIL in the PR, w
 That report is the proof card. The merge queue takes only PASS.
 The card sits under `## Proof` in the PR body and ends with the line `Verdict: PASS on <head>`. The Budget check reads
 that line on the current head, so a push after the proof asks for the proof again.
+
+The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect is answered
+from memory, and the app listens on two free ports of `127.0.0.1`, one for `pc` and one for `phone`. The `remote` goes
+in through the `pc` port, with a token. The step reads the commands from `GET /api/contract`:
+
+- a shell answers 501 to `{}`, through the first of its roles that `--mock` opens;
+- a filled command answers its `example` with 200, or with 409 for a refusal, through each of its roles but `public`,
+  and with 403 through the first role that `--mock` opens and the command does not take.
+
+It also runs each proof script, `src/ritmelli/features/<subject>/<command>.proof.toml`, in an app of its own. It prints
+one line per check, such as `PASS volume example as phone` or `FAIL skip.proof.toml step 2: ...`, and exits with 1
+when a line says `FAIL`. A proof script holds a seed and steps:
+
+```toml
+[seed.queue]
+items = [{qid = "q1", ref = "mock:one", title = "One"}, {qid = "q2", ref = "mock:two", title = "Two"}]
+
+[[step]]
+role = "remote"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "mock:one", title = "One"}}
+
+[[step]]
+state = {"queue.items" = [{qid = "q2", ref = "mock:two", title = "Two"}], "playback.status" = "playing"}
+
+[[step]]
+role = "phone"
+command = "volume"
+args = {}
+reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
+```
+
+- `[seed.<subject>]` holds fields of the slice of that feature at the start. A field or a feature it leaves out keeps
+  its default.
+- The steps run in order. A step takes only `role`, `command`, `args`, `reply` and `state`. Another key fails it.
+- A step that sends has `role`, `command` and `args`, `{}` for none: `POST /api/command/<command>` with `args` as the
+  body. The role is `pc`, `phone` or `remote`. `--mock` opens no port for `public`, which the conformance covers. Each
+  `remote` step sends a new `X-Ritmelli-Id`.
+- `reply` checks the reply: `ok`, with `data` or `error`, and `status`, its HTTP code. A step that expects a refusal
+  writes its `status`.
+- `state` checks each `<subject>.<field>` it names in the state that `pc` sees: the first state of a new connection to
+  `GET /api/events`, after the reply when the step also sends.
+- `reply` and `state` check only what they hold: in a table, the keys the script writes; in a list, the same length,
+  and each item in the same way.
 
 ## Review
 

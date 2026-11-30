@@ -73,3 +73,8 @@ def test_a_test_file_passes_and_elsewhere_a_common_word_does() -> None:
     assert [n for n, _ in found] == [2, 3, 3, 3]
     typed = 'PLANTED: Final = "_planted_name"\n'
     assert rule.names(typed) == {"_planted_name": ["PLANTED"]}
+
+
+def test_a_text_joined_from_names_is_read_and_one_with_an_unknown_part_is_not() -> None:
+    joined = 'A = "a"\nB = f"{A},1"\nC = f"{D},2"\n'
+    assert rule.names(joined) == {"a": ["A"], "a,1": ["B"]}

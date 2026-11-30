@@ -96,11 +96,11 @@ def faked(tmp_path: Path, fake: str, name: str, script: str) -> list[str]:
     return ["--scripts", str(tmp_path), sys.executable, str(tmp_path / "fake.py")]
 
 
-def spied(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[bytes]]:
-    started: list[subprocess.Popen[bytes]] = []
+def spied(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[Any]]:
+    started: list[subprocess.Popen[Any]] = []
     popen = subprocess.Popen
 
-    def spy(*args: Any, **kwargs: Any) -> subprocess.Popen[bytes]:
+    def spy(*args: Any, **kwargs: Any) -> subprocess.Popen[Any]:
         started.append(popen(*args, **kwargs))
         return started[-1]
 

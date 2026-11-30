@@ -1,0 +1,41 @@
+[command.mic_volume]
+roles = ["pc", "phone"]
+args.level = {type = "float"}
+
+[command.mute]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[command.pedal_voice]
+roles = ["pc", "phone"]
+args.voice = {type = "str"}
+
+[command.voice_effect]
+roles = ["pc", "phone"]
+args.id = {type = "str"}
+
+[command.voice_monitor]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[command.voice_monitor_volume]
+roles = ["pc", "phone"]
+args.level = {type = "float"}
+
+[slice]
+mic_volume = {type = "float", default = "1.0", shown = ["phone"]}
+muted = {type = "bool", default = "False", shown = ["phone"]}
+monitor = {type = "bool", default = "False", shown = ["phone"]}
+monitor_volume = {type = "float", default = "0.8", shown = ["phone"]}
+effect = {type = "str", default = "'none'", shown = ["phone"]}
+effects = {type = "tuple[VoiceEffectOption, ...]", default = "()", shown = ["phone"]}
+pedal = {type = "Pedal | None", default = "None", shown = ["phone"]}
+
+[type.Pedal]
+voice = {type = "str"}
+progress = {type = "float | None"}
+
+[type.VoiceEffectOption]
+id = {type = "str"}
+name = {type = "str"}
+group = {type = "str"}

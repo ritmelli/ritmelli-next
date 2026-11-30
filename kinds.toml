@@ -8,19 +8,19 @@ proof = "Runs the catalog test and the conformance, shows that no file of the di
 name = "command"
 title = "Command, new or changed, and its button"
 paths = ["src/ritmelli/features/*/**", "ui/src/pieces/**"]
-proof = "Starts the app in --mock, sends the command through the same door as the screen, checks the state and the reply, and attaches a screenshot when there is a button."
+proof = "The Proof step of the Check runs the <command>.proof.toml next to the command against the app in --mock. The verifier shows it failing on the base, and attaches a screenshot when there is a button."
 
 [[kind]]
 name = "io-command"
 title = "Command whose reply waits for I/O, such as a search"
 paths = ["src/ritmelli/features/*/**"]
-proof = "Starts the app in --mock, sends the command, lets the mock rail answer its effect, and checks that the reply carries the outcome."
+proof = "The Proof step of the Check runs the <command>.proof.toml next to the command against the app in --mock. The verifier shows it failing on the base."
 
 [[kind]]
 name = "shared-rule"
 title = "Rule that several commands use"
 paths = ["src/ritmelli/features/*/**"]
-proof = "Starts the app in --mock and drives each command that calls the operation through the case the PR names."
+proof = "The Proof step of the Check runs the proof script of each command that calls the operation, through the case the PR names. The verifier shows one failing on the base."
 
 [[kind]]
 name = "port"
@@ -74,7 +74,7 @@ proof = "Starts the app in --mock, changes the preference, restarts it on the sa
 name = "sound"
 title = "Feature that crosses the sound path"
 paths = ["src/ritmelli/audio/**", "src/ritmelli/features/*/**", "src/ritmelli/storage/settings.py", "ui/src/pieces/**"]
-proof = "Runs the short sound measures of the Check and the command in --mock when the PR adds one. The bench on the owner's PC gates the version, not the merge."
+proof = "Runs the short sound measures of the Check and, when the PR adds or changes a command, its proof script in the Proof step. The bench on the owner's PC gates the version, not the merge."
 
 [[kind]]
 name = "core"
