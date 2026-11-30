@@ -6,7 +6,7 @@ REVIEW.md has the review rules. If this file and the code disagree, the code win
 
 ## Set up and run the Check
 
-You need git and [uv](https://docs.astral.sh/uv/). The Check uses uv 0.12.15. uv brings Python 3.12.
+You need git and [uv](https://docs.astral.sh/uv/). The Check uses uv 0.12.15. uv brings Python 3.12. You also need Node.js 20 or newer: a test compiles the workflows of .claude/workflows/ with it.
 The finding commands also need [gh](https://cli.github.com/), logged in with `gh auth login`.
 The blocks here are for a POSIX shell. On Windows, use Git Bash.
 
