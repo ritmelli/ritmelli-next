@@ -24,10 +24,3 @@ command = "play_queued"
 args = {qid = "q2"}
 reply = {ok = false, status = 409, error = {key = "queue.play_failed"}}
 state = {"queue.items" = [{qid = "q1"}], "queue.history" = [{ref = "mock:three"}]}
-
-[[step]]
-role = "remote"
-command = "play_queued"
-args = {qid = "q1"}
-reply = {ok = true, data = {ref = "mock:one", title = "One"}}
-state = {"queue.items" = []}

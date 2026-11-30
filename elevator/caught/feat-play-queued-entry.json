@@ -3,5 +3,5 @@
     {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-11-30T08:55:14+00:00", "tool": "python tools/lint/run.py"},
     {"file": "", "rule": "uv run pytest", "time": "2026-11-30T08:58:30+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "af327d37201bd6cdadc20b5469e7be5ae2240be1e9759178aadd98dbfa8f4a34"
+  "fingerprint": "3c3c025eca2386f834e3521c1c3721c0ae4849889669b529fc0a2439bdafb3dc"
 }

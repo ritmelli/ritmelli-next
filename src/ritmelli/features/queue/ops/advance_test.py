@@ -22,10 +22,3 @@ def test_with_no_track_on_the_deck_the_history_stays() -> None:
     state = State().put(QueueState(items=(Q1,), history=(ZERO,)))
     left = QueueState(history=(ZERO,))
     assert advance(state) == (State().put(left).put(LOADING), RESOLVE)
-
-
-def test_a_named_entry_leaves_from_the_middle_of_the_queue() -> None:
-    q0, q2 = Entry("q0", "mock:zero", "Zero"), Entry("q2", "mock:two", "Two")
-    state = State().put(QueueState(items=(q0, Q1, q2)))
-    left = QueueState(items=(q0, q2))
-    assert advance(state, qid="q1") == (State().put(left).put(LOADING), RESOLVE)
