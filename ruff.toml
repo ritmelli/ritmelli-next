@@ -9,6 +9,7 @@ select = [
 "!src/ritmelli/features/**" = ["PTH123", "T20", "TID251"]
 "!src/**" = ["INP001"]
 "**/*_test.py" = ["ARG", "A002"]
+"**/*_measure.py" = ["ARG", "A002"]
 
 [lint.mccabe]
 max-complexity = 10

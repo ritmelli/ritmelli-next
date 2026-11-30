@@ -80,4 +80,4 @@ def test_an_assert_with_no_comparison_and_a_file_that_is_not_a_test_pass() -> No
 
 
 def test_a_flipped_negative_nested_or_registry_copy_is_flagged() -> None:
-    assert flagged("tools/a_test.py", SPELLED) == [2, 3, 4, 5]
+    assert flagged("tools/a_measure.py", SPELLED) == [2, 3, 4, 5]
