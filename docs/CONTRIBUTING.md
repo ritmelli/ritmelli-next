@@ -383,8 +383,9 @@ uv run pytest tools/lint/ruff_cases_test.py
 uv run ruff check --ignore-noqa
 ```
 
-The test passes, and ruff prints `All checks passed!`. The PR body starts with `Kind: core` and says `Closes #41`,
-so the merge closes the issue.
+The test passes, and ruff prints `All checks passed!`. The PR body starts with `Kind: core`, then the request,
+`Type 3: the owner's triage of <date> picked a lint rule for #41.`, and says `Closes #41`, so the merge closes the
+issue.
 
 **5. A rule of ours, when ruff has none.** Say `finding: manager-class` got `promote` from #36 and #39: two classes
 with `Manager` in the name, which AGENTS.md bans. A rule of ours is `tools/lint/<name>.py`, the issue name with `_` for

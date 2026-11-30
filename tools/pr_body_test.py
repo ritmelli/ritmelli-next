@@ -55,7 +55,7 @@ def test_each_broken_rule_prints_its_line_and_a_later_section_does_not_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     notes = "## Notes\n\nRound 3 on `1234567`: one reviewer.\nNo open findings.\n"
-    body = f"Kind: core\n\n{TEXT}\n## Review\n\nThe rounds ran.\n\n{notes}"
+    body = f"Kind: core\n\n## Review\n\nThe rounds ran.\n\n{notes}"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 3))
     rounds = "".join(NO_ROUND.format(n) for n in (1, 2, 3))
     assert (code, capsys.readouterr().out) == (1, f"{ASKED}{rounds}{OPEN}")
@@ -64,7 +64,7 @@ def test_each_broken_rule_prints_its_line_and_a_later_section_does_not_count(
 def test_a_request_after_a_paragraph_is_not_the_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    body = f"Kind: core\n{TEXT}\n{REQUEST}\n\n{PROOF}\n{REVIEW}"
+    body = f"Kind: core\n{TEXT}\n{REQUEST}\n\n{REVIEW}"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 3))
     assert (code, capsys.readouterr().out) == (1, ASKED)
 
@@ -72,7 +72,7 @@ def test_a_request_after_a_paragraph_is_not_the_request(
 def test_a_kind_other_than_core_needs_no_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    body = f"Kind: command\n\n{TEXT}\n{PROOF}\n{REVIEW}"
+    body = f"Kind: command\n\n{REVIEW}"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 3))
     assert (code, capsys.readouterr().out) == (0, "")
 
@@ -80,14 +80,14 @@ def test_a_kind_other_than_core_needs_no_request(
 def test_a_body_with_no_review_section_names_the_section(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    body = f"Kind: core\n{REQUEST}\n\n{TEXT}\n{PROOF}"
+    body = "Kind: core\n"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 3))
-    assert (code, capsys.readouterr().out) == (1, NO_REVIEW)
+    assert (code, capsys.readouterr().out) == (1, f"{ASKED}{NO_REVIEW}")
 
 
 def test_the_rounds_of_review_toml_set_the_round_lines(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    body = f"Kind: core\n{REQUEST}\n\n{PROOF}\n## Review\n\n{ROUNDS}No open findings.\n"
+    body = f"Kind: core\n{REQUEST}\n\n## Review\n\n{ROUNDS}No open findings.\n"
     code = pr_body.main(planted(tmp_path, monkeypatch, body, 2))
     assert (code, capsys.readouterr().out) == (0, "")

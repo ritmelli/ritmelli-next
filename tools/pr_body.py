@@ -20,7 +20,7 @@ OPEN = '"## Review" has no "No open findings." line: write it once no finding is
 def broken(body: str, rounds: int) -> list[str]:
     kind, *rest = body.split("\n")
     written = (line for line in rest if line.strip() and not COMMENT.fullmatch(line))
-    asked = kind != "Kind: core" or bool(REQUEST.match(next(written, "")))
+    asked = kind != "Kind: core" or REQUEST.match(next(written, ""))
     found: list[str] = [] if asked else [NOT_ASKED]
     review = REVIEW.search(body)
     if review is None:
