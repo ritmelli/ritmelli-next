@@ -97,7 +97,11 @@ such as an old commit, v0.7.0 or a tree that a proof plants, names the tree righ
 with a sha of 7 to 40 hex digits or a version tag as the ref. For example `server.py:2414-2420` of `v0.7.0`, or
 `pastas.py:18-19` and `:42-43` at `8cacd23`. A citation of another repo starts with the repo:
 `ritmelli/ritmelli:app/server.py:2414`. A `name.ext:N` whose `.ext` no file at the head has, such as the address
-`example.com:8443`, is not read.
+`example.com:8443`, is not read. A citation followed by for and code in backticks, with at most its tree between them,
+as in `server.py:2636` of `v0.7.0` for `--port`, also fails when that tree lacks the file, the line or the code on the
+cited lines. The step reads the head, a commit of the clone, or a version tag it clones from ritmelli/ritmelli. It does
+not read the code for a commit the clone lacks, a group with and, or a citation right after cites or cited, which
+reports another text.
 
 Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output that carries one.
 
