@@ -36,6 +36,7 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 - `hand-rolled-library-call`: a loop or a walk that does what a library call already does (#34).
 - `assert-repeats-earlier-check`: an `assert` or a check that repeats an earlier one (#37).
 - `timeout-skips-the-restore`: a call that runs past its timeout and skips the step that puts the old state back (#43).
+- `scenario-passes-without-the-rule`: a test or a scenario that still passes when a condition, an item of a list, an `except` or a call of the code it tests is cut by hand, such as `context=tls()` taken out of a `urlopen` call (#81).
 - `check-satisfied-by-generic-text`: a check that matches text so generic it passes without the thing it looks for (#111).
 - `check-passes-on-empty-read`: a check that passes when it reads nothing, because it does not require the lines or files it compares (#131).
 - `error-text-names-another-cause`: an error text that names a cause other than the one that failed, or one text for two causes (#141).
