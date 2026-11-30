@@ -1,6 +1,6 @@
 # A command PR
 
-For a PR that fills or changes a command, this file is enough. CONTRIBUTING.md is for the other kinds and the review.
+For a PR that fills or changes a command, this file is enough. docs/CONTRIBUTING.md is for the other kinds and the review.
 
 ## Its files and its kind
 

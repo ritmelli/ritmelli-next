@@ -19,7 +19,9 @@ EXAMPLE = """examples:
     --pr 123 --file src/ritmelli/ports/process/run.py --line 40 \\
     --command "uv run ruff check" --output-file ruff.txt --dry-run
 """
-GUIDE = "https://github.com/ritmelli/ritmelli-next/blob/main/CONTRIBUTING.md#findings"
+GUIDE = (
+    "https://github.com/ritmelli/ritmelli-next/blob/main/docs/CONTRIBUTING.md#findings"
+)
 INTRO = f"""A problem that reviews found, recorded by `tools/finding.py`, one PR per \
 occurrence. When a second PR has it, the issue gets the label `promote`. A lint \
 rule comes only when the owner's triage picks one. See [the elevator in Findings]({GUIDE}).
