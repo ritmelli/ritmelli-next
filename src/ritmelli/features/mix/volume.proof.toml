@@ -1,0 +1,21 @@
+[seed.mix]
+volume = 0.5
+
+[[step]]
+role = "phone"
+command = "volume"
+args = {step = "up"}
+reply = {ok = true, data = {level = 0.7}}
+state = {"mix.volume" = 0.7}
+
+[[step]]
+role = "remote"
+command = "volume"
+args = {level = 2.0}
+reply = {ok = true, data = {level = 1.0}}
+
+[[step]]
+role = "pc"
+command = "volume"
+args = {}
+reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
