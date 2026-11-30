@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "tools/elevator_test.py", "rule": "reportUnknownVariableType", "time": "2026-11-30T07:09:02+00:00", "tool": "pyright"}
+  ],
+  "fingerprint": "dcecdabc84c5458e2cd7c9f43a0f0a1c88bb4d70b6ea32763956efc78b832608"
+}
