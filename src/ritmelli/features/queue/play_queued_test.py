@@ -1,5 +1,6 @@
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.play_queued import PlayQueued
+from ritmelli.features.queue.skip import Skip
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
@@ -27,3 +28,7 @@ def test_an_entry_that_already_left_refuses_and_changes_nothing() -> None:
     assert run(start, PlayQueued("q2")) == Outcome(
         start, rejected=Rejected("queue.gone")
     )
+
+
+def test_the_reply_waits_through_the_tries_of_a_resolve_as_a_skip_does() -> None:
+    assert PlayQueued.TIMEOUT == Skip.TIMEOUT
