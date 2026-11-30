@@ -1,8 +1,10 @@
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULES = Path("tools/lint")
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 MESSAGE = (
     "reads ast.Assign but not ast.AnnAssign, so it misses X: str = 'a'."
     " Read both, or say why in a test with 'annotated' in its name."
@@ -27,7 +29,7 @@ def says_why(test: Path) -> bool:
 
 
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
-    if path.parent != RULES or path.stem.endswith("_test"):
+    if path.parent != RULES or any(map(path.match, TESTS)):
         return []
     read = types(tree)
     lines = sorted(n.lineno for n in read if n.attr == "Assign")

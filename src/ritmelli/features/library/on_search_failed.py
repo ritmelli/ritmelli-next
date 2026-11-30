@@ -5,4 +5,4 @@ from ritmelli.sources.effects import SearchFailed
 
 @on(SearchFailed)
 def search_failed(state: State, event: SearchFailed, /) -> Outcome[Found]:
-    return Outcome(state, rejected=Rejected("search.failed", reason=event.reason))
+    return Outcome(state, rejected=Rejected("search.failed", detail=event.reason))

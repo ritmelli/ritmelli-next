@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from dataclasses import is_dataclass
+from importlib.resources import files
 from typing import Any, get_args, get_type_hints
 
 import pytest
@@ -7,6 +8,7 @@ from aiohttp import ClientTimeout
 from aiohttp.test_utils import TestClient, TestServer, loop_context
 
 import ritmelli.features
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import LocalPath, Role, State
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
@@ -17,6 +19,7 @@ from ritmelli.transports.http_local import REQUEST_ID, app
 REGISTRY = discover(ritmelli.features)
 ROLE = "X-Role"
 WAIT = ClientTimeout(total=1)
+PROOF = "Write one: CONTRIBUTING.md, Its proof."
 
 type Said = tuple[int, dict[str, Any]]
 
@@ -74,6 +77,22 @@ def test_each_command_has_roles_and_an_example_only_when_it_is_filled(
     assert (kind.EXAMPLE is not None) == hasattr(kind, "apply")
 
 
+def test_each_filled_command_has_a_proof_script_next_to_it() -> None:
+    filled = sorted(
+        kind.__module__.rpartition(".")
+        for kind in REGISTRY.commands.values()
+        if hasattr(kind, "apply")
+    )
+    missing = [
+        f"{package.removeprefix('ritmelli.').replace('.', '/')}/{name}.py is filled"
+        f" and has no {name}.proof.toml next to it."
+        for package, _, name in filled
+        if not files(package).joinpath(f"{name}.proof.toml").is_file()
+    ]
+    assert filled
+    assert missing == [], "\n".join([*missing, PROOF])
+
+
 @pytest.mark.parametrize("name", sorted(REGISTRY.commands))
 def test_each_role_of_a_command_gets_its_answer_and_any_other_role_a_403(
     keeper: Keeper, name: str
@@ -100,6 +119,24 @@ def test_a_remote_example_sent_twice_with_one_id_applies_once(
     first, again = sent(keeper, name, [(Role.REMOTE, "again")] * 2)
     assert first == again
     assert keeper.submit("", {}, Role.PC, "").result(1).rev == first[1]["rev"]
+
+
+def test_the_keeper_waits_30_s_for_a_search_and_20_s_for_a_skip(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waits: list[float] = []
+
+    def arm(_reply: object, seconds: float, _then: object, /) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr("ritmelli.kernel.keeper.expire", arm)
+    queue = QueueState(items=(Entry("q1", "mock:one", "One"),))
+    kept = Keeper(REGISTRY, executors("mock", EFFECT_PACKAGES), State().put(queue))
+    request.addfinalizer(kept.stop)
+    kept.start()
+    kept.submit("search", {"text": "one"}, Role.PC, "").result(1)
+    kept.submit("skip", {}, Role.PC, "").result(1)
+    assert waits == [30.0, 20.0]
 
 
 def test_no_role_but_the_pc_sees_a_local_path() -> None:

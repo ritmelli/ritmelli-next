@@ -1,4 +1,5 @@
 import ast
+import configparser
 import copy
 import re
 import shutil
@@ -9,8 +10,9 @@ import tomllib
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
 from pathlib import Path
+from typing import cast
 
-LEFT_OUT = ("*_test.py", "*_measure.py", "conftest.py", "tools/lint/ruff/*")
+CASES = "tools/lint/ruff/*"
 PAIRS = (
     (ast.Lt, ast.LtE),
     (ast.Gt, ast.GtE),
@@ -18,9 +20,16 @@ PAIRS = (
     (ast.In, ast.NotIn),
     (ast.Is, ast.IsNot),
 )
-SWAP = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
+Comparison = type[ast.cmpop]
+SWAP: dict[Comparison, Comparison] = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
 NO_CONTEXT = ast.parse("__import__('contextlib').nullcontext()", mode="eval").body
-Site = tuple[str, ast.AST, str, ast.AST]
+Site = tuple[str, ast.AST, str, ast.stmt | ast.expr]
+
+
+def collected(root: Path) -> list[str]:
+    pytest_ini = configparser.ConfigParser()
+    pytest_ini.read(root / "pytest.ini", encoding="utf-8")
+    return pytest_ini["pytest"]["python_files"].split()
 
 
 def changed(root: Path, base: str) -> dict[str, set[int]]:
@@ -31,22 +40,25 @@ def changed(root: Path, base: str) -> dict[str, set[int]]:
     lines: dict[str, set[int]] = {}
     for text in diff.stdout.splitlines():
         if text.startswith("+++ "):
-            current = lines.setdefault(text[4:], set())
+            lines.setdefault(text[4:], set())
         elif hunk := re.match(r"@@ -\S+ \+(\d+),?(\d*)", text):
             start = int(hunk[1])
-            current.update(range(start, start + int(hunk[2] or 1)))
+            [*lines.values()][-1].update(range(start, start + int(hunk[2] or 1)))
+    left_out = [*collected(root), "conftest.py"]
     return {
         path: numbers
         for path, numbers in lines.items()
-        if not any(fnmatchcase(path, pattern) for pattern in LEFT_OUT)
+        if not fnmatchcase(path, CASES)
+        and not any(fnmatchcase(Path(path).name, name) for name in left_out)
     }
 
 
 def sites(node: ast.AST, function: str) -> Iterator[Site]:
     for field, value in ast.iter_fields(node):
-        for child in value if isinstance(value, list) else [value]:
-            if isinstance(child, ast.AST):
+        for child in cast(list[object], value) if isinstance(value, list) else [value]:
+            if isinstance(child, ast.stmt | ast.expr):
                 yield function, node, field, child
+            if isinstance(child, ast.AST):
                 named = isinstance(child, ast.FunctionDef | ast.ClassDef)
                 inner = f"{function}.{child.name}" if named else function
                 yield from sites(child, inner.removeprefix("<module>."))
@@ -80,10 +92,11 @@ def swaps(node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
                     yield smaller
 
 
-def mutant(source: bytes, node: ast.AST, new: str) -> bytes:
+def mutant(source: bytes, node: ast.stmt | ast.expr, new: str) -> bytes:
     lines = source.splitlines(keepends=True)
+    last, end_col = cast(tuple[int, int], (node.end_lineno, node.end_col_offset))
     start = sum(map(len, lines[: node.lineno - 1])) + node.col_offset
-    end = sum(map(len, lines[: node.end_lineno - 1])) + node.end_col_offset
+    end = sum(map(len, lines[: last - 1])) + end_col
     return source[:start] + new.encode() + source[end:]
 
 
@@ -101,10 +114,11 @@ def survivors(
     file = root / path
     source = file.read_bytes()
     folders = [root / folder for folder in Path(path).parents]
+    names = collected(root)
     tests = [
         test
         for folder in folders
-        for test in sorted([*folder.glob("*_test.py"), *folder.glob("*_measure.py")])
+        for test in sorted({p for name in names for p in folder.glob(name)})
     ]
     if not passes(root, tests):
         return [f"{path}: the tests of its folder and those above fail with no change"]
@@ -113,7 +127,7 @@ def survivors(
         made = [*removals(parent, field, node), *swaps(node, lines)]
         for new in map(ast.unparse, made):
             change = f"{ast.unparse(node)} -> {new}"
-            touched = lines & set(range(node.lineno, node.end_lineno + 1))
+            touched = lines & set(range(node.lineno, cast(int, node.end_lineno) + 1))
             if touched and (path, function, change) not in equivalent:
                 file.write_bytes(mutant(source, node, new))
                 if passes(root, tests):

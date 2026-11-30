@@ -1,0 +1,182 @@
+import json
+import queue
+import subprocess
+import sys
+import tempfile
+import threading
+import tomllib
+import uuid
+from collections.abc import Generator, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from http.client import HTTPConnection
+from pathlib import Path
+from typing import IO, Any, cast
+
+START_TIMEOUT = 10.0
+READ_TIMEOUT = 10.0
+STOP_TIMEOUT = 2.0
+SCRIPTS = "src/ritmelli/features"
+OPENED = ("pc", "phone", "remote")
+STEP_KEYS = {"role", "command", "args", "reply", "state"}
+AT_ONCE = 8
+
+
+def _connection(url: str) -> HTTPConnection:
+    return HTTPConnection(url.removeprefix("http://"), timeout=READ_TIMEOUT)
+
+
+def _ports(app: subprocess.Popen[bytes]) -> dict[str, str]:
+    lines: queue.Queue[bytes] = queue.Queue()
+    out = cast(IO[bytes], app.stdout)
+    threading.Thread(target=lambda: lines.put(out.readline())).start()
+    try:
+        line = lines.get(timeout=START_TIMEOUT)
+    except queue.Empty:
+        raise TimeoutError(f"the app printed no ports in {START_TIMEOUT} s") from None
+    if not line:
+        raise EOFError("the app exited before it printed its ports")
+    return json.loads(line)
+
+
+@contextmanager
+def _running(command: list[str]) -> Generator[dict[str, str]]:
+    app = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        yield _ports(app)
+    finally:
+        cast(IO[bytes], app.stdin).close()
+        try:
+            app.wait(STOP_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            app.kill()
+            app.wait()
+
+
+def _sent(ports: dict[str, str], role: str, name: str, args: object) -> tuple[int, Any]:
+    remote = role == "remote"
+    door = _connection(ports["pc" if remote else role])
+    headers = {"X-Ritmelli-Remote": ports["remote"], "X-Ritmelli-Id": uuid.uuid4().hex}
+    body = json.dumps(args)
+    door.request("POST", f"/api/command/{name}", body, headers if remote else {})
+    reply = door.getresponse()
+    raw = reply.read()
+    try:
+        return reply.status, json.loads(raw)
+    except ValueError:
+        return reply.status, {"text": raw.decode()}
+
+
+def _state(pc: str) -> dict[str, Any]:
+    events = _connection(pc)
+    events.request("GET", "/api/events")
+    lines = iter(events.getresponse())
+    while next(lines) != b"event: state\n":
+        pass
+    return json.loads(next(lines).removeprefix(b"data: "))["state"]
+
+
+def _matches(want: Any, got: Any) -> bool:
+    if isinstance(want, dict):
+        pairs = cast(dict[str, Any], want).items()
+        return isinstance(got, dict) and all(
+            key in got and _matches(each, got[key]) for key, each in pairs
+        )
+    if isinstance(want, list):
+        wanted, seen = cast(list[Any], want), cast(list[Any], got)
+        same = isinstance(got, list) and len(seen) == len(wanted)
+        return same and all(map(_matches, wanted, seen))
+    return want == got
+
+
+def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> Iterator[str]:
+    def asked(role: str, args: object, wanted: tuple[int, ...], what: str) -> str:
+        line = f"{name} {what} as {role}"
+        try:
+            status, said = _sent(ports, role, name, args)
+        except OSError as error:
+            raise OSError(f"{line}: {error}") from error
+        if status in wanted:
+            return f"PASS {line}"
+        return f"FAIL {line}: {status} {json.dumps(said)}"
+
+    roles = [role for role in OPENED if role in about["roles"]]
+    outside = [role for role in OPENED if role not in about["roles"]]
+    if not about["filled"]:
+        yield from (asked(role, {}, (501,), "shell answers 501") for role in roles[:1])
+        return
+    example = about["example"]
+    yield from (asked(role, example, (200, 409), "example") for role in roles)
+    yield from (asked(role, example, (403,), "refused") for role in outside[:1])
+
+
+def _every_command(app: list[str]) -> list[str]:
+    lines: list[str] = []
+    try:
+        with _running(app) as ports:
+            door = _connection(ports["pc"])
+            door.request("GET", "/api/contract")
+            commands = json.loads(door.getresponse().read())["commands"]
+            for name, about in commands.items():
+                lines += _command(ports, name, about)
+    except Exception as error:
+        lines.append(f"FAIL every command: {error}")
+    return lines
+
+
+def _step(ports: dict[str, str], step: dict[str, Any]) -> list[str]:
+    wrong = [f"{key} is not a key of a step" for key in sorted(step.keys() - STEP_KEYS)]
+    if "command" in step or "reply" in step:
+        status, said = _sent(ports, step["role"], step["command"], step["args"])
+        got = {**said, "status": status}
+        if not _matches(step.get("reply", {}), got):
+            reply = json.dumps(step["reply"])
+            wrong.append(f"the reply {json.dumps(got)} does not match {reply}")
+    if "state" in step:
+        seen = _state(ports["pc"])
+        for path, want in step["state"].items():
+            feature, field = path.split(".", 1)
+            got = seen.get(feature, {}).get(field)
+            if not _matches(want, got):
+                wrong.append(
+                    f"{path} {json.dumps(got)} does not match {json.dumps(want)}"
+                )
+    return wrong
+
+
+def _script(app: list[str], script: Path) -> list[str]:
+    lines: list[str] = []
+    where = script.name
+    try:
+        played = tomllib.loads(script.read_text("utf-8"))
+        with tempfile.TemporaryDirectory() as folder:
+            seed = Path(folder, "seed.json")
+            seed.write_text(json.dumps(played.get("seed", {})), "utf-8")
+            with _running([*app, "--seed", str(seed)]) as ports:
+                for number, step in enumerate(played["step"], 1):
+                    where = f"{script.name} step {number}"
+                    wrong = "; ".join(_step(ports, step))
+                    lines.append(f"FAIL {where}: {wrong}" if wrong else f"PASS {where}")
+    except Exception as error:
+        lines.append(f"FAIL {where}: {error}")
+    return lines
+
+
+def main(argv: list[str]) -> int:
+    folder = SCRIPTS
+    if argv[:1] == ["--scripts"]:
+        folder, argv = argv[1], argv[2:]
+    app = argv or [sys.executable, "-m", "ritmelli.app", "--mock"]
+    scripts = sorted(Path(folder).glob("*/*.proof.toml"))
+    missing = [] if Path(folder).is_dir() else [f"FAIL {folder}: not a folder"]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        checks = [pool.submit(_every_command, app)]
+        checks += [pool.submit(_script, app, script) for script in scripts]
+        lines = missing + [line for check in checks for line in check.result()]
+    for line in lines:
+        print(line)
+    return 1 if any(line.startswith("FAIL") for line in lines) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

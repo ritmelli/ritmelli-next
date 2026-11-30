@@ -1,0 +1,32 @@
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:refuse", title = "Refused"},
+    {qid = "q2", ref = "mock:one", title = "One"},
+    {qid = "q3", ref = "mock:two", title = "Two"},
+]
+
+[[step]]
+role = "remote"
+command = "skip"
+args = {}
+reply = {ok = false, status = 409, error = {key = "queue.play_failed"}}
+state = {"playback.error" = {key = "queue.play_failed"}}
+
+[[step]]
+role = "remote"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "mock:one", title = "One"}}
+state = {"playback.status" = "playing"}
+
+[[step]]
+role = "pc"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "mock:two", title = "Two"}}
+
+[[step]]
+role = "phone"
+command = "skip"
+args = {}
+reply = {ok = false, status = 409, error = {key = "queue.empty"}}

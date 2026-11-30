@@ -1,0 +1,7 @@
+[command.autoplay]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[slice]
+on = {type = "bool", default = "True", shown = ["phone"]}
+refused = {type = "tuple[str, ...]", default = "()"}

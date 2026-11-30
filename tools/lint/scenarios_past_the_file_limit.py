@@ -1,17 +1,19 @@
 import ast
+import re
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 COMMANDS = "src/ritmelli/features"
-NOT_COMMANDS = ("state", "tuning")
 VIEWS = ("items", "values")
 MESSAGE = "{} scenarios, over {}. Cut a repeated one{}."
 SPLIT = ", or move some to a test file next to it"
 
 
-def limit(path: Path) -> int:
+def limit(path: Path) -> tuple[int, str]:
     name = path.name.removesuffix("_test.py")
-    command = path.parent.parent.as_posix() == COMMANDS and name not in NOT_COMMANDS
-    return 3 if command and not name.startswith("on_") else 6
+    other = name in ("state", "tuning") or name.startswith("on_")
+    return (6, SPLIT) if other or path.parent.parent.as_posix() != COMMANDS else (3, "")
 
 
 def cases(node: ast.expr, names: dict[str, ast.expr]) -> int:
@@ -47,13 +49,12 @@ def scenarios(test: ast.FunctionDef, names: dict[str, ast.expr]) -> int:
 
 
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
-    if not path.name.endswith("_test.py"):
+    if not any(map(path.match, TESTS)):
         return []
     pairs = [(n.targets, n.value) for n in tree.body if isinstance(n, ast.Assign)]
     pairs += [([n.target], n.value) for n in tree.body if isinstance(n, ast.AnnAssign)]
     names = {t.id: v for ts, v in pairs for t in ts if isinstance(t, ast.Name) and v}
     tests = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
     count = sum(scenarios(n, names) for n in tests if n.name.startswith("test"))
-    most = limit(path)
-    split = SPLIT if most == 6 else ""
+    most, split = limit(path)
     return [(1, MESSAGE.format(count, most, split))] if count > most else []
