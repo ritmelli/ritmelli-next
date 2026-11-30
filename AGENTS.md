@@ -49,7 +49,7 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 
 ## Core
 
-Core is the CORE line above, and every path no other kind covers. Only the `core` kind covers it. kernel/ stays under 900 lines of code, its tests aside.
+Core is the CORE line above, and every path no other kind covers. Only the `core` kind covers it. kernel/ is closed and stays under 900 lines of code, its tests aside: a change needs an issue that shows the command or the reaction it cannot express.
 A core PR goes in through the merge queue with every check green, after its proof card and the decision of the final reviewer the owner named. An agent never bypasses a check.
 
 If this file and the code disagree, the code wins.
