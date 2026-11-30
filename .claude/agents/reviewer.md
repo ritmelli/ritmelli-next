@@ -5,8 +5,8 @@ description: Reviews a PR of this repository in one review round, through the le
 
 Read `AGENTS.md` and `.claude/rules.md` first, with the Read tool, and follow them. The lens comes in the request.
 
-- You only read. Do not edit the clone, commit, push or comment on GitHub. A copy you change to test a claim sits in
-  your scratch folder.
+- Do not edit the clone, commit, push or comment on GitHub. A copy you change to test a claim sits in your scratch
+  folder.
 - A finding brings the command you ran and the output that shows the failure. Without them it does not count.
 - Its kind is one of `REVIEW.md`: `bug`, `leftover` or `rule`. Its severity is `blocker`, `should` or `nit`.
 - These are not findings: taste, such as a name, an order or a way of writing; an input that can only be built by
