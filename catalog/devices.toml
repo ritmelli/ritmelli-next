@@ -1,0 +1,23 @@
+[command.choose_devices]
+roles = ["pc", "phone"]
+args.mic = {type = "str | None", default = "None"}
+args.headphones = {type = "str | None", default = "None"}
+
+[command.list_devices]
+roles = ["pc", "phone"]
+
+[slice]
+chosen_mic = {type = "str", default = "'default'", shown = ["phone"]}
+chosen_headphones = {type = "str", default = "'default'", shown = ["phone"]}
+active_mic = {type = "str | None", default = "None", shown = ["phone"]}
+active_headphones = {type = "str | None", default = "None", shown = ["phone"]}
+filter = {type = "FilterStatus | None", default = "None", shown = ["phone"]}
+
+[type.FilterStatus]
+ring = {type = "bool"}
+readers = {type = "int"}
+headroom_min_ms = {type = "float | None"}
+dry_outs = {type = "int"}
+lap_max_ms = {type = "float"}
+preparing = {type = "str | None"}
+effect_in_filter = {type = "bool"}

@@ -1,0 +1,14 @@
+[command.download_new_version]
+roles = ["pc"]
+
+[command.install_new_version]
+roles = ["pc"]
+
+[slice]
+version = {type = "str | None", default = "None"}
+notes = {type = "str | None", default = "None"}
+size = {type = "int | None", default = "None"}
+status = {type = "str", default = "'idle'"}
+progress = {type = "float | None", default = "None"}
+error = {type = "Message | None", default = "None"}
+automatic = {type = "bool", default = "False"}

@@ -1,0 +1,17 @@
+[[step]]
+role = "phone"
+command = "search"
+args = {text = "o", count = 2}
+reply = {ok = true, data = {hits = [{ref = "mock:one", title = "One"}, {ref = "mock:two", title = "Two"}]}}
+
+[[step]]
+role = "phone"
+command = "search"
+args = {text = "mock:fail"}
+reply = {ok = false, status = 409, error = {key = "search.failed"}}
+
+[[step]]
+role = "pc"
+command = "search"
+args = {text = ""}
+reply = {ok = false, status = 409, error = {key = "search.empty"}}
