@@ -17,7 +17,7 @@ MESSAGE = "{} repeats {}. Keep one copy, in a place both files use."
 def script(path: Path) -> list[str]:
     lines = list(map(str.strip, (source := path.read_text("utf-8-sig")).splitlines()))
     kept = [not path.name.endswith("_test.py")] * len(lines)
-    for node in [] if all(kept) else ast.walk(ast.parse(source)):
+    for node in () if all(kept) else ast.walk(ast.parse(source)):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             for n in range(node.lineno - 1, node.end_lineno or 0):
                 kept[n] = not node.name.startswith("test")

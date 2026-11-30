@@ -135,5 +135,5 @@ def test_only_the_frozen_copy_of_app_test_and_mic_setup_test_passes(
     plant(tmp_path, files)
     (lint := tmp_path / "tools" / "lint").mkdir(parents=True)
     places = (f"{alone[0]}:35-38", f"{alone[1]}:53-56")
-    found = runpy.run_path(shutil.copy(rule.__file__, lint))["FOUND"]
+    found = runpy.run_path(str(shutil.copy(rule.__file__, lint)))["FOUND"]
     assert found == [rule.MESSAGE.format(*places)]
