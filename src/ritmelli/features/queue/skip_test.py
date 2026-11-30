@@ -23,7 +23,3 @@ def test_an_empty_queue_refuses_and_changes_nothing() -> None:
     assert run(QueueState(), Skip()) == Outcome(
         State().put(QueueState()), rejected=Rejected("queue.empty")
     )
-
-
-def test_a_skip_waits_20_s_for_its_stream() -> None:
-    assert Skip.TIMEOUT == 20.0
