@@ -1,0 +1,12 @@
+[command.dismiss_welcome]
+roles = ["pc"]
+
+[command.focus_window]
+roles = ["pc"]
+
+[command.shutdown]
+roles = ["pc"]
+
+[slice]
+welcome_seen = {type = "bool", default = "False"}
+closing = {type = "bool", default = "False"}
