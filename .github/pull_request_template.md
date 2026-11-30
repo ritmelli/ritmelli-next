@@ -1,6 +1,6 @@
 Kind: 
 
-<!-- After "Kind: ", one kind of kinds.toml. Here, up to 15 lines on what changes for the person using the app, and one "Closes #N" line per issue the merge closes. -->
+<!-- After "Kind: ", one kind of kinds.toml. For Kind: core, the next line is the owner's request, Type 1 to Type 4: see Core in docs/CONTRIBUTING.md. Here, up to 15 lines on what changes for the person using the app, and one "Closes #N" line per issue the merge closes. -->
 
 ## What was cut
 
@@ -12,4 +12,4 @@ Kind:
 
 ## Review
 
-<!-- The review rounds: each finding, its command and output, and what was done with it. -->
+<!-- A Round line for each review round that review.toml sets, from Round 1: each finding, its command and output, and what was done with it. Then "No open findings." The Budget's Body step reads them. -->
