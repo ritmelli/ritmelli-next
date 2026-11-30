@@ -1,0 +1,8 @@
+{
+  "caught": [
+    {"file": "tools/check.py", "rule": "reportUnknownVariableType", "time": "2026-11-30T13:10:01+00:00", "tool": "pyright"},
+    {"file": "tools/check.py", "rule": "reportUnknownArgumentType", "time": "2026-11-30T13:10:01+00:00", "tool": "pyright"},
+    {"file": "tools/check.py", "rule": "local-hides-module-function", "time": "2026-11-30T13:10:05+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "366f697f1fd3192f63a6fdbc3bcb10915dce0623eff05abd6a2c4b7314afbcdf"
+}

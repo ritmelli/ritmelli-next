@@ -5,6 +5,7 @@ import shlex
 import subprocess
 import sys
 from datetime import UTC, datetime
+from operator import itemgetter
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
@@ -107,13 +108,17 @@ def worktree(root: Path) -> dict[str, str]:
     return dict.fromkeys(changed, DELETED) | {path: next(blobs) for path in present}
 
 
-def written(common: Path, branch: str, files: dict[str, str]) -> str:
+def written(path: Path, common: Path, branch: str, files: dict[str, str]) -> str:
+    held: list[dict[str, str]] = (
+        json.loads(path.read_text("utf-8"))["caught"] if path.exists() else []
+    )
     record = common / RECORD
     lines = record.read_text("utf-8").splitlines() if record.exists() else []
+    recorded = [row for row in map(json.loads, lines) if row.pop("branch") == branch]
     first: dict[tuple[str, str, str], dict[str, str]] = {}
-    for row in map(json.loads, lines):
-        if row.pop("branch") == branch:
-            first.setdefault((row["tool"], row["rule"], row["file"]), row)
+    for row in [*held, *recorded]:
+        key = (row["tool"], row["rule"], row["file"])
+        first[key] = min(first.get(key, row), row, key=itemgetter("time"))
     rows = ",".join(f"\n    {json.dumps(r, sort_keys=True)}" for r in first.values())
     digest = fingerprint(files)
     return f'{{\n  "caught": [{rows}\n  ],\n  "fingerprint": "{digest}"\n}}\n'
@@ -136,7 +141,9 @@ def main(root: Path) -> int:
         return 1
     path = root / kept(branch)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(written(common, branch, worktree(root)), "utf-8", newline="\n")
+    path.write_text(
+        written(path, common, branch, worktree(root)), "utf-8", newline="\n"
+    )
     return 0
 
 

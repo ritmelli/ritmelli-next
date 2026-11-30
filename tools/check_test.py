@@ -58,8 +58,13 @@ RECORD = [
     ("feature/x", "ruff check", "F401", "src/a.py", "t3"),
     ("feature/x", "pytest", "uv run pytest", "tools/h_test.py", "t4"),
 ]
+HELD = [
+    ("pyright", "reportUnknownVariableType", "src/z.py", "t0"),
+    ("ruff check", "F401", "src/a.py", "t5"),
+]
 WRITTEN = """{
   "caught": [
+    {"file": "src/z.py", "rule": "reportUnknownVariableType", "time": "t0", "tool": "pyright"},
     {"file": "src/a.py", "rule": "F401", "time": "t1", "tool": "ruff check"},
     {"file": "tools/h_test.py", "rule": "uv run pytest", "time": "t4", "tool": "pytest"}
   ],
@@ -149,7 +154,9 @@ def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_i
     (tmp_path / "b.py").unlink()
     keys = ("branch", "tool", "rule", "file", "time")
     rows = [json.dumps(dict(zip(keys, row, strict=True))) + "\n" for row in RECORD]
+    held = [dict(zip(keys[1:], row, strict=True)) for row in HELD]
     noted = {f".git/{check.RECORD}": "".join(rows)}
+    noted[check.kept("feature/x")] = json.dumps({"caught": held})
     planted(tmp_path, noted | {"a.py": "changed\n", "c.py": "new\n"})
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", [str(TOOL)])
