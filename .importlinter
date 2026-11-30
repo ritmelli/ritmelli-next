@@ -70,7 +70,7 @@ forbidden_modules =
     ritmelli.update
     ritmelli.ports.*.run
     ritmelli.ports.*.mock
-    ritmelli.audio.mock
+    ritmelli.audio
     ritmelli.sources.mock
     ritmelli.storage.mock
     aiohttp
@@ -82,3 +82,4 @@ ignore_imports =
     ritmelli.features.conformance_test -> ritmelli.transports.http_local_test
     ritmelli.features.catalog_test -> ritmelli.kernel.contract
     ritmelli.features.catalog_test -> ritmelli.transports.contract
+    ritmelli.features.** -> ritmelli.audio.effects
