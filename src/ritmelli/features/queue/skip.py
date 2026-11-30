@@ -7,10 +7,9 @@ on the deck, skip refuses.
 
 from dataclasses import dataclass
 
-from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.ops.stopped import stopped
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.kernel import (
@@ -38,8 +37,7 @@ class Skip(Command):
     def apply(self, state: State, /) -> Outcome[NowPlaying | Stopped]:
         advanced = advance(state)
         if advanced is not None:
-            state, entry = advanced
-            state, resolve = load(state, Track(entry.ref, entry.title))
+            state, resolve = advanced
             return Outcome(state, reply_on=resolve)
         if state[PlaybackState].track is None:
             return Outcome(state, rejected=Rejected("queue.empty"))

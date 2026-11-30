@@ -1,13 +1,20 @@
 from dataclasses import replace
 
+from ritmelli.features.playback.ops.load import load
+from ritmelli.features.playback.state import Track
 from ritmelli.features.queue.ops.retire import retire
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
+from ritmelli.sources.effects import Resolve
 
 
-def advance(state: State, /) -> tuple[State, Entry] | None:
-    items = state[QueueState].items
-    if not items:
+def advance(state: State, /, qid: str | None = None) -> tuple[State, Resolve] | None:
+    queue = state[QueueState]
+    picked = [item for item in queue.items if qid is None or item.qid == qid]
+    if not picked:
         return None
+    entry = picked[0]
+    items = tuple(item for item in queue.items if item.qid != entry.qid)
     state = retire(state)
-    return state.put(replace(state[QueueState], items=items[1:])), items[0]
+    left = replace(state[QueueState], items=items)
+    return load(state.put(left), Track(entry.ref, entry.title))
