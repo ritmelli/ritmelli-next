@@ -54,6 +54,7 @@ ignore_imports =
     ritmelli.features.** -> ritmelli.features.*.state
     ritmelli.features.** -> ritmelli.features.*.ops
     ritmelli.features.** -> ritmelli.features.*.ops.**
+    ritmelli.storage.effects -> ritmelli.features.*.state
 unmatched_ignore_imports_alerting = none
 
 [importlinter:contract:features-edges]
@@ -73,6 +74,7 @@ forbidden_modules =
     ritmelli.audio.mock
     ritmelli.sources.mock
     ritmelli.storage.mock
+    ritmelli.storage.legacy
     aiohttp
     sounddevice
 ignore_imports =
