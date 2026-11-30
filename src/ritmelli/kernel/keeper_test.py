@@ -104,11 +104,12 @@ def test_each_failure_gets_its_refusal_in_order_or_a_stderr_line_and_the_keeper_
     ]
     kernel = partial(message, "ritmelli.kernel")
     needs = message(mix.__name__, "volume.needs_level_or_step", name="volume")
+    unknown = kernel("kernel.bad_argument.reason.is_unknown")
     assert [each.result(1) for each in asked] == [
         Reply(0, None, kernel("kernel.unknown_command", name="nope")),
         Reply(0, None, kernel("kernel.not_allowed")),
         Reply(0, None, kernel("kernel.not_implemented", name="play_queued")),
-        Reply(0, None, kernel("kernel.bad_argument", name="m", reason="is unknown")),
+        Reply(0, None, kernel("kernel.bad_argument", name="m", reason=unknown)),
         Reply(0, None, needs),
         Reply(0, None, kernel("kernel.defect")),
         Reply(1, Done(1), None),

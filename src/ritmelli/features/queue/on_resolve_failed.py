@@ -10,6 +10,6 @@ def resolve_failed(state: State, event: ResolveFailed, /) -> Outcome[NowPlaying]
     track = state[PlaybackState].track
     if track is None:
         return Outcome(state)
-    refused = Rejected("queue.play_failed", title=track.title, reason=event.reason)
+    refused = Rejected("queue.play_failed", title=track.title, detail=event.reason)
     said = message(__name__, refused.key, **refused.params)
     return Outcome(failed(state, said), rejected=refused)

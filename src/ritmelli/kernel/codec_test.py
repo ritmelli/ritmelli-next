@@ -65,8 +65,9 @@ class ShelfState:
     error: Message | None = None
 
 
-def refused(name: str, reason: str) -> Rejected:
-    return Rejected("kernel.bad_argument", name=name, reason=reason)
+def refused(name: str, case: str, **params: str) -> Rejected:
+    why = message("ritmelli.kernel", f"kernel.bad_argument.reason.{case}", **params)
+    return Rejected("kernel.bad_argument", name=name, reason=why)
 
 
 def test_a_slice_goes_out_as_json_and_comes_back_equal() -> None:
@@ -104,21 +105,17 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
     got = [decode(Volume, json.loads(each)) for each in volumes]
     got += [decode(ShelfState, json.loads(each)) for each in shelves]
     assert got == [
-        refused("step", 'cannot be "sideways"'),
-        refused("level", 'cannot be "x"'),
-        refused("level", "cannot be true"),
-        refused("level", "cannot be NaN"),
-        refused("level", "cannot be Infinity"),
-        refused("extra", "is unknown"),
-        refused("count", "cannot be true"),
-        refused("count", "cannot be 5.0"),
-        refused("tracks.path", "is missing"),
-        refused("tracks.size", "is unknown"),
+        refused("step", "cannot_be", given='"sideways"'),
+        refused("level", "cannot_be", given='"x"'),
+        refused("level", "cannot_be", given="true"),
+        refused("level", "cannot_be", given="NaN"),
+        refused("level", "cannot_be", given="Infinity"),
+        refused("extra", "is_unknown"),
+        refused("count", "cannot_be", given="true"),
+        refused("count", "cannot_be", given="5.0"),
+        refused("tracks.path", "is_missing"),
+        refused("tracks.size", "is_unknown"),
     ]
-    text = message(
-        "ritmelli.kernel", "kernel.bad_argument", name="qid", reason="is missing"
-    )
-    assert text.text == "The argument qid is missing."
 
 
 def test_the_start_refuses_a_command_or_slice_of_a_type_the_codec_does_not_know(

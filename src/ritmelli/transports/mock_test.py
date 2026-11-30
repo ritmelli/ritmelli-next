@@ -67,5 +67,5 @@ def test_a_wrong_argument_or_a_bad_seed_exits_with_2_and_says_why(
     assert [*codes, mock.main(["--seed"])] == [2, 2, 2]
     assert capsys.readouterr().err.splitlines() == [
         "bad seed: no feature named nope has a slice",
-        "bad seed: queue.items.ref is missing",
+        "bad seed: queue: The argument items.ref is missing.",
     ]
