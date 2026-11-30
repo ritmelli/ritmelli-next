@@ -46,15 +46,21 @@ class Planned(http.server.BaseHTTPRequestHandler):
             threading.Event().wait(1.0)
 
 
+def local_url(
+    handler: type[http.server.BaseHTTPRequestHandler], name: str, /
+) -> Iterator[str]:
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}/{name}"
+    server.shutdown()
+    server.server_close()
+
+
 @pytest.fixture
 def url() -> Iterator[str]:
     Planned.plan.clear()
     Planned.ranges.clear()
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Planned)
-    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}/setup.exe"
-    server.shutdown()
-    server.server_close()
+    yield from local_url(Planned, "setup.exe")
 
 
 def run(url: str, path: Path, plan: Sequence[Step], waits: list[float]) -> list[float]:

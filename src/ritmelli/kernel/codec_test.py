@@ -11,13 +11,11 @@ from ritmelli.kernel import (
     Command,
     LocalPath,
     Message,
-    Rejected,
     Role,
     command,
-    message,
     slice_,
 )
-from ritmelli.kernel.codec import decode, encode, refuse_unknown
+from ritmelli.kernel.codec import bad_argument, decode, encode, refuse_unknown
 from ritmelli.kernel.command import discover
 
 UNKNOWN = (
@@ -65,11 +63,6 @@ class ShelfState:
     error: Message | None = None
 
 
-def refused(name: str, case: str, **params: str) -> Rejected:
-    why = message("ritmelli.kernel", f"kernel.bad_argument.reason.{case}", **params)
-    return Rejected("kernel.bad_argument", name=name, reason=why)
-
-
 def test_a_slice_goes_out_as_json_and_comes_back_equal() -> None:
     gone = Message("queue.refused", {}, "the source refused it")
     text = "Could not play One: the source refused it"
@@ -105,16 +98,16 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
     got = [decode(Volume, json.loads(each)) for each in volumes]
     got += [decode(ShelfState, json.loads(each)) for each in shelves]
     assert got == [
-        refused("step", "cannot_be", given='"sideways"'),
-        refused("level", "cannot_be", given='"x"'),
-        refused("level", "cannot_be", given="true"),
-        refused("level", "cannot_be", given="NaN"),
-        refused("level", "cannot_be", given="Infinity"),
-        refused("extra", "is_unknown"),
-        refused("count", "cannot_be", given="true"),
-        refused("count", "cannot_be", given="5.0"),
-        refused("tracks.path", "is_missing"),
-        refused("tracks.size", "is_unknown"),
+        bad_argument("step", "cannot_be", given='"sideways"'),
+        bad_argument("level", "cannot_be", given='"x"'),
+        bad_argument("level", "cannot_be", given="true"),
+        bad_argument("level", "cannot_be", given="NaN"),
+        bad_argument("level", "cannot_be", given="Infinity"),
+        bad_argument("extra", "is_unknown"),
+        bad_argument("count", "cannot_be", given="true"),
+        bad_argument("count", "cannot_be", given="5.0"),
+        bad_argument("tracks.path", "is_missing"),
+        bad_argument("tracks.size", "is_unknown"),
     ]
 
 
