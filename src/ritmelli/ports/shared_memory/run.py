@@ -1,0 +1,46 @@
+import ctypes
+from collections.abc import Callable
+from functools import cache
+
+import numpy as np
+
+
+class Mapped:
+    def __init__(self, handle: int, view: int, size: int) -> None:
+        self.handle = handle
+        self.memory = np.frombuffer((ctypes.c_char * size).from_address(view), np.uint8)
+        self._view = view
+
+    def close(self) -> None:
+        import _winapi
+
+        if self._view:
+            ctypes.WinDLL("kernel32").UnmapViewOfFile(ctypes.c_void_p(self._view))
+            _winapi.CloseHandle(self.handle)
+            self._view = 0
+
+
+def open_existing(name: str, size: int) -> Mapped | None:
+    import _winapi
+
+    access = _winapi.FILE_MAP_READ | _winapi.FILE_MAP_WRITE
+    try:
+        handle = _winapi.OpenFileMapping(access, False, name)
+    except OSError:
+        return None
+    try:
+        view = _winapi.MapViewOfFile(handle, access, 0, 0, size)
+    except OSError:
+        _winapi.CloseHandle(handle)
+        return None
+    return Mapped(handle, view, size)
+
+
+@cache
+def _get_tick_count64() -> Callable[[], int]:
+    kernel = ctypes.WinDLL("kernel32")
+    return ctypes.WINFUNCTYPE(ctypes.c_uint64)(("GetTickCount64", kernel))
+
+
+def tick_ms() -> int:
+    return _get_tick_count64()()
