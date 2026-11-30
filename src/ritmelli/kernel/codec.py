@@ -26,8 +26,12 @@ def decode[T](kind: type[T], given: Mapping[str, Json], /) -> T | Rejected:
         return _object(kind, given, "")
     except Misfit as misfit:
         name, case, params = misfit.args
-        why = message("ritmelli.kernel", f"kernel.bad_argument.reason.{case}", **params)
-        return Rejected("kernel.bad_argument", name=name, reason=why)
+        return bad_argument(name, case, **params)
+
+
+def bad_argument(name: str, case: str, /, **params: str) -> Rejected:
+    why = message("ritmelli.kernel", f"kernel.bad_argument.reason.{case}", **params)
+    return Rejected("kernel.bad_argument", name=name, reason=why)
 
 
 def refuse_unknown(kind: type, where: str, /) -> None:

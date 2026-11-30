@@ -1,11 +1,11 @@
 import http.server
-import threading
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from ritmelli.update import download
+from ritmelli.update.download_test import local_url
 
 BODY = bytes(range(256)) * 16
 
@@ -20,11 +20,7 @@ class Whole(http.server.BaseHTTPRequestHandler):
 
 @pytest.fixture
 def url() -> Iterator[str]:
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Whole)
-    threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}/manifest.json"
-    server.shutdown()
-    server.server_close()
+    yield from local_url(Whole, "manifest.json")
 
 
 def test_http_only_with_the_hook(url: str, tmp_path: Path) -> None:
