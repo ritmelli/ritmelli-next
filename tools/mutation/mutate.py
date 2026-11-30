@@ -74,15 +74,33 @@ def removals(parent: ast.AST, field: str, node: ast.AST) -> Iterator[ast.AST]:
             yield NO_CONTEXT
     if isinstance(parent, ast.ExceptHandler) and field == "type":
         yield ast.Tuple([], ast.Load())
+    if isinstance(parent, ast.If | ast.While | ast.IfExp) and node is parent.test:
+        if not isinstance(node, ast.Constant):
+            yield from (ast.Constant(True), ast.Constant(False))
+    if field == "ifs":
+        yield ast.Constant(True)
+    if isinstance(node, ast.BoolOp):
+        for i in range(len(node.values)):
+            yield ast.BoolOp(node.op, [*node.values[:i], *node.values[i + 1 :]])
 
 
-def swaps(node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
+def swaps(node: ast.AST) -> Iterator[ast.AST]:
     if isinstance(node, ast.Compare):
         for i, op in enumerate(node.ops):
             ops = [*node.ops[:i], SWAP[type(op)](), *node.ops[i + 1 :]]
             yield ast.Compare(node.left, ops, node.comparators)
     if isinstance(node, ast.Constant) and isinstance(node.value, bool):
         yield ast.Constant(not node.value)
+    elif isinstance(node, ast.Constant) and isinstance(node.value, int | float):
+        yield ast.Constant(node.value + 1)
+
+
+def entries(node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
+    if isinstance(node, ast.Dict):
+        for i, value in enumerate(node.values):
+            if value.lineno in lines:
+                keys = [*node.keys[:i], *node.keys[i + 1 :]]
+                yield ast.Dict(keys, [*node.values[:i], *node.values[i + 1 :]])
     if isinstance(node, ast.Tuple | ast.List | ast.Set):
         if all(isinstance(element, ast.Constant) for element in node.elts):
             for i, element in enumerate(node.elts):
@@ -124,7 +142,7 @@ def survivors(
         return [f"{path}: the tests of its folder and those above fail with no change"]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
-        made = [*removals(parent, field, node), *swaps(node, lines)]
+        made = [*removals(parent, field, node), *swaps(node), *entries(node, lines)]
         for new in map(ast.unparse, made):
             change = f"{ast.unparse(node)} -> {new}"
             touched = lines & set(range(node.lineno, cast(int, node.end_lineno) + 1))

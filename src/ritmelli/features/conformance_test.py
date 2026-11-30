@@ -19,7 +19,7 @@ from ritmelli.transports.http_local_test import Client, served
 REGISTRY = discover(ritmelli.features)
 ROLE = "X-Role"
 WAIT = ClientTimeout(total=1)
-PROOF = "Write one: CONTRIBUTING.md, Its proof."
+PROOF = "Write one: docs/CONTRIBUTING.md, Its proof."
 
 type Said = tuple[int, dict[str, Any]]
 

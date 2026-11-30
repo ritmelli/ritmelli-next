@@ -2,9 +2,9 @@
 
 Before you write anything, say which kind of change it is: one entry of kinds.toml.
 The first line of the PR body is `Kind: <name>`.
-Every file the PR changes must match one of that kind's paths.
+Every file the PR changes, except its file in `elevator/caught/`, must match one of that kind's paths.
 The Budget check enforces this with kinds.toml from the base branch.
-The PR title follows "Its title" in CONTRIBUTING.md, and the Budget check enforces it.
+The PR title follows "Its title" in docs/CONTRIBUTING.md, or docs/command.md for a command PR, and the Budget check enforces it.
 If no kind fits, the change is core: stop and ask the owner. Write `Kind: core` only when the owner asked for the change.
 After the first line, the body has up to 15 lines on what changes for the person using the app.
 
@@ -17,7 +17,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 - Tests sit next to the code: at most 3 scenarios per command, 6 per test file elsewhere. A new voice effect, source or piece brings none; the catalog conformance covers it. The conformance of a catalog sits in its folder or a folder above it, where the Mutation check finds it. The rule is tools/lint/scenarios_past_the_file_limit.py.
 - English everywhere, one name per concept, from GLOSSARY.md. No `utils.py`, `helpers.py`, `common/` or `Manager`. No date, round, PR number or song name in code. The exception is tools/lint/<name>_test.py: it cites the PRs of its occurrences as `#<n>`, and tools/lint/run.py requires it.
 - No comment in Python: the why goes in a name, a test, the PR or docs/. The rule is tools/lint/no_comments.py.
-- Record each finding with tools/finding.py: the elevator in "Findings" of CONTRIBUTING.md. What a finding in two PRs becomes is the owner's triage: open no PR for it until the owner asks.
+- Record each finding with tools/finding.py: the elevator in "Findings" of docs/CONTRIBUTING.md. What a finding in two PRs becomes is the owner's triage: open no PR for it until the owner asks.
 
 ## Where things live
 
@@ -41,8 +41,8 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 
 ## What to read first, after this file
 
-- New command, or a shell to fill: the docstring of src/ritmelli/kernel/command.py, catalog/<subject>.toml, a neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
-- Rule of a command that exists: the command, the ops/ it calls, the state.py of each slice it crosses, the on_<event>.py files of its folder.
+- New command, or a shell to fill: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, one neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
+- Rule of a command that exists: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, the command, the ops/ it calls and one neighbour command, the state.py of each slice it crosses, the on_<event>.py files of its folder.
 - Voice effect: a sibling effect and src/ritmelli/features/voice/effects/README.md.
 - Screen piece: the piece and the header of ui/src/mirror.js.
 - YouTube fix: the file in src/ritmelli/sources/youtube/ that the error points to.

@@ -63,7 +63,7 @@ jobs:
           [ "$code" != 1 ] || { echo "::error::kind $name is not in kinds.toml on the base branch"; exit 1; }
           [ "$code" = 0 ] || exit "$code"
           mapfile -t patterns <<< "$paths"
-          outside=$(git diff --no-renames --name-only "$BASE...$HEAD" -- . "${patterns[@]/#/:(exclude,glob)}")
+          outside=$(git diff --no-renames --name-only "$BASE...$HEAD" -- . "${patterns[@]/#/:(exclude,glob)}" ':(exclude)elevator/caught')
           while IFS= read -r file; do [ -z "$file" ] || echo "::error::$file is outside the kind $name"; done <<< "$outside"
           [ -z "$outside" ]
       - name: Title
@@ -93,3 +93,8 @@ jobs:
         env:
           BODY: ${{ github.event.pull_request.body }}
         run: python3 tools/check_citations.py "$HEAD" <<< "$BODY" | sed 's/^/::error::/'
+      - name: Caught
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: python3 tools/check.py --verify "$BASE" "$HEAD" "$BRANCH"
