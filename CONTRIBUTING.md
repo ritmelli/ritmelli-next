@@ -274,9 +274,8 @@ Step zero comes before them: what the Check caught while the PR was written stay
 never reached a review.
 
 `uv run python tools/elevator.py` prints the scoreboard. Its table Elevator has a row per rule of `tools/lint/` and per
-code of `tools/lint/ruff/`: what it caught while code was written, and what escaped to review after it was born. Its
-table Base counts the other ruff codes and the pyright rules. With `--offline`, it calls no gh and shows `-` for what
-escaped.
+code of `tools/lint/ruff/`: what it caught while code was written and what escaped to review, after it was born. Its
+table Base counts the other ruff codes and the pyright rules.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
 That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as

@@ -15,9 +15,9 @@ CASES = "tools/lint/ruff"
 TOOLS = ("ruff check", "pyright")
 PR = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")
 LOG = "log --first-parent --name-only --format=%x00%cs%n%s origin/main"
-ISSUES = (
-    "issue list --label finding --state all --limit 9999 --json title,body,comments"
-)
+ISSUES = "issue list --label finding --state all --limit 9999 --json number,title,body,comments"
+VIEW = "issue view {} --json comments"
+LISTED_COMMENTS = 100
 ELEVATOR = "rule,born,PRs since,caught writing,escaped to review,last caught".split(",")
 BASE = "tool,rule,caught writing,last caught".split(",")
 NOTED = "elevator/caught/ holds what each writer's run of the Check noted, not a proof run again."
@@ -43,21 +43,27 @@ def since(log: list[Commit], path: str) -> list[Commit]:
     return log[: born[-1] + 1] if born else []
 
 
-def caught(root: Path) -> list[Catch]:
+def caught(root: Path, log: list[Commit]) -> list[Catch]:
     found: list[Catch] = []
-    for path in sorted((root / CAUGHT).glob("*.json")):
+    for path in (root / CAUGHT).glob("*.json"):
         kept = json.loads(path.read_text("utf-8"))
         for pr, rows in kept.get("prs", {}).items():
             found += [(pr, r["tool"], r["rule"], r["first"]) for r in rows]
+        added = since(log, f"{CAUGHT}/{path.name}")
+        brought = added[-1][1] if added else path.name
         mine = kept.get("caught", [])
-        found += [(path.name, r["tool"], r["rule"], r["time"]) for r in mine]
+        found += [(brought, r["tool"], r["rule"], r["time"]) for r in mine]
     return found
 
 
 def occurrences(issues: list[dict[str, Any]]) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for issue in issues:
-        texts = [issue["body"], *(comment["body"] for comment in issue["comments"])]
+        comments = issue["comments"]
+        if len(comments) == LISTED_COMMENTS:
+            view = run_gh(*VIEW.format(issue["number"]).split())
+            comments = json.loads(view)["comments"]
+        texts = [issue["body"], *(comment["body"] for comment in comments)]
         prs = [n for text in texts for n in OCCURRENCE.findall(text)]
         found.setdefault(issue["title"].removeprefix("finding: "), []).extend(prs)
     return found
@@ -81,9 +87,10 @@ def row(
 ) -> list[str]:
     after = since(log, path)
     prs = [pr for _, pr, _ in after[:-1] if pr]
+    before = {pr for _, pr, _ in log} - {*prs}
     born = after[-1][0] if after else "-"
     review = "-" if found is None else str(sum(pr in prs for pr in found.get(rule, [])))
-    count, last = counted(catches, rule)
+    count, last = counted([c for c in catches if after and c[0] not in before], rule)
     return [rule, born, str(len(prs)), count, review, last]
 
 
@@ -95,14 +102,14 @@ def table(title: str, rows: list[Sequence[str]]) -> str:
 
 def main(root: Path, offline: bool) -> int:
     log = merged(root)
-    catches = caught(root)
+    catches = caught(root, log)
     found = None if offline else occurrences(json.loads(run_gh(*ISSUES.split())))
     rules = [
         (p.stem.replace("_", "-"), f"tools/lint/{p.name}")
         for p in RULES(root / "tools/lint")
     ]
     lint = [row(log, catches, rule, path, found) for rule, path in rules]
-    codes = sorted(p.name for p in (root / CASES).glob("*"))
+    codes = sorted(p.name for p in (root / CASES).glob("*") if p.is_dir())
     ruff = [row(log, catches, code, f"{CASES}/{code}", None) for code in codes]
     named = {r[0] for r in lint + ruff}
     pairs = sorted({c[1:3] for c in catches if c[1] in TOOLS and c[2] not in named})
