@@ -22,7 +22,10 @@ READS = "isinstance(node, ast.Assign)\n"
 SIZE = "def size(n=1):\n    return n\n"
 NAMED = 'TASK = "Planted task"\n'
 FOUR_COPIES = "def test_it():\n    assert X == 1\n" * 4
-DECK = ("src/ritmelli/features/deck/play_check.py",)
+DECK = (
+    "src/ritmelli/features/deck/play_check.py",
+    "src/ritmelli/features/deck/play_test.py",
+)
 PLANTED = {
     "pytest.ini": "[pytest]\npython_files = *_check.py\n",
     "src/a/same.py": "X = 1\n",
