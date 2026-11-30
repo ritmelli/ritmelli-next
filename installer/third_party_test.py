@@ -91,6 +91,8 @@ def test_a_folder_beside_a_package_and_a_module_of_one_file_go_with_their_packag
     venv(site, {**licensed, "listless": None}, monkeypatch)
     (site / "listless-1.0.dist-info" / "RECORD").unlink()
     (site / "solo.py").write_text("")
+    (site / "shipped.libs").mkdir()
+    (site / "shipped.libs" / "x.dll").write_bytes(b"")
     for name, top in (("shipped", "shipped.libs/x.dll"), ("solo", "solo.py")):
         record = site / f"{name}-1.0.dist-info" / "RECORD"
         record.write_text(f"{top},,\n{name}-1.0.dist-info/LICENSE,,\n")
