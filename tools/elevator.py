@@ -1,0 +1,119 @@
+import json
+import re
+import runpy
+import sys
+from collections.abc import Sequence
+from itertools import zip_longest
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from check import CAUGHT, git
+from finding import OCCURRENCE, run_gh
+
+RULES = runpy.run_path(str(Path(__file__).with_name("lint") / "run.py"))["rules"]
+CASES = "tools/lint/ruff"
+TOOLS = ("ruff check", "pyright")
+PR = re.compile(r"^Merge pull request #(\d+) |\(#(\d+)\)$")
+LOG = "log --first-parent --name-only --format=%x00%cs%n%s origin/main"
+ISSUES = (
+    "issue list --label finding --state all --limit 9999 --json title,body,comments"
+)
+ELEVATOR = "rule,born,PRs since,caught writing,escaped to review,last caught".split(",")
+BASE = "tool,rule,caught writing,last caught".split(",")
+NOTED = "elevator/caught/ holds what each writer's run of the Check noted, not a proof run again."
+GAP = "PRs merged after tools/check.py without their file in elevator/caught/: {}"
+
+Commit = tuple[str, str, set[str]]
+Catch = tuple[str, str, str, str]
+
+
+def merged(root: Path) -> list[Commit]:
+    found: list[Commit] = []
+    for block in git(root, *LOG.split()).split("\0")[1:]:
+        date, subject, *changed = block.splitlines()
+        pr = PR.search(subject)
+        files = [PurePosixPath(name) for name in changed]
+        paths = {p.as_posix() for file in files for p in (file, *file.parents)}
+        found.append((date, pr[1] or pr[2] if pr else "", paths))
+    return found
+
+
+def since(log: list[Commit], path: str) -> list[Commit]:
+    born = [n for n, (_, _, paths) in enumerate(log) if path in paths]
+    return log[: born[-1] + 1] if born else []
+
+
+def caught(root: Path) -> list[Catch]:
+    found: list[Catch] = []
+    for path in sorted((root / CAUGHT).glob("*.json")):
+        kept = json.loads(path.read_text("utf-8"))
+        for pr, rows in kept.get("prs", {}).items():
+            found += [(pr, r["tool"], r["rule"], r["first"]) for r in rows]
+        mine = kept.get("caught", [])
+        found += [(path.name, r["tool"], r["rule"], r["time"]) for r in mine]
+    return found
+
+
+def occurrences(issues: list[dict[str, Any]]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for issue in issues:
+        texts = [issue["body"], *(comment["body"] for comment in issue["comments"])]
+        prs = [n for text in texts for n in OCCURRENCE.findall(text)]
+        found.setdefault(issue["title"].removeprefix("finding: "), []).extend(prs)
+    return found
+
+
+def counted(catches: list[Catch], rule: str) -> list[str]:
+    hits = [catch for catch in catches if catch[2] == rule]
+    if not hits:
+        return ["0", "-"]
+    prs = len({hit[0] for hit in hits})
+    plural = "s" * (prs != 1)
+    return [f"{len(hits)} in {prs} PR{plural}", max(h[3] for h in hits)[:10]]
+
+
+def row(
+    log: list[Commit],
+    catches: list[Catch],
+    rule: str,
+    path: str,
+    found: dict[str, list[str]] | None,
+) -> list[str]:
+    after = since(log, path)
+    prs = [pr for _, pr, _ in after[:-1] if pr]
+    born = after[-1][0] if after else "-"
+    review = "-" if found is None else str(sum(pr in prs for pr in found.get(rule, [])))
+    count, last = counted(catches, rule)
+    return [rule, born, str(len(prs)), count, review, last]
+
+
+def table(title: str, rows: list[Sequence[str]]) -> str:
+    widths = [max(map(len, column)) for column in zip_longest(*rows)]
+    lines = ["  ".join(map(str.ljust, r, widths)).rstrip() for r in rows]
+    return "\n".join([title, *lines, ""])
+
+
+def main(root: Path, offline: bool) -> int:
+    log = merged(root)
+    catches = caught(root)
+    found = None if offline else occurrences(json.loads(run_gh(*ISSUES.split())))
+    rules = [
+        (p.stem.replace("_", "-"), f"tools/lint/{p.name}")
+        for p in RULES(root / "tools/lint")
+    ]
+    lint = [row(log, catches, rule, path, found) for rule, path in rules]
+    codes = sorted(p.name for p in (root / CASES).glob("*"))
+    ruff = [row(log, catches, code, f"{CASES}/{code}", None) for code in codes]
+    named = {r[0] for r in lint + ruff}
+    pairs = sorted({c[1:3] for c in catches if c[1] in TOOLS and c[2] not in named})
+    base = [[tool, rule, *counted(catches, rule)] for tool, rule in pairs]
+    after = since(log, "tools/check.py")[:-1]
+    print(table("Elevator", [ELEVATOR, *lint, *ruff]))
+    print(table("Base", [BASE, *base]))
+    print(NOTED)
+    print(GAP.format(sum(CAUGHT not in paths for _, pr, paths in after if pr)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path.cwd().resolve(), sys.argv[1:] == ["--offline"]))

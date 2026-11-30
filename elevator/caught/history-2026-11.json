@@ -1,0 +1,759 @@
+{
+ "prs": {
+  "126": [
+   {
+    "file": "mic_setup_test.py",
+    "first": "2026-11-28T05:39:57+00:00",
+    "rule": "reportIndexIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "client_test.py",
+    "first": "2026-11-28T05:39:57+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   },
+   {
+    "file": "installer/build_info.py",
+    "first": "2026-11-28T05:42:59+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "installer/third_party.py",
+    "first": "2026-11-28T05:42:59+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/machine/mic_slots_test.py",
+    "first": "2026-11-28T05:37:06+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/update/client.py",
+    "first": "2026-11-28T05:43:15+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/installed_name_as_bare_literal_test.py",
+    "first": "2026-11-28T05:42:59+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "13": [
+   {
+    "file": "protected_folder_test.py",
+    "first": "2026-11-27T18:33:46+00:00",
+    "rule": "reportConstantRedefinition",
+    "tool": "pyright"
+   }
+  ],
+  "148": [
+   {
+    "file": "src/ritmelli/features/deck/play_test.py",
+    "first": "2026-11-28T16:41:28+00:00",
+    "rule": "scenarios-past-the-file-limit",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/machine/protected_folder_test.py",
+    "first": "2026-11-28T16:41:04+00:00",
+    "rule": "scenarios-past-the-file-limit",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "152": [
+   {
+    "file": "src/ritmelli/machine/installed.py",
+    "first": "2026-11-28T16:20:21+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/machine/mic_check.py",
+    "first": "2026-11-28T16:50:41+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/machine/tasks.py",
+    "first": "2026-11-28T16:50:41+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "17": [
+   {
+    "file": "tasks_test.py",
+    "first": "2026-11-27T19:35:38+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   }
+  ],
+  "184": [
+   {
+    "file": "tools/lint/installed_name_as_bare_literal.py",
+    "first": "2026-11-28T20:56:22+00:00",
+    "rule": "check-skips-annotated-assignment",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/packed_module_constants.py",
+    "first": "2026-11-28T20:01:54+00:00",
+    "rule": "check-skips-annotated-assignment",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/scenarios_past_the_file_limit.py",
+    "first": "2026-11-28T20:56:22+00:00",
+    "rule": "check-skips-annotated-assignment",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/check_skips_annotated_assignment.py",
+    "first": "2026-11-28T20:01:54+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/check_skips_annotated_assignment_test.py",
+    "first": "2026-11-28T20:01:54+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "186": [
+   {
+    "file": "typings/sounddevice.pyi",
+    "first": "2026-11-28T20:07:43+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "installer/ritmelli.spec",
+    "first": "2026-11-28T20:07:23+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "typings/sounddevice.pyi",
+    "first": "2026-11-28T20:07:23+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "187": [
+   {
+    "file": "src/ritmelli/app_test.py",
+    "first": "2026-11-28T20:22:23+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "typings/sounddevice.pyi",
+    "first": "2026-11-28T20:59:04+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "189": [
+   {
+    "file": ".github/workflows/outputs.yml",
+    "first": "2026-11-28T20:26:17+00:00",
+    "rule": "debug-echo-left-in-step",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": ".github/workflows/two.yml",
+    "first": "2026-11-28T20:23:42+00:00",
+    "rule": "debug-echo-left-in-step",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "193": [
+   {
+    "file": "tools/lint/line_copied_between_scripts.py",
+    "first": "2026-11-28T20:22:57+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "20": [
+   {
+    "file": "src/ritmelli/update/download.py",
+    "first": "2026-11-27T20:43:23+00:00",
+    "rule": "print-call",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "pr3.py",
+    "first": "2026-11-27T21:06:08+00:00",
+    "rule": "PLW1510",
+    "tool": "ruff check"
+   }
+  ],
+  "21": [
+   {
+    "file": "stop.py",
+    "first": "2026-11-27T21:38:26+00:00",
+    "rule": "reportMissingParameterType",
+    "tool": "pyright"
+   },
+   {
+    "file": "stop.py",
+    "first": "2026-11-27T21:38:26+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "stop.py",
+    "first": "2026-11-27T21:38:26+00:00",
+    "rule": "reportUnknownParameterType",
+    "tool": "pyright"
+   },
+   {
+    "file": "stop.py",
+    "first": "2026-11-27T21:38:26+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "src/ritmelli/deck.py",
+    "first": "2026-11-27T21:32:53+00:00",
+    "rule": "manager-class",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "pr31.py",
+    "first": "2026-11-27T21:32:04+00:00",
+    "rule": "ERA001",
+    "tool": "ruff check"
+   },
+   {
+    "file": "x.py",
+    "first": "2026-11-27T21:32:04+00:00",
+    "rule": "ERA001",
+    "tool": "ruff check"
+   },
+   {
+    "file": "pr99.py",
+    "first": "2026-11-27T21:31:54+00:00",
+    "rule": "F401",
+    "tool": "ruff check"
+   }
+  ],
+  "211": [
+   {
+    "file": "src/ritmelli/machine/probe_comment.py",
+    "first": "2026-11-29T05:56:22+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "219": [
+   {
+    "file": "c1.py",
+    "first": "2026-11-29T08:06:38+00:00",
+    "rule": "reportCallIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "c1.py",
+    "first": "2026-11-29T08:06:48+00:00",
+    "rule": "ARG002",
+    "tool": "ruff check"
+   },
+   {
+    "file": "c1.py",
+    "first": "2026-11-29T08:06:48+00:00",
+    "rule": "ARG004",
+    "tool": "ruff check"
+   },
+   {
+    "file": "r9b.py",
+    "first": "2026-11-29T08:03:14+00:00",
+    "rule": "RUF009",
+    "tool": "ruff check"
+   }
+  ],
+  "243": [
+   {
+    "file": "command.py",
+    "first": "2026-11-29T13:26:00+00:00",
+    "rule": "reportUndefinedVariable",
+    "tool": "pyright"
+   },
+   {
+    "file": "codec.py",
+    "first": "2026-11-29T11:40:12+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "p.py",
+    "first": "2026-11-29T11:40:52+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "codec.py",
+    "first": "2026-11-29T11:40:12+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "p.py",
+    "first": "2026-11-29T11:40:26+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "codec.py",
+    "first": "2026-11-29T11:40:12+00:00",
+    "rule": "reportUnnecessaryComparison",
+    "tool": "pyright"
+   }
+  ],
+  "251": [
+   {
+    "file": "src/ritmelli/kernel/state.py",
+    "first": "2026-11-29T14:10:25+00:00",
+    "rule": "parameter-only-tests-pass",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "252": [
+   {
+    "file": "contract_test.py",
+    "first": "2026-11-29T14:13:13+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   },
+   {
+    "file": "contract.py",
+    "first": "2026-11-29T14:11:57+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "contract.py",
+    "first": "2026-11-29T14:11:57+00:00",
+    "rule": "reportUnnecessaryComparison",
+    "tool": "pyright"
+   }
+  ],
+  "26": [
+   {
+    "file": "processes_test.py",
+    "first": "2026-11-27T21:49:08+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   }
+  ],
+  "261": [
+   {
+    "file": "src/ritmelli/kernel/command.py",
+    "first": "2026-11-29T15:11:11+00:00",
+    "rule": "parameter-only-tests-pass",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "263": [
+   {
+    "file": "keeper_test.py",
+    "first": "2026-11-29T14:29:01+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   },
+   {
+    "file": "keeper_test.py",
+    "first": "2026-11-29T14:29:01+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   }
+  ],
+  "266": [
+   {
+    "file": "src/ritmelli/features/library/search.py",
+    "first": "2026-11-29T15:50:22+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "296": [
+   {
+    "file": "conformance_test.py",
+    "first": "2026-11-29T19:13:19+00:00",
+    "rule": "reportPrivateUsage",
+    "tool": "pyright"
+   },
+   {
+    "file": "conformance_test.py",
+    "first": "2026-11-29T19:13:19+00:00",
+    "rule": "reportUnusedImport",
+    "tool": "pyright"
+   }
+  ],
+  "302": [
+   {
+    "file": "tools/lint/constant_with_no_reader.py",
+    "first": "2026-11-29T21:10:08+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "305": [
+   {
+    "file": "src/ritmelli/machine/filter_dll_test.py",
+    "first": "2026-11-29T21:51:22+00:00",
+    "rule": "packed-module-constants",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/machine/mic_slots_test.py",
+    "first": "2026-11-29T21:51:22+00:00",
+    "rule": "packed-module-constants",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "306": [
+   {
+    "file": "run_state_test.py",
+    "first": "2026-11-29T21:10:04+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "typings/_pytest/monkeypatch.pyi",
+    "first": "2026-11-29T21:12:14+00:00",
+    "rule": "parameter-only-tests-pass",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/codec_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/command_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/effect_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/message_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/state_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/testing_test.py",
+    "first": "2026-11-29T21:08:04+00:00",
+    "rule": "plant-after-import-without-cache-clear",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "309": [
+   {
+    "file": "on_resolve_failed.py",
+    "first": "2026-11-29T21:24:44+00:00",
+    "rule": "reportOptionalMemberAccess",
+    "tool": "pyright"
+   },
+   {
+    "file": "pr54.py",
+    "first": "2026-11-29T21:15:21+00:00",
+    "rule": "I001",
+    "tool": "ruff check"
+   },
+   {
+    "file": "pr68.py",
+    "first": "2026-11-29T21:15:21+00:00",
+    "rule": "I001",
+    "tool": "ruff check"
+   },
+   {
+    "file": "pr250.py",
+    "first": "2026-11-29T21:49:43+00:00",
+    "rule": "TID251",
+    "tool": "ruff check"
+   },
+   {
+    "file": "pr284.py",
+    "first": "2026-11-29T21:49:43+00:00",
+    "rule": "TID251",
+    "tool": "ruff check"
+   }
+  ],
+  "312": [
+   {
+    "file": "src/ritmelli/kernel/codec_test.py",
+    "first": "2026-11-29T21:55:06+00:00",
+    "rule": "collection-literal-concatenation",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "313": [
+   {
+    "file": "tools/lint/local_hides_module_function.py",
+    "first": "2026-11-29T21:04:11+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "installer/third_party.py",
+    "first": "2026-11-29T21:04:11+00:00",
+    "rule": "local-hides-module-function",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/check_citations.py",
+    "first": "2026-11-29T21:04:11+00:00",
+    "rule": "local-hides-module-function",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/mutation/mutate.py",
+    "first": "2026-11-29T21:04:11+00:00",
+    "rule": "local-hides-module-function",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "tools/lint/local_hides_module_function_test.py",
+    "first": "2026-11-29T21:04:11+00:00",
+    "rule": "no-comments",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "315": [
+   {
+    "file": "prove.py",
+    "first": "2026-11-29T22:15:04+00:00",
+    "rule": "reportOptionalMemberAccess",
+    "tool": "pyright"
+   }
+  ],
+  "317": [
+   {
+    "file": "src/ritmelli/features/conformance_test.py",
+    "first": "2026-11-29T22:26:13+00:00",
+    "rule": "test-compares-a-constant-with-its-copy",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/features/library/search_test.py",
+    "first": "2026-11-29T22:31:35+00:00",
+    "rule": "test-compares-a-constant-with-its-copy",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/features/queue/skip_test.py",
+    "first": "2026-11-29T22:31:35+00:00",
+    "rule": "test-compares-a-constant-with-its-copy",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/command_test.py",
+    "first": "2026-11-29T22:31:35+00:00",
+    "rule": "test-compares-a-constant-with-its-copy",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "src/ritmelli/kernel/effect_test.py",
+    "first": "2026-11-29T22:31:35+00:00",
+    "rule": "test-compares-a-constant-with-its-copy",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "318": [
+   {
+    "file": "engine_names.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportAttributeAccessIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "list_devices.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportCallIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "probe_sd.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportCallIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "typings/sounddevice.pyi",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportIncompleteStub",
+    "tool": "pyright"
+   },
+   {
+    "file": "mutate_test.py",
+    "first": "2026-11-29T21:26:46+00:00",
+    "rule": "reportUnknownLambdaType",
+    "tool": "pyright"
+   },
+   {
+    "file": "engine_names.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "conftest.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "engine_names.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "list_devices.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "probe_sd.py",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "tools/lint/parameter_only_tests_pass.py",
+    "first": "2026-11-29T23:01:12+00:00",
+    "rule": "packed-module-constants",
+    "tool": "python tools/lint/run.py"
+   },
+   {
+    "file": "typings/sounddevice.pyi",
+    "first": "2026-11-29T22:47:38+00:00",
+    "rule": "parameter-only-tests-pass",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "319": [
+   {
+    "file": "tools/lint/starred_literal_tuple_test.py",
+    "first": "2026-11-29T21:40:54+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "323": [
+   {
+    "file": "http_local.py",
+    "first": "2026-11-29T22:48:09+00:00",
+    "rule": "reportAttributeAccessIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "http_local.py",
+    "first": "2026-11-29T22:48:09+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "mock.py",
+    "first": "2026-11-29T22:48:09+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "http_local.py",
+    "first": "2026-11-29T22:48:09+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   },
+   {
+    "file": "src/ritmelli/audio/mix_measure.py",
+    "first": "2026-11-29T22:57:27+00:00",
+    "rule": "constant-with-no-reader",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "327": [
+   {
+    "file": "tools/lint/check_skips_annotated_assignment.py",
+    "first": "2026-11-30T02:05:33+00:00",
+    "rule": "parameter-only-tests-pass",
+    "tool": "python tools/lint/run.py"
+   }
+  ],
+  "347": [
+   {
+    "file": "duck.py",
+    "first": "2026-11-30T00:58:19+00:00",
+    "rule": "reportGeneralTypeIssues",
+    "tool": "pyright"
+   }
+  ],
+  "352": [
+   {
+    "file": "ruff_cases_test.py",
+    "first": "2026-11-30T00:38:44+00:00",
+    "rule": "reportMissingTypeStubs",
+    "tool": "pyright"
+   },
+   {
+    "file": "ruff_cases_test.py",
+    "first": "2026-11-30T00:38:44+00:00",
+    "rule": "reportUnusedImport",
+    "tool": "pyright"
+   }
+  ],
+  "6": [
+   {
+    "file": "winreg_proof.py",
+    "first": "2026-11-27T17:42:39+00:00",
+    "rule": "reportAttributeAccessIssue",
+    "tool": "pyright"
+   },
+   {
+    "file": "winreg_proof.py",
+    "first": "2026-11-27T17:42:39+00:00",
+    "rule": "reportUnknownMemberType",
+    "tool": "pyright"
+   },
+   {
+    "file": "winreg_proof.py",
+    "first": "2026-11-27T17:42:39+00:00",
+    "rule": "reportUnknownVariableType",
+    "tool": "pyright"
+   }
+  ],
+  "86": [
+   {
+    "file": "src/ritmelli/app.py",
+    "first": "2026-11-28T03:09:18+00:00",
+    "rule": "installed-name-as-bare-literal",
+    "tool": "python tools/lint/run.py"
+   }
+  ]
+ },
+ "source": "Read once from the logs of the agents that wrote each pull request, before tools/check.py existed. Each catch is what the Check reported while the code was written, as the writing agent ran it; nothing was run again."
+}

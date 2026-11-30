@@ -273,6 +273,11 @@ A problem that a review finds climbs four steps, each with one actor:
 Step zero comes before them: what the Check caught while the PR was written stays in `elevator/caught/`. That problem
 never reached a review.
 
+`uv run python tools/elevator.py` prints the scoreboard. Its table Elevator has a row per rule of `tools/lint/` and per
+code of `tools/lint/ruff/`: what it caught while code was written, and what escaped to review after it was born. Its
+table Base counts the other ruff codes and the pyright rules. With `--offline`, it calls no gh and shows `-` for what
+escaped.
+
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
 That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as
 not planned in triage or as a duplicate, is archived: `record` adds the occurrence and leaves it closed, with no new
