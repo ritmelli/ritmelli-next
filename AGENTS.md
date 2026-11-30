@@ -4,7 +4,7 @@ Before you write anything, say which kind of change it is: one entry of kinds.to
 The first line of the PR body is `Kind: <name>`.
 Every file the PR changes, except its file in `elevator/caught/`, must match one of that kind's paths.
 The Budget check enforces this with kinds.toml from the base branch.
-The PR title follows "Its title" in CONTRIBUTING.md, and the Budget check enforces it.
+The PR title follows "Its title" in CONTRIBUTING.md, or docs/command.md for a command PR, and the Budget check enforces it.
 If no kind fits, the change is core: stop and ask the owner. Write `Kind: core` only when the owner asked for the change.
 After the first line, the body has up to 15 lines on what changes for the person using the app.
 
@@ -41,8 +41,8 @@ CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installe
 
 ## What to read first, after this file
 
-- New command, or a shell to fill: the docstring of src/ritmelli/kernel/command.py, catalog/<subject>.toml, a neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
-- Rule of a command that exists: the command, the ops/ it calls, the state.py of each slice it crosses, the on_<event>.py files of its folder.
+- New command, or a shell to fill: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, one neighbour command with its on_<event>.py files and its proof script, the state.py of its feature.
+- Rule of a command that exists: docs/command.md. From the code, the docstring of src/ritmelli/kernel/command.py and not the rest of the file, catalog/<subject>.toml, the command and the ops/ it calls, the state.py of each slice it crosses, the on_<event>.py files of its folder.
 - Voice effect: a sibling effect and src/ritmelli/features/voice/effects/README.md.
 - Screen piece: the piece and the header of ui/src/mirror.js.
 - YouTube fix: the file in src/ritmelli/sources/youtube/ that the error points to.
