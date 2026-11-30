@@ -1,0 +1,47 @@
+import re
+import sys
+import tomllib
+
+REQUEST = re.compile(r"Type [1-4]: \S")
+COMMENT = re.compile(r"<!--.*-->")
+REVIEW = re.compile(r"^## Review$(.*?)(?:^## |\Z)", re.MULTILINE | re.DOTALL)
+NOT_ASKED = (
+    'a core PR names who asked for it on the first line after "Kind: core":'
+    ' "Type 1: " to "Type 4: ", as "Core" in docs/CONTRIBUTING.md says'
+)
+NO_REVIEW = 'the PR body has no "## Review" section: the review rounds go under it'
+NO_ROUND = (
+    '"## Review" has no "Round {0}" line: a PR has {1} review rounds,'
+    " as review.toml says"
+)
+OPEN = '"## Review" has no "No open findings." line: write it once no finding is open'
+
+
+def broken(body: str, rounds: int) -> list[str]:
+    kind, *rest = body.split("\n")
+    written = (line for line in rest if line.strip() and not COMMENT.fullmatch(line))
+    asked = kind != "Kind: core" or REQUEST.match(next(written, ""))
+    found: list[str] = [] if asked else [NOT_ASKED]
+    review = REVIEW.search(body)
+    if review is None:
+        return [*found, NO_REVIEW]
+    lines = review[1].split("\n")
+    for n in range(1, rounds + 1):
+        if not any(re.match(rf"Round {n}\b", line) for line in lines):
+            found.append(NO_ROUND.format(n, rounds))
+    if not any(line.startswith("No open findings") for line in lines):
+        found.append(OPEN)
+    return found
+
+
+def main(path: str) -> int:
+    with open(path, "rb") as file:
+        rounds = tomllib.load(file)["rounds"]
+    found = broken(sys.stdin.buffer.read().decode().replace("\r", ""), rounds)
+    for line in found:
+        print(line)
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))
