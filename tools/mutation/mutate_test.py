@@ -24,6 +24,9 @@ LAST = (
     "a",
     "b",
 )
+CODES = {
+    "a": 1,
+}
 '''
 AFTER = '''"""The planted module, now with Água."""
 
@@ -52,6 +55,18 @@ LAST = (
     "a",
     "【",
 )
+CODES = {
+    "a": 1,
+    "b": 2,
+    "c": None,
+}
+
+
+def pick(items):
+    while True:
+        while items or None:
+            items.pop()
+        return [i for i in items if i] if items else None
 '''
 LISTED = """[[mutant]]
 file = "src/pkg/mod.py"
@@ -68,6 +83,10 @@ why = "listed under the class, not the method"
 SHOWN = """src/pkg/mod.py:4: <module>: MORE = ['a', 'b'] -> pass
 src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['b']
 src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['a']
+src/pkg/mod.py:8: check: path in items and path is not None -> True
+src/pkg/mod.py:8: check: path in items and path is not None -> False
+src/pkg/mod.py:8: check: path in items and path is not None -> path is not None
+src/pkg/mod.py:8: check: path in items and path is not None -> path in items
 src/pkg/mod.py:8: check: path in items -> path not in items
 src/pkg/mod.py:8: check: path is not None -> path is None
 src/pkg/mod.py:10: check: contextlib.suppress(OSError) -> __import__('contextlib').nullcontext()
@@ -81,10 +100,24 @@ src/pkg/mod.py:21: Box.size: return [len(self), True] -> pass
 src/pkg/mod.py:21: Box.size: True -> False
 src/pkg/mod.py:24: <module>: LAST = ('a', '【') -> pass
 src/pkg/mod.py:24: <module>: ('a', '【') -> ('a',)
+src/pkg/mod.py:28: <module>: CODES = {'a': 1, 'b': 2, 'c': None} -> pass
+src/pkg/mod.py:28: <module>: {'a': 1, 'b': 2, 'c': None} -> {'a': 1, 'c': None}
+src/pkg/mod.py:28: <module>: {'a': 1, 'b': 2, 'c': None} -> {'a': 1, 'b': 2}
+src/pkg/mod.py:30: <module>: 2 -> 3
+src/pkg/mod.py:36: pick: True -> False
+src/pkg/mod.py:37: pick: items or None -> True
+src/pkg/mod.py:37: pick: items or None -> False
+src/pkg/mod.py:37: pick: items or None -> None
+src/pkg/mod.py:37: pick: items or None -> items
+src/pkg/mod.py:38: pick: items.pop() -> pass
+src/pkg/mod.py:39: pick: return [i for i in items if i] if items else None -> pass
+src/pkg/mod.py:39: pick: items -> True
+src/pkg/mod.py:39: pick: items -> False
+src/pkg/mod.py:39: pick: i -> True
 """
 CALLS = 'def run(log):\n    log.append("b")\n    return [*log, "a"]\n'
 FAILING = "def test_run():\n    assert False\n"
-SAME = "def same(a, b):\n    if a == b:\n        return 1\n    return 0\n"
+SAME = "def same(a, b):\n    for equal in [a == b]:\n        return int(equal)\n"
 ABOVE = (
     "from pkg.demo.same import same\n\n\ndef test_same():\n    assert same(1, 1) == 1\n"
 )
