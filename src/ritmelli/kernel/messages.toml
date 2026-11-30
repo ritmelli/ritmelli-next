@@ -10,6 +10,18 @@ pt = "O comando {name} ainda não funciona."
 en = "The argument {name} {reason}."
 pt = "O argumento {name} está errado: {reason}."
 
+["kernel.bad_argument.reason.is_missing"]
+en = "is missing"
+pt = "não foi enviado"
+
+["kernel.bad_argument.reason.is_unknown"]
+en = "is unknown"
+pt = "é desconhecido"
+
+["kernel.bad_argument.reason.cannot_be"]
+en = "cannot be {given}"
+pt = "não pode ser {given}"
+
 ["kernel.not_allowed"]
 en = "You can't send this command."
 pt = "Você não pode enviar este comando."
@@ -19,8 +31,8 @@ en = "Something went wrong inside the app."
 pt = "Algo deu errado dentro do app."
 
 ["kernel.effect_failed"]
-en = "An effect failed: {reason}."
-pt = "Um efeito falhou: {reason}."
+en = "An effect failed: {detail}."
+pt = "Um efeito falhou."
 
 ["kernel.timeout"]
 en = "The app took too long to answer."

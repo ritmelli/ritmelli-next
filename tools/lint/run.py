@@ -18,13 +18,14 @@ FOLDERS = ("src", "installer", "tools", "typings")
 SOURCES = (".py", ".pyi", ".spec")
 MODULES = {"ast", "re", "tokenize", "pathlib", "dataclasses", "typing", "collections"}
 MAX_LINES = 60
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 
 Check = Callable[[Path, ast.Module, str], list[tuple[int, str]]]
 
 
 def rules(lint: Path) -> list[Path]:
     paths = sorted(lint.glob("*.py"))
-    return [p for p in paths if p.name != "run.py" and not p.stem.endswith("_test")]
+    return [p for p in paths if p.name != "run.py" and not any(map(p.match, TESTS))]
 
 
 def imported(tree: ast.Module) -> list[str]:

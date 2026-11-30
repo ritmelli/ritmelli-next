@@ -12,12 +12,14 @@ mode of app.py is refused, and so is one whose --contract is not that of the sou
         exits with 1 naming the first place where the two differ
 """
 
+import configparser
 import hashlib
 import json
 import pkgutil
 import re
 import subprocess
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -46,8 +48,15 @@ def sources_digest() -> str:
 
 def source_modules() -> list[str]:
     """The modules of the package, as the recipe freezes them: without the tests."""
-    found = pkgutil.walk_packages(ritmelli.__path__, "ritmelli.")
-    return sorted(m.name for m in found if not m.name.endswith(("_test", "_measure")))
+    pytest_ini = configparser.ConfigParser()
+    pytest_ini.read(ROOT / "pytest.ini", encoding="utf-8")
+    tests = pytest_ini["pytest"]["python_files"].split()
+    names = [m.name for m in pkgutil.walk_packages(ritmelli.__path__, "ritmelli.")]
+    return sorted(
+        n
+        for n in names
+        if not any(fnmatchcase(f"{n.split('.')[-1]}.py", t) for t in tests)
+    )
 
 
 def sha256(path: Path) -> str:

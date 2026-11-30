@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = ("src", "installer", "tools")
+TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 SCRIPT_CALL = re.compile(r"(\w+)\.(\w+)\(|(\w+) import (\w+)")
 CALLER_NAME = re.compile(r"\b[A-Za-z_]\w*\b(?!\()")
 WHO = ("no call passes", "only the tests pass")
@@ -41,7 +42,7 @@ def values(where: Path, fn: ast.FunctionDef, param: str, default: ast.expr) -> t
         passed |= {k.arg: k.value for k in call.keywords} if call else {}
         reads = CALLER_NAME.search(text := ast.unparse(passed.get(param, default)))
         text = None if None in passed or (reads and text != shown) else text
-        sets[caller.match("*_test.py") > where.match("*_test.py")].add(text)
+        sets[any(map(caller.match, TESTS)) > any(map(where.match, TESTS))].add(text)
     return sets[False] or {shown}, bool(sets[True] - {shown})
 
 
