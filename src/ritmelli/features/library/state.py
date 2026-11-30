@@ -1,0 +1,44 @@
+from dataclasses import dataclass
+from typing import Literal
+
+from ritmelli.kernel import Message, Role, shown, slice_
+
+
+@dataclass(frozen=True)
+class Record:
+    id: str
+    title: str
+    duration: float | None
+    youtube_id: str | None
+    thumb: str | None
+    channel: str | None
+    added: str
+    last_position: float = 0.0
+    plays: int = 0
+    quick: bool = False
+    lufs: float | None = None
+    album_title: str | None = None
+    album_artist: str | None = None
+    video_thumb: str | None = None
+    cover_looked_up: bool = False
+
+
+@dataclass(frozen=True)
+class Download:
+    id: str
+    kind: str
+    label: str
+    status: Literal["running", "done", "error"]
+    progress: float
+    error: Message | None
+    record_id: str | None
+    play: bool
+    started: float
+    finished: float | None = None
+
+
+@slice_
+@dataclass(frozen=True)
+class LibraryState:
+    shelf: tuple[Record, ...] = shown((), to={Role.PHONE})
+    downloads: tuple[Download, ...] = shown((), to={Role.PHONE})

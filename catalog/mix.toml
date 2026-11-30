@@ -1,3 +1,15 @@
+[command.auto_level]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[command.monitor]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[command.monitor_volume]
+roles = ["pc", "phone"]
+args.level = {type = "float"}
+
 [command.volume]
 roles = ["pc", "phone", "remote"]
 args.level = {type = "float | None", default = "None"}
@@ -5,3 +17,11 @@ args.step = {type = "Literal['up', 'down'] | None", default = "None"}
 
 [slice]
 volume = {type = "float", default = "0.6", shown = ["phone", "remote"]}
+monitor_volume = {type = "float", default = "0.6", shown = ["phone"]}
+monitor = {type = "bool", default = "True", shown = ["phone"]}
+auto_level = {type = "bool", default = "True", shown = ["phone"]}
+ducked = {type = "Duck | None", default = "None", shown = ["phone"]}
+
+[type.Duck]
+db = {type = "float"}
+ms = {type = "int"}

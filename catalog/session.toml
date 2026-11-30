@@ -1,0 +1,10 @@
+[command.duck]
+roles = ["pc", "remote"]
+args.db = {type = "float"}
+args.ms = {type = "int"}
+
+[command.play_test_tone]
+roles = ["pc", "remote"]
+
+[command.warm_up]
+roles = ["pc", "remote"]

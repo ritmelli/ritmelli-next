@@ -1,5 +1,55 @@
+[command.delete]
+roles = ["pc", "phone"]
+args.id = {type = "str"}
+
+[command.edit]
+roles = ["pc", "phone"]
+args.id = {type = "str"}
+args.title = {type = "str | None", default = "None"}
+args.quick = {type = "bool | None", default = "None"}
+
+[command.save]
+roles = ["pc", "phone"]
+args.youtube_id = {type = "str | None", default = "None"}
+args.url = {type = "str | None", default = "None"}
+args.query = {type = "str | None", default = "None"}
+args.title = {type = "str | None", default = "None"}
+
 [command.search]
 roles = ["pc", "phone"]
 args.text = {type = "str"}
 args.count = {type = "int", default = "8"}
 args.start = {type = "int", default = "0"}
+
+[slice]
+shelf = {type = "tuple[Record, ...]", default = "()", shown = ["phone"]}
+downloads = {type = "tuple[Download, ...]", default = "()", shown = ["phone"]}
+
+[type.Download]
+id = {type = "str"}
+kind = {type = "str"}
+label = {type = "str"}
+status = {type = "Literal['running', 'done', 'error']"}
+progress = {type = "float"}
+error = {type = "Message | None"}
+record_id = {type = "str | None"}
+play = {type = "bool"}
+started = {type = "float"}
+finished = {type = "float | None", default = "None"}
+
+[type.Record]
+id = {type = "str"}
+title = {type = "str"}
+duration = {type = "float | None"}
+youtube_id = {type = "str | None"}
+thumb = {type = "str | None"}
+channel = {type = "str | None"}
+added = {type = "str"}
+last_position = {type = "float", default = "0.0"}
+plays = {type = "int", default = "0"}
+quick = {type = "bool", default = "False"}
+lufs = {type = "float | None", default = "None"}
+album_title = {type = "str | None", default = "None"}
+album_artist = {type = "str | None", default = "None"}
+video_thumb = {type = "str | None", default = "None"}
+cover_looked_up = {type = "bool", default = "False"}
