@@ -17,8 +17,8 @@ def text(node: ast.expr, known: dict[str, str]) -> str | None:
     if isinstance(node, ast.FormattedValue) and isinstance(node.value, ast.Name):
         return known.get(node.value.id)
     if isinstance(node, ast.JoinedStr):
-        parts = [text(part, known) for part in node.values]
-        return None if None in parts else "".join(parts)
+        parts = [t for part in node.values if (t := text(part, known)) is not None]
+        return "".join(parts) if len(parts) == len(node.values) else None
     return None
 
 
@@ -54,6 +54,6 @@ def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     words = any(path.is_relative_to(used) for used in WHERE_THE_NAMES_ARE_USED)
     known = {t: n for t, n in NAMES.items() if words or not COMMON_WORD.fullmatch(t)}
     texts = [n for n in ast.walk(tree) if isinstance(n, ast.Constant)]
-    hits = [n for n in texts if isinstance(n.value, str) and n.value in known]
+    strings = [(n.lineno, n.value) for n in texts if isinstance(n.value, str)]
     use = "the text of {} in ritmelli.machine.installed. Use the name."
-    return [(n.lineno, use.format(" or ".join(NAMES[n.value]))) for n in hits]
+    return [(at, use.format(" or ".join(NAMES[t]))) for at, t in strings if t in known]

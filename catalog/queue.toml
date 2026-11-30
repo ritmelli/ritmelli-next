@@ -1,11 +1,58 @@
+[command.clear]
+roles = ["pc", "phone"]
+
+[command.enqueue]
+roles = ["pc", "phone", "remote"]
+args.id = {type = "str | None", default = "None"}
+args.youtube_id = {type = "str | None", default = "None"}
+args.url = {type = "str | None", default = "None"}
+args.title = {type = "str | None", default = "None"}
+args.channel = {type = "str | None", default = "None"}
+args.thumb = {type = "str | None", default = "None"}
+args.duration = {type = "float | None", default = "None"}
+args.next = {type = "bool", default = "False"}
+
+[command.move]
+roles = ["pc", "phone", "remote"]
+args.qid = {type = "str"}
+args.to = {type = "int"}
+
+[command.play_queued]
+roles = ["pc", "phone", "remote"]
+args.qid = {type = "str"}
+
+[command.previous]
+roles = ["pc", "phone", "remote"]
+
+[command.remove]
+roles = ["pc", "phone", "remote"]
+args.qid = {type = "str"}
+
+[command.shuffle]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
 [command.skip]
 roles = ["pc", "phone", "remote"]
 
 [slice]
 items = {type = "tuple[Entry, ...]", default = "()", shown = ["phone", "remote"]}
 history = {type = "tuple[Track, ...]", default = "()"}
+shuffle = {type = "bool", default = "False", shown = ["phone"]}
+built_order = {type = "tuple[str, ...]", default = "()"}
+played = {type = "tuple[str, ...]", default = "()"}
+stopped_empty = {type = "bool", default = "False"}
+next_qid = {type = "int", default = "0"}
 
 [type.Entry]
 qid = {type = "str"}
 ref = {type = "str"}
 title = {type = "str"}
+duration = {type = "float | None", default = "None"}
+channel = {type = "str | None", default = "None"}
+thumb = {type = "str | None", default = "None"}
+job = {type = "str | None", default = "None"}
+album_title = {type = "str | None", default = "None"}
+album_artist = {type = "str | None", default = "None"}
+similar = {type = "bool", default = "False"}
+pinned = {type = "bool", default = "False"}

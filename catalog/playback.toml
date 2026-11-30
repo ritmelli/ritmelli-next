@@ -1,8 +1,61 @@
+[command.pause]
+roles = ["pc", "phone", "remote"]
+
+[command.play]
+roles = ["pc", "phone", "remote"]
+args.id = {type = "str"}
+args.start = {type = "float | None", default = "None"}
+args.resume = {type = "bool", default = "False"}
+args.repeat = {type = "bool | None", default = "None"}
+args.on_top = {type = "bool | None", default = "None"}
+
+[command.play_now]
+roles = ["pc", "phone"]
+args.youtube_id = {type = "str | None", default = "None"}
+args.url = {type = "str | None", default = "None"}
+args.query = {type = "str | None", default = "None"}
+args.title = {type = "str | None", default = "None"}
+args.channel = {type = "str | None", default = "None"}
+args.thumb = {type = "str | None", default = "None"}
+args.duration = {type = "float | None", default = "None"}
+
+[command.repeat]
+roles = ["pc", "phone"]
+args.on = {type = "bool"}
+
+[command.resume]
+roles = ["pc", "phone", "remote"]
+
+[command.seek]
+roles = ["pc", "phone"]
+args.seconds = {type = "float"}
+
+[command.stop]
+roles = ["pc", "phone"]
+
+[command.toggle]
+roles = ["pc", "phone"]
+
 [slice]
 track = {type = "Track | None", default = "None", shown = ["phone", "remote"]}
-status = {type = "str", default = "'idle'", shown = ["phone", "remote"]}
+status = {type = "Literal['idle', 'loading', 'playing', 'paused', 'ended']", default = "'idle'", shown = ["phone", "remote"]}
 error = {type = "Message | None", default = "None", shown = ["phone"]}
+repeat = {type = "bool", default = "False", shown = ["phone"]}
+anchor = {type = "Anchor | None", default = "None", shown = ["phone", "remote"]}
+on_top = {type = "tuple[QuickSound, ...]", default = "()", shown = ["phone"]}
+gain_db = {type = "float | None", default = "None", shown = ["phone"]}
+
+[type.Anchor]
+frame = {type = "int"}
+seconds = {type = "float"}
+
+[type.QuickSound]
+ref = {type = "str"}
+title = {type = "str"}
 
 [type.Track]
 ref = {type = "str"}
 title = {type = "str"}
+duration = {type = "float | None", default = "None"}
+channel = {type = "str | None", default = "None"}
+thumb = {type = "str | None", default = "None"}

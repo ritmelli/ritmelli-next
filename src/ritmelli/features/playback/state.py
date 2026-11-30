@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from ritmelli.kernel import Message, Role, shown, slice_
 
@@ -7,11 +8,32 @@ from ritmelli.kernel import Message, Role, shown, slice_
 class Track:
     ref: str
     title: str
+    duration: float | None = None
+    channel: str | None = None
+    thumb: str | None = None
+
+
+@dataclass(frozen=True)
+class Anchor:
+    frame: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class QuickSound:
+    ref: str
+    title: str
 
 
 @slice_
 @dataclass(frozen=True)
 class PlaybackState:
     track: Track | None = shown(None, to={Role.PHONE, Role.REMOTE})
-    status: str = shown("idle", to={Role.PHONE, Role.REMOTE})
+    status: Literal["idle", "loading", "playing", "paused", "ended"] = shown(
+        "idle", to={Role.PHONE, Role.REMOTE}
+    )
     error: Message | None = shown(None, to={Role.PHONE})
+    repeat: bool = shown(False, to={Role.PHONE})
+    anchor: Anchor | None = shown(None, to={Role.PHONE, Role.REMOTE})
+    on_top: tuple[QuickSound, ...] = shown((), to={Role.PHONE})
+    gain_db: float | None = shown(None, to={Role.PHONE})
