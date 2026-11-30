@@ -12,13 +12,13 @@ def shown[T](default: T, /, *, to: set[Role]) -> T:
     return field(default=default, metadata={"to": to})
 
 
-def holds_a_path(kind: object, walked: frozenset[object]) -> bool:
+def _holds_a_path(kind: object, walked: frozenset[object]) -> bool:
     if kind is LocalPath:
         return True
     if kind in walked:
         return False
     inner = get_type_hints(kind).values() if is_dataclass(kind) else get_args(kind)
-    return any(holds_a_path(each, walked | {kind}) for each in inner)
+    return any(_holds_a_path(each, walked | {kind}) for each in inner)
 
 
 def slice_[T: type[object]](cls: T, /) -> T:
@@ -31,7 +31,7 @@ def slice_[T: type[object]](cls: T, /) -> T:
         )
     hints = get_type_hints(cls)
     for each in fields(kind):
-        if "to" in each.metadata and holds_a_path(hints[each.name], frozenset()):
+        if "to" in each.metadata and _holds_a_path(hints[each.name], frozenset()):
             raise TypeError(
                 f"{cls.__name__}.{each.name}: a local path is never shown."
                 " Leave the field unmarked: only the pc sees it."
