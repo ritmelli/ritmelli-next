@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/machine/processes_test.py", "rule": "uv run pytest", "time": "2026-11-30T21:36:05+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run pytest", "time": "2026-11-30T21:36:49+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "ccf43a36cd4e13462004a663b67c4b7e49ccc9edeaed99c2d8f68bc7750ae96f"
+}
