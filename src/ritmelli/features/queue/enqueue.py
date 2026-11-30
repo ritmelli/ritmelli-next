@@ -1,7 +1,7 @@
-"""Enqueue: the entry goes before the similar entries of autoplay, or right after the deck
-with next; with shuffle on, at a random place before them. A track off the shelf starts
-to download. The remote queues only a record of the shelf or a YouTube video, with the
-thumb of that video. When the deck is idle or its track ended, the entry plays now.
+"""Enqueue: the entry goes before the similar entries of autoplay; with shuffle on, at a
+random place before them. A track off the shelf starts to download. The remote queues
+only a record of the shelf or a YouTube video, with the thumb of that video. When the
+deck is idle or its track ended, the entry plays now.
 In v0.7.0: server.py:1267-1350, comandos.py:169-192.
 """
 
