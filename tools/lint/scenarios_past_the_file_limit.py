@@ -11,7 +11,7 @@ SPLIT = ", or move some to a test file next to it"
 
 
 def limit(path: Path) -> tuple[int, str]:
-    name = path.stem.rsplit("_", 1)[0]
+    name = path.name.removesuffix("_test.py")
     other = name in ("state", "tuning") or name.startswith("on_")
     return (6, SPLIT) if other or path.parent.parent.as_posix() != COMMANDS else (3, "")
 

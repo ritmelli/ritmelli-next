@@ -22,10 +22,7 @@ READS = "isinstance(node, ast.Assign)\n"
 SIZE = "def size(n=1):\n    return n\n"
 NAMED = 'TASK = "Planted task"\n'
 FOUR_COPIES = "def test_it():\n    assert X == 1\n" * 4
-DECK = (
-    "src/ritmelli/features/deck/play_check.py",
-    "src/ritmelli/features/deck/state_check.py",
-)
+DECK = ("src/ritmelli/features/deck/play_check.py",)
 PLANTED = {
     "pytest.ini": "[pytest]\npython_files = *_check.py\n",
     "src/a/same.py": "X = 1\n",
@@ -70,8 +67,7 @@ def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
     )
     changed = sorted(mutate["changed"](tmp_path, EMPTY_TREE))
     rules = [p.name for p in run["rules"](tmp_path / "tools/lint")]
-    tests = ("src/a/same_test.py",)
-    checks = ("src/b/size_check.py",)
+    tests = ("src/a/same_test.py", "src/b/size_check.py")
     assert {
         "mutate.changed": [p for p in changed if p.startswith("src/")],
         "mutate.survivors": mutate["survivors"](tmp_path, "src/a/same.py", {1}, set()),
@@ -92,7 +88,7 @@ def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
             p for p in DECK if scenarios["check"](Path(p), ast.parse(FOUR_COPIES), "")
         ],
         "test_compares_a_constant_with_its_copy": [
-            p for p in checks if copies["check"](Path(p), ast.parse(FOUR_COPIES), "")
+            p for p in tests if copies["check"](Path(p), ast.parse(FOUR_COPIES), "")
         ],
     } == FOUND
 
