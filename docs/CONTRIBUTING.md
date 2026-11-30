@@ -278,7 +278,9 @@ never reached a review.
 
 `uv run python tools/elevator.py` prints the scoreboard. Its table Elevator has a row per rule of `tools/lint/` and per
 code of `tools/lint/ruff/`: what it caught while code was written and what escaped to review, after it was born. Its
-table Base counts the other ruff codes and the pyright rules.
+table Base counts the other ruff codes and the pyright rules. Its table Found in counts what each point of the cycle
+found in merged PRs: writing (what `elevator/caught/` holds), each review round, the proof and the final review, by
+the `--found-in` that `record` writes; its row final-review is what escaped to the final review.
 
 When the problem comes back after its rule, `record` reopens the issue with the label `rule-missed` (step 7 below).
 That is only for an issue closed as completed, as the merge of a rule closes it. An issue closed in another way, as
@@ -287,7 +289,8 @@ label.
 
 An agent:
 
-- records each finding that reproduced, under the name that exists when the problem is the same;
+- records each finding that reproduced, under the name that exists when the problem is the same, with `--found-in`
+  the point of the cycle that found it;
 - opens no PR for an issue with `promote`, adds no label `no-lint` and writes no line in REVIEW.md, until the owner
   asks for that issue;
 - writes in the body of the PR for that issue that the owner asked for it.

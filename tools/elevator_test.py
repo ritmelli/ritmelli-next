@@ -12,15 +12,30 @@ from check_test import git, planted
 TOOL = Path(__file__).with_name("elevator.py")
 RUN = "python tools/lint/run.py"
 TYPE = "reportCallIssue"
-MARK = "<!-- occurrence pr={} file=a.py line=1 kind=bug -->\nFound here.\n"
+MARK = "<!-- occurrence pr={} file=a.py line=1 kind=bug{} -->\nFound here.\n"
 LISTED = [{"body": "A note."}] * 100
+NO_RULE_YET = [
+    {"body": MARK.format(9, " found=proof")},
+    {"body": MARK.format(3, " found=round-4")},
+]
 ISSUES: list[dict[str, object]] = [
     {"number": 7, "title": "finding: planted-call", "body": "", "comments": LISTED},
-    {"title": "finding: quiet-rule", "body": MARK.format(2), "comments": []},
+    {
+        "title": "finding: quiet-rule",
+        "body": MARK.format(2, " found=final-review"),
+        "comments": [],
+    },
+    {
+        "title": "finding: no-rule-yet",
+        "body": MARK.format(4, ""),
+        "comments": NO_RULE_YET,
+    },
 ]
 ANSWERS = {
     "issue list --label finding --state all --limit 9999 --json number,title,body,comments": ISSUES,
-    "issue view 7 --json comments": {"comments": [*LISTED, {"body": MARK.format(5)}]},
+    "issue view 7 --json comments": {
+        "comments": [*LISTED, {"body": MARK.format(5, " found=round-2")}]
+    },
 }
 MAIN = "remotes/origin/main"
 PRINTED = """Elevator
@@ -35,8 +50,28 @@ tool        rule             caught writing  last caught
 pyright     reportCallIssue  1 in 1 PR       2026-11-03
 ruff check  F401             1 in 1 PR       2026-11-06
 
+Found in
+found in      findings  PRs
+writing       7         3
+{}
+PRs merged since review.toml: 4.
 elevator/caught/ holds what each writer's run of the Check noted, not a proof run again.
 PRs merged after tools/check.py without their file in elevator/caught/: 2
+"""
+FOUND_IN = """round-1       0         0
+round-2       1         1
+round-3       0         0
+round-4       1         1
+proof         0         0
+final-review  1         1
+unknown       1         1
+"""
+FOUND_IN_OFFLINE = """round-1       -         -
+round-2       -         -
+round-3       -         -
+proof         -         -
+final-review  -         -
+unknown       -         -
 """
 
 
@@ -55,7 +90,7 @@ NOT_MERGED = kept(
     "time", (RUN, "planted-call", "2026-11-08T10"), (RUN, "new-rule", "2026-11-08T10")
 )
 COMMITS = [
-    (MAIN, "", "Start", {"tools/lint/quiet_rule.py": ""}),
+    (MAIN, "", "Start", {"tools/lint/quiet_rule.py": "", "review.toml": "rounds = 3"}),
     ("heads/side", "from :1\n", "Add the check", {"tools/check.py": ""}),
     (MAIN, "merge :2\n", "Merge pull request #2 from x/side", {"tools/check.py": ""}),
     (MAIN, "", "chore(lint): a rule (#3)", {"tools/lint/planted_call.py": ""}),
@@ -108,7 +143,7 @@ def test_each_rule_counts_from_its_birth_with_the_history_and_the_issues(
     monkeypatch.setattr(finding, "run_gh", answered)
     main = runpy.run_path(str(TOOL))["main"]
     shown = (main(plant(tmp_path), False), capsys.readouterr().out)
-    assert shown == (0, PRINTED.format("0", "1", "1"))
+    assert shown == (0, PRINTED.format("0", "1", "1", FOUND_IN))
 
 
 def test_offline_calls_no_gh_and_shows_a_dash_for_what_escaped(
@@ -120,4 +155,4 @@ def test_offline_calls_no_gh_and_shows_a_dash_for_what_escaped(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     shown = (done.value.code, capsys.readouterr().out)
-    assert shown == (0, PRINTED.format("-", "-", "-"))
+    assert shown == (0, PRINTED.format("-", "-", "-", FOUND_IN_OFFLINE))

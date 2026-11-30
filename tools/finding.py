@@ -17,7 +17,7 @@ EXAMPLE = """examples:
   uv run python tools/finding.py list
   uv run python tools/finding.py record --name redundant-process-flag --kind leftover \\
     --pr 123 --file src/ritmelli/ports/process/run.py --line 40 \\
-    --command "uv run ruff check" --output-file ruff.txt --dry-run
+    --command "uv run ruff check" --output-file ruff.txt --found-in round-2 --dry-run
 """
 GUIDE = (
     "https://github.com/ritmelli/ritmelli-next/blob/main/docs/CONTRIBUTING.md#findings"
@@ -38,7 +38,10 @@ SHAPE = (
     " labels: [.labels[].name]}"
 )
 NAME = "[a-z][a-z0-9-]{2,60}"
-OCCURRENCE = re.compile(r"^<!-- occurrence pr=(\d+) ", re.MULTILINE)
+CYCLE = "round-[1-9][0-9]*|proof|final-review"
+OCCURRENCE = re.compile(
+    r"^<!-- occurrence pr=(\d+) (?:.* found=([\w-]+) -->)?", re.MULTILINE
+)
 LIMIT = 4000
 
 Step = tuple[str, list[str]]
@@ -59,6 +62,12 @@ class Issue:
 def valid_name(text: str) -> str:
     if not re.fullmatch(NAME, text):
         raise argparse.ArgumentTypeError(f"{text!r} does not match ^{NAME}$")
+    return text
+
+
+def valid_found_in(text: str) -> str:
+    if not re.fullmatch(CYCLE, text):
+        raise argparse.ArgumentTypeError(f"{text!r} does not match ^({CYCLE})$")
     return text
 
 
@@ -91,6 +100,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--output-file", dest="output", metavar="FILE", type=read_output, required=True
     )
+    parser.add_argument("--found-in", type=valid_found_in)
     parser.add_argument("--dry-run", action="store_true", help="read and print only")
     return top.parse_args(argv)
 
@@ -99,7 +109,11 @@ def note(args: argparse.Namespace) -> str:
     text = f"$ {args.ran}\n{args.output.rstrip()}"
     fence = "`" * max([3, *(len(run) + 1 for run in re.findall("`+", text))])
     machine = f"pr={args.pr} file={args.file} line={args.line} kind={args.kind}"
-    where = f"Found in #{args.pr} at `{args.file}:{args.line}` ({args.kind}):"
+    found = f"#{args.pr}"
+    if args.found_in:
+        machine += f" found={args.found_in}"
+        found = f"{args.found_in.replace('-', ' ')} of {found}"
+    where = f"Found in {found} at `{args.file}:{args.line}` ({args.kind}):"
     return f"<!-- occurrence {machine} -->\n{where}\n\n{fence}\n{text}\n{fence}\n"
 
 
@@ -113,7 +127,7 @@ def read(gh: Callable[..., str], item: dict[str, Any]) -> Issue:
     number, title, url = str(item["number"]), item["title"], item["url"]
     view = json.loads(gh("issue", "view", number, "--json", "body,comments"))
     texts = [view["body"], *(comment["body"] for comment in view["comments"])]
-    prs = frozenset(int(n) for text in texts for n in OCCURRENCE.findall(text))
+    prs = frozenset(int(pr) for text in texts for pr, _ in OCCURRENCE.findall(text))
     found = tuple(text[m.start() :] for text in texts if (m := OCCURRENCE.search(text)))
     labels = frozenset(item["labels"])
     archived = item["state"] == "closed" and item["reason"] != "completed"
