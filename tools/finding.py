@@ -72,7 +72,10 @@ def read_output(path: str) -> str:
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
-    text = {"epilog": EXAMPLE, "formatter_class": argparse.RawDescriptionHelpFormatter}
+    text: dict[str, Any] = {
+        "epilog": EXAMPLE,
+        "formatter_class": argparse.RawDescriptionHelpFormatter,
+    }
     top = argparse.ArgumentParser(description=__doc__, **text)
     actions = top.add_subparsers(dest="action", required=True)
     actions.add_parser("list", help="print the findings, promote first, archived last")

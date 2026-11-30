@@ -1,11 +1,12 @@
 import ast
 from pathlib import Path
+from typing import TypeGuard
 
 LITERALS = (ast.Tuple, ast.List, ast.Set)
 MESSAGE = "a literal starred inside a literal. Write its items directly."
 
 
-def starred(node: ast.AST) -> bool:
+def starred(node: ast.AST) -> TypeGuard[ast.Tuple | ast.List | ast.Set]:
     if not isinstance(node, LITERALS):
         return False
     stars = [item for item in node.elts if isinstance(item, ast.Starred)]

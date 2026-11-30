@@ -240,7 +240,9 @@ class MonkeyPatch:
 }
 
 
-def hits(root: Path, files: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> list:
+def hits(
+    root: Path, files: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> list[str]:
     for where, text in files.items():
         (root / where).parent.mkdir(parents=True, exist_ok=True)
         (root / where).write_text(text, "utf-8")

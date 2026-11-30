@@ -1,5 +1,5 @@
 {
-  "include": ["src"],
+  "exclude": ["tools/lint/ruff"],
   "pythonVersion": "3.12",
   "pythonPlatform": "Windows",
   "typeCheckingMode": "strict",
