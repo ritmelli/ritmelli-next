@@ -1,5 +1,5 @@
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.skip import Skip
+from ritmelli.features.queue.skip import Skip, Stopped
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
@@ -19,7 +19,16 @@ def test_the_first_entry_loads_and_the_track_that_left_goes_to_the_history() -> 
     )
 
 
-def test_an_empty_queue_refuses_and_changes_nothing() -> None:
+def test_an_empty_queue_stops_the_deck_and_its_track_goes_to_the_history() -> None:
+    zero = Track("mock:zero", "Zero")
+    start = State().put(QueueState()).put(PlaybackState(zero, "playing"))
+    assert run(start, Skip()) == Outcome(
+        State().put(QueueState(history=(zero,))).put(PlaybackState()),
+        result=Stopped(stopped=True),
+    )
+
+
+def test_an_empty_queue_and_an_empty_deck_refuse_and_change_nothing() -> None:
     assert run(QueueState(), Skip()) == Outcome(
         State().put(QueueState()), rejected=Rejected("queue.empty")
     )
