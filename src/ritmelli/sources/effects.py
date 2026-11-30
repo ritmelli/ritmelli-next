@@ -1,3 +1,9 @@
+"""What a feature asks of a music source. The executors live in the module named for the
+mode: mock.py answers from memory in --mock, and run.py, in the real mode, will ask the
+child process that runs the code of the source. A ref is `<source>:<target>`:
+`youtube:<11-character id>` or `youtube:<http(s) link>`, and `mock:<name>` in --mock.
+A record of the shelf never comes here: storage finds its file."""
+
 from dataclasses import dataclass
 
 from ritmelli.kernel import Effect, Event
@@ -25,6 +31,7 @@ class SearchTracks(Effect):
     text: str
     count: int
     start: int
+    tag: str = ""
 
 
 @dataclass(frozen=True)
@@ -46,3 +53,105 @@ class TracksFound(Event):
 class SearchFailed(Event):
     of: SearchTracks
     reason: str
+
+
+@dataclass(frozen=True)
+class FindSongs(Effect):
+    text: str
+    count: int
+    tag: str = ""
+
+
+@dataclass(frozen=True)
+class SongsFound(Event):
+    of: FindSongs
+    hits: tuple[Hit, ...]
+
+
+@dataclass(frozen=True)
+class SongsFailed(Event):
+    of: FindSongs
+    reason: str
+
+
+@dataclass(frozen=True)
+class FindSimilar(Effect):
+    ref: str
+    count: int
+    shortest: float
+    longest: float
+
+
+@dataclass(frozen=True)
+class Similar:
+    hit: Hit
+    kind: str | None
+
+
+@dataclass(frozen=True)
+class SimilarFound(Event):
+    of: FindSimilar
+    tracks: tuple[Similar, ...]
+
+
+@dataclass(frozen=True)
+class SimilarFailed(Event):
+    of: FindSimilar
+    reason: str
+
+
+@dataclass(frozen=True)
+class FindAlbumTrack(Effect):
+    hit: Hit
+    kind: str | None
+
+
+@dataclass(frozen=True)
+class AlbumTrack:
+    ref: str
+    title: str
+    artist: str | None
+    cover: str | None
+    duration: float | None
+
+
+@dataclass(frozen=True)
+class AlbumTrackFound(Event):
+    of: FindAlbumTrack
+    track: AlbumTrack | None
+
+
+@dataclass(frozen=True)
+class AlbumTrackFailed(Event):
+    of: FindAlbumTrack
+    reason: str
+
+
+@dataclass(frozen=True)
+class DownloadAudio(Effect):
+    job: str
+    ref: str
+
+
+@dataclass(frozen=True)
+class DownloadProgressed(Event, feature="library"):
+    job: str
+    progress: float
+
+
+@dataclass(frozen=True)
+class Downloaded(Event):
+    of: DownloadAudio
+    file: str
+    hit: Hit
+    added: str
+
+
+@dataclass(frozen=True)
+class DownloadFailed(Event):
+    of: DownloadAudio
+    reason: str
+
+
+@dataclass(frozen=True)
+class WarmSources(Effect): ...
