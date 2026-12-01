@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 CONTAINERS = ast.Tuple | ast.List | ast.Set
 MESSAGE = (
-    "{} is compared with a copy of its own literal: the test fails only when one of"
+    "{} is compared with a copy of its own value: the test fails only when one of"
     " the two changes. Test the code that reads it."
 )
 
@@ -36,8 +36,10 @@ def copies(test: ast.expr) -> list[str]:
     sides = [test.left, *test.comparators]
     pairs = zip(test.ops, sides, sides[1:], strict=False)
     equal = [(a, b) for op, a, b in pairs if isinstance(op, ast.Eq)]
-    both = [*equal, *[(b, a) for a, b in equal]]
-    return [ast.unparse(a) for a, b in both if constant(a) and literal(b)]
+    both = [*equal, *[(b, a) for a, b in equal if not constant(a)]]
+    return [
+        ast.unparse(a) for a, b in both if constant(a) and (literal(b) or constant(b))
+    ]
 
 
 def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
