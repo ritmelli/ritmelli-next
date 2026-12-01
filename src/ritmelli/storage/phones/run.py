@@ -68,7 +68,11 @@ def _split(
                 phones.append(phone)
                 rows[phone.id] = given
             case refused:
-                why = message("ritmelli.kernel", refused.key, **refused.params).text
+                why = (
+                    message("ritmelli.kernel", refused.key, **refused.params).text
+                    if isinstance(item, dict)
+                    else "It is not a JSON object."
+                )
                 notes.append(
                     f"library/{NAME}: item {n} is not shown,"
                     f" and every save keeps it as it is. {why}"

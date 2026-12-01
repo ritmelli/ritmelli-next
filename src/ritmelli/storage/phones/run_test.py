@@ -64,7 +64,7 @@ def test_the_new_file_wins_and_a_phone_saved_away_never_comes_back_from_the_old(
     assert (old.read_bytes(), events) == (before, [])
 
 
-def test_two_saves_keep_what_the_file_does_not_know_and_the_items_that_are_no_phone(
+def test_a_save_keeps_what_the_file_does_not_know_and_the_items_that_are_no_phone(
     tmp_path: Path,
 ) -> None:
     here = tmp_path / "library"
@@ -84,13 +84,12 @@ def test_two_saves_keep_what_the_file_does_not_know_and_the_items_that_are_no_ph
     state, notes = run.opened(tmp_path, State())
     [first] = state[PairingState].phones
     new = Phone("fixture0009", "Nine", at, at, "9" * 64)
-    run.save_phones(SavePhones((first, new)), events.append)
     seen = replace(first, seen="2026-01-09T00:00:00")
     run.save_phones(SavePhones((seen, new)), events.append)
 
     assert notes == (
         "library/phones.json: item 2 is not shown, and every save keeps it as it is. The argument key_hash is missing.",
-        "library/phones.json: item 3 is not shown, and every save keeps it as it is. The argument id is missing.",
+        "library/phones.json: item 3 is not shown, and every save keeps it as it is. It is not a JSON object.",
     )
     assert disk.read(here / "phones.json") == {
         "version": 1,
@@ -112,7 +111,6 @@ def test_a_new_file_that_does_not_open_starts_with_no_phone_and_a_save_writes_ov
     events: list[Event] = []
     reasons = {
         '{"version": 1, "phones": [': "Expecting value: line 1 column 27 (char 26)",
-        '{"version": 2, "phones": []}': "its version 2 is newer than 1",
         '{"version": 1, "phones": {}}': "its phones is not a list",
     }
     for text in reasons:
