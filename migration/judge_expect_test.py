@@ -1,5 +1,7 @@
+import shutil
 import time
 from collections.abc import Callable
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -12,9 +14,9 @@ from judge_test import NEW, OLD, SKIP, Run
 
 run = judge_test.run
 
-type Side = tuple[Callable[..., object], dict[str, Callable[[Any], int]]]
+type Side = tuple[Callable[..., object], dict[str, Callable[[Any, Any], int]]]
 
-IGNORED: dict[str, Callable[[Any], int]] = {"skip": lambda _: 200}
+IGNORED: dict[str, Callable[[Any, Any], int]] = {"skip": lambda _, __: 200}
 START = {"deck.title": "One", "deck.status": "playing", "queue.titles": ["Two"]}
 STILL = 'deck.title="One" expected "Two" in 1 s'
 CASES: dict[str, tuple[dict[str, Side], str]] = {
@@ -31,7 +33,7 @@ CASES: dict[str, tuple[dict[str, Side], str]] = {
         f"old {STILL}",
     ),
     "the old side answers 500": (
-        {"old": (old.look, {"skip": lambda _: 500})},
+        {"old": (old.look, {"skip": lambda _, __: 500})},
         "old replied 500",
     ),
 }
@@ -56,11 +58,15 @@ def test_a_side_that_ignores_the_action_or_answers_it_otherwise_fails(
     assert run(OLD, NEW, {"skip": SKIP})[:2] == (1, f"FAIL skip step 1: {said}\n")
 
 
-def test_a_state_that_does_not_hold_fails(run: Run) -> None:
-    played = 'DECK[:] = [QUEUE.pop(0), "playing"]'
-    ends = f'{played}; threading.Timer(0.1, DECK.__setitem__, (1, "ended")).start()'
+def test_a_state_that_does_not_hold_fails(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shown = 'seen = {"track": DECK[0] and {"title": DECK[0]}, "status": DECK[1]}'
+    ends = f'{shown}; DECK[1] = DECK[1].replace("playing", "ended")'
+    shutil.copy(judge.SCRIPTS / "skip.toml", tmp_path)
+    monkeypatch.setattr(judge, "SCRIPTS", tmp_path)
     said = 'FAIL skip step 1: old deck.status="ended" expected "playing" for 1 s\n'
-    assert run(OLD.replace(played, ends), NEW, {})[:2] == (1, said)
+    assert run(OLD.replace(shown, ends), NEW, {})[:2] == (1, said)
 
 
 def test_scripts_in_a_row_keep_apart_and_a_step_with_no_expect_is_refused(

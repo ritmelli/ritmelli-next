@@ -12,3 +12,11 @@ CATCH_UP_S = Constant(
 LAP_SLEEP_S = Constant(
     0.002, "s", why="Well inside a block of 10 ms; the 1 ms timer wakes it on time."
 )
+MIC_MAX = Constant(
+    8, "blocks", why="Never more than about 80 ms of delay in the voice."
+)
+VOICE_ALIVE_S = Constant(
+    0.2,
+    "s",
+    why="The microphone the app opens already carries the music while the filter runs.",
+)
