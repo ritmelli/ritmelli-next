@@ -9,7 +9,9 @@
     {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:59+00:00", "tool": "pytest"},
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:59+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:45:33+00:00", "tool": "pytest"},
-    {"file": "src/ritmelli/features/catalog_test.py", "rule": "uv run pytest", "time": "2026-12-01T21:35:20+00:00", "tool": "pytest"}
+    {"file": "src/ritmelli/features/catalog_test.py", "rule": "uv run pytest", "time": "2026-12-01T21:35:20+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/features/playback/play_now_test.py", "rule": "command-cases-packed", "time": "2026-12-01T22:18:43+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "tools/lint/command_cases_packed_test.py", "rule": "uv run pytest", "time": "2026-12-01T22:19:12+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "e59f0c3e6573859f0f90a193f0062f48e235614b7961f27e9321457d06aaf966"
+  "fingerprint": "de79f3d37712f388408db8ac8c520bd7d5c40fb3b479b8d3fe063876b9f758ca"
 }
