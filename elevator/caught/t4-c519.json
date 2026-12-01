@@ -23,5 +23,5 @@
     {"file": "", "rule": "uv run python tools/ui.py", "time": "2026-12-01T17:29:58+00:00", "tool": "python tools/ui.py"},
     {"file": "src/ritmelli/transports/mock_test.py", "rule": "collection-literal-concatenation", "time": "2026-12-01T20:43:23+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "606f042084a757c18064f7564ccf174f8165c7d097eb81379643d3143d6f5caa"
+  "fingerprint": "7c7234c6f847ed866b9183c627166fd332ab049c5da42c804ecff1edcd59b7f0"
 }

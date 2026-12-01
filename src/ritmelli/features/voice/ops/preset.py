@@ -40,9 +40,8 @@ def _rows(name: str, stage: Stage, rate: float) -> list[tuple[int, list[float]]]
     try:
         numbers = write(rate, *(_float32(stage.numbers[each]) for each in names))
     except ArithmeticError as error:
-        given = dict(stage.numbers)
         raise ValueError(
-            f"{name}: a {stage.kind} stage with {given} fails: {error}"
+            f"{name}: a {stage.kind} stage with {stage.numbers} fails: {error}"
         ) from error
     return [(code, numbers)] if numbers else []
 
