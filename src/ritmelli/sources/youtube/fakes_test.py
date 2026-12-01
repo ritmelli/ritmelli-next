@@ -67,7 +67,10 @@ class FakeMusic:
         return self.answers["artist"][channelId]
 
     def suggestions(self, text: str) -> Any:
-        return self.answers["suggestions"][text]
+        answer = self.answers["suggestions"][text]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
 
 def plant_youtube_dl(

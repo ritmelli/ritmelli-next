@@ -1,0 +1,21 @@
+[seed.library]
+shelf = [{id = "quick:ends", title = "Ends", duration = 3.0, youtube_id = "mockvideo04", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00"}]
+
+[seed.playback]
+on_top = [
+    {ref = "shelf:o1", title = "O1"},
+    {ref = "shelf:o2", title = "O2"},
+    {ref = "shelf:o3", title = "O3"},
+    {ref = "shelf:o4", title = "O4"},
+    {ref = "shelf:o5", title = "O5"},
+    {ref = "shelf:o6", title = "O6"},
+    {ref = "shelf:o7", title = "O7"},
+    {ref = "shelf:o8", title = "O8"},
+]
+
+[[step]]
+role = "phone"
+command = "play"
+args = {id = "quick:ends"}
+reply = {ok = true, data = {on_top = true}}
+state = {"playback.on_top" = [{ref = "shelf:o2"}, {ref = "shelf:o3"}, {ref = "shelf:o4"}, {ref = "shelf:o5"}, {ref = "shelf:o6"}, {ref = "shelf:o7"}, {ref = "shelf:o8"}]}

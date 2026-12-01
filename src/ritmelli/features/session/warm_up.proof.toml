@@ -1,0 +1,5 @@
+[[step]]
+role = "remote"
+command = "warm_up"
+args = {}
+reply = {ok = true}

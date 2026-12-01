@@ -43,3 +43,6 @@ class LibraryState:
     shelf: tuple[Record, ...] = shown((), to={Role.PHONE})
     downloads: tuple[Download, ...] = shown((), to={Role.PHONE})
     unread: tuple[str, ...] = shown((), to={Role.PHONE})
+    listen_ref: str | None = None
+    listen_from: float = 0.0
+    listen_left: float = 0.0

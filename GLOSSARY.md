@@ -12,6 +12,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - aparelho mudo = silent device (one that opens with no error and gives no frame, until its cable is pulled)
 - aquecer = warm (making a source child ready before a request: its libraries imported and its connections fresh)
 - arquivado = archived (a finding whose issue is closed other than as completed, as the owner's triage closes it as not planned: it stays closed when it comes back)
+- arquivo antigo = old file (a data file that v0.3.0 to v0.7.0 wrote; the new line may read it and never writes it, except `janela.json`, which it writes in the shape of v0.7.0)
 - arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
 - automático = autoplay (while it is on, the similar tracks of the last record a person chose sit at the end of the queue, so it never runs out)
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
@@ -23,6 +24,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - chave do celular = phone key (the secret a phone gets when it pairs and sends back in its cookie; the state keeps only its sha256)
 - código de pareamento = pairing code (the six digits the pc shows; typed on a phone, it pairs it, once, within 5 minutes)
 - decodificador = decoder (what gives the audio of a stream in blocks of 48 kHz)
+- disco = record (one item of the shelf, with its audio file in the data folder)
 - disjuntor = breaker (the count that turns the fast stream off in a child: two failures in a row, or one that says "not a bot")
 - dono do estado = keeper (the one thread that changes the state)
 - efeito = effect
@@ -59,6 +61,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - papel = role
 - parecida = similar (a track the source finds for the autoplay; in the queue, a similar entry)
 - passagem = transition
+- pasta de dados = data folder (where the data of a person lives: %LOCALAPPDATA%\Ritmelli, or %LOCALAPPDATA%\Vitrola when only Vitrola is there, or when the `library.json` of Ritmelli has no records and the one of Vitrola has)
 - pasta protegida = protected folder
 - peça = piece (a part of the page, in `ui/src/pieces/<piece>/`, with its piece.js, piece.css and texts.toml)
 - pedido = request (a text to play now or put in the queue: the app searches it and picks one hit)
@@ -66,6 +69,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - portão do som = sound gate (the bench that compares the laps of the sound thread with v0.7.0 on the owner's PC)
 - prateleira = shelf
 - prato = deck
+- preferência gravada = setting (a field of a slice the app saves and starts with, named `<feature>.<field>`)
 - preparo do microfone = mic setup (the --microfone mode: puts the filter on each microphone and takes it off)
 - promover = promote (the label of a finding that two PRs had: it waits for the owner's triage)
 - pulso = heartbeat (the time the app writes in the ring; without it the filter gives the voice back within 1 s)
