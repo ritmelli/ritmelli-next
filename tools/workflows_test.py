@@ -1,3 +1,4 @@
+import json
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,13 @@ const reviewed = { in_dir: true, head: 'a'.repeat(40), findings: [], patterns: [
 const agent = async (_, { agentType }) => agentType === 'reviewer' ? reviewed : null
 new AsyncFunction('args', 'agent', 'phase', body.replace('export const meta', 'const meta'))({ n: 2, pr: 7 }, agent, () => {})
   .then(round => console.log(JSON.stringify(round)), error => console.log(error.message))
+"""
+RUN = """
+const AsyncFunction = (async () => {}).constructor
+const body = require('fs').readFileSync(process.argv[1], 'utf8')
+const run = new AsyncFunction('args', 'phase', 'agent', 'parallel', body.replace('export const meta', 'const meta'))
+const agent = async (_, options) => console.log(options.label)
+run(JSON.parse(process.argv[2]), () => {}, agent, async () => []).catch(error => console.log(error.message))
 """
 
 
@@ -42,3 +50,17 @@ def test_a_round_whose_author_returns_nothing_stops_with_its_number() -> None:
     node = ["node", "-e", ROUND_WITH_A_SILENT_AUTHOR, str(WORKFLOWS / "pr-round.js")]
     result = subprocess.run(node, capture_output=True, encoding="utf-8")
     assert result.stdout == "review round 2 of #7: the author returned nothing\n"
+
+
+def test_stage_plan_with_an_empty_or_missing_argument_stops_before_any_agent() -> None:
+    args = json.dumps({"front": ""})
+    node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
+    result = subprocess.run(node, capture_output=True, encoding="utf-8")
+    assert result.stdout == "stage-plan: args lacks front, title, scope, out\n"
+
+
+def test_stage_plan_with_its_four_arguments_runs_its_first_agent() -> None:
+    args = json.dumps({"front": "f", "title": "t", "scope": "s", "out": "o"})
+    node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
+    result = subprocess.run(node, capture_output=True, encoding="utf-8")
+    assert result.stdout.splitlines()[0] == "map:f"
