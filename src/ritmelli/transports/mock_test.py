@@ -1,5 +1,6 @@
 import io
 import json
+import shutil
 import sys
 import threading
 from http.client import HTTPConnection, HTTPResponse
@@ -10,14 +11,20 @@ from typing import Any
 import pytest
 
 from ritmelli.features.pairing.ops.hashed import hashed
+from ritmelli.storage.legacy import folder
 from ritmelli.transports import mock
 from ritmelli.transports.http_local import COOKIE, REMOTE
 
 ONE = {"qid": "q1", "ref": "mock:one", "title": "One"}
+FIXTURE = Path(folder.__file__).with_name("fixtures") / "v0.4.1"
+NOTE = (
+    "setting mix.gone: no slice has this field."
+    " It is left out of the state, and the file keeps it."
+)
 
 
 def sent(
-    connection: HTTPConnection, name: str, args: dict[str, str], headers: dict[str, str]
+    connection: HTTPConnection, name: str, args: dict[str, Any], headers: dict[str, str]
 ) -> Any:
     connection.request("POST", f"/api/command/{name}", json.dumps(args), headers)
     return json.loads(connection.getresponse().read())["data"]
@@ -32,6 +39,12 @@ def asked(address: str, method: str, path: str, **given: Any) -> HTTPResponse:
 def role_heard(events: HTTPResponse, /) -> str:
     events.readline()
     return json.loads(events.readline().removeprefix(b"data: "))["role"]
+
+
+def first_state(address: str, /) -> Any:
+    events = asked(address, "GET", "/api/events")
+    lines = [events.readline() for _ in range(5)]
+    return json.loads(lines[-1].removeprefix(b"data: "))["state"]
 
 
 def test_each_port_answers_its_role_from_memory_and_closes_when_stdin_does(
@@ -120,3 +133,48 @@ def test_the_public_port_pairs_a_phone_and_then_knows_it_by_its_cookie(
     assert json.loads(paired[2])["data"] == {"id": hashed(key)[:8]}
     assert attributes == "HttpOnly; Max-Age=34560000; Path=/; SameSite=Strict"
     assert known == ("phone", cookie)
+
+
+def test_data_opens_the_folder_of_the_base_under_the_seed_and_starts_again_with_its_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base, seed = tmp_path / "base", tmp_path / "seed.json"
+    shutil.copytree(FIXTURE, base)
+    settings = base / "Vitrola" / "library" / "settings.json"
+    settings.write_text('{"version": 1, "values": {"mix.gone": 1}}', "utf-8")
+    given = {"queue": {"items": [ONE]}, "mix": {"volume": 0.2}}
+    seed.write_text(json.dumps(given), "utf-8")
+    monkeypatch.setattr(folder, "base", lambda: tmp_path / "local")
+    pipe = io.BytesIO()
+    seen: list[Any] = []
+
+    def talk() -> str:
+        pc = json.loads(pipe.getvalue().splitlines()[-1])["pc"].removeprefix("http://")
+        seen.append(first_state(pc))
+        if len(seen) == 1:
+            connection = HTTPConnection(pc, timeout=1)
+            sent(connection, "skip", {}, {})
+            sent(connection, "volume", {"level": 0.3}, {})
+        return ""
+
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(pipe, "utf-8"))
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(read=talk))
+    data = ["--data", str(base)]
+    assert [mock.main(["--seed", str(seed), *data]), mock.main(data)] == [0, 0]
+    first, again = seen
+    shelf = [each["id"] for each in first["library"]["shelf"]]
+    assert shelf == ["fixture0001", "fixture0002"]
+    assert [first["mix"]["volume"], again["mix"]["volume"]] == [0.2, 0.3]
+    assert capsys.readouterr().err.splitlines() == [NOTE, NOTE]
+
+
+def test_data_whose_folder_is_the_one_of_this_pc_exits_with_2_and_says_why(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    local = tmp_path / "local"
+    monkeypatch.setattr(folder, "base", lambda: local)
+    assert mock.main(["--data", str(local)]) == 2
+    assert capsys.readouterr().err == (
+        f"--data {local}: {local / 'Ritmelli'} is or leads into the data folder of"
+        " this PC, which --mock never opens\n"
+    )

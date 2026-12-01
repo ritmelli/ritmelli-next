@@ -215,10 +215,10 @@ That report is the proof card. The merge queue takes only PASS.
 The card sits under `## Proof` in the PR body and ends with the line `Verdict: PASS on <head>`. The Budget check reads
 that line on the current head, so a push after the proof asks for the proof again.
 
-The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect is answered
-from memory, and the app listens on three free ports of `127.0.0.1`: one for `pc`, one for `phone`, and one for
-`public`, where the cookie of a paired phone gives `phone`. The `remote` goes in through the `pc` port, with a token.
-The step reads the commands from `GET /api/contract`:
+The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect but those of
+`storage` in a script with `restart = true` (below) is answered from memory, and the app listens on three free ports
+of `127.0.0.1`: one for `pc`, one for `phone`, and one for `public`, where the cookie of a paired phone gives `phone`.
+The `remote` goes in through the `pc` port, with a token. The step reads the commands from `GET /api/contract`:
 
 - a shell answers 501 to `{}`, through the first of its roles among `pc`, `phone` and `remote`;
 - a filled command answers its `example` with 200, or with 409 for a refusal, through each of its roles but `public`,
@@ -250,7 +250,10 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
 
 - `[seed.<subject>]` holds fields of the slice of that feature at the start. A field or a feature it leaves out keeps
   its default.
-- The steps run in order. A step takes only `role`, `command`, `args`, `reply` and `state`. Another key fails it.
+- The steps run in order. A step takes only `role`, `command`, `args`, `reply` and `state`, or only `restart = true`.
+  Another key fails it.
+- `restart = true` closes the standard input of the app, fails unless the app exits with 0 within 2 s, and starts it
+  again on the same data folder, with no seed. A script with that step runs the app with `--data` on a new folder.
 - A step that sends has `role`, `command` and `args`, `{}` for none: `POST /api/command/<command>` with `args` as the
   body. The role is `pc`, `phone`, `public` or `remote`. A step sends no cookie, so a `public` step stays `public`.
   Each `remote` step sends a new `X-Ritmelli-Id`.
