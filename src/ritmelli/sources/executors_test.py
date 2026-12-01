@@ -1,0 +1,39 @@
+from ritmelli.kernel import Event
+from ritmelli.kernel.effect import executors
+from ritmelli.sources import effects
+
+RAIL_OF = {
+    effects.Resolve: "sources",
+    effects.SearchTracks: "sources",
+    effects.FindSongs: "sources",
+    effects.FindSimilar: "sources",
+    effects.FindAlbumTrack: "sources",
+    effects.DownloadAudio: "sources",
+    effects.WarmSources: "sources",
+}
+FEATURE_OF = {
+    effects.Resolved: None,
+    effects.ResolveFailed: None,
+    effects.TracksFound: None,
+    effects.SearchFailed: None,
+    effects.SongsFound: None,
+    effects.SongsFailed: None,
+    effects.SimilarFound: None,
+    effects.SimilarFailed: None,
+    effects.AlbumTrackFound: None,
+    effects.AlbumTrackFailed: None,
+    effects.DownloadProgressed: "library",
+    effects.Downloaded: None,
+    effects.DownloadFailed: None,
+}
+
+
+def test_the_mock_runs_each_effect_of_the_sources_on_its_rail() -> None:
+    found = executors("mock", ("ritmelli.sources",))
+    assert {effect: each.rail for effect, each in found.items()} == RAIL_OF
+
+
+def test_each_event_of_the_sources_belongs_to_its_feature() -> None:
+    events = Event.__subclasses__()
+    ours = [each for each in events if each.__module__.startswith("ritmelli.sources.")]
+    assert {event: event.feature for event in ours} == FEATURE_OF
