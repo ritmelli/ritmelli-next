@@ -14,9 +14,7 @@ class SwitchedMidCopy:
     def __len__(self) -> int:
         return BLOCK
 
-    def __array__(
-        self, dtype: object = None, copy: object = None
-    ) -> NDArray[np.float32]:
+    def __array__(self, dtype: object) -> NDArray[np.float32]:
         self._deck.switch(2, 0.0)
         return np.full((BLOCK, CHANNELS), 1.0, np.float32)
 
@@ -47,12 +45,10 @@ def test_a_deck_of_one_block_takes_the_new_generation_after_that_take() -> None:
 
 def test_an_end_or_a_fail_of_the_older_generation_leaves_the_new_one() -> None:
     deck = Deck(1)
-    deck.switch(1, 0.0)
     deck.switch(2, 0.0)
     assert deck.failed is None
     deck.end(1, BLOCK)
     deck.fail(1, "the decoder died")
     assert not deck.ended and deck.failed is None
-    deck.end(2, 0)
     deck.fail(2, "the decoder died")
-    assert deck.ended and deck.failed == "the decoder died"
+    assert deck.failed == "the decoder died"

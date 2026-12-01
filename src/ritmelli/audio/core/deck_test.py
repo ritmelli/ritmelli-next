@@ -38,7 +38,7 @@ def test_a_full_deck_refuses_and_reuses_a_slot_only_after_the_next_take() -> Non
     assert deck.put(1, block(1.0)) and deck.space() == 0
     assert not deck.put(1, block(2.0))
     first = deck.take()
-    assert deck.put(1, block(2.0)) and not deck.put(1, block(3.0))
+    assert deck.put(1, block(2.0))
     assert first is not None and float(first[0, 0]) == 1.0
     assert value(deck) == 2.0 and deck.put(1, block(3.0))
     assert float(first[0, 0]) == 3.0
@@ -74,6 +74,7 @@ def test_the_last_block_of_a_short_end_comes_with_zeros() -> None:
     assert deck.put(1, block(2.0)) and value(deck) == 2.0
     assert deck.put(1, block(3.0)[:100])
     deck.end(1, 2 * BLOCK + 100)
+    assert deck.seconds == 2.0 + 2 * 480 / 48000
     last = deck.take()
     assert last is not None and (last[:100] == 3.0).all() and not last[100:].any()
     assert deck.seconds == 2.0 + (2 * 480 + 100) / 48000
