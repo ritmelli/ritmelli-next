@@ -64,11 +64,12 @@ def test_a_queued_video_is_never_added_twice_and_a_paused_deck_takes_it_now() ->
     two = Entry("q2", TWO.ref, "Two", 200.0)
     queue = QueueState((Q1, two), shuffle=True, built_order=("q2", "q1"))
     playing = SHELF.put(queue).put(PlaybackState(ZERO, "playing"))
-    paused = SHELF.put(queue).put(PlaybackState(ZERO, "paused"))
+    record = replace(queue, items=(Q1, replace(two, ref="shelf:r2")))
+    paused = SHELF.put(record).put(PlaybackState(ZERO, "paused"))
     already = Requested("already_queued", "Two", 2)
     assert found(playing, (TWO,), "queue") == Outcome(playing, result=already)
     left = paused.put(replace(queue, items=(Q1,), built_order=("q1",)))
-    taken = Track(TWO.ref, "Two", 200.0)
+    taken = Track("shelf:r2", "Two", 200.0)
     assert found(paused, (TWO,), "queue") == asked(left, taken, "Two")
 
 
