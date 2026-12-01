@@ -109,3 +109,50 @@ class CutVoice(AudioCommand):
 @dataclass(frozen=True)
 class MicRate(AudioEvent):
     hz: int
+
+
+@dataclass(frozen=True)
+class Hold(AudioCommand):
+    token: int
+    deck: int
+
+
+@dataclass(frozen=True)
+class Continue(AudioCommand):
+    token: int
+    deck: int
+
+
+@dataclass(frozen=True)
+class Jump(AudioCommand):
+    token: int
+    deck: int
+    generation: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Held(AudioEvent):
+    token: int
+    frame: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Continued(AudioEvent):
+    token: int
+    frame: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Moved(AudioEvent):
+    token: int
+    frame: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class Starved(AudioEvent):
+    token: int
+    frame: int
