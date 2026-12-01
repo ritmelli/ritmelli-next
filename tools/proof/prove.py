@@ -85,13 +85,15 @@ def _state(pc: str, want: dict[str, Any]) -> list[str]:
     events.request("GET", "/api/events")
     sock = events.sock
     lines = iter(events.getresponse())
-    wrong = _mismatches(want, {})
+    wrong, before = ["no state"], b""
     with suppress(StopIteration, TimeoutError):
         while wrong and (left := deadline - time.monotonic()) > 0:
             sock.settimeout(left)
-            if next(lines) == b"event: state\n":
-                seen = json.loads(next(lines).removeprefix(b"data: "))["state"]
+            line = next(lines)
+            if before == b"event: state\n":
+                seen = json.loads(line.removeprefix(b"data: "))["state"]
                 wrong = _mismatches(want, seen)
+            before = line
     return wrong
 
 

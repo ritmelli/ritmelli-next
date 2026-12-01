@@ -13,6 +13,7 @@ import pytest
 APP = "import sys; print(sys.argv[1], flush=True); sys.stdin.read()"
 SCRIPT = '[[step]]\nstate = {"mix.volume" = 0.5}\n'
 FAILED = "FAIL volume.proof.toml step 1: mix.volume 0.2 does not match 0.5"
+EVENT = b"event: state\n"
 
 
 def states(*volumes: float) -> bytes:
@@ -20,9 +21,10 @@ def states(*volumes: float) -> bytes:
     return "".join(f"event: state\ndata: {each}\n\n" for each in seen).encode()
 
 
-def proved(tmp_path: Path, writes: list[tuple[float, bytes]]) -> int:
+def proved(tmp_path: Path, writes: list[tuple[float, bytes]], late: float = 0.0) -> int:
     class Events(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
+            time.sleep(late)
             self.send_response(200)
             self.end_headers()
             if self.path == "/api/contract":
@@ -52,12 +54,12 @@ def test_a_state_that_matches_after_one_that_does_not_passes(
     assert capsys.readouterr().out.splitlines() == ["PASS volume.proof.toml step 1"]
 
 
-def test_a_stream_that_matches_only_after_the_deadline_fails_with_the_last_state(
+def test_a_state_whose_data_line_comes_after_the_deadline_fails_with_the_last_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(prove, "SETTLE", 0.3)
-    late = [(0.0, states(0.2)), (0.2, states(0.2)), (0.2, states(0.5))]
-    assert proved(tmp_path, late) == 1
+    split = [(0.2, states(0.2) + EVENT), (0.2, states(0.5).removeprefix(EVENT))]
+    assert proved(tmp_path, split) == 1
     assert capsys.readouterr().out.splitlines() == [FAILED]
 
 
@@ -73,5 +75,17 @@ def test_a_state_seen_when_2_s_are_over_on_the_monotonic_clock_does_not_count(
 ) -> None:
     clock = itertools.chain([0.0, 0.0], itertools.repeat(2.0))
     monkeypatch.setattr(prove, "time", SimpleNamespace(monotonic=clock.__next__))
-    assert proved(tmp_path, [(0.0, states(0.2, 0.5))]) == 1
-    assert capsys.readouterr().out.splitlines() == [FAILED]
+    assert proved(tmp_path, [(0.0, states(0.5))]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL volume.proof.toml step 1: no state"
+    ]
+
+
+def test_a_stream_that_holds_its_headers_past_the_deadline_times_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(prove, "SETTLE", 0.3)
+    assert proved(tmp_path, [], late=0.6) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL volume.proof.toml step 1: timed out"
+    ]
