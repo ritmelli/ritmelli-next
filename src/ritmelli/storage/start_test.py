@@ -150,22 +150,32 @@ def test_a_v070_folder_opens_with_its_records_its_11_choices_and_the_phone_key_h
     assert {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")} == before
 
 
-def test_a_cut_old_shelf_gives_one_note_and_the_choices_and_phones_still_open(
+def test_a_cut_old_shelf_gives_its_note_between_the_others_and_the_rest_opens(
     tmp_path: Path,
 ) -> None:
     shutil.copytree(FIXTURES / "v0.7.0", tmp_path, dirs_exist_ok=True)
     old = tmp_path / "Ritmelli" / "library" / "library.json"
     old.write_bytes(old.read_bytes()[:430])
+    phones = old.with_name("celulares.json")
+    phones.write_bytes(phones.read_bytes()[:-1] + b", 0]")
+    old.with_name("settings.json").write_bytes(
+        b'{"version": 1, "values": {"mix.gone": 1}}'
+    )
     before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
 
     state, notes = load(REGISTRY.slices, tmp_path / "Ritmelli")
 
     assert notes == (
         (
+            "setting mix.gone: no slice has this field."
+            " It is left out of the state, and the file keeps it."
+        ),
+        (
             "library/library.json does not open: Unterminated string starting at:"
             " line 15 column 18 (char 399). None of its records come in this run,"
             " and it is kept as it is"
         ),
+        "library/celulares.json: left out 1 of 2 items, which are not phones",
     )
     assert state[LibraryState].shelf == ()
     assert state[TelemetryState] == TelemetryState(choice="on", text_version="2")
