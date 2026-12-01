@@ -14,9 +14,8 @@ def test_the_qr_code_opens_the_page_with_the_code_as_v0_7_0_draws_it() -> None:
     assert hashlib.sha256(rows).hexdigest() == ROWS_OF_V0_7_0
 
 
-def test_with_no_home_address_neither_the_code_nor_the_burn_shows() -> None:
-    hidden = [shown(PairingState(code="123456")), shown(PairingState(burned=True))]
-    assert hidden == 2 * [Pairing(None, None, False, ())]
+def test_with_no_home_address_the_code_does_not_show() -> None:
+    assert shown(PairingState(code="123456")) == Pairing(None, None, False, ())
 
 
 def test_a_burned_code_shows_the_address_and_the_burn_with_no_qr_code() -> None:

@@ -5,7 +5,7 @@ home_url = "http://192.0.2.1:8799/t/ritmelli/"
 role = "pc"
 command = "show_pairing"
 args = {path = "/"}
-state = {"pairing.code" = "123456", "pairing.burned" = false}
+state = {"pairing.code" = "123456"}
 
 [step.reply]
 ok = true

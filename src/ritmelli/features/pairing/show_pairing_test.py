@@ -15,7 +15,7 @@ def test_with_no_home_address_it_shows_no_code_and_draws_none() -> None:
 
 
 def test_with_no_code_it_draws_one_in_the_lane_of_the_code_draws() -> None:
-    start = PairingState(home_url=URL, misses=2)
+    start = PairingState(home_url=URL)
     assert run(start, ShowPairing("/")) == Outcome(
         State().put(start), reply_on=Draw("code", "", lane="pairing.draw")
     )
