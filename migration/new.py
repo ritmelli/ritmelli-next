@@ -30,6 +30,7 @@ READERS: dict[str, Callable[[Any], object]] = {
 COMMANDS = (
     "skip play_queued volume move remove clear shuffle play monitor monitor_volume"
     " auto_level mute voice_monitor voice_monitor_volume duck"
+    " pause resume toggle stop previous"
 ).split()
 
 
@@ -53,7 +54,8 @@ def command(name: str, ask: Ask, args: dict[str, Any], /) -> Any:
 
 
 ACTIONS: dict[str, Callable[[Ask, dict[str, Any]], Any]] = {
-    name: partial(command, name) for name in COMMANDS
+    **{name: partial(command, name) for name in COMMANDS},
+    "enqueue_shelf": partial(command, "enqueue"),
 }
 
 
