@@ -23,8 +23,9 @@ def test_a_suggested_song_with_every_word_of_the_request_wins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     glass = client.hit("bcdefghijkl", "Glass Tide", None, "Lumen Vale")
+    again = client.hit("cdefghijklm", "Paper Moons", None, "Lumen Vale")
     text = "Paper Moons Lumen Vale"
-    plant(monkeypatch, suggestions={text: ([], [glass, PAPER])})
+    plant(monkeypatch, suggestions={text: ([], [glass, PAPER, again])})
     assert songs.find(text, 3) == [PAPER]
 
 
