@@ -65,14 +65,14 @@ def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf
             data, file.VERSION, {"records": list, "imported": list}
         )
     if not isinstance(checked, disk.Unreadable):
-        said: list[str] = []
-        kept, _, aside = _split(f"library/{NAME}", checked and checked["records"], said)
+        kept, _, aside = _split(
+            f"library/{NAME}", checked and checked["records"], notes
+        )
         try:
             shelf = file.opened(checked and {**checked, "records": [*kept]}, old)
         except TypeError:
             checked = disk.Unreadable("its imported holds a list or an object")
         else:
-            notes += said
             return replace(shelf, aside=tuple(aside))
     blocked = (
         f"library/{NAME} does not open: {checked.reason}. It is kept as it is,"
