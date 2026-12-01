@@ -3,7 +3,7 @@ import sys
 from collections.abc import Mapping
 from functools import reduce
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from yt_dlp import YoutubeDL
 from ytmusicapi import YTMusic
@@ -68,7 +68,7 @@ def options() -> dict[str, Any]:
 def ydl(chosen: Mapping[str, Any]) -> YoutubeDL:
     key = json.dumps(chosen, sort_keys=True)
     if key not in kept_ydls:
-        kept_ydls[key] = YoutubeDL(cast(Any, chosen))
+        kept_ydls[key] = YoutubeDL(json.loads(key))
     return kept_ydls[key]
 
 

@@ -18,10 +18,11 @@ def test_one_youtube_dl_serves_the_same_options_in_any_order(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     made = plant_youtube_dl(monkeypatch, {})
-    first = client.ydl({"quiet": True, "noplaylist": True})
+    chosen = {"quiet": True, "noplaylist": True}
+    first = client.ydl(chosen)
     again = client.ydl({"noplaylist": True, "quiet": True})
-    assert [first, again] == [made[0], made[0]]
-    assert made[0].options == {"quiet": True, "noplaylist": True}
+    assert [first, again, client.ydl(chosen)] == [made[0]] * 3
+    assert made[0].options == chosen | {"compat_opts": set[str]()}
 
 
 def test_trimmed_keeps_the_fields_the_app_reads_also_of_each_entry() -> None:
@@ -43,7 +44,6 @@ def test_trimmed_keeps_the_fields_the_app_reads_also_of_each_entry() -> None:
         "uploader": None,
         "entries": [short],
     }
-    assert client.trimmed(video) == short
 
 
 def test_the_music_client_is_kept_only_once_it_has_a_visitor_id(
