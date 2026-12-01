@@ -107,6 +107,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "the --contract of the source exited with $LASTEXITCODE" }
           uv run --no-sync python installer\build_info.py contract dist\contract.json "$env:RUNNER_TEMP\contract.json"
           if ($LASTEXITCODE -ne 0) { throw "build_info.py contract exited with $LASTEXITCODE" }
+      - name: The voice effects in the exe
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $source = (git -c core.quotepath=off ls-files ':(glob)src/ritmelli/features/voice/effects/*.toml' | Split-Path -Leaf | Sort-Object) -join ' '
+          $exe = (Get-ChildItem dist\ritmelli\_internal\ritmelli\features\voice\effects\*.toml -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ' '
+          if ($exe -ne $source) { throw "the exe has the voice effects '$exe', not '$source'" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: build-${{ env.VERSION }}
