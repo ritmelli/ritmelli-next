@@ -26,9 +26,11 @@ def test_a_new_ask_while_the_decoder_opens_closes_it_unread() -> None:
     deck = Deck(2)
     opening, opened = threading.Event(), threading.Event()
     first, second = Frozen(), Tape(music(2.0), None)
+    streams: list[str] = []
 
     def open_decoder(stream: str, seconds: float) -> Decoder:
-        if stream == "b.webm":
+        streams.append(stream)
+        if stream == "c.webm":
             return second
         opening.set()
         opened.wait(1)
@@ -39,7 +41,8 @@ def test_a_new_ask_while_the_decoder_opens_closes_it_unread() -> None:
         feeder.ask(Feed(1, "a.webm", 0.0))
         assert opening.wait(1)
         feeder.ask(Feed(2, "b.webm", 0.0))
-        deck.switch(2, 0.0)
+        feeder.ask(Feed(3, "c.webm", 0.0))
+        deck.switch(3, 0.0)
         opened.set()
         assert second.closed.wait(1)
-    assert first.closed.is_set() and not first.reading.is_set()
+    assert streams == ["a.webm", "c.webm"]

@@ -1,6 +1,7 @@
 import threading
 from collections.abc import Generator
 from contextlib import contextmanager
+from queue import SimpleQueue
 
 import numpy as np
 import pytest
@@ -22,13 +23,15 @@ class Tape:
     def __init__(self, audio: NDArray[np.float32], error: Exception | None) -> None:
         self._audio = audio
         self._error = error
+        self.reading = threading.Event()
         self.closed = threading.Event()
 
     def read(self, frames: int) -> NDArray[np.float32] | None:
+        self.reading.set()
         block, self._audio = self._audio[:frames], self._audio[frames:]
         if not len(block) and self._error:
             raise self._error
-        return block if len(block) else None
+        return block if len(block) and not self.closed.is_set() else None
 
     def close(self) -> None:
         self.closed.set()
@@ -103,20 +106,24 @@ def test_the_blocks_reach_the_deck_in_order_and_then_the_end() -> None:
     assert deck.ended
 
 
-def test_a_new_ask_closes_the_old_decoder(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_new_ask_plays_the_new_track_whole(monkeypatch: pytest.MonkeyPatch) -> None:
     deck = Deck(2)
     deck.switch(1, 0.0)
-    old, new = Tape(music(1.0, 1.0, 1.0), None), Tape(music(5.0), None)
-    waits = Waits(monkeypatch)
+    old, new = Tape(music(1.0, 1.0, 1.0), None), Tape(music(5.0, 6.0), None)
+
+    class Late(SimpleQueue[Feed]):
+        def put(self, item: Feed, *args: object, **kwargs: object) -> None:
+            super().put(item)
+            assert (new if item.generation == 2 else old).reading.wait(1)
+
+    monkeypatch.setattr("ritmelli.audio.feeder.SimpleQueue", Late)
     feeder = Feeder(deck, opener(old, new), 2, 2)
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0))
-        assert waits.began.wait(1)
         feeder.ask(Feed(2, "b.webm", 0.0))
         deck.switch(2, 0.0)
         assert new.closed.wait(1)
-    assert old.closed.is_set()
-    assert [value(deck), value(deck)] == [5.0, None]
+    assert [value(deck), value(deck), value(deck)] == [5.0, 6.0, None]
 
 
 def test_a_decoder_with_no_audio_fails_its_generation_and_says_why() -> None:

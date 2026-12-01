@@ -42,8 +42,8 @@ class Feeder:
 
     def ask(self, feed: Feed) -> None:
         self._wanted: int | None = feed.generation
-        self._asked.put(feed)
         self.close_current()
+        self._asked.put(feed)
 
     def halt(self) -> None:
         self._wanted = None
@@ -61,6 +61,8 @@ class Feeder:
                 self._play(self._asked.get(timeout=BLOCK / RATE))
 
     def _play(self, feed: Feed) -> None:
+        if not self._wants(feed):
+            return
         try:
             decoder = self._open(feed.stream, feed.seconds)
         except Exception as error:

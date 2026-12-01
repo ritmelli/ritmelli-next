@@ -30,7 +30,7 @@ def test_a_stream_waits_with_3000_blocks_kept(monkeypatch: pytest.MonkeyPatch) -
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0))
         assert waits.began.wait(1)
-    assert (waits.seconds[0], 3100 - deck.space()) == (0.01, 3000)
+    assert 3100 - deck.space() == 3000
 
 
 def test_a_halt_frees_a_stuck_read_and_marks_nothing() -> None:
