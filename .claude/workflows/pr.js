@@ -71,8 +71,8 @@ const REVIEWED = {
 }
 const OPENED = {
   type: 'object',
-  properties: { pr: { type: 'number' }, head: TEXT, pushes: { type: 'number' }, rounds: { type: 'number' }, turned_down: LIST, open: LIST, patterns: LIST },
-  required: ['pr', 'head', 'pushes', 'rounds', 'turned_down', 'open', 'patterns'],
+  properties: { pr: { type: 'number' }, head: TEXT, pushes: { type: 'number' }, rounds: { type: 'number' }, open: LIST, patterns: LIST },
+  required: ['pr', 'head', 'pushes', 'rounds', 'open', 'patterns'],
 }
 
 let written = null
@@ -125,7 +125,7 @@ Once the PR is open, record them with \`--found-in round-1\`.
 \`## Review\` of the body gets, right before the attribution line, the line "Round 1 on \`${read.slice(0, 7)}\`, three reviewers:" with what you fixed, what you turned down and why, and what stays open and why.${PATTERNS.length ? `
 The patterns of the reviewers, to record with \`--found-in round-1\`:
 ${JSON.stringify(PATTERNS, null, 2)}` : ''}
-Return the number of the PR, its head, the pushes after opening, counted as \`.claude/rules.md\` says, the findings you turned down and the ones that stay open, each with why, the issues you recorded for the patterns of the reviewers, none when they gave none, and the \`rounds\` that \`git show origin/${base}:review.toml\` sets.`,
+Return the number of the PR, its head, the pushes after opening, counted as \`.claude/rules.md\` says, the findings that stay open, each with why, the issues you recorded for the patterns of the reviewers, none when they gave none, and the \`rounds\` that \`git show origin/${base}:review.toml\` sets.`,
   { label: `open:${ID}`, phase: 'Open', agentType: 'pr-author', schema: OPENED, model: MODEL })
 if (!opened) throw new Error(`review round 1 of ${ID}: the author returned nothing`)
 
