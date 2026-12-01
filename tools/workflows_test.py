@@ -12,7 +12,7 @@ for (const file of process.argv.slice(1)) {
 ROUND_WITH_A_SILENT_AUTHOR = """
 const AsyncFunction = (async () => {}).constructor
 const body = require('fs').readFileSync(process.argv[1], 'utf8')
-const reviewed = { in_dir: true, base: 'main', head: 'a'.repeat(40), findings: [], patterns: [], review_md: [] }
+const reviewed = { in_dir: true, head: 'a'.repeat(40), findings: [], patterns: [] }
 const agent = async (_, { agentType }) => agentType === 'reviewer' ? reviewed : null
 new AsyncFunction('args', 'agent', 'phase', body.replace('export const meta', 'const meta'))({ n: 2, pr: 7 }, agent, () => {})
   .then(round => console.log(JSON.stringify(round)), error => console.log(error.message))
