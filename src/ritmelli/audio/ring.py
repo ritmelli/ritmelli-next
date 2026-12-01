@@ -10,16 +10,26 @@ import numpy as np
 from numpy.typing import DTypeLike, NDArray
 
 from ritmelli.audio.core.meters import Headroom, Laps, Levels
+from ritmelli.audio.core.mixer import Mixer
+from ritmelli.audio.core.voice import To48k
 from ritmelli.audio.device import Device, Nothing
 from ritmelli.audio.messages import (
     BLOCK,
     RATE,
     AudioEvent,
     DryOut,
+    MicRate,
     ReadersChanged,
     RingFailed,
 )
-from ritmelli.audio.tuning import CATCH_UP_S, HEADROOM_BLOCKS, LAP_SLEEP_S, RING_RETRY_S
+from ritmelli.audio.tuning import (
+    CATCH_UP_S,
+    HEADROOM_BLOCKS,
+    LAP_SLEEP_S,
+    MIC_MAX,
+    RING_RETRY_S,
+    VOICE_ALIVE_S,
+)
 
 RING: dict[str, DTypeLike] = {
     "magia": "<u4",
@@ -200,7 +210,7 @@ class Lap:
     def __init__(
         self,
         open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
-        render: Callable[[], tuple[NDArray[np.float32], NDArray[np.float32] | None]],
+        mixer: Mixer,
         levels: Levels,
         laps: Laps,
         headroom: Headroom,
@@ -209,7 +219,7 @@ class Lap:
     ) -> None:
         self.port: tuple[Device, int] = (Nothing(), 0)
         self._open_ring = open_ring
-        self._render = render
+        self._mixer = mixer
         self._levels = levels
         self._laps = laps
         self._headroom = headroom
@@ -221,6 +231,12 @@ class Lap:
         self._due = 0.0
         self._readers = 0
         self._served: tuple[int, ...] = ()
+        self._to48k = To48k(int(MIC_MAX) * BLOCK)
+        self._voice = np.zeros(int(MIC_MAX) * BLOCK + BLOCK, np.float32)
+        self._voice_in = 0
+        self._voice_out = 0
+        self._voiced = -math.inf
+        self._said: tuple[int, int] | None = None
 
     def run(self, now: float) -> None:
         lap = 0.0 if self._top is None else now - self._top
@@ -229,11 +245,14 @@ class Lap:
         device, target = self.port
         try:
             ring = self._ring(now)
+            if ring is not None:
+                ring.target(target)
+                ring.heartbeat(self._mixer.mute)
+                self._listen(ring, target, now)
+            self._fallback(device, now)
             if ring is None:
                 self._by_clock(now, device)
                 return
-            ring.target(target)
-            ring.heartbeat(False)
             readers = ring.readers()
             if not readers:
                 self._by_clock(now, device)
@@ -267,6 +286,37 @@ class Lap:
             self._opened = self._open_ring()
         return None if self._opened is None else self._opened[0]
 
+    def _listen(self, ring: Ring, target: int, now: float) -> None:
+        views, hz = ring.voice()
+        if views:
+            self._keep_voice(self._to48k(views, hz))
+            self._voiced = now
+        if hz and (target, hz) != self._said:
+            self._said = (target, hz)
+            self._outbox.append(MicRate(hz))
+
+    def _fallback(self, device: Device, now: float) -> None:
+        while (block := device.voice()) is not None:
+            if now - self._voiced >= VOICE_ALIVE_S:
+                self._keep_voice(block)
+
+    def _keep_voice(self, samples: NDArray[np.float32]) -> None:
+        size, count = len(self._voice), len(samples)
+        start = self._voice_in % size
+        first = min(count, size - start)
+        self._voice[start : start + first] = samples[:first]
+        self._voice[: count - first] = samples[first:]
+        self._voice_in += count
+        newest = (self._voice_in // BLOCK - int(MIC_MAX)) * BLOCK
+        self._voice_out = max(self._voice_out, newest)
+
+    def _voice_block(self) -> NDArray[np.float32] | None:
+        if self._voice_in - self._voice_out < BLOCK:
+            return None
+        start = self._voice_out % len(self._voice)
+        self._voice_out += BLOCK
+        return self._voice[start : start + BLOCK]
+
     def _by_clock(self, now: float, device: Device) -> None:
         self._recount(0)
         self._served = ()
@@ -277,7 +327,8 @@ class Lap:
             self._due += BLOCK / RATE
 
     def _block(self, device: Device) -> NDArray[np.float32]:
-        game, headphones = self._render()
+        self._mixer.voice(self._voice_block())
+        game, headphones = self._mixer.render()
         if headphones is not None:
             device.headphones(headphones)
         return game
@@ -291,6 +342,7 @@ class Lap:
         opened, self._opened = self._opened, None
         if opened is not None:
             opened[1]()
+        self._said = None
         self._retry_at = now + RING_RETRY_S
         self._outbox.append(RingFailed(str(error)))
 
