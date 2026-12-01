@@ -5,5 +5,6 @@ from ritmelli.kernel import Message, State
 
 def test_failed_takes_the_track_off_the_deck_and_keeps_the_error() -> None:
     refused = Message("queue.play_failed", {"title": "One"}, "Could not play One.")
-    loading = State().put(PlaybackState(Track("mock:one", "One"), "loading"))
+    one = Track("mock:one", "One")
+    loading = State().put(PlaybackState(one, "loading", starting=True))
     assert failed(loading, refused)[PlaybackState] == PlaybackState(error=refused)
