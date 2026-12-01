@@ -1,0 +1,67 @@
+["search.prompt"]
+en = "Search YouTube or paste a link"
+pt = "Buscar no YouTube ou colar um link"
+
+["search.promptShort"]
+en = "Search or paste a link"
+pt = "Buscar ou colar um link"
+
+["search.resultsFor"]
+en = "Results for \"{query}\""
+pt = "Resultados para \"{query}\""
+
+["search.pastedLink"]
+en = "Pasted link"
+pt = "Link colado"
+
+["search.searching"]
+en = "Searching YouTube. This may take a few seconds."
+pt = "Buscando no YouTube. Isso pode levar alguns segundos."
+
+["search.noResults"]
+en = "No results. Try different words or paste the video link."
+pt = "Nenhum resultado. Tente outras palavras ou cole o link do vídeo."
+
+["search.linkHint"]
+en = "Save the audio from this link to the shelf, or play it now."
+pt = "Salve o áudio deste link na prateleira ou toque-o para ouvir agora."
+
+["search.loadingMore"]
+en = "Loading more results."
+pt = "Carregando mais resultados."
+
+["search.moreFailed"]
+en = "Couldn't load more results. Scroll down to try again."
+pt = "Não foi possível carregar mais resultados. Role a lista para tentar novamente."
+
+["search.end"]
+en = "End of results."
+pt = "Fim dos resultados."
+
+["search.error.offline"]
+en = "Ritmelli didn't respond."
+pt = "O Ritmelli não respondeu."
+
+["search.error.offlineHint"]
+en = "Make sure it's open and search again."
+pt = "Verifique se ele está aberto e busque novamente."
+
+["search.result.noChannel"]
+en = "Unknown channel"
+pt = "Canal desconhecido"
+
+["search.result.play"]
+en = "Play: {title}"
+pt = "Tocar: {title}"
+
+["search.result.save"]
+en = "Save to the shelf: {title}"
+pt = "Salvar na prateleira: {title}"
+
+["search.result.saved"]
+en = "On the shelf: {title}"
+pt = "Na prateleira: {title}"
+
+["search.result.queue"]
+en = "Add to queue: {title}"
+pt = "Adicionar à fila: {title}"
