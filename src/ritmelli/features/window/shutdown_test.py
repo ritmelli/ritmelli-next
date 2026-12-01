@@ -12,6 +12,8 @@ def test_the_shutdown_marks_the_app_closing_and_closes_the_window() -> None:
         State().put(WindowState(welcome_seen=True, closing=True)),
         effects=(CloseWindow(),),
     )
+    ended = PlaybackState(Track("shelf:r1", "One"), "ended")
+    assert run(ended, Shutdown()).effects == (CloseWindow(),)
 
 
 def test_a_record_that_plays_has_its_second_read_before_the_window_closes() -> None:

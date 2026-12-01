@@ -1,4 +1,3 @@
-from ritmelli.audio.effects import ReadPosition
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.retire import retire
@@ -36,7 +35,5 @@ def test_the_video_past_two_thousand_drops_the_oldest() -> None:
     assert retire(start)[0][QueueState].played == (*old[1:], VIDEO)
 
 
-def test_a_record_that_plays_leaves_with_a_read_and_one_that_ended_does_not() -> None:
-    playing = SHELF.put(PlaybackState(ONE, "playing"))
-    assert retire(playing)[1] == (ReadPosition("save:shelf:r1"),)
+def test_a_record_that_ended_leaves_with_no_read() -> None:
     assert retire(SHELF.put(PlaybackState(ONE, "ended")))[1] == ()

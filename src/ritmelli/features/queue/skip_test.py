@@ -39,3 +39,5 @@ def test_an_empty_queue_stops_the_deck_and_a_second_skip_refuses() -> None:
     assert run(stop.state, Skip()) == Outcome(
         stop.state, rejected=Rejected("queue.empty")
     )
+    playing = run(PlaybackState(zero, "playing"), Skip())
+    assert playing.effects[0] == ReadPosition("save:mock:zero")
