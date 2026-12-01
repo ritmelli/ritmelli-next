@@ -1,0 +1,32 @@
+[seed.library]
+shelf = [{id = "r1", title = "Horn", duration = 5.0, youtube_id = "mockvideo01", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00"}]
+
+[seed.playback]
+track = {ref = "mock:zero", title = "Zero"}
+status = "playing"
+
+[[step]]
+role = "phone"
+command = "play_now"
+args = {youtube_id = "mockvideo01"}
+reply = {ok = true}
+state = {"playback.track" = {ref = "shelf:r1"}, "playback.status" = "playing", "library.downloads" = [], "queue.history" = [{ref = "mock:zero"}]}
+
+[[step]]
+role = "pc"
+command = "play_now"
+args = {query = "two"}
+reply = {ok = true}
+state = {"library.shelf" = [{id = "r1"}, {id = "two", title = "Two"}], "library.downloads" = [{id = "mock:two", status = "done", record_id = "two", play = true}], "playback.status" = "playing", "queue.history" = [{ref = "mock:zero"}, {ref = "shelf:r1"}]}
+
+[[step]]
+role = "phone"
+command = "play_now"
+args = {query = "mock:fail"}
+reply = {ok = false, status = 409, error = {key = "playback.search_failed"}}
+
+[[step]]
+role = "pc"
+command = "play_now"
+args = {query = "zzz"}
+reply = {ok = false, status = 409, error = {key = "playback.not_found"}}

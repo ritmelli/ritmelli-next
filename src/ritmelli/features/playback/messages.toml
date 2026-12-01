@@ -13,3 +13,23 @@ pt = "Este disco não está mais na prateleira."
 ["playback.nothing_to_resume"]
 en = "There's no record to resume."
 pt = "Não há disco para retomar."
+
+["playback.nothing_to_play"]
+en = "Send a video id, a YouTube link or a text to search."
+pt = "Mande o id de um vídeo, um link do YouTube ou um texto para buscar."
+
+["playback.bad_duration"]
+en = "Send the duration in seconds, from 0 up to a day."
+pt = "Mande a duração em segundos, de 0 até um dia."
+
+["playback.too_long"]
+en = "Ritmelli can't play a video longer than a day."
+pt = "O Ritmelli não toca um vídeo de mais de um dia."
+
+["playback.not_found"]
+en = "YouTube found no video for that text."
+pt = "O YouTube não achou nenhum vídeo com esse texto."
+
+["playback.search_failed"]
+en = "The YouTube search failed ({detail}). Check your internet connection and try again."
+pt = "A busca no YouTube falhou. Verifique a conexão com a internet e tente novamente."

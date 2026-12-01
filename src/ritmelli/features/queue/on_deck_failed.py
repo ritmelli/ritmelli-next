@@ -1,9 +1,9 @@
 from ritmelli.audio.effects import DeckFailed
 from ritmelli.features.playback.ops.started import NowPlaying
-from ritmelli.features.queue.ops.play_failed import play_failed
+from ritmelli.features.queue.ops.stream_failed import stream_failed
 from ritmelli.kernel import Outcome, State, on
 
 
 @on(DeckFailed)
 def deck_failed(state: State, event: DeckFailed, /) -> Outcome[NowPlaying]:
-    return play_failed(state, "queue.play_failed", detail=event.reason)
+    return stream_failed(state, event.reason, None)
