@@ -12,5 +12,5 @@ def deck_ended(state: State, event: DeckEnded, /) -> Outcome[Result]:
     advanced = advance(state)
     if advanced is None:
         return Outcome(ended(state, event.frame, event.seconds))
-    state, resolve = advanced
+    state, _, resolve = advanced
     return Outcome(errored(state, error), effects=(resolve,))

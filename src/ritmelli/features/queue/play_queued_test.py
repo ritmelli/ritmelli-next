@@ -1,3 +1,4 @@
+from ritmelli.audio.effects import ReadPosition
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.play_queued import PlayQueued
 from ritmelli.features.queue.skip import Skip
@@ -26,6 +27,7 @@ def test_the_named_entry_loads_and_the_track_that_left_goes_to_the_history() -> 
                 starting=True,
             )
         ),
+        effects=(ReadPosition("save:mock:zero"),),
         reply_on=Resolve("mock:two", lane="deck.load"),
     )
 
