@@ -13,7 +13,7 @@ from pathlib import Path
 
 ARGS = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 SAVED = [Path(ARGS["--data"], "sent.json")] if "--data" in ARGS else []
-SENT = [name for saved in SAVED if saved.exists() for name in json.loads(saved.read_text())]
+SENT = [name for saved in SAVED if saved.exists() for name in json.loads(saved.read_text("utf-8"))]
 
 
 class Door(BaseHTTPRequestHandler):

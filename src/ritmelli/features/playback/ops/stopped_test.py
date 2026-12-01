@@ -17,5 +17,5 @@ def test_stopped_empties_every_field_of_the_deck_and_silences_quick_sounds() -> 
     )
     assert stopped(State().put(full)) == (
         State().put(PlaybackState()),
-        (StopDeck(lane="deck.load"), SilenceQuickSounds()),
+        (StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
     )

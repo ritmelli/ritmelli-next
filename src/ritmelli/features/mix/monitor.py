@@ -1,5 +1,5 @@
 """Hear the music in the headphones, or not. It is saved.
-As the monitor_on of POST /api/settings of v0.7.0, server.py:2226-2228."""
+As the monitor_on of POST /api/settings in `server.py:2226-2228` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 

@@ -12,7 +12,7 @@ from ritmelli.features.queue.ops.too_long import too_long
 from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
 from ritmelli.kernel import Constant, Outcome, Rejected, Result, State, on
-from ritmelli.sources.effects import Hit, TracksFound
+from ritmelli.sources.effects import Hit, SongsFound, TracksFound
 
 SHORTEST_SONG = Constant(
     4, "characters", why="A shorter name sits in too many titles to mark a version."
@@ -58,7 +58,9 @@ def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
     return next(fits, None)
 
 
-def _chosen(state: State, event: TracksFound, choice: str, /) -> Hit | None:
+def _chosen(
+    state: State, event: TracksFound | SongsFound, choice: str, /
+) -> Hit | None:
     if choice == "another":
         return _other(state, event.hits)
     if choice == "exact":
@@ -106,8 +108,7 @@ def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     return _asked(*taken, track.title)
 
 
-@on(TracksFound)
-def tracks_found(state: State, event: TracksFound, /) -> Outcome[Requested]:
+def answered(state: State, event: TracksFound | SongsFound, /) -> Outcome[Requested]:
     if not event.hits:
         return Outcome(state, result=Requested("not_found", None, None))
     mode, _, choice = event.of.tag.partition(" ")
@@ -124,3 +125,8 @@ def tracks_found(state: State, event: TracksFound, /) -> Outcome[Requested]:
         return Outcome(going.state, effects=going.effects, result=said)
     now = mode == "now" or deck.status == "paused"
     return _queued(state, track, now)
+
+
+@on(TracksFound)
+def tracks_found(state: State, event: TracksFound, /) -> Outcome[Requested]:
+    return answered(state, event)

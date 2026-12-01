@@ -1,5 +1,5 @@
 """Repeat: the record on the deck plays again each time it ends. Turned on at its end,
-it plays again now. It is not saved. As `server.py:2236-2237` of v0.7.0."""
+it plays again now. It is not saved. As `server.py:2236-2237` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 

@@ -1,6 +1,6 @@
 """Play a record of the shelf, on the deck or on top of the music. The track that leaves
 the deck goes to the history. A record the shelf lacks is refused. As
-`server.py:2159-2166` of v0.7.0."""
+`server.py:2159-2166` of `v0.7.0`."""
 
 from dataclasses import dataclass
 from math import inf
@@ -62,7 +62,7 @@ class Play(Command):
         if self.on_top is not None:
             on_top = self.on_top
         if on_top:
-            find = FindAudio(record.id)
+            find = FindAudio(record.id, lane="quick.find")
             return Outcome(state, effects=(find,), result=Played(on_top=True))
         deck = state[PlaybackState]
         same = deck.track is not None and deck.track.ref == ref
