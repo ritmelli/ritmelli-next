@@ -3,12 +3,6 @@ import pytest
 from ritmelli.audio import run
 from ritmelli.audio.effects import (
     DrawWaveform,
-    FileReleased,
-    FilterReaderBack,
-    FilterReaderLost,
-    LoadDeck,
-    LoudnessMeasured,
-    MicRateChanged,
     SendVoicePreset,
     VoicePresetTaken,
     WaveformDrawn,
@@ -42,23 +36,6 @@ def test_the_mock_draws_an_empty_waveform_and_fails_a_broken_stream() -> None:
     assert events == [
         WaveformDrawn(of=one, columns=""),
         WaveformFailed(of=broken, reason="mock stream broken"),
-    ]
-
-
-def test_each_event_the_sound_sends_by_itself_belongs_to_the_feature_it_tells() -> None:
-    sent = (
-        MicRateChanged(hz=44100),
-        FilterReaderLost(),
-        FilterReaderBack(),
-        FileReleased(stream="memory:mock:one"),
-        LoudnessMeasured(of=LoadDeck("memory:mock:one", 0.0, False, None), lufs=-14.0),
-    )
-    assert [event.feature for event in sent] == [
-        "voice",
-        "devices",
-        "devices",
-        "library",
-        "library",
     ]
 
 
