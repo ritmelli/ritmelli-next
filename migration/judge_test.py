@@ -20,6 +20,7 @@ SHELF = Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json")
 TITLES = {disc["id"]: disc["title"] for disc in json.loads(SHELF.read_text())}
 SAVED = Path(sys.argv[-1], "queue.json")
 DECK, QUEUE = [None, "idle"], json.loads(SAVED.read_text()) if SAVED.exists() else []
+VOLUME = [0.6]
 SAID = []
 
 
@@ -30,22 +31,28 @@ class Door(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             seen = {"track": DECK[0] and {"title": DECK[0]}, "status": DECK[1]}
-            seen["queue"] = [{"title": title} for title in QUEUE]
+            seen |= {"queue": QUEUE, "vol": VOLUME[0]}
             self.wfile.write(json.dumps({**seen, "mock": SAID[-1] > 1}).encode())
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         said, status = {}, 200
+        queued = [each for each in QUEUE if each["qid"] == body.get("qid")]
         if self.path == "/api/play" and 2 in SAID:
             DECK[:] = [TITLES[body["id"]], "playing"]
             said = {"por_cima": True} if body["por_cima"] else {}
         elif self.path == "/api/queue":
-            QUEUE.append(TITLES[body["id"]])
+            QUEUE.append({"qid": os.urandom(4).hex(), "title": TITLES[body["id"]]})
             SAVED.write_text(json.dumps(QUEUE))
+        elif self.path == "/api/queue/play" and queued:
+            QUEUE.remove(queued[0])
+            DECK[:] = [queued[0]["title"], "playing"]
+        elif self.path == "/api/volume" and "vol" in body:
+            VOLUME[0] = max(0.0, min(1.0, body["vol"]))
         elif self.path == "/api/stop":
             DECK[:] = [None, "idle"]
         elif self.path == "/api/next" and QUEUE:
-            DECK[:] = [QUEUE.pop(0), "playing"]
+            DECK[:] = [QUEUE.pop(0)["title"], "playing"]
         else:
             status = 409
         self.send_response(status)
@@ -69,7 +76,8 @@ from pathlib import Path
 Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text()
 SEED = json.loads(Path(sys.argv[-1]).read_text())
 DECK = [SEED["playback"]["track"]["title"], "playing"]
-QUEUE = [each["title"] for each in SEED["queue"]["items"]]
+QUEUE = SEED["queue"]["items"]
+VOLUME = [0.6]
 ASKED = []
 
 
@@ -80,19 +88,27 @@ class Door(BaseHTTPRequestHandler):
         self.end_headers()
         if self.path == "/api/events":
             deck = {"track": DECK[0] and {"title": DECK[0]}, "status": DECK[1]}
-            queue = {"items": [{"title": title} for title in QUEUE]}
-            said = json.dumps({"state": {"playback": deck, "queue": queue}})
+            mix = {"volume": VOLUME[0]}
+            said = json.dumps({"state": {"playback": deck, "queue": {"items": QUEUE}, "mix": mix}})
             self.wfile.write(f"event: caps\\ndata: {{}}\\n\\nevent: state\\ndata: {said}\\n\\n".encode())
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        queued = [each for each in QUEUE if each["qid"] == body.get("qid")]
         skip = self.path == "/api/command/skip" and DECK[0]
-        self.send_response(200 if skip else 409)
+        play = self.path == "/api/command/play_queued" and queued
+        volume = self.path == "/api/command/volume" and "level" in body
+        self.send_response(200 if skip or play or volume else 409)
         self.end_headers()
         if skip and QUEUE:
-            DECK[:] = [QUEUE.pop(0), "playing"]
+            DECK[:] = [QUEUE.pop(0)["title"], "playing"]
         elif skip:
             DECK[:] = [None, "idle"]
+        elif play:
+            QUEUE.remove(queued[0])
+            DECK[:] = [queued[0]["title"], "playing"]
+        elif volume:
+            VOLUME[0] = min(1.0, max(0.0, body["level"]))
 
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), Door)
@@ -187,6 +203,7 @@ def test_two_apps_that_agree_pass_and_each_exits_by_itself(
         "library": {"shelf": shelf},
         "playback": {"track": {"ref": "shelf:r1", "title": "One"}, "status": "playing"},
         "queue": {"items": [{"qid": "q0", "ref": "shelf:r2", "title": "Two"}]},
+        "mix": {},
     }
 
 
