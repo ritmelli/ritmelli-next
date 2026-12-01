@@ -115,6 +115,7 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
         assert heard.wait(Started, 1)
         sound.stop()
     lines = [json.loads(line) for line in kept.read_text("utf-8").splitlines()]
+    assert len(lines) >= 2
     assert {(line.pop("event"), began <= line.pop("time")) for line in lines} == {
         ("DryOut", True)
     }
@@ -122,25 +123,6 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
         ("at", "lap_ms", "state", "readers", "level_db", 1)
     }
     assert capsys.readouterr().err.count("the m1 log failed") == 1
-
-
-def test_stop_waits_1_s_for_a_pump_stuck_in_on_event(text: str) -> None:
-    entered, release = threading.Event(), threading.Event()
-
-    def stuck(event: AudioEvent) -> None:
-        entered.set()
-        release.wait(5)
-
-    sound = Sound(reading(text, BLOCK)[0], opener(), Realtime(), stuck, None)
-    sound.start()
-    assert entered.wait(1)
-    began = time.monotonic()
-    sound.stop()
-    took = time.monotonic() - began
-    [pump] = [t for t in threading.enumerate() if t.name == "ritmelli-pump"]
-    release.set()
-    pump.join(1)
-    assert took < 1.5
 
 
 def test_the_mixer_of_the_sound_tells_its_state_and_publishes_each_block() -> None:

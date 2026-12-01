@@ -16,23 +16,30 @@ def broken() -> tuple[Ring, Callable[[], None]] | None:
     raise ValueError("the ring has magic 0x0")
 
 
-def test_the_pump_waits_1_15_s_and_the_laps_keep_200_buckets(
+def test_the_pump_waits_1_15_s_the_stop_1_s_and_the_laps_keep_200_buckets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     waits: list[float | None] = []
+    joins: list[float | None] = []
 
     class Paced(threading.Event):
         def wait(self, timeout: float | None = None) -> bool:
             waits.append(timeout)
             return len(waits) > 1 and super().wait()
 
+    class Joined(threading.Thread):
+        def join(self, timeout: float | None = None) -> None:
+            joins.append(timeout)
+            super().join(timeout)
+
     monkeypatch.setattr("ritmelli.audio.sound.Event", Paced)
+    monkeypatch.setattr("ritmelli.audio.sound.Thread", Joined)
     sound = Sound(lambda: None, opener(), Realtime(), Heard(), None)
     sound.laps.add(0.25)
     laps = (len(sound.laps.counts), int(sound.laps.counts[199]), sound.laps.max_ms)
     sound.start()
     sound.stop()
-    assert (waits, laps) == ([1 / 15, 1 / 15], (200, 1, 250.0))
+    assert (waits, joins, laps) == ([1 / 15, 1 / 15], [1.0] * 3, (200, 1, 250.0))
 
 
 def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
@@ -46,7 +53,7 @@ def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
     meter = sound.meter()
     sound.stop()
     [started] = [event for event, _ in heard if isinstance(event, Started)]
-    assert meter is not None
+    assert meter is not None and (meter.seconds, meter.ring) == (0.01, False)
     blocks = (meter.frame - started.frame) // BLOCK - 1
     assert meter.track == pytest.approx(0.5 * 0.85**blocks)
 
