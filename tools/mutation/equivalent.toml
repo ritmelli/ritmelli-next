@@ -3,3 +3,39 @@ file = "src/ritmelli/kernel/reaction.py"
 function = "<module>"
 change = "from ritmelli.kernel.command import Outcome -> pass"
 why = "Only the type checker reads it, as the bound of R in on. kernel/command.py imports this module, so the same import at run time is circular."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/voice.py"
+function = "To48k.__init__"
+change = "self._last = 0.0 -> pass"
+why = "The first call sets it before any read: _rate starts at None, so rate != self._rate holds. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/voice.py"
+function = "To48k.__init__"
+change = "self._phase = 0.0 -> pass"
+why = "The first call sets it before any read: _rate starts at None, so rate != self._rate holds. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/voice.py"
+function = "To48k.__init__"
+change = "0.0 -> 1.0"
+why = "The first call sets _last and _phase before any read: _rate starts at None, so rate != self._rate holds."
+
+[[mutant]]
+file = "src/ritmelli/audio/feeder.py"
+function = "Feeder.__init__"
+change = "self._wanted: int | None = None -> pass"
+why = "Only _wants reads it, and only run reaches _wants, with a feed that ask put after it set _wanted. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/feeder.py"
+function = "Feeder.__init__"
+change = "self._running: Callable[[], bool] = lambda: False -> pass"
+why = "Only _wants reads it, and only run reaches _wants, after it set _running. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/feeder.py"
+function = "Feeder.__init__"
+change = "False -> True"
+why = "Only _wants calls _running, and only run reaches _wants, after it set _running."

@@ -41,11 +41,13 @@ class Feeder:
         self._stream_ahead = stream_ahead
         self._capacity = deck.space()
         self._asked: SimpleQueue[Feed] = SimpleQueue()
+        self._wanted: int | None = None
+        self._running: Callable[[], bool] = lambda: False
         self._decoder: Decoder | None = None
         self._waves: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
 
     def ask(self, feed: Feed) -> None:
-        self._wanted: int | None = feed.generation
+        self._wanted = feed.generation
         self.close_current()
         self._asked.put(feed)
 
