@@ -116,7 +116,11 @@ def test_a_missing_field_or_a_bad_name_exits_with_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     gh = FakeGh()
-    bad = {"required: --line": {"line": None}, "--name: 'Long_": {"name": "Long_Line"}}
+    bad = {
+        "required: --kind": {"kind": None},
+        "required: --line": {"line": None},
+        "--name: 'Long_": {"name": "Long_Line"},
+    }
     for error, fields in bad.items():
         with pytest.raises(SystemExit) as stop:
             record(gh, tmp_path, **fields)

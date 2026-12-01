@@ -18,6 +18,7 @@ def test_each_code_has_cases_from_two_prs(code: Path) -> None:
     assert len(cases) >= 2, f"{code.name}: one pr<n>.py per PR, from two PRs or more"
 
 
+@pytest.mark.timeout(5)
 @pytest.mark.parametrize("case", OCCURRENCES, ids=lambda p: f"{p.parent.name}-{p.stem}")
 def test_ruff_flags_each_occurrence(case: Path) -> None:
     ruff = [sys.executable, "-m", "ruff", "check", "--ignore-noqa"]

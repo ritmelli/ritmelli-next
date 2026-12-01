@@ -15,6 +15,8 @@ class To48k:
         self._high = np.zeros(frames, np.float32)
         self._out = np.zeros(frames, np.float32)
         self._rate: int | None = None
+        self._last = 0.0
+        self._phase = 0.0
 
     def __call__(
         self, views: tuple[NDArray[np.float32], ...], rate: int

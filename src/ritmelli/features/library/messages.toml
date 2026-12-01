@@ -13,3 +13,11 @@ pt = "Este disco não está mais na prateleira."
 ["library.read_only"]
 en = "The shelf can't change: its file didn't open, and Ritmelli keeps it as it was."
 pt = "A prateleira não pode mudar: o arquivo dela não abriu, e o Ritmelli o mantém como estava."
+
+["save.not_found"]
+en = "YouTube found no video for that text."
+pt = "O YouTube não achou nenhum vídeo com esse texto."
+
+["download.failed"]
+en = "The download failed ({detail}). Check the link or try another video."
+pt = "O download falhou. Verifique o link ou tente outro vídeo."
