@@ -5,7 +5,7 @@ from ritmelli.features.library.state import LibraryState
 from ritmelli.features.playback.play import QUICK
 from ritmelli.features.playback.state import PlaybackState, QuickSound
 from ritmelli.kernel import Constant, Outcome, Result, State, on
-from ritmelli.sources.effects import Resolved
+from ritmelli.storage.effects import AudioFound
 
 QUICK_MOST = Constant(
     120.0,
@@ -20,11 +20,11 @@ MOST = Constant(
 )
 
 
-@on(Resolved)
-def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
-    ref = event.of.ref
+@on(AudioFound)
+def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
     shelf = state[LibraryState].shelf
-    record = next(each for each in shelf if f"shelf:{each.id}" == ref)
+    record = next(each for each in shelf if each.id == event.of.record)
+    ref = f"shelf:{record.id}"
     seconds = QUICK_MOST if record.quick else QUICK
     deck = state[PlaybackState]
     on_top = (*deck.on_top, QuickSound(ref, record.title))[-int(MOST) :]

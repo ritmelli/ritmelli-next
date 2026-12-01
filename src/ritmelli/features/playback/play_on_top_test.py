@@ -3,7 +3,7 @@ from ritmelli.features.playback.play import Play, Played
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Outcome, State
-from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import FindAudio
 from ritmelli.testing import run
 
 R1 = Record("r1", "One", 200.0, None, None, None, "")
@@ -13,7 +13,7 @@ ON_TOP = Played(on_top=True)
 
 def test_a_record_of_15_s_plays_on_top_and_leaves_the_deck_alone() -> None:
     start = State().put(LibraryState(shelf=(R2,)))
-    on_top = Outcome(start, effects=(Resolve("shelf:r2"),), result=ON_TOP)
+    on_top = Outcome(start, effects=(FindAudio("r2"),), result=ON_TOP)
     assert run(start, Play("r2")) == on_top
 
 
@@ -29,5 +29,5 @@ def test_a_short_record_with_a_start_or_with_resume_plays_on_the_deck() -> None:
 
 def test_a_long_record_asked_on_top_plays_on_top() -> None:
     start = State().put(LibraryState(shelf=(R1,)))
-    on_top = Outcome(start, effects=(Resolve("shelf:r1"),), result=ON_TOP)
+    on_top = Outcome(start, effects=(FindAudio("r1"),), result=ON_TOP)
     assert run(start, Play("r1", on_top=True)) == on_top
