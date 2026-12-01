@@ -4,5 +4,5 @@
     {"file": "src/ritmelli/transports/http_local_test.py", "rule": "local-hides-module-function", "time": "2026-12-01T08:25:58+00:00", "tool": "python tools/lint/run.py"},
     {"file": "src/ritmelli/transports/http_local.py", "rule": "parameter-only-tests-pass", "time": "2026-12-01T08:25:58+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "42d98a85dde03b7a36c2f4196754fdd41a25ab250d456776d57a9050aa0dcfcb"
+  "fingerprint": "cfe8a4d827602ea580492e9cf8b285c6942c10ba98812db9f6dd95a320fd8c13"
 }

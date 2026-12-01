@@ -43,7 +43,10 @@ jobs:
       - uses: ./.github/actions/inno-setup
       - name: Freeze
         shell: powershell
-        run: installer\build.ps1 -Version $env:VERSION -Channel test
+        run: |
+          # the ui step writes this file into ui/src, and the exe goes without it: "The page in the exe" checks that
+          $null = New-Item -ItemType File ui\src\contract.d.ts
+          installer\build.ps1 -Version $env:VERSION -Channel test
       - name: The exe
         shell: powershell
         run: |
