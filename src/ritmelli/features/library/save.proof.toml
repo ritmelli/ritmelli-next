@@ -1,0 +1,11 @@
+[seed.playback]
+track = {ref = "mock:two", title = "Two"}
+status = "loading"
+anchor = {frame = 0, seconds = 0.0}
+
+[[step]]
+role = "pc"
+command = "save"
+args = {query = "two"}
+reply = {ok = true}
+state = {"library.shelf" = [{id = "two", title = "Two", added = "2000-01-01T00:00:00"}], "library.downloads" = [{id = "mock:two", status = "done", record_id = "two"}], "playback.track" = {ref = "shelf:two"}, "playback.status" = "playing"}

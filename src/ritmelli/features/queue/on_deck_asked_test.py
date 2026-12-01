@@ -1,3 +1,4 @@
+from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_asked import deck_asked
 from ritmelli.features.queue.state import DeckAsked, QueueState
@@ -23,3 +24,13 @@ def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> Non
     after = State().put(QueueState(history=(zero,))).put(deck)
     asked = DeckAsked(one, 500.0, False)
     assert deck_asked(playing, asked) == Outcome(after, effects=(FIND,))
+
+
+def test_the_video_on_the_deck_asked_as_its_record_stays_out_of_the_history() -> None:
+    record = Record("r1", "One", None, "aaaaaaaaaaa", None, None, "")
+    video = PlaybackState(Track("youtube:aaaaaaaaaaa", "One"), "loading")
+    start = State().put(LibraryState(shelf=(record,))).put(video)
+    one = Track("shelf:r1", "One")
+    deck = PlaybackState(one, "loading", anchor=Anchor(0, 5.0), starting=True)
+    asked = deck_asked(start, DeckAsked(one, 5.0, False))
+    assert asked == Outcome(start.put(deck), effects=(FIND,))
