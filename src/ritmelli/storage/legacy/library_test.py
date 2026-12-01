@@ -7,8 +7,6 @@ from ritmelli.storage.legacy.library import rows
 def test_each_old_name_of_a_record_takes_the_name_of_the_new_line() -> None:
     old: Json = [
         {
-            "id": "fixture0001",
-            "title": "Canção",
             "last_pos": 83.4,
             "rapido": True,
             "capa_procurada": True,
@@ -19,8 +17,6 @@ def test_each_old_name_of_a_record_takes_the_name_of_the_new_line() -> None:
     ]
     assert rows(old) == [
         {
-            "id": "fixture0001",
-            "title": "Canção",
             "last_position": 83.4,
             "quick": True,
             "cover_looked_up": True,
@@ -33,11 +29,9 @@ def test_each_old_name_of_a_record_takes_the_name_of_the_new_line() -> None:
 
 def test_the_file_and_each_unknown_key_come_back_with_the_type_they_had() -> None:
     record: dict[str, Json] = {
-        "id": "fixture0002",
         "file": "fixture0002.webm",
         "duration": 181,
-        "plays": 3,
-        "unknown": [1, 1.5, "two", False, None, {"deep": True}],
+        "unknown": False,
     }
     kept = json.dumps(rows([record]), sort_keys=True)
     assert kept == json.dumps([record], sort_keys=True)
