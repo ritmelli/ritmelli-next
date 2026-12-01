@@ -25,7 +25,7 @@ proof = "The Proof step of the Check runs the proof script of each command that 
 [[kind]]
 name = "port"
 title = "New side effect at the edge, such as a file dialog"
-paths = ["src/ritmelli/ports/**", "pyproject.toml", "uv.lock"]
+paths = ["src/ritmelli/ports/**", "typings/**", "pyproject.toml", "uv.lock"]
 proof = "Runs the new run.py once against the real library, on the Windows job when it needs Windows, and checks the event it returns."
 
 [[kind]]
@@ -37,7 +37,7 @@ proof = "Runs the effect conformance and attaches a screenshot of the pedal in -
 [[kind]]
 name = "source"
 title = "New music source"
-paths = ["src/ritmelli/sources/*/**", "src/ritmelli/features/*/**", "ui/src/pieces/**", "pyproject.toml", "uv.lock"]
+paths = ["src/ritmelli/sources/*/**", "src/ritmelli/features/*/**", "ui/src/pieces/**", "typings/**", "pyproject.toml", "uv.lock"]
 proof = "Runs the source conformance through the child process, one search and one resolve against the real source, and presses the new button in --mock when there is one."
 
 [[kind]]
@@ -73,7 +73,7 @@ proof = "Starts the app in --mock, changes the preference, restarts it on the sa
 [[kind]]
 name = "sound"
 title = "Feature that crosses the sound path"
-paths = ["src/ritmelli/audio/**", "src/ritmelli/features/*/**", "ui/src/pieces/**"]
+paths = ["src/ritmelli/audio/**", "src/ritmelli/features/*/**", "ui/src/pieces/**", "typings/**"]
 proof = "Runs the short sound measures of the Check and, when the PR adds or changes a command, its proof script in the Proof step. The bench on the owner's PC gates the version, not the merge."
 
 [[kind]]

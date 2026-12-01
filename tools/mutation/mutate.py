@@ -128,6 +128,12 @@ def failure(root: Path, tests: list[Path]) -> bytes | None:
     return done.stdout if done.returncode else None
 
 
+def shown(line: str) -> str:
+    sys.stdout.buffer.write(f"{line}\n".encode())
+    sys.stdout.buffer.flush()
+    return line
+
+
 def survivors(
     root: Path, path: str, lines: set[int], equivalent: set[tuple[str, str, str]]
 ) -> list[str]:
@@ -142,7 +148,11 @@ def survivors(
     ]
     if (output := failure(root, tests)) is not None:
         sys.stderr.buffer.write(output)
-        return [f"{path}: the tests of its folder and those above fail with no change"]
+        return [
+            shown(
+                f"{path}: the tests of its folder and those above fail with no change"
+            )
+        ]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
         made = [*removals(parent, field, node), *swaps(node), *entries(node, lines)]
@@ -152,7 +162,7 @@ def survivors(
             if touched and (path, function, change) not in equivalent:
                 file.write_bytes(mutant(source, node, new))
                 if failure(root, tests) is None:
-                    found.append(f"{path}:{node.lineno}: {function}: {change}")
+                    found.append(shown(f"{path}:{node.lineno}: {function}: {change}"))
     return found
 
 
@@ -166,15 +176,20 @@ def copied(root: Path, into: Path) -> Path:
     return into
 
 
+def equivalents(file: Path) -> set[tuple[str, str, str]]:
+    if not file.is_file():
+        return set()
+    mutants = tomllib.loads(file.read_text("utf-8")).get("mutant", [])
+    return {(m["file"], m["function"], m["change"]) for m in mutants}
+
+
 def main(root: Path, base: str) -> int:
-    listed = (root / "tools" / "mutation" / "equivalent.toml").read_text("utf-8")
-    mutants = tomllib.loads(listed).get("mutant", [])
-    equivalent = {(m["file"], m["function"], m["change"]) for m in mutants}
+    central = equivalents(root / "tools" / "mutation" / "equivalent.toml")
     found: list[str] = []
     for path, numbers in changed(root, base).items():
+        equivalent = central | equivalents(root / Path(path).parent / "equivalent.toml")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             found += survivors(copied(root, Path(folder)), path, numbers, equivalent)
-    sys.stdout.buffer.write("".join(f"{line}\n" for line in found).encode())
     return 1 if found else 0
 
 

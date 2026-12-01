@@ -134,6 +134,7 @@ def test_only_the_frozen_copy_of_app_test_and_mic_setup_test_passes(
     files = {alone[0]: (29, later), alone[1]: (53, [FIXTURE.format("pc"), *FROZEN])}
     plant(tmp_path, files)
     (lint := tmp_path / "tools" / "lint").mkdir(parents=True)
+    shutil.copy(rule.ROOT / "pytest.ini", tmp_path)
     places = (f"{alone[0]}:35-38", f"{alone[1]}:53-56")
     found = runpy.run_path(str(shutil.copy(rule.__file__, lint)))["FOUND"]
     assert found == [rule.MESSAGE.format(*places)]

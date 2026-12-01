@@ -5,14 +5,14 @@ from pathlib import Path
 PYTEST_INI = Path(__file__).resolve().parents[2] / "pytest.ini"
 TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 COMMANDS = "src/ritmelli/features"
+NOT_COMMANDS = ("state", "tuning", "on_*")
 VIEWS = ("items", "values")
 MESSAGE = "{} scenarios, over {}. Cut a repeated one{}."
 SPLIT = ", or move some to a test file next to it"
 
 
 def limit(path: Path) -> tuple[int, str]:
-    name = path.name.removesuffix("_test.py")
-    other = name in ("state", "tuning") or name.startswith("on_")
+    other = any(path.match(t.replace("*", n)) for t in TESTS for n in NOT_COMMANDS)
     return (6, SPLIT) if other or path.parent.parent.as_posix() != COMMANDS else (3, "")
 
 
