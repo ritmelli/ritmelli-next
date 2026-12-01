@@ -1,0 +1,45 @@
+name: Proof 196
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    name: Proof 196
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - name: tools/check.py of the base and of the head, in a planted repo
+        run: |
+          head=00bca0f6fcbcd93d4daf4dffbd46bd43597322cb
+          base=9b6db126afa0496a1b8b0b835d5e3d23de474987
+          echo "head $head, base $base"
+          git show "$base:tools/check.py" > /tmp/check-base.py
+          git show "$head:tools/check.py" > /tmp/check-head.py
+          plant=/tmp/plant
+          mkdir -p "$plant/.github/workflows"
+          git -C "$plant" init -q -b proof
+          printf 'import os\nimport time\n\nprint("caught", flush=True)\ntime.sleep(float(os.environ["NAP"]))\nprint("done", flush=True)\n' > "$plant/step.py"
+          printf -- '- run: uv run --no-project python -u step.py\n' > "$plant/.github/workflows/check.yml"
+          cat "$plant/.github/workflows/check.yml"
+          for tool in base head; do
+            echo "=== check.py of the $tool, the step sleeps 60 s, stopped at 15 s"
+            (cd "$plant" && NAP=60 timeout 15 python3 "/tmp/check-$tool.py" > "/tmp/out-$tool.txt" 2>&1; echo "exit $?")
+            sed 's/^/    | /' "/tmp/out-$tool.txt"
+          done
+          echo "=== check.py of the base, the step sleeps 3 s, not stopped"
+          (cd "$plant" && NAP=3 timeout 30 python3 /tmp/check-base.py > /tmp/out-full.txt 2>&1; echo "exit $?")
+          sed 's/^/    | /' /tmp/out-full.txt
+          sleep 2
+          echo "=== processes left from the stopped runs"
+          pgrep -af 'step.py|check-(base|head).py' || echo none
