@@ -110,4 +110,5 @@ def test_exact_title_passes_over_a_version_unless_the_text_names_it() -> None:
     assert exact("tide", (*versions, NEW)) == plays(NEW)
     assert exact("tide", versions) == plays(LIVE)
     assert exact("Tide remixed ao vivo", (REMIX, LIVE_REMIX)) == plays(LIVE_REMIX)
+    assert exact("Ao vivo Tide", (REMIX, LIVE)) == plays(LIVE)
     assert found(State(), (LIVE, NEW), "now") == plays(LIVE)
