@@ -11,7 +11,7 @@ TOP = {"resultType": "artist", "artists": [{"name": "Lumen Vale", "id": LUMEN}]}
 
 
 def item(video: str | None, title: str, *artists: str) -> dict[str, Any]:
-    named = [{"name": artist, "id": LUMEN} for artist in artists]
+    named = [{"name": artist} for artist in artists]
     return {"videoId": video, "title": title, "artists": named}
 
 
@@ -23,9 +23,10 @@ def test_a_suggested_song_with_every_word_of_the_request_wins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     glass = client.hit("bcdefghijkl", "Glass Tide", None, "Lumen Vale")
-    cover = client.hit("cdefghijklm", "Paper Moons", None, "Kip Ash")
-    plant(monkeypatch, suggestions={"Paper Moons": ([], [glass, PAPER, cover])})
-    assert songs.find("Paper Moons", 3) == [PAPER]
+    again = client.hit("cdefghijklm", "Paper Moons", None, "Lumen Vale")
+    text = "Paper Moons Lumen Vale"
+    plant(monkeypatch, suggestions={text: ([], [glass, PAPER, again])})
+    assert songs.find(text, 3) == [PAPER]
 
 
 def test_a_version_the_request_did_not_say_leaves_the_suggestion_for_the_search(

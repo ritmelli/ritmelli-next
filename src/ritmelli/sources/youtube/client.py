@@ -38,7 +38,7 @@ class Music(YTMusic):
                     case {
                         "navigationEndpoint": {
                             "browseEndpoint": {
-                                "browseId": str(channel),
+                                "browseId": channel,
                                 "browseEndpointContextSupportedConfigs": {
                                     "browseEndpointContextMusicConfig": {
                                         "pageType": "MUSIC_PAGE_TYPE_ARTIST"

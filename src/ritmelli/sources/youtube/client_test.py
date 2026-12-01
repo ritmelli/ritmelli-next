@@ -52,7 +52,7 @@ def test_one_youtube_dl_serves_the_same_options_in_any_order(
 
 
 def test_trimmed_keeps_the_fields_the_app_reads_also_of_each_entry() -> None:
-    video: dict[str, Any] = {
+    video = {
         "id": "abcdefghijk",
         "title": "Paper Moons",
         "duration": 186,
@@ -134,7 +134,7 @@ def test_the_suggestions_give_each_artist_once_and_only_the_songs_if_any() -> No
         "playlistItemData": {"videoId": "bcdefghijkl"},
         "flexColumns": [
             column({"text": "Glass Tide"}),
-            column({"text": "Video"}, {"text": " • "}, by, {"text": " • 2M views"}),
+            column({"text": "Video"}),
             {"musicResponsiveListItemFlexColumnRenderer": {}},
         ],
     }
