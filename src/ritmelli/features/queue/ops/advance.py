@@ -15,6 +15,8 @@ def advance(state: State, /, qid: str | None = None) -> tuple[State, Resolve] | 
         return None
     entry = picked[0]
     items = tuple(item for item in queue.items if item.qid != entry.qid)
+    order = tuple(each for each in queue.built_order if each != entry.qid)
     state = retire(state)
-    left = replace(state[QueueState], items=items)
-    return load(state.put(left), Track(entry.ref, entry.title))
+    left = replace(state[QueueState], items=items, built_order=order)
+    track = Track(entry.ref, entry.title, entry.duration, entry.channel, entry.thumb)
+    return load(state.put(left), track, 0.0, False)

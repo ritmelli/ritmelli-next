@@ -18,7 +18,13 @@ def check(path, tree, source):
     lines = enumerate(source.splitlines(), 1)
     return [(n, "a planted line") for n, text in lines if text == "plant()"]
 """
-SOURCES = ("installer/ritmelli.spec", "src/a.py", "typings/sounddevice.pyi")
+SOURCES = (
+    "installer/ritmelli.spec",
+    "migration/a.py",
+    "src/a.py",
+    "tools/a.py",
+    "typings/sounddevice.pyi",
+)
 
 
 def lines(text: str, count: int) -> str:

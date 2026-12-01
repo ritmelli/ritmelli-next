@@ -22,3 +22,7 @@ class DevicesState:
     active_mic: str | None = shown(None, to={Role.PHONE})
     active_headphones: str | None = shown(None, to={Role.PHONE})
     filter: FilterStatus | None = shown(None, to={Role.PHONE})
+    inputs: tuple[str, ...] = shown((), to={Role.PHONE})
+    outputs: tuple[str, ...] = shown((), to={Role.PHONE})
+    default_input: str | None = shown(None, to={Role.PHONE})
+    default_output: str | None = shown(None, to={Role.PHONE})

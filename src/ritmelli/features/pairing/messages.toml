@@ -1,3 +1,7 @@
+["pairing.already_disconnected"]
+en = "That phone was already disconnected."
+pt = "Este celular já estava desconectado."
+
 ["pairing.blocked"]
 en = "Code blocked after too many incorrect attempts. On the computer, generate a new code."
 pt = "Código bloqueado após várias tentativas incorretas. No computador, gere um novo código."
