@@ -1,0 +1,30 @@
+[
+ {
+  "id": "fixture0001",
+  "title": "Canção inventada um (Clipe Oficial)",
+  "file": "fixture0001.webm",
+  "duration": 214,
+  "youtube_id": "fixture0001",
+  "thumb": "https://lh3.googleusercontent.com/fixture0001=w544-h544",
+  "channel": "Canal Inventado",
+  "added": "2026-11-19T21:07:33",
+  "last_pos": 83.4,
+  "capa_procurada": true,
+  "ytm_titulo": "Canção inventada um",
+  "ytm_artista": "Banda Inventada",
+  "thumb_video": "https://i.ytimg.com/vi/fixture0001/mqdefault.jpg",
+  "plays": 7,
+  "rapido": true
+ },
+ {
+  "id": "fixture0002",
+  "title": "Música de teste dois",
+  "file": "fixture0002.webm",
+  "duration": 187,
+  "youtube_id": "fixture0002",
+  "thumb": "https://i.ytimg.com/vi/fixture0002/mqdefault.jpg",
+  "channel": "Outro Canal Inventado",
+  "added": "2026-11-20T09:41:02",
+  "last_pos": 0
+ }
+]

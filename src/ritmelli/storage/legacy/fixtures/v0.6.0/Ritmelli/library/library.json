@@ -1,0 +1,31 @@
+[
+ {
+  "id": "fixture0005",
+  "title": "Pão de queijo à meia-noite (Clipe)",
+  "file": "fixture0005.webm",
+  "duration": 176,
+  "youtube_id": "fixture0005",
+  "thumb": "https://lh3.googleusercontent.com/fixture0005=w544-h544",
+  "channel": "Canal Inventado",
+  "added": "2026-11-23T20:44:19",
+  "last_pos": 61.2,
+  "lufs": -9.6,
+  "capa_procurada": true,
+  "ytm_titulo": "Pão de queijo à meia-noite",
+  "ytm_artista": "Dupla Inventada",
+  "thumb_video": "https://i.ytimg.com/vi/fixture0005/mqdefault.jpg",
+  "plays": 12,
+  "rapido": true
+ },
+ {
+  "id": "fixture0006",
+  "title": "Forró inventado seis",
+  "file": "fixture0006.webm",
+  "duration": 203,
+  "youtube_id": "fixture0006",
+  "thumb": "https://i.ytimg.com/vi/fixture0006/mqdefault.jpg",
+  "channel": "Outro Canal Inventado",
+  "added": "2026-11-24T08:05:37",
+  "last_pos": 0
+ }
+]
