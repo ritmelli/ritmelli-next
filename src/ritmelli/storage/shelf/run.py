@@ -1,11 +1,20 @@
-from dataclasses import asdict, fields, replace
-from pathlib import Path
+import ntpath
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass, fields, replace
+from pathlib import Path, PureWindowsPath
 
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.kernel import Emit, State, message, runs
 from ritmelli.kernel.codec import Json, decode
 from ritmelli.storage import disk
-from ritmelli.storage.effects import SaveShelf
+from ritmelli.storage.effects import (
+    AudioFound,
+    AudioMissing,
+    AudioReleased,
+    DeleteAudio,
+    FindAudio,
+    SaveShelf,
+)
 from ritmelli.storage.legacy import library
 from ritmelli.storage.shelf import file
 from ritmelli.storage.shelf.file import Shelf
@@ -15,7 +24,18 @@ OLD = "library.json"
 FIELDS = {each.name for each in fields(Record)}
 OPTIONAL = dict.fromkeys(("duration", "youtube_id", "thumb", "channel"))
 
-memory: list[tuple[Path, Shelf]] = []
+
+@dataclass
+class Opened:
+    here: Path
+    shelf: Shelf
+    files: dict[str, str]
+    cited: set[str]
+    undeletable: str | None
+    pending: dict[str, Path]
+
+
+memory: list[Opened] = []
 
 
 def _split(
@@ -42,18 +62,20 @@ def _split(
     return kept, records, aside
 
 
-def _old(here: Path, notes: list[str], /) -> list[dict[str, Json]]:
+def _old(here: Path, notes: list[str], /) -> tuple[list[dict[str, Json]], str | None]:
     data = disk.read(here / OLD)
     rows = data if isinstance(data, disk.Unreadable) else library.rows(data)
+    unread = None
     if not isinstance(rows, list):
         if data is not None:
             reason = rows.reason if rows else "it is not a list"
-            notes.append(
+            unread = (
                 f"library/{OLD} does not open: {reason}. None of its records come"
                 " in this run, and it is kept as it is"
             )
+            notes.append(unread)
         rows = list[dict[str, Json]]()
-    return _split(f"library/{OLD}", [*rows], notes)[0]
+    return rows, unread
 
 
 def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf:
@@ -82,25 +104,99 @@ def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf
     return file.blocked(old, blocked)
 
 
+def _files(rows: Iterable[Mapping[str, Json]], /) -> dict[str, str]:
+    return {
+        str(row["id"]): name for row in rows if isinstance(name := row.get("file"), str)
+    }
+
+
+def _names(rows: Iterable[Mapping[str, Json]], /) -> set[str]:
+    return {
+        ntpath.normcase(name)
+        for row in rows
+        if isinstance(name := row.get("file"), str)
+    }
+
+
+def _audio(here: Path, name: str | None, /) -> Path | None:
+    return (
+        here / name
+        if name
+        and ":" not in name
+        and name != ".."
+        and PureWindowsPath(name).name == name
+        else None
+    )
+
+
 def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / "library"
     notes: list[str] = []
-    shelf = _shelf(here, _old(here, notes), notes)
+    old, unread = _old(here, notes)
+    shelf = _shelf(here, _split(f"library/{OLD}", [*old], notes)[0], notes)
     _, records, _ = _split(f"library/{NAME}", [*map(dict, shelf.records)], notes)
-    memory[:] = [(folder, shelf)]
+    files, cited = _files(shelf.records), _names(old)
+    memory[:] = [Opened(here, shelf, files, cited, shelf.blocked or unread, {})]
     shown = replace(state[LibraryState], shelf=tuple(records))
     return state.put(shown), tuple(notes)
 
 
-@runs(SaveShelf, rail="storage")
-def save_shelf(effect: SaveShelf, _emit: Emit, /) -> None:
+def _opened() -> Opened:
     if not memory:
         raise RuntimeError("storage is not opened: call opened(folder, state) first")
-    [(folder, shelf)] = memory
-    if shelf.blocked:
-        raise RuntimeError(shelf.blocked)
-    names = {each.record: each.name for each in effect.files}
+    return memory[0]
+
+
+def _delete(now: Opened, path: Path, /) -> None:
+    if ntpath.normcase(path.name) not in now.cited | _names(now.shelf.records):
+        path.unlink(missing_ok=True)
+
+
+@runs(SaveShelf, rail="storage")
+def save_shelf(effect: SaveShelf, _emit: Emit, /) -> None:
+    now = _opened()
+    if now.shelf.blocked:
+        raise RuntimeError(now.shelf.blocked)
+    for each in effect.files:
+        if _audio(now.here, each.name) is None:
+            raise ValueError(
+                f"AudioFile({each.record}): {each.name} is not a bare file name"
+                f" in {now.here}."
+            )
+    names = now.files | {each.record: each.name for each in effect.files}
     rows = [asdict(record) for record in effect.shelf]
-    after, data = file.written(shelf, rows, names)
-    memory[:] = [(folder, after)]
-    disk.write(folder / "library" / NAME, data)
+    now.shelf, data = file.written(now.shelf, rows, names)
+    now.files |= _files(now.shelf.records)
+    disk.write(now.here / NAME, data)
+
+
+@runs(FindAudio, rail="storage")
+def find_audio(effect: FindAudio, emit: Emit, /) -> None:
+    now = _opened()
+    path = _audio(now.here, _files(now.shelf.records).get(effect.record))
+    if path and path.is_file():
+        emit(AudioFound(effect, str(path)))
+    else:
+        emit(AudioMissing(effect))
+
+
+@runs(DeleteAudio, rail="storage")
+def delete_audio(effect: DeleteAudio, _emit: Emit, /) -> None:
+    now = _opened()
+    if now.undeletable:
+        raise RuntimeError(f"no audio file is deleted in this run: {now.undeletable}")
+    path = _audio(now.here, now.files.get(effect.record))
+    if path is None:
+        return
+    if effect.in_use:
+        now.pending[ntpath.normcase(path)] = path
+    else:
+        _delete(now, path)
+
+
+@runs(AudioReleased, rail="storage")
+def audio_released(effect: AudioReleased, _emit: Emit, /) -> None:
+    now = _opened()
+    path = now.pending.pop(ntpath.normcase(effect.stream), None)
+    if path:
+        _delete(now, path)
