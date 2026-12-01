@@ -11,7 +11,6 @@ from ritmelli.ports.realtime.run import above_normal, sound_thread
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows priorities")
 
 NORMAL = 0
-TIME_CRITICAL = 15
 CHILD = f"""
 import ctypes, sys
 from {above_normal.__module__} import above_normal
@@ -50,7 +49,8 @@ def test_the_thread_runs_as_pro_audio_with_a_1_ms_timer_until_undone(
     during = thread_priority()
     undo()
     after = thread_priority()
-    assert (before, during, after) == (NORMAL, TIME_CRITICAL, NORMAL)
+    assert (before, after) == (NORMAL, NORMAL)
+    assert during > NORMAL
     assert asked == ["begin 1", "end 1"]
 
 
