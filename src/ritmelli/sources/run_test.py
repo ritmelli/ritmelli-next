@@ -1,0 +1,104 @@
+import sys
+from collections.abc import Mapping
+from importlib.machinery import ModuleSpec
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from ritmelli.kernel import Event
+from ritmelli.sources import children, run
+from ritmelli.sources.children import SourceFailed
+from ritmelli.sources.effects import (
+    Hit,
+    Resolve,
+    Resolved,
+    ResolveFailed,
+    SearchFailed,
+    SearchTracks,
+    TracksFound,
+    WarmSources,
+)
+
+STREAM = "https://stream.invalid/abcdefghijk"
+THUMB = "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"
+
+Asked = list[tuple[str, dict[str, Any], float]]
+
+
+def plant_ask(monkeypatch: pytest.MonkeyPatch, answer: object) -> Asked:
+    asked: Asked = []
+
+    def planted(name: str, request: Mapping[str, Any], timeout: float) -> object:
+        asked.append((name, dict(request), timeout))
+        if isinstance(answer, SourceFailed):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(children, "ask", planted)
+    return asked
+
+
+def resolved(ref: str) -> tuple[Resolve, list[Event]]:
+    effect = Resolve(ref)
+    events: list[Event] = []
+    run.resolve(effect, events.append)
+    return effect, events
+
+
+def searched() -> tuple[SearchTracks, list[Event]]:
+    effect = SearchTracks("paper moons", 2, 4)
+    events: list[Event] = []
+    run.search_tracks(effect, events.append)
+    return effect, events
+
+
+def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = ModuleType("ritmelli.sources.planted.source")
+    source.__spec__ = ModuleSpec(source.__name__, None)
+    monkeypatch.setitem(sys.modules, source.__name__, source)
+    asked = plant_ask(monkeypatch, {"stream": STREAM})
+    effect, events = resolved("planted:abcdefghijk")
+    assert events == [Resolved(effect, STREAM)]
+    assert asked == [("planted", {"op": "resolve", "target": "abcdefghijk"}, 15.0)]
+
+
+def test_a_prefix_with_no_source_fails_with_the_reason_and_asks_no_child(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked = plant_ask(monkeypatch, {"stream": STREAM})
+    effect, events = resolved("mock:x")
+    assert events == [ResolveFailed(effect, "no source for mock")]
+    assert asked == []
+
+
+def test_the_hits_of_a_search_come_back_as_hits_after_asking_youtube_for_25_s(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hit = {"ref": "youtube:abcdefghijk", "title": "Paper Moons", "thumb": THUMB}
+    asked = plant_ask(monkeypatch, [hit | {"duration": 186.0, "channel": "Lumen Vale"}])
+    effect, events = searched()
+    found = Hit("youtube:abcdefghijk", "Paper Moons", 186.0, "Lumen Vale", THUMB)
+    assert events == [TracksFound(effect, (found,))]
+    request = {"op": "search", "text": "paper moons", "count": 2, "start": 4}
+    assert asked == [("youtube", request, 25.0)]
+
+
+def test_a_search_that_failed_gives_its_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plant_ask(monkeypatch, SourceFailed("Sign in to confirm you're not a bot"))
+    effect, events = searched()
+    assert events == [SearchFailed(effect, "Sign in to confirm you're not a bot")]
+
+
+def test_warming_the_sources_warms_the_youtube_children(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    warmed: list[str] = []
+    monkeypatch.setattr(children, "warm", warmed.append)
+    events: list[Event] = []
+    run.warm_sources(WarmSources(), events.append)
+    assert (warmed, events) == (["youtube"], [])
