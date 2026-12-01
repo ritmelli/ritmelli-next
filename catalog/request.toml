@@ -1,0 +1,6 @@
+[command.request]
+roles = ["pc", "phone", "remote"]
+args.text = {type = "str"}
+args.mode = {type = "Literal['now', 'queue']", default = "'now'"}
+args.another = {type = "bool", default = "False"}
+args.exact_title = {type = "bool", default = "False"}
