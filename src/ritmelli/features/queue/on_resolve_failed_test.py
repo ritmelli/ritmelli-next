@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.features.library.state import Download, LibraryState
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import PlaybackState, Track
@@ -26,9 +28,14 @@ def test_a_failure_that_finds_no_track_on_the_deck_drops() -> None:
 def test_a_refused_address_of_a_video_that_still_downloads_waits_for_its_file() -> None:
     two = "youtube:bbbbbbbbbbb"
     running = Download(two, "download", "Two", "running", 0.5, None, None, True, 0.0)
-    deck = PlaybackState(Track(two, "Two"), "loading", starting=True)
+    deck = PlaybackState(Track(two, "Two"), "loading")
     start = State().put(LibraryState(downloads=(running,))).put(deck)
-    refused = ResolveFailed(Resolve(two, lane="deck.load"), "Sign in to confirm")
+    refused = ResolveFailed(Resolve(two), "Sign in to confirm")
+    text = (
+        "YouTube didn't allow the audio to play right away (Sign in to confirm)."
+        " It will play as soon as the download finishes."
+    )
+    error = Message("queue.stream_refused", {"detail": "Sign in to confirm"}, text)
     assert resolve_failed(start, refused) == Outcome(
-        start, result=NowPlaying(two, "Two")
+        start.put(replace(deck, error=error)), result=NowPlaying(two, "Two")
     )

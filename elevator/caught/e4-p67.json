@@ -8,7 +8,8 @@
     {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:59+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:59+00:00", "tool": "pytest"},
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:59+00:00", "tool": "pytest"},
-    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:45:33+00:00", "tool": "pytest"}
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:45:33+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/features/catalog_test.py", "rule": "uv run pytest", "time": "2026-12-01T21:35:20+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "ba02a4f9fc6a89a2fc376e8f00e76c3130df8000fdeaaa7ee1a27ee3d6308ae1"
+  "fingerprint": "f60f52d390606ff1f7ace4a49ba1591f39eff8bc510b37d3c8c342448efc78cb"
 }
