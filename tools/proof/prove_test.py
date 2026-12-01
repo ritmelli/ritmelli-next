@@ -177,6 +177,7 @@ def test_an_app_that_stays_open_with_no_ports_fails_at_the_timeout_and_is_ended(
     assert started[0].returncode not in (None, 0)
 
 
+@pytest.mark.timeout(5)
 def test_a_line_shows_before_a_run_stopped_in_the_next_step(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

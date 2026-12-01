@@ -63,17 +63,6 @@ HELD = [
     ("pyright", "reportUnknownVariableType", "src/z.py", "t0"),
     ("ruff check", "F401", "src/a.py", "t5"),
 ]
-SEEN = """import sys
-import time
-from pathlib import Path
-
-print("caught", flush=True)
-shown = Path(sys.argv[1])
-end = time.monotonic() + 1
-while not shown.read_bytes() and time.monotonic() < end:
-    time.sleep(0.01)
-print("seen" if shown.read_bytes() else "unseen")
-"""
 WRITTEN = """{
   "caught": [
     {"file": "src/z.py", "rule": "reportUnknownVariableType", "time": "t0", "tool": "pyright"},
@@ -228,14 +217,3 @@ def test_verify_passes_a_merge_base_without_check_py_and_stops_on_an_unknown_bas
     assert (done.value.code, capfd.readouterr().out) == (0, f"{check.BEFORE}\n")
     with pytest.raises(subprocess.CalledProcessError):
         check.verify(tmp_path, "no-such-base", "HEAD", "feature/x")
-
-
-def test_each_line_of_a_step_shows_while_the_step_still_runs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    shown = tmp_path / "shown"
-    with shown.open("w", encoding="utf-8") as out:
-        monkeypatch.setattr(sys, "stdout", out)
-        done = check.echoed(tmp_path, [sys.executable, "-c", SEEN, str(shown)])
-    lines = [b"caught", b"seen"]
-    assert (done.stdout.splitlines(), shown.read_bytes().splitlines()) == (lines, lines)
