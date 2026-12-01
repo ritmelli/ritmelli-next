@@ -1,0 +1,83 @@
+name: P34f proof
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: P34f shots before and after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BEFORE: 07b09593381104ad43723f59825baf638a38d20d
+      AFTER: 9416f72e03982cf4fbb8753297aea79777c9b367
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked
+      - name: The trees before, after and planted
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/trees/before" "$BEFORE"
+          git worktree add --detach "$RUNNER_TEMP/trees/after" "$AFTER"
+          git worktree add --detach "$RUNNER_TEMP/trees/planted" "$AFTER"
+          sed -i 's#url(fonts/Archivo-latin.woff2)#url(fonts/Archivo-latim.woff2)#' "$RUNNER_TEMP/trees/planted/ui/src/base.css"
+          git -C "$RUNNER_TEMP/trees/planted" diff --stat
+          google-chrome --version
+      - name: Shots of the pc and phone pages before and after, and the font each line is drawn with
+        run: >-
+          uv run python proof/p34f_shots.py "$RUNNER_TEMP/shots"
+          "before=$RUNNER_TEMP/trees/before" "after=$RUNNER_TEMP/trees/after" "planted=$RUNNER_TEMP/trees/planted"
+      - name: Each font file against the file its project publishes, and the version in its name table
+        if: ${{ !cancelled() }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          fonts="$RUNNER_TEMP/trees/after/ui/src/fonts"
+          mkdir dl && cd dl
+          bad=0
+          same() {
+            got=$(sha256sum "$1" | cut -c1-64); want=$(sha256sum "$fonts/$2" | cut -c1-64)
+            if [ "$got" = "$want" ]; then echo "PASS $2 = $3 ($got)"; else echo "FAIL $2: $3 gives $got, the tree has $want"; bad=1; fi
+          }
+          for pair in "archivo/v25/k3kQo8UDI-1M0wlSfdnoLg Archivo-latin" "archivo/v25/k3kQo8UDI-1M0wlSfdfoLnnA Archivo-latin-ext" "archivo/v25/k3kQo8UDI-1M0wlSfdboLnnA Archivo-vietnamese" "jersey10/v4/GftH7vZKsggXMf9n_J5n_5jh Jersey10"; do
+            set -- $pair
+            curl -sSfL "https://fonts.gstatic.com/s/$1.woff2" -o "$2.woff2"
+            same "$2.woff2" "$2.woff2" "fonts.gstatic.com/s/$1.woff2"
+          done
+          for pair in "archivo Archivo-OFL.txt" "jersey10 Jersey10-OFL.txt"; do
+            set -- $pair
+            curl -sSfL "https://raw.githubusercontent.com/google/fonts/main/ofl/$1/OFL.txt" -o "$1-OFL.txt"
+            same "$1-OFL.txt" "$2" "google/fonts main ofl/$1/OFL.txt"
+          done
+          ui="$RUNNER_TEMP/trees/after/ui/src"
+          curl -sSfL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36" \
+            "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" -o archivo.css
+          grep -o 'https://fonts.gstatic.com/[^)]*' archivo.css | sed 's/^/  the CSS API links /'
+          for name in Archivo-vietnamese Archivo-latin-ext Archivo-latin; do
+            grep -q "url(fonts/$name.woff2)" "$ui/base.css" || { echo "FAIL base.css has no url(fonts/$name.woff2)"; bad=1; }
+          done
+          for url in https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdnoLg.woff2 https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdfoLnnA.woff2 https://fonts.gstatic.com/s/archivo/v25/k3kQo8UDI-1M0wlSfdboLnnA.woff2; do
+            grep -qF "$url" archivo.css && echo "PASS the CSS API links $url" || echo "NOTE the CSS API today does not link $url"
+          done
+          uv run --no-project --with fonttools --with brotli python -c '
+          import sys
+          from fontTools.ttLib import TTFont
+          for path in sys.argv[1:]:
+              names = TTFont(path)["name"]
+              print(path.rsplit("/", 1)[1], "|", names.getDebugName(1), "|", names.getDebugName(5))
+          ' "$fonts"/*.woff2
+          echo "RESULT $([ $bad = 0 ] && echo PASS || echo FAIL)"
+          exit $bad
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: p34f-shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: error
