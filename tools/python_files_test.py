@@ -42,9 +42,7 @@ PLANTED = {
     "src/a/same_test.py": FAILING,
     "src/b/size.py": SIZE,
     "src/b/size_check.py": "from size import size\n\n\ndef test_size():\n    size(2)\n",
-    "src/c/one_check.py": COPIED,
     "src/c/one_test.py": COPIED,
-    "src/d/two_check.py": COPIED,
     "src/d/two_test.py": COPIED,
     "src/ritmelli/machine/installed.py": NAMED,
     "tools/lint/reads_check.py": READS,
@@ -79,8 +77,13 @@ FOUND = {
         )
     ],
     "check_layout": [
-        f"src/{p}: pytest skips it. Name it *_check.py."
-        for p in ("a/same_test.py", "c/one_test.py", "d/two_test.py")
+        f"src/{p}: pytest skips {name}."
+        " Name the file *_check.py, or rename the function."
+        for p, name in (
+            ("a/same_test.py", "test_it"),
+            ("c/one_test.py", "test_the_copy_holds_the_same_scenario"),
+            ("d/two_test.py", "test_the_copy_holds_the_same_scenario"),
+        )
     ],
 }
 SCANNED = ("src", "installer", "tools")
@@ -91,6 +94,15 @@ LEFT_ALONE = {
         "The installed app carries no pytest.ini, and kernel/ is closed."
     ),
 }
+WRITTEN_BY_HAND = (
+    "m.name.endswith(('_test', '_measure'))",
+    "p.stem.endswith('_test')",
+    "p.stem.endswith('_measure')",
+    "path.name.endswith('_test.py')",
+    "path.name.removesuffix('_test.py')",
+    "path.name.startswith('test_')",
+)
+NOT_BY_HAND = ("n.name.startswith('test')", "p.startswith('src/')")
 
 
 @pytest.mark.timeout(10)
@@ -168,6 +180,11 @@ def test_no_code_writes_a_test_file_pattern_by_hand() -> None:
         for call in ast.walk(ast.parse(path.read_bytes()))
         if isinstance(call, ast.Call) and by_hand(call)
     ]
+    texts = (*WRITTEN_BY_HAND, *NOT_BY_HAND)
+    calls = [
+        c for t in texts for c in ast.walk(ast.parse(t)) if isinstance(c, ast.Call)
+    ]
+    assert [ast.unparse(c) for c in calls if by_hand(c)] == list(WRITTEN_BY_HAND)
     assert {
         f: LEFT_ALONE.get(f, "Read python_files in pytest.ini.") for f in found
     } == LEFT_ALONE

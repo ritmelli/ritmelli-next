@@ -55,7 +55,10 @@ for path in sorted((ROOT / "src").rglob("*.py")):
         n for n in body if isinstance(n, ast.FunctionDef) and n.name.startswith("test")
     ]
     if tests and not any(map(path.match, TESTS)):
-        found.append(f"{where}: pytest skips it. Name it {' or '.join(TESTS)}.")
+        found.append(
+            f"{where}: pytest skips {tests[0].name}."
+            f" Name the file {' or '.join(TESTS)}, or rename the function."
+        )
     if where.startswith("src/ritmelli/audio/core/"):
         for name in imported(path):
             if not allowed(name):
