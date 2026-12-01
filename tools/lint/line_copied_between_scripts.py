@@ -3,9 +3,9 @@ import re
 from collections import abc, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+PYTEST_INI = (ROOT := Path(__file__).resolve().parents[2]) / "pytest.ini"
 HERE = Path(__file__).resolve().relative_to(ROOT)
-TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 FOLDERS = (".github", "filter", "installer", "src", "tools")
 SUFFIXES = (".ps1", ".yml", ".sh", ".bat", ".iss")
 TRIVIAL = r".{0,25}$|#Requires |\$\w+Preference = "
