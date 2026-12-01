@@ -2,7 +2,7 @@
 download ends. A video given by its id or link that is on the shelf already, or one
 already downloading, does not download again. Any other text saves the first hit of a
 search. While the shelf file did not open, a save refuses. As the POST /api/library
-without play of v0.7.0, server.py:2055-2073."""
+without play in `server.py:2055-2073` of `v0.7.0`."""
 
 from dataclasses import dataclass
 
