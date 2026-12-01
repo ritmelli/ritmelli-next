@@ -1,6 +1,7 @@
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 
@@ -46,6 +47,6 @@ def _stage(table: Any, name: str) -> Stage:
         case {"kind": str(kind), **numbers} if all(
             type(number) in {int, float} for number in numbers.values()
         ):
-            return Stage(kind, numbers)
+            return Stage(kind, MappingProxyType(numbers))
         case _:
             raise ValueError(f"{name}: a stage holds a kind and numbers: {table}")
