@@ -3,8 +3,10 @@ installer/, tools/, typings/ and migration/.
 
 A rule is tools/lint/<name>.py with check(path, tree, source) -> [(line, message)].
 The path is relative to the repository root; the tree is the ast of the source.
-A rule that sets FILES, a glob from the root, runs on those files instead, with an empty tree.
-No rule gets a file under tools/lint/ruff/, the cases ruff_cases_test.py runs ruff on."""
+A rule that sets FILES, a glob from the root, runs on those files instead, with an
+empty tree.
+No rule gets a file under tools/lint/ruff/, the cases ruff_cases_test.py
+runs ruff on."""
 
 import ast
 import re

@@ -1,3 +1,6 @@
+[seed.library]
+unread = ["library/shelf.json"]
+
 [seed.queue]
 next_qid = 2
 items = [{qid = "q1", ref = "mock:one", title = "One"}]

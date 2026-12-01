@@ -24,7 +24,7 @@ follow its kind, files, lines, cuts and proof card.
 - When `tools/finding.py record` fails because your account cannot write to the repository, go on. The `Round <n>`
   line names each finding with its `--found-in` and "not recorded: no write access". The maintainer records them, with
   that `--found-in`, when the owner adopts the PR.
-- Record each item of `patterns` that reproduced with `tools/finding.py record --kind rule`, the `--found-in` of the
+- Record each item of `patterns` that reproduced with `tools/finding.py record --kind pattern`, the `--found-in` of the
   review round, and the command and output the reviewer gave. Check the names first and reuse the name. Fix nothing for
   it in this PR. Its `Round <n>` line names the issue.
 - Fix a finding that is only on the body with `gh pr edit`, with no commit and no push, also after 3 pushes.

@@ -1,5 +1,6 @@
-"""The voice level: the level of the microphone in use, in the sound settings of Windows.
-Windows keeps it, so the app saves nothing, and a change made in Windows shows here.
+"""The voice level: the level of the microphone in use, in the sound settings of
+Windows. Windows keeps it, so the app saves nothing, and a change made in Windows
+shows here.
 In v0.7.0: mic_vol in POST /api/settings, server.py:2224-2225 and engine.py:1586-1596.
 """
 
