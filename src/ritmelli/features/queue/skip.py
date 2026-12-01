@@ -1,8 +1,8 @@
 """Skip: the first entry of the queue goes on the deck, and the track that leaves the deck
 goes to the end of the history. The reply waits for the deck to start and gives the track
-that plays. Two skips in a row skip two entries. With an empty queue, the deck stops, its
-track goes to the history, and the reply says it stopped. With an empty queue and nothing
-on the deck, skip refuses.
+that plays. Two skips in a row skip two entries. With an empty queue, the deck stops as
+with stop, and the reply says it stopped. With an empty queue and nothing on the deck,
+skip refuses.
 """
 
 from dataclasses import dataclass
@@ -41,5 +41,5 @@ class Skip(Command):
             return Outcome(state, reply_on=resolve)
         if state[PlaybackState].track is None:
             return Outcome(state, rejected=Rejected("queue.empty"))
-        state, stop = stopped(retire(state))
-        return Outcome(state, effects=(stop,), result=Stopped(stopped=True))
+        state, effects = stopped(retire(state))
+        return Outcome(state, effects=effects, result=Stopped(stopped=True))

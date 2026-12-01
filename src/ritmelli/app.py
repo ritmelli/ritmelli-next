@@ -15,6 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import ritmelli
+import ritmelli.sources.child
 import ritmelli.transports.mock
 from ritmelli.machine import mic_setup, processes, protected_folder, tasks, update_hook
 from ritmelli.machine.installed import (
@@ -116,6 +117,7 @@ MODES: dict[str, Callable[[Sequence[str]], int]] = {
     "--describe": describe,
     "--contract": contract.main,
     "--mock": ritmelli.transports.mock.main,
+    "--source": ritmelli.sources.child.main,
     UPDATE_MODE: update,
     MIC_MODE: mic_setup.main,
 }

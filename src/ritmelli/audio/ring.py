@@ -13,6 +13,12 @@ RING: dict[str, DTypeLike] = {
     "sem_voz": "<u4",
     "batida_app": "<i8",
     "alvo": "<u4",
+    "voz_taxa": "<u4",
+    "voz_escrito": "<i8",
+    "preset_seq": "<u4",
+    "preset_n": "<u4",
+    "preset_feito": "<u4",
+    "preset_erro": "<u4",
 }
 READER: dict[str, DTypeLike] = {
     "lido": "<i8",
@@ -62,6 +68,8 @@ class Layout:
         vectors: dict[str, DTypeLike] = {
             "leitor": (reader, numbers["MICFX_LEITORES"]),
             "dados": ("<f4", frames),
+            "voz": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
+            "preset": ("u1", numbers["MICFX_PRESET_BYTES"]),
         }
         ring = laid_out(data["MicFxAnel"], RING | vectors)
         return cls(
@@ -87,6 +95,15 @@ class Ring:
         self._target: NDArray[np.uint32] = record["alvo"]
         self._data: NDArray[np.float32] = record["dados"][0]
         self._slots: NDArray[np.void] = record["leitor"][0]
+        self._voice: NDArray[np.float32] = record["voz"][0]
+        self._voice_written: NDArray[np.int64] = record["voz_escrito"]
+        self._voice_rate: NDArray[np.uint32] = record["voz_taxa"]
+        self._voice_at = int(self._voice_written[0])
+        self._seq: NDArray[np.uint32] = record["preset_seq"]
+        self._preset: NDArray[np.uint8] = record["preset"][0]
+        self._preset_size: NDArray[np.uint32] = record["preset_n"]
+        self._preset_done: NDArray[np.uint32] = record["preset_feito"]
+        self._preset_error: NDArray[np.uint32] = record["preset_erro"]
         self._beat_ms = layout.constants["MICFX_BATIDA_MS"]
         self._now_ms = now_ms
 
@@ -115,6 +132,36 @@ class Ring:
 
     def target(self, value: int) -> None:
         self._target[0] = value
+
+    def voice(self) -> tuple[tuple[NDArray[np.float32], ...], int]:
+        start, end = self._voice_at, int(self._voice_written[0])
+        self._voice_at = end
+        frames = len(self._voice)
+        if end <= start or end - start > frames:
+            return (), self.voice_rate()
+        first = start % frames
+        head = self._voice[first : first + end - start]
+        tail = self._voice[: end - start - len(head)]
+        return ((head, tail) if len(tail) else (head,)), self.voice_rate()
+
+    def voice_rate(self) -> int:
+        return int(self._voice_rate[0])
+
+    def preset(self, data: bytes) -> int:
+        if len(data) > len(self._preset):
+            raise ValueError(
+                f"a preset of {len(data)} bytes, the ring takes {len(self._preset)}"
+            )
+        seq = int(self._seq[0])
+        seq += seq & 1
+        self._seq[0] = (seq + 1) & 0xFFFFFFFF
+        self._preset[: len(data)] = np.frombuffer(data, np.uint8)
+        self._preset_size[0] = len(data)
+        self._seq[0] = seq = (seq + 2) & 0xFFFFFFFF or 2
+        return seq
+
+    def preset_state(self) -> tuple[int, int]:
+        return int(self._preset_done[0]), int(self._preset_error[0])
 
     def _alive(self) -> list[np.void]:
         now, target = self._now_ms(), self._target[0]
