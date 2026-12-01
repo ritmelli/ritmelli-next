@@ -11,10 +11,10 @@ NOW = 10_000
 
 
 class Recording(np.ndarray[tuple[int, ...], np.dtype[np.uint8]]):
-    writes: ClassVar[list[int]] = []
+    writes: ClassVar[list[tuple[int, Any]]] = []
 
     def __setitem__(self, key: Any, value: Any, /) -> None:
-        Recording.writes.append(self.ctypes.data)
+        Recording.writes.append((self.ctypes.data, value))
         super().__setitem__(key, value)
 
 
@@ -70,7 +70,7 @@ def test_write_fills_to_the_slowest_reader_wraps_and_counts_the_frames_last(
     block = np.arange(960, dtype=np.float32).reshape(480, 2)
     Recording.writes.clear()
     assert ring.write(block) == 480
-    at = [address - record.ctypes.data for address in Recording.writes]
+    at = [address - record.ctypes.data for address, _ in Recording.writes]
     assert at == [fields["dados"], fields["dados"], fields["escrito"]]
     assert (data[-100:] == block[:100]).all()
     assert (data[:380] == block[100:]).all()
