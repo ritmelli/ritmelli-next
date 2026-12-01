@@ -83,6 +83,27 @@ def test_a_library_of_python_whose_text_the_license_lacks_stops_the_build(
     assert "Apache License" in third_party.python_section(app)[2]
 
 
+def test_a_folder_beside_a_package_and_a_module_of_one_file_go_with_their_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site = tmp_path / "site"
+    licensed = {"pyinstaller": "COPYING.txt", "shipped": "LICENSE", "solo": "LICENSE"}
+    venv(site, {**licensed, "listless": None}, monkeypatch)
+    (site / "listless-1.0.dist-info" / "RECORD").unlink()
+    (site / "solo.py").write_text("")
+    (site / "shipped.libs").mkdir()
+    (site / "shipped.libs" / "x.dll").write_bytes(b"")
+    for name, top in (("shipped", "shipped.libs/x.dll"), ("solo", "solo.py")):
+        record = site / f"{name}-1.0.dist-info" / "RECORD"
+        record.write_text(f"{top},,\n{name}-1.0.dist-info/LICENSE,,\n")
+    sections = third_party.package_sections(NO_PACKAGE | {"shipped.libs", "solo"})
+    assert [title for title, _, _ in sections] == [
+        "pyinstaller 1.0",
+        "shipped 1.0",
+        "solo 1.0",
+    ]
+
+
 def test_a_name_of_no_package_stops_the_build(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

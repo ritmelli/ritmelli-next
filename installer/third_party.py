@@ -17,9 +17,15 @@ package that ships without its own, take a version that ships it, or add the tex
 the repo with the code that reads it.
 """
 
+import csv
 import re
 import sys
-from importlib.metadata import Distribution, distribution, packages_distributions
+from importlib.metadata import (
+    Distribution,
+    distribution,
+    distributions,
+    packages_distributions,
+)
 from pathlib import Path
 
 OURS = {"ritmelli", "icone", "microfone"}
@@ -110,10 +116,19 @@ def texts(package: Distribution) -> list[tuple[str, str]]:
     ]
 
 
+def folders() -> dict[str, set[str]]:
+    found: dict[str, set[str]] = {}
+    for package in distributions():
+        name = package.metadata["Name"]
+        for path, *_ in csv.reader((package.read_text("RECORD") or "").splitlines()):
+            found.setdefault(path.split("/")[0], set()).add(name)
+    return found
+
+
 def package_sections(names: set[str]) -> list[Section]:
     """A section for each package of the venv that a frozen name came from, and for
     PyInstaller, whose bootloader is in every exe."""
-    found = packages_distributions()
+    found = {**folders(), **packages_distributions()}
     theirs = {
         name
         for name in names - OURS
