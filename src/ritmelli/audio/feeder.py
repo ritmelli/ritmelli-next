@@ -88,7 +88,7 @@ class Feeder:
             return False
         self._decoder = decoder
         try:
-            frames, reason = self._read(feed, decoder)
+            frames, reason = self._read(feed, decoder, seconds)
             if frames and self._wanted == (feed.generation, True):
                 return True
             self._publish(feed, frames, reason)
@@ -96,11 +96,11 @@ class Feeder:
             decoder.close()
         return bool(frames) and self._until(feed, self._deck.clear_end)
 
-    def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
+    def _read(self, feed: Feed, decoder: Decoder, seconds: float) -> tuple[int, str]:
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
         write = partial(self._write, feed.stream)
-        accumulator = Accumulator(feed.seconds, write) if http else None
+        accumulator = Accumulator(seconds, write) if http else None
         frames = 0
         try:
             while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
