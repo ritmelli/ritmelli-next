@@ -1,4 +1,5 @@
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -27,9 +28,11 @@ def test_a_download_sends_progress_then_its_file_and_when_it_came(
     sent = {"op": "download", "target": "abcdefghijk", "folder": str(tmp_path)}
     assert (name, request, timeout) == ("planted", sent, None)
     progress(0.5)
+    before = time.strftime("%Y-%m-%dT%H:%M:%S")
     done({"file": "abcdefghijk.webm", "hit": SENT})
     added = vars(events[-1])["added"]
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d", added)
+    assert before <= added <= time.strftime("%Y-%m-%dT%H:%M:%S")
     assert events == [
         DownloadProgressed("j1", 0.5),
         Downloaded(effect, "abcdefghijk.webm", HIT, added),

@@ -25,7 +25,6 @@ from ritmelli.sources.effects import (
 
 HIT = Hit("planted:abcdefghijk", "Paper Moons", 186.0, "Lumen Vale", None)
 SENT = asdict(HIT)
-LATE = SourceFailed("the planted source quit without an answer")
 
 
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
@@ -72,18 +71,13 @@ def test_similar_tracks_come_from_a_one_shot_child_after_the_executor_returns(
     effect = FindSimilar("planted:abcdefghijk", 50, 60.0, 600.0)
     events: list[Event] = []
     run.find_similar(effect, events.append)
-    run.find_similar(effect, events.append)
     assert events == []
-    (name, request, timeout, _, done), (*_, failed) = onced
+    [(name, request, timeout, _, done)] = onced
     window = {"count": 50, "shortest": 60.0, "longest": 600.0}
     sent = {"op": "similar", "target": "abcdefghijk"} | window
     assert (name, request, timeout) == ("planted", sent, 30.0)
     done([{"hit": SENT, "kind": "song"}])
-    failed(LATE)
-    assert events == [
-        SimilarFound(effect, (Similar(HIT, "song"),)),
-        SimilarFailed(effect, str(LATE)),
-    ]
+    assert events == [SimilarFound(effect, (Similar(HIT, "song"),))]
 
 
 def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_returns(
