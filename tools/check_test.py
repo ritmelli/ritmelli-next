@@ -39,7 +39,7 @@ OUTPUTS = {
     "uv run lint-imports": "Contracts\r\nSubprocess BROKEN\r\nWindows KEPT\r\n",
     "uv run python tools/check_layout.py": "src/f.py: 301 lines.\nSyntaxError: x\n",
     "uv run python tools/lint/run.py": "src/g.py:5: no-comments: a.\n",
-    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\n",
+    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\npkg\\slow_test.py .+ Timeout +\n+ Timeout +\n",
 }
 NOTED = [
     ("uv sync --locked", "uv sync --locked", ""),
@@ -51,6 +51,7 @@ NOTED = [
     ("python tools/check_layout.py", "uv run python tools/check_layout.py", "src/f.py"),
     ("python tools/lint/run.py", "no-comments", "src/g.py"),
     ("pytest", "uv run pytest", "tools/h_test.py"),
+    ("pytest", "uv run pytest", "pkg/slow_test.py"),
 ]
 RECORD = [
     ("feature/x", "ruff check", "F401", "src/a.py", "t1"),
@@ -135,13 +136,6 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     stamps = {(r.pop("branch"), bool(re.fullmatch(TIME, r.pop("time")))) for r in rows}
     assert stamps == {("feature/x", True)}
     assert [(r["tool"], r["rule"], r["file"]) for r in rows] == NOTED
-
-
-def test_a_pytest_timeout_notes_the_file_on_the_line_of_its_banner() -> None:
-    banner = f"{'+' * 35} Timeout {'+' * 35}"
-    output = f"pkg\\slow_test.py .{banner}\r\n{banner}\r\n"
-    found = check.caught(Path(), "uv run pytest", output)
-    assert found == [("pytest", "uv run pytest", "pkg/slow_test.py")]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="msvcrt is only on Windows")
