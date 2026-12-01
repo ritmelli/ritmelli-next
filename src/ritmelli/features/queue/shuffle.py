@@ -1,7 +1,7 @@
 """Shuffle: on keeps the built order and shuffles the entries a person put in the queue;
-the similar entries of autoplay stay at the end, in their order. Off puts the built order
-back, without the entries that left, and after it the entries that were not in it. It is
-not saved. See `server.py:1298-1314` of `v0.7.0`.
+the similar entries of autoplay stay at the end, in their order. Off puts the built
+order back, without the entries that left, and after it the entries that were not in it.
+It is not saved. See `server.py:1298-1314` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace

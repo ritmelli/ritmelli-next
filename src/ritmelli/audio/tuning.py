@@ -55,3 +55,9 @@ LOUDNESS_GUESS_S = Constant(8.0, "s", why="A stream with no measure gets a gain 
 LOUDNESS_LATE_GUESS_S = Constant(30.0, "s", why="A second guess, from more audio.")
 LOUDNESS_TARGET = Constant(-11.0, "LUFS", why="The level of Spotify's loud mode.")
 LOUDNESS_CEILING_DB = Constant(9.0, "dB", why="Lifts songs down to -20 LUFS; not hiss.")
+PUMP_HZ = Constant(15.0, "Hz", why="An event of the sound waits 67 ms at most.")
+M1_LOG_BYTES = Constant(
+    1048576, "bytes", why="Past this the M1 log starts over and keeps the file before."
+)
+DECAY = Constant(0.85, "per block", why="A meter keeps this much over a silent block.")
+LAP_BUCKETS = Constant(200, "buckets", why="One per ms: the last holds 199 ms and up.")

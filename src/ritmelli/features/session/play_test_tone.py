@@ -1,5 +1,5 @@
-"""Play a short beep in the microphone, in what the game hears, to test the path. With the
-voice muted it refuses, and no beep plays when the voice comes back.
+"""Play a short beep in the microphone, in what the game hears, to test the path. With
+the voice muted it refuses, and no beep plays when the voice comes back.
 As the POST /api/sinal in `server.py:2267-2271` of `v0.7.0`."""
 
 from dataclasses import dataclass

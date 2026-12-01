@@ -1,6 +1,6 @@
-"""Choose the voice of the voice changer pedal. The choice is saved, and choosing the voice
-that is already chosen measures the pitch of the one who speaks again. With no pedal it
-refuses, and a pedal that does not answer in 15 s fails.
+"""Choose the voice of the voice changer pedal. The choice is saved, and choosing the
+voice that is already chosen measures the pitch of the one who speaks again. With no
+pedal it refuses, and a pedal that does not answer in 15 s fails.
 See the POST /api/pedal_voz in `server.py:2291-2307` of `v0.7.0` and
 `pistavoz.py:167-181` of `v0.7.0`.
 """

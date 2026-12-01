@@ -1,5 +1,7 @@
-"""Disconnect a paired phone: it leaves the list. A phone that already left refuses.
-As `server.py:2501-2505` of `v0.7.0` and `pareamento.py:141-148` of `v0.7.0`."""
+"""Disconnect a paired phone: it leaves the list, and its open screen asks for a code
+again. A phone that already left refuses.
+As `server.py:2501-2505` of `v0.7.0`, `server.py:2439-2442` of `v0.7.0` and
+`pareamento.py:141-148` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 

@@ -17,18 +17,13 @@ its review rounds, where each loop stops, which models run each step, and what t
 
 ## What you need
 
-`docs/recovery.md` says what to install, what to configure and how to resume on a new machine. Four facts of a new
+`docs/recovery.md` says what to install, what to configure and how to resume on a new machine. Two facts of a new
 clone:
 
 - Claude Code uses the permissions of `.claude/settings.json` only after its trust dialog, accepted once in an
-  interactive session in the clone. A `claude -p` session takes them with `--settings .claude/settings.json`.
-- Do not count on Claude Code loading `AGENTS.md` by itself: in a clone nobody trusted, `claude -p` loads no
-  instruction file of the repository. Pass it with `--append-system-prompt-file AGENTS.md`.
-- That option does not reach the agents of a workflow. So each agent type of `.claude/agents/` and each request of
-  `.claude/workflows/` without a type starts with "read `AGENTS.md` first".
-- A `claude -p` session that holds a workflow needs `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in its environment.
-  Without it, the session stops the workflow 10 minutes after its last turn, as it stopped a proof of #433 in the
-  middle of the final review (#518).
+  interactive session in the clone.
+- Do not count on an agent of a workflow loading `AGENTS.md` by itself. So each agent type of `.claude/agents/` and
+  each request of `.claude/workflows/` without a type starts with "read `AGENTS.md` first".
 
 ## A stage
 
@@ -90,18 +85,18 @@ The workflow `pr` runs steps 1 to 5, through `pr-round` for each round after the
 proved PR, `pr-fix` sends one fix push, runs one review round with no push and the proof again. The steps of the
 session that runs the stage between them, a resumed stage too, are in the `stage` skill.
 
-A change with no plan: from the clone, make a worktree on a new branch, then open Claude Code in that worktree:
+A change with no plan: from the clone, make a worktree on a new branch, then open Claude Code in the clone with the
+worktree among its folders:
 
 ```sh
 git fetch origin
 git worktree add ../my-change -b my-change origin/main
-cd ../my-change
-claude
+claude --add-dir ../my-change
 ```
 
-There, run the workflow `pr` with `id` (a short name), `spec` (a file or `#<issue>`), `dir` (the worktree) and
-`branch`. A core PR adds `request`, its Type line. Each agent of a workflow starts its commands in the folder of its
-session, so `dir` is that folder.
+There, run the workflow `pr` with `id` (a short name), `spec` (a file or `#<issue>`), `dir` (the absolute path of the
+worktree, which `git -C ../my-change rev-parse --show-toplevel` prints) and `branch`. A core PR adds `request`, its
+Type line. Each agent of a workflow runs every command in `dir`.
 
 An account that cannot write to the repository records no finding: the round line names each one with its
 `--found-in` and "not recorded: no write access", and the maintainer records them when the owner adopts the PR.

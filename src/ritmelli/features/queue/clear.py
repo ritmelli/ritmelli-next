@@ -1,5 +1,5 @@
-"""Clear: the queue and the built order of shuffle empty. The similar entries of autoplay
-that were in it do not come back in this session.
+"""Clear: the queue and the built order of shuffle empty. The similar entries of
+autoplay that were in it do not come back in this session.
 See `server.py:1402-1406` of `v0.7.0`.
 """
 

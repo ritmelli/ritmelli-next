@@ -1,6 +1,6 @@
-"""Pause the deck and silence the quick sounds on top of it. A deck that is still loading
-pauses too: its record starts paused, at the second it was to start from. With nothing
-playing, only the quick sounds stop. As `server.py:2169-2172` of `v0.7.0`."""
+"""Pause the deck and silence the quick sounds on top of it. A deck that is still
+loading pauses too: its record starts paused, at the second it was to start from. With
+nothing playing, only the quick sounds stop. As `server.py:2169-2172` of `v0.7.0`."""
 
 from dataclasses import dataclass
 

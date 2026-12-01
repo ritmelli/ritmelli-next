@@ -13,8 +13,8 @@ from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, com
 @command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"qid": "q1", "to": 0})
 @dataclass(frozen=True)
 class Move(Command):
-    """qid is the entry of the queue. to is its new place, from 0, and past either end it
-    is that end."""
+    """qid is the entry of the queue. to is its new place, from 0, and past either end
+    it is that end."""
 
     qid: str
     to: int

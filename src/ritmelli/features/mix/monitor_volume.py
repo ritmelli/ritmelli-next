@@ -1,5 +1,5 @@
-"""The volume of the music in the headphones, apart from what the game hears. Past either
-end it is that end, and it is saved.
+"""The volume of the music in the headphones, apart from what the game hears. Past
+either end it is that end, and it is saved.
 As the mon_vol of POST /api/settings in `server.py:2212-2223` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
