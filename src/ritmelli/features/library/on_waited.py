@@ -25,7 +25,7 @@ def waited(state: State, _event: Waited, /) -> Outcome[Result]:
         for each in library.shelf
     )
     point = library.listen_from + library.listen_left
-    lap = record.duration if deck.repeat else None
+    lap = record.duration
     if not lap:
         counted = replace(library, shelf=shelf, listen_from=point, listen_left=0.0)
         return Outcome(state.put(counted), effects=(SaveShelf(shelf),))
