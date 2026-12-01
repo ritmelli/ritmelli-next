@@ -1,17 +1,36 @@
 import json
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 type Ask = Callable[[str, object], Any]
 
+NO_DATA: dict[str, object] = {}
 READERS: dict[str, Callable[[Any], object]] = {
     "deck.title": lambda seen: (
         seen["playback"]["track"] and seen["playback"]["track"]["title"]
     ),
     "deck.status": lambda seen: seen["playback"]["status"],
     "queue.titles": lambda seen: [each["title"] for each in seen["queue"]["items"]],
+    "queue.title_set": lambda seen: sorted(
+        each["title"] for each in seen["queue"]["items"]
+    ),
     "volume": lambda seen: seen["mix"]["volume"],
+    "shuffle": lambda seen: seen["queue"]["shuffle"],
+    "repeat": lambda seen: seen["playback"]["repeat"],
+    "mix.monitor": lambda seen: seen["mix"]["monitor"],
+    "mix.monitor_volume": lambda seen: seen["mix"]["monitor_volume"],
+    "mix.auto_level": lambda seen: seen["mix"]["auto_level"],
+    "mix.ducked": lambda seen: seen["mix"]["ducked"],
+    "voice.muted": lambda seen: seen["voice"]["muted"],
+    "voice.monitor": lambda seen: seen["voice"]["monitor"],
+    "voice.monitor_volume": lambda seen: seen["voice"]["monitor_volume"],
+    "reply.title": lambda seen: (seen["reply"].get("data") or NO_DATA).get("title"),
 }
+COMMANDS = (
+    "skip play_queued volume move remove clear shuffle play monitor monitor_volume"
+    " auto_level mute voice_monitor voice_monitor_volume duck"
+).split()
 
 
 def _state(ask: Ask, /) -> Any:
@@ -21,24 +40,20 @@ def _state(ask: Ask, /) -> Any:
     return json.loads(next(lines).removeprefix(b"data: "))["state"]
 
 
-def look(ask: Ask, observe: list[str], /) -> dict[str, object]:
-    seen = _state(ask)
+def look(ask: Ask, observe: list[str], said: object, /) -> dict[str, object]:
+    seen = {**_state(ask), "reply": said}
     return {name: READERS[name](seen) for name in observe}
 
 
-def play_queued(ask: Ask, args: dict[str, Any], /) -> int:
-    qid = _state(ask)["queue"]["items"][args["position"]]["qid"]
-    return ask("/api/command/play_queued", {"qid": qid}).status
+def command(name: str, ask: Ask, args: dict[str, Any], /) -> Any:
+    body = {key: args[key] for key in args if key != "position"}
+    if "position" in args:
+        body["qid"] = _state(ask)["queue"]["items"][args["position"]]["qid"]
+    return ask(f"/api/command/{name}", body)
 
 
-def volume(ask: Ask, args: dict[str, Any], /) -> int:
-    return ask("/api/command/volume", {"level": args["level"]}).status
-
-
-ACTIONS: dict[str, Callable[[Ask, dict[str, Any]], int]] = {
-    "skip": lambda ask, _: ask("/api/command/skip", {}).status,
-    "play_queued": play_queued,
-    "volume": volume,
+ACTIONS: dict[str, Callable[[Ask, dict[str, Any]], Any]] = {
+    name: partial(command, name) for name in COMMANDS
 }
 
 

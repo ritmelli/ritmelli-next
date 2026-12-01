@@ -8,12 +8,19 @@ from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
+    Continue,
+    Continued,
     Ended,
     Failed,
+    Held,
+    Hold,
+    Jump,
     Load,
     Loop,
+    Moved,
     MusicGain,
     Started,
+    Starved,
     Unload,
 )
 
@@ -64,6 +71,25 @@ def test_a_failed_load_gives_its_reason_and_an_unload_by_name_silences() -> None
     assert deck.put(2, np.ones((480, 2), np.float32))
     inbox.append(Unload(token=10, deck=0))
     assert not mixer.render().game.any()
+
+
+def test_hold_jump_and_continue_by_name_give_their_events_and_starved() -> None:
+    deck = Deck(2)
+    mixer, inbox, outbox = mixed(deck, Load(token=1, deck=0, generation=1, seconds=0.0))
+    mixer.render()
+    assert deck.put(1, np.ones((480, 2), np.float32))
+    mixer.render()
+    mixer.render()
+    jump = Jump(token=3, deck=0, generation=2, seconds=4.0)
+    inbox.extend([Hold(token=2, deck=0), jump, Continue(token=4, deck=0)])
+    mixer.render()
+    _, starved, held, moved, continued = outbox
+    assert isinstance(starved, Starved) and isinstance(held, Held)
+    assert isinstance(moved, Moved) and isinstance(continued, Continued)
+    assert (starved.token, starved.frame) == (1, 960)
+    assert (held.token, held.frame, held.seconds) == (2, 1440, 0.01)
+    assert (moved.token, moved.frame, moved.seconds) == (3, 1440, 4.0)
+    assert (continued.token, continued.frame, continued.seconds) == (4, 1440, 4.0)
 
 
 def test_a_loop_by_name_keeps_the_end_from_saying_ended() -> None:

@@ -11,10 +11,12 @@ The finding commands also need [gh](https://cli.github.com/), logged in with `gh
 The blocks here are for a POSIX shell. On Windows, use Git Bash.
 
 ```sh
-git clone https://github.com/ritmelli/ritmelli-next.git
+git clone -c core.longpaths=true https://github.com/ritmelli/ritmelli-next.git
 cd ritmelli-next
 uv sync --locked
 ```
+
+`docs/recovery.md` says why the clone turns `core.longpaths` on.
 
 Before each push, run the Check in one command, from the root of the clone:
 
@@ -188,7 +190,7 @@ is the owner's alone.
 ### Core
 
 Core is `kernel/`, `update/`, `machine/`, `storage/legacy/`, `filter/`, `installer/`, `.github/`, `tools/`,
-`.claude/`, `sources/conformance.py`, every file at the root but `pyproject.toml` and `uv.lock`, and every path no
+`.claude/`, `sources/conformance_test.py`, every file at the root but `pyproject.toml` and `uv.lock`, and every path no
 other kind covers. Only the `core` kind covers it.
 
 It is what the rest stands on: the update and the installer that reach each PC, the filter on the microphone, the

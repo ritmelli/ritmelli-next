@@ -12,6 +12,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 
 - A PR changes at most 400 lines. The paths in .github/uncounted-paths.txt, such as uv.lock, the fixtures and the seven filter sources kept as in v0.7.0, do not count. Bigger: split it.
 - At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan.
+- A PR is written, reviewed in the rounds of review.toml and proved by the workflow `pr` of .claude/workflows/; docs/process.md has the whole cycle.
 - A fix brings the input that failed, as a scenario next to the code.
 - A new command or field goes first in catalog/, in a PR of Kind: catalog.
 - Tests sit next to the code: at most 3 scenarios per command, 6 per test file elsewhere. A new voice effect or piece brings none, and a source only the tests of its own rules; the catalog conformance covers it. The conformance of a catalog sits in its folder or a folder above it, where the Mutation check finds it. The rule is tools/lint/scenarios_past_the_file_limit.py.
@@ -35,7 +36,7 @@ Where a piece sits on the screen ........... ui/src/layouts/
 A tuned number ............................. the tuning.py next to the code that uses it
 What is saved to disk ...................... src/ritmelli/storage/
 CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installer/, .github/, tools/,
-                  .claude/, sources/conformance.py, transports/, features/*_test.py, and every file at
+                  .claude/, sources/conformance_test.py, transports/, features/*_test.py, and every file at
                   the root but pyproject.toml and uv.lock
 ```
 
