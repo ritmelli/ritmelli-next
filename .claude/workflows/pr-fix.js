@@ -18,8 +18,8 @@ const TEXT = { type: 'string' }
 const LIST = { type: 'array', items: TEXT }
 const FIXED = {
   type: 'object',
-  properties: { in_dir: { type: 'boolean' }, prev_head: TEXT, head: TEXT, main_before: TEXT, next_round: { type: 'number' }, pushes: { type: 'number' }, turned_down: LIST, open: LIST },
-  required: ['in_dir', 'prev_head', 'head', 'main_before', 'next_round', 'pushes', 'turned_down', 'open'],
+  properties: { in_dir: { type: 'boolean' }, prev_head: TEXT, head: TEXT, main_before: TEXT, next_round: { type: 'number' }, turned_down: LIST, open: LIST },
+  required: ['in_dir', 'prev_head', 'head', 'main_before', 'next_round', 'turned_down', 'open'],
 }
 
 phase('Fix')
@@ -29,15 +29,14 @@ ${WHY} The spec of this fix push: ${args.fix}.
 First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.
 Otherwise run \`git fetch\`, then read the base, the head and the body of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid,body\`, and use \`origin/<base>\`. Count the pushes after opening, as \`.claude/rules.md\` says. At 3, stop before any merge or push: return that head as the head before and after, and each failure of the fix spec in \`open\`, with "push limit: close the PR and start again with a smaller plan".
 Otherwise that head is the head before, \`git merge-base <head> origin/<base>\` is main_before, and the next review round is the one after the highest \`Round <n>\` line of \`## Review\`.
-Read the fix spec whole. Reproduce each failure it gives before you change anything: on the branch, \`git merge --no-commit origin/<base>\`, never a rebase or a force push, then what shows the failure, such as a step of the Check. When none reproduces, run \`git merge --abort\` and push nothing.
-Then the smallest fix, the commits you need and one push, and wait for the checks. Record with \`--found-in proof\` each failed card item that the fix spec gives as a defect of the code, and nothing else: the final reviewer recorded the reasons of a hold. Do not touch the body: the proof closes it.
-Return in_dir, the head before, the head after your push, main_before, the next review round, the pushes after opening, and the failures you turned down and the ones that stay open, each with why.`,
+Read the fix spec whole. Reproduce each failure it gives before you change anything: on the branch, \`git merge --no-commit origin/<base>\`, then what shows the failure, such as a \`run: uv ...\` step of \`.github/workflows/check.yml\`, never \`tools/check.py\`, which writes a tracked file. When none reproduces, run \`git merge --abort\` and push nothing.
+When one reproduces, end the merge first: resolve any conflict and commit it. With a merge still open, \`tools/check.py\` counts the files the base brought as files of the PR, and the Caught step fails. Then the smallest fix, the commits you need and one push, and wait for the checks. Record with \`--found-in proof\` each failed card item that the fix spec gives as a defect of the code, and nothing else: the final reviewer recorded the reasons of a hold. Do not touch the body: the proof closes it.
+Return in_dir, the head before, the head after your push, main_before, the next review round, and the failures you turned down and the ones that stay open, each with why.`,
   { label: `fix:#${PR}`, phase: 'Fix', agentType: 'pr-author', schema: FIXED, model: MODEL })
 
 if (!fix) throw new Error(`fix of #${PR}: the author returned nothing`)
 if (!fix.in_dir) throw new Error(`fix of #${PR}: open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`)
 if (fix.head === fix.prev_head) {
-  log(`fix of #${PR}: no push. Open: ${fix.open.join('; ') || 'none'}. Turned down: ${fix.turned_down.join('; ') || 'none'}.`)
   return { fix }
 }
 
