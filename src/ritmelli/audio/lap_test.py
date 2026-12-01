@@ -6,6 +6,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.meters import Headroom, Laps, Levels
+from ritmelli.audio.core.mixer import Mixer, Out
 from ritmelli.audio.device import Memory
 from ritmelli.audio.messages import AudioEvent, DryOut, ReadersChanged, RingFailed
 from ritmelli.audio.ring import Lap, Ring
@@ -19,6 +20,8 @@ class Fake(Ring):
         self.broken = False
         self.calls: list[tuple[str, object]] = []
         self.beat = threading.Event()
+        self.spoken: tuple[NDArray[np.float32], ...] = ()
+        self.hz = 0
 
     def readers(self) -> tuple[int, ...]:
         if self.broken:
@@ -27,6 +30,10 @@ class Fake(Ring):
 
     def queued(self) -> int:
         return 0 if self.lost else self.waiting
+
+    def voice(self) -> tuple[tuple[NDArray[np.float32], ...], int]:
+        spoken, self.spoken = self.spoken, ()
+        return spoken, self.hz
 
     def write(self, block: NDArray[np.float32]) -> int:
         self.calls.append(("write", float(block[0, 0])))
@@ -57,18 +64,19 @@ class Opener:
         return None if ring is None else (ring, ring.shut)
 
 
-class Render:
+class Render(Mixer):
     def __init__(self) -> None:
         self.count = 0
         self.game = np.zeros((480, 2), np.float32)
         self.headphones: NDArray[np.float32] | None = np.zeros((480, 2), np.float32)
+        self.mute = False
 
-    def __call__(self) -> tuple[NDArray[np.float32], NDArray[np.float32] | None]:
+    def render(self) -> Out:
         self.count += 1
         self.game.fill(self.count)
         if self.headphones is not None:
             self.headphones.fill(-self.count)
-        return self.game, self.headphones
+        return Out(self.game, self.headphones)
 
 
 class Bench:

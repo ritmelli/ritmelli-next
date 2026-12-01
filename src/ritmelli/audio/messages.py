@@ -87,3 +87,25 @@ class ReadersChanged(AudioEvent):
 @dataclass(frozen=True)
 class RingFailed(AudioEvent):
     reason: str
+
+
+@dataclass(frozen=True)
+class MonitorMusic(AudioCommand):
+    on: bool
+    level: float
+
+
+@dataclass(frozen=True)
+class MonitorVoice(AudioCommand):
+    on: bool
+    level: float
+
+
+@dataclass(frozen=True)
+class CutVoice(AudioCommand):
+    on: bool
+
+
+@dataclass(frozen=True)
+class MicRate(AudioEvent):
+    hz: int
