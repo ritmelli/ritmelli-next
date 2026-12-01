@@ -227,9 +227,10 @@ class Lap:
         self._state = state
         self._opened: tuple[Ring, Callable[[], None]] | None = None
         self._retry_at = -math.inf
+        self._quiet_until = -math.inf
         self._top: float | None = None
         self._due = 0.0
-        self._readers = 0
+        self.readers = 0
         self._served: tuple[int, ...] = ()
         self._to48k = To48k(int(MIC_MAX) * BLOCK)
         self._voice = np.zeros(int(MIC_MAX) * BLOCK + BLOCK, np.float32)
@@ -272,6 +273,10 @@ class Lap:
             self._due = now + BLOCK / RATE
         except Exception as error:
             self._fail(now, error)
+
+    @property
+    def ring(self) -> bool:
+        return self._opened is not None
 
     def close(self) -> None:
         if self._opened is not None:
@@ -334,8 +339,8 @@ class Lap:
         return game
 
     def _recount(self, count: int) -> None:
-        if count != self._readers:
-            self._readers = count
+        if count != self.readers:
+            self.readers = count
             self._outbox.append(ReadersChanged(count))
 
     def _fail(self, now: float, error: Exception) -> None:
@@ -344,7 +349,9 @@ class Lap:
             opened[1]()
         self._said = None
         self._retry_at = now + RING_RETRY_S
-        self._outbox.append(RingFailed(str(error)))
+        if now >= self._quiet_until:
+            self._quiet_until = self._retry_at
+            self._outbox.append(RingFailed(str(error)))
 
 
 def loop(lap: Lap, running: Callable[[], bool]) -> None:

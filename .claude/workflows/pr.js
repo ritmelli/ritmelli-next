@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr',
   description: 'A PR from its spec to its proof: the author writes it, three reviewers read it, the author opens it, then the other review rounds and the proof',
-  whenToUse: 'dir must be the folder where the session opened: each agent of a workflow starts its commands there. With pr, it skips Write and takes a PR that exists',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there, so one session runs a whole wave. With pr, it skips Write and takes a PR that exists',
   phases: [
     { title: 'Write', detail: 'the author writes the PR in one commit, with no push' },
     { title: 'Round 1', detail: 'three reviewers, one lens each' },
@@ -14,13 +14,14 @@ const ID = args.id
 const PR = args.pr
 const BASE = args.base || 'main'
 
-const BRIEF = `The PR "${ID}", in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.${args.context ? `
+const BRIEF = `The PR "${ID}", in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.
+Run every command in ${args.dir}: each Bash call starts with \`cd "${args.dir}" &&\`, since the folder of a call does not carry to the next one, or uses \`git -C "${args.dir}"\`; read and write each file of the clone by its path under ${args.dir}.${args.context ? `
 Read also, before you start: ${args.context}` : ''}
 In a core PR, the line right after \`Kind: core\` is the owner's request${args.request ? `, exactly:
 ${args.request}` : ', as the spec gives it.'}`
 
-const HERE = `First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.`
-const AWAY = `open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`
+const HERE = `First run \`cd "${args.dir}" && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.`
+const AWAY = `dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`
 
 const LENSES = [
   { id: 'faithful', text: 'The PR does exactly what its spec says. Each claim about code it ports matches the original at file:line, and each decision the spec or its plan took holds. Look for what the spec asks for and the PR lacks, and for a cut that removes what protects a case that happened.' },

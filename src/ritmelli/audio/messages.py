@@ -156,3 +156,15 @@ class Moved(AudioEvent):
 class Starved(AudioEvent):
     token: int
     frame: int
+
+
+@dataclass(frozen=True)
+class Measured(AudioEvent):
+    token: int
+    lufs: float
+    whole: bool
+
+
+@dataclass(frozen=True)
+class Loop(AudioCommand):
+    on: bool
