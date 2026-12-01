@@ -1,0 +1,150 @@
+import threading
+
+from ritmelli.audio import run
+from ritmelli.audio.core.mixer_test import Parts
+from ritmelli.audio.effects import (
+    DeckEnded,
+    DeckMoved,
+    DeckPaused,
+    DeckResumed,
+    DeckStarted,
+    LoadDeck,
+    PauseDeck,
+    RepeatDeck,
+    ResumeDeck,
+    SeekDeck,
+    StopDeck,
+)
+from ritmelli.audio.feeder import Feed
+from ritmelli.audio.feeder_test import Tape, music
+from ritmelli.audio.messages import BLOCK, RATE, AudioCommand, Loop, MusicGain
+from ritmelli.audio.run_deck_test import ofs
+from ritmelli.audio.run_test import Recorded
+from ritmelli.audio.run_test import detached as detached
+from ritmelli.audio.sound import Sound
+from ritmelli.audio.sound_test import Realtime
+from ritmelli.kernel import Event
+
+A = LoadDeck("a.webm", 0.0, False, None)
+STEP = BLOCK / RATE
+
+
+class Bench(Recorded):
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts = Parts(MusicGain(1.0))
+        self.posted: list[Event] = []
+        run.attach(self, self.posted.append)
+
+    def send(self, command: AudioCommand) -> None:
+        self.parts.inbox.append(command)
+
+    def set_repeat(self, on: bool) -> None:
+        self.send(Loop(on))
+
+    def turn(self, *values: float) -> float:
+        self.parts.put(*values)
+        heard = float(self.parts.mixer.render().game[0, 0])
+        while self.parts.outbox:
+            run.on_event(self.parts.outbox.popleft())
+        return heard
+
+    def ended_once(self) -> None:
+        run.load_deck(A, self.posted.append)
+        self.turn()
+        self.parts.deck.end(1, BLOCK)
+        assert (self.turn(0.25), self.turn()) == (0.25, 0.0)
+
+
+def test_pause_and_resume_with_no_track_answer_at_once_at_second_0() -> None:
+    bench = Bench()
+    pause, resume = PauseDeck(), ResumeDeck()
+    run.pause_deck(pause, bench.posted.append)
+    run.resume_deck(resume, bench.posted.append)
+    assert bench.turn() == 0.0
+    assert bench.posted == [DeckPaused(pause, 0, 0.0), DeckResumed(resume, 0, 0.0)]
+
+
+def test_a_seek_while_paused_moves_at_once_and_plays_only_on_resume() -> None:
+    bench = Bench()
+    run.load_deck(A, bench.posted.append)
+    bench.turn()
+    bench.turn(0.25)
+    pause, seek, resume = PauseDeck(), SeekDeck(30.0), ResumeDeck()
+    run.pause_deck(pause, bench.posted.append)
+    run.seek_deck(seek, bench.posted.append)
+    held = (bench.turn(), bench.turn(0.5))
+    run.resume_deck(resume, bench.posted.append)
+    assert (held, bench.turn()) == ((0.0, 0.0), 0.5)
+    assert bench.posted == [
+        DeckStarted(A, BLOCK, 0.0),
+        DeckPaused(pause, 2 * BLOCK, STEP),
+        DeckMoved(seek, 2 * BLOCK, 30.0),
+        DeckResumed(resume, 4 * BLOCK, 30.0),
+    ]
+
+
+def test_a_seek_at_the_end_plays_and_each_end_is_a_deck_ended_of_the_load() -> None:
+    bench = Bench()
+    bench.ended_once()
+    seek = SeekDeck(10.0)
+    run.seek_deck(seek, bench.posted.append)
+    bench.turn()
+    bench.parts.deck.end(2, BLOCK)
+    assert (bench.turn(0.5), bench.turn()) == (0.5, 0.0)
+    assert bench.posted == [
+        DeckStarted(A, BLOCK, 0.0),
+        DeckEnded(A, 2 * BLOCK, STEP),
+        DeckMoved(seek, 4 * BLOCK, 10.0),
+        DeckEnded(A, 5 * BLOCK, 10.0 + STEP),
+    ]
+    assert ofs(bench.posted) == [id(A), id(A), id(seek), id(A)]
+
+
+def test_a_seek_with_no_track_moves_at_once_at_second_0_and_feeds_nothing() -> None:
+    bench = Bench()
+    before, after = SeekDeck(42.0), SeekDeck(43.0)
+    run.seek_deck(before, bench.posted.append)
+    run.load_deck(A, bench.posted.append)
+    run.stop_deck(StopDeck(), bench.posted.append)
+    run.seek_deck(after, bench.posted.append)
+    assert bench.turn() == 0.0
+    assert bench.posted == [DeckMoved(before, 0, 0.0), DeckMoved(after, 0, 0.0)]
+    assert bench.calls == [Feed(2, "a.webm", 0.0, measure=False, repeat=False), "halt"]
+
+
+def test_repeat_on_at_the_end_plays_nothing_and_the_seek_to_0_after_it_plays() -> None:
+    bench = Bench()
+    bench.ended_once()
+    run.repeat_deck(RepeatDeck(True), bench.posted.append)
+    silent = bench.turn()
+    seek = SeekDeck(0.0)
+    run.seek_deck(seek, bench.posted.append)
+    bench.turn()
+    assert (silent, bench.turn(0.5)) == (0.0, 0.5)
+    assert bench.posted[2:] == [DeckMoved(seek, 5 * BLOCK, 0.0)]
+    assert bench.calls[1:] == [Feed(2, "a.webm", 0.0, measure=False, repeat=True)]
+
+
+def test_repeat_off_after_a_load_with_repeat_reaches_the_feeder_and_the_mixer() -> None:
+    ended = threading.Event()
+
+    def post(event: Event) -> None:
+        if isinstance(event, DeckEnded):
+            ended.set()
+
+    sound = Sound(
+        lambda: None,
+        lambda stream, seconds: Tape(music(0.5), None),
+        Realtime(),
+        run.on_event,
+        None,
+    )
+    run.attach(sound, post)
+    run.load_deck(LoadDeck("a.webm", 0.0, True, None), post)
+    run.repeat_deck(RepeatDeck(False), post)
+    sound.start()
+    try:
+        assert ended.wait(1)
+    finally:
+        sound.stop()
