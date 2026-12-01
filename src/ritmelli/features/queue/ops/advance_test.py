@@ -1,3 +1,4 @@
+from ritmelli.audio.effects import ReadPosition
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.state import Entry, QueueState
@@ -15,15 +16,16 @@ RESOLVE = Resolve("mock:one", lane="deck.load")
 def test_the_history_keeps_the_last_50_tracks() -> None:
     fifty = tuple(Track(f"mock:{n}", str(n)) for n in range(50))
     queue = QueueState(items=(Q1,), history=fifty)
-    state = State().put(queue).put(PlaybackState(track=ZERO))
+    state = State().put(queue).put(PlaybackState(ZERO, "playing"))
     left = QueueState(history=(*fifty[1:], ZERO))
-    assert advance(state) == (State().put(left).put(LOADING), RESOLVE)
+    read = (ReadPosition("save:mock:zero"),)
+    assert advance(state) == (State().put(left).put(LOADING), read, RESOLVE)
 
 
 def test_with_no_track_on_the_deck_the_history_stays() -> None:
     state = State().put(QueueState(items=(Q1,), history=(ZERO,)))
     left = QueueState(history=(ZERO,))
-    assert advance(state) == (State().put(left).put(LOADING), RESOLVE)
+    assert advance(state) == (State().put(left).put(LOADING), (), RESOLVE)
 
 
 def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> None:
@@ -33,4 +35,4 @@ def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> 
     left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
     one = Track("mock:one", "One", 200.0, "Channel", "mock:cover")
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
-    assert advance(State().put(shuffled)) == (State().put(left).put(deck), RESOLVE)
+    assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)

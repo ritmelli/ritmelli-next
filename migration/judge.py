@@ -24,6 +24,7 @@ SIDES = {"old": (old.look, old.ACTIONS), "new": (new.look, new.ACTIONS)}
 START_TIMEOUT = 60.0
 READ_TIMEOUT = 10.0
 STOP_TIMEOUT = 2.0
+TONE_TIMEOUT = 30.0
 POLL = 0.05
 REFUSED = 2
 
@@ -42,7 +43,8 @@ def _shelf(library: Path) -> list[dict[str, object]]:
     shelf: list[dict[str, object]] = []
     for disc, (title, seconds) in DISCS.items():
         tone, wav = f"sine=duration={seconds}", library / f"{disc}.wav"
-        subprocess.check_call(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", tone, wav])
+        ffmpeg = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", tone, wav]
+        subprocess.check_call(ffmpeg, timeout=TONE_TIMEOUT)
         blank = {"youtube_id": None, "thumb": None, "channel": None, "added": ""}
         shelf.append({"id": disc, "title": title, "duration": seconds, **blank})
     files = [{**each, "file": f"{each['id']}.wav", "last_pos": 0} for each in shelf]

@@ -3,13 +3,24 @@ import struct
 from collections.abc import Callable
 from functools import partial
 
+from ritmelli.features.voice.ops.agc import agc
+from ritmelli.features.voice.ops.butterworth import butterworth
+from ritmelli.features.voice.ops.decimator import decimator
 from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition
+from ritmelli.features.voice.ops.fdn import NUMBERS as FDN
+from ritmelli.features.voice.ops.fdn import fdn
+from ritmelli.features.voice.ops.half_band import half_band
+from ritmelli.features.voice.ops.multiband import CUTS, multiband
+from ritmelli.features.voice.ops.multiband import NUMBERS as MULTIBAND
+from ritmelli.features.voice.ops.noise_gate import noise_gate
+from ritmelli.features.voice.ops.pitch import pitch
+from ritmelli.features.voice.ops.radio import GENERATOR, radio
+from ritmelli.features.voice.ops.sm58 import sm58
 
 HEADER = struct.Struct("<IIddIIII5d")
 MAGIC = 0x315A5652
 VERSION = 1
 LEVELED = 1
-NO_EXTRA = 0
 NO_GENERATOR = 0
 LEVELER = (10 ** (-50 / 10), 0.99, 0.08, 10 ** (20 / 20), 0.23)
 HIGHEST_CUT = 0.49
@@ -23,11 +34,13 @@ def preset(effect: VoiceEffectDefinition, rate: float, /) -> bytes:
     rows = [row for stage in effect.stages for row in _rows(effect.id, stage, rate)]
     if len(rows) > MOST_STAGES:
         raise DoesNotFit(f"{effect.id}: {len(rows)} stages, over {MOST_STAGES}")
+    extra = [row for stage in effect.extra for row in _rows(effect.id, stage, rate)]
     gain = 10 ** (effect.compensation_db / 20)
+    generator = GENERATOR if effect.extra else NO_GENERATOR
     head = HEADER.pack(
-        MAGIC, VERSION, rate, gain, LEVELED, len(rows), NO_EXTRA, NO_GENERATOR, *LEVELER
+        MAGIC, VERSION, rate, gain, LEVELED, len(rows), len(extra), generator, *LEVELER
     )
-    body = [struct.pack(f"<II{len(n)}d", code, len(n), *n) for code, n in rows]
+    body = [struct.pack(f"<II{len(n)}d", code, len(n), *n) for code, n in rows + extra]
     return head + b"".join(body)
 
 
@@ -36,13 +49,17 @@ def _rows(name: str, stage: Stage, rate: float) -> list[tuple[int, list[float]]]
         raise ValueError(f"{name}: no stage {stage.kind}, only {', '.join(STAGES)}.")
     code, names, write = STAGES[stage.kind]
     if sorted(stage.numbers) != sorted(names):
-        raise ValueError(f"{name}: a {stage.kind} stage takes {', '.join(names)}.")
+        takes = ", ".join(names) or "no number"
+        raise ValueError(f"{name}: a {stage.kind} stage takes {takes}.")
+    written = _float32 if stage.kind in PEDALBOARD else float
     try:
-        numbers = write(rate, *(_float32(stage.numbers[each]) for each in names))
+        numbers = write(rate, *(written(stage.numbers[each]) for each in names))
     except ArithmeticError as error:
         raise ValueError(
             f"{name}: a {stage.kind} stage with {stage.numbers} fails: {error}"
         ) from error
+    if numbers is None:
+        raise DoesNotFit(f"{name}: a {stage.kind} stage does not fit {rate:g} Hz.")
     return [(code, numbers)] if numbers else []
 
 
@@ -92,7 +109,26 @@ def _kept(_rate: float, *numbers: float) -> list[float]:
     return list(numbers)
 
 
-STAGES: dict[str, tuple[int, tuple[str, ...], Callable[..., list[float]]]] = {
+def _butter(
+    kind: str, above: list[float] | None, rate: float, hz: float, order: float
+) -> list[float] | None:
+    return butterworth(order, hz, kind, rate) if hz < HIGHEST_CUT * rate else above
+
+
+def _butterworth_band(
+    rate: float, low_hz: float, high_hz: float, order: float
+) -> list[float] | None:
+    high = min(high_hz, HIGHEST_CUT * rate)
+    fits = low_hz < high
+    return butterworth(order, [low_hz, high], "bandpass", rate) if fits else None
+
+
+def _multiband(rate: float, *numbers: float) -> list[float] | None:
+    fits = max(numbers[:CUTS]) < HIGHEST_CUT * rate
+    return multiband(rate, *numbers) if fits else None
+
+
+PEDALBOARD: dict[str, tuple[int, tuple[str, ...], Callable[..., list[float]]]] = {
     "peak": (1, ("hz", "gain_db", "q"), _peak),
     "low_shelf": (1, ("hz", "gain_db", "q"), partial(_shelf, 1)),
     "high_shelf": (1, ("hz", "gain_db", "q"), partial(_shelf, -1)),
@@ -105,4 +141,20 @@ STAGES: dict[str, tuple[int, tuple[str, ...], Callable[..., list[float]]]] = {
     "delay": (14, ("seconds", "feedback", "mix"), _kept),
     "chorus": (15, ("rate_hz", "depth", "delay_ms", "feedback", "mix"), _kept),
     "phaser": (16, ("rate_hz", "depth", "hz", "feedback", "mix"), _kept),
+}
+STAGES: dict[str, tuple[int, tuple[str, ...], Callable[..., list[float] | None]]] = {
+    **PEDALBOARD,
+    "butterworth_lowpass": (1, ("hz", "order"), partial(_butter, "lowpass", [])),
+    "butterworth_highpass": (1, ("hz", "order"), partial(_butter, "highpass", None)),
+    "butterworth_band": (1, ("low_hz", "high_hz", "order"), _butterworth_band),
+    "sm58": (2, ("taps",), sm58),
+    "pitch": (4, ("semitones", "window", "crossfade"), pitch),
+    "ring_mod": (5, ("hz", "mix"), _kept),
+    "noise_gate": (6, ("floor_db",), noise_gate),
+    "decimator": (7, ("hz",), decimator),
+    "agc": (8, ("target_db", "gate_db", "ceiling_db"), agc),
+    "multiband": (9, MULTIBAND, _multiband),
+    "radio": (18, (), radio),
+    "fdn": (19, FDN, fdn),
+    "half_band_distortion": (20, ("drive_db", "doublings", "taps"), half_band),
 }
