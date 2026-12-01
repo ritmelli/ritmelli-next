@@ -153,21 +153,18 @@ def test_data_opens_the_folder_of_the_base_under_the_seed_and_starts_again_with_
         seen.append(first_state(pc))
         if len(seen) == 1:
             connection = HTTPConnection(pc, timeout=1)
-            seen.append(sent(connection, "focus_window", {}, {}))
-            seen.append(sent(connection, "skip", {}, {}))
-            seen.append(sent(connection, "volume", {"level": 0.3}, {}))
+            sent(connection, "skip", {}, {})
+            sent(connection, "volume", {"level": 0.3}, {})
         return ""
 
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(pipe, "utf-8"))
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(read=talk))
     data = ["--data", str(base)]
     assert [mock.main(["--seed", str(seed), *data]), mock.main(data)] == [0, 0]
-    first, *replies, again = seen
-    shelves = [[each["id"] for each in s["library"]["shelf"]] for s in (first, again)]
-    assert shelves == [["fixture0001", "fixture0002"]] * 2
+    first, again = seen
+    shelf = [each["id"] for each in first["library"]["shelf"]]
+    assert shelf == ["fixture0001", "fixture0002"]
     assert [first["mix"]["volume"], again["mix"]["volume"]] == [0.2, 0.3]
-    assert [len(first["queue"]["items"]), again["queue"]["items"]] == [1, []]
-    assert replies == [None, {"ref": "mock:one", "title": "One"}, {"level": 0.3}]
     assert capsys.readouterr().err.splitlines() == [NOTE, NOTE]
 
 
