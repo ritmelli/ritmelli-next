@@ -30,6 +30,8 @@ class QueueState:
     stopped_empty: bool = False
     next_qid: int = 0
     seed: int = 0
+    retrying: str | None = None
+    retries: int = 0
 
 
 @dataclass(frozen=True)
