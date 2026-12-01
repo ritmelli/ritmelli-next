@@ -5,9 +5,12 @@ As the POST /api/aquece of v0.7.0, server.py:2044-2053."""
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
+from ritmelli.sources.effects import WarmSources
 
 
-@command(roles={Role.PC, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.REMOTE}, example={})
 @dataclass(frozen=True)
-class WarmUp(Command): ...
+class WarmUp(Command):
+    def apply(self, state: State, /) -> Outcome[Result]:
+        return Outcome(state, effects=(WarmSources(),))
