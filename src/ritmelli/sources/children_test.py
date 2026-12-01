@@ -1,5 +1,6 @@
 import queue
 import sys
+import time
 from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
@@ -20,7 +21,7 @@ for line in sys.stdin:
     if op == "gone":
         sys.exit(3)
     if op == "say":
-        print("said", os.getpid(), file=sys.stderr, flush=True)
+        print("said", os.getpid(), file=sys.stderr)
     if op == "late":
         continue
     for each in held:
@@ -59,13 +60,16 @@ def place(monkeypatch: pytest.MonkeyPatch) -> Iterator[children.Place]:
 
 
 def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
-    place: children.Place,
+    place: children.Place, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    start = time.monotonic()
+    monkeypatch.setattr(children, "clock", iter([start, start + 1.0]).__next__)
     with pytest.raises(SourceFailed) as late:
         children.ask("fake", LATE, 0.1)
     assert str(late.value) == "the fake source didn't answer in 0.1 s"
+    monkeypatch.setattr(children, "clock", time.monotonic)
     first = place["fake"].child
-    pid, op, seen = asked("echo")
+    _, op, seen = asked("echo")
     assert (op, seen) == ("echo", ["late", "echo"])
     with pytest.raises(SourceFailed):
         children.ask("fake", LATE, 0.1)
@@ -73,7 +77,7 @@ def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
     with pytest.raises(SourceFailed):
         children.ask("fake", LATE, 0.1)
     assert first.wait(1.0) is not None
-    assert asked("echo")[0] != pid
+    assert place == {}
 
 
 def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_replaced(
