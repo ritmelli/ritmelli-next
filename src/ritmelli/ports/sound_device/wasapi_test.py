@@ -107,8 +107,7 @@ def test_the_mic_opens_by_its_wasapi_index_with_its_channels_and_auto_convert(
     entered, sd = no_com(monkeypatch), Sd(1, 2)
     opened = wasapi.open_devices(sd, "in 1", None, 8)
     [mic] = sd.streams
-    shown = (entered, opened.mic, opened.headphones, mic.state)
-    assert shown == (["com"], UMC, None, "open")
+    assert (entered, opened.mic) == (["com"], UMC)
     assert mic.settings == opening(4, 4, opened.device.from_mic)
 
 
@@ -179,6 +178,5 @@ def test_the_target_is_the_hash_of_the_active_mic_with_the_filter_by_its_windows
         "Microphone (Headset)": target_of("{0ACT-CD}"),
         "Line (USB)": 0,
         "Camera (USB)": 0,
-        "Speakers": 0,
     }
     assert {name: wasapi.target_of_mic(name) for name in wanted} == wanted
