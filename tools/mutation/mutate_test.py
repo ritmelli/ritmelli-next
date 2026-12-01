@@ -85,7 +85,6 @@ NEXT_TO_IT = """[[mutant]]
 file = "src/pkg/mod.py"
 function = "pick"
 change = "items.pop() -> pass"
-why = "listed next to the file"
 """
 SHOWN = """src/pkg/mod.py:4: <module>: MORE = ['a', 'b'] -> pass
 src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['b']
