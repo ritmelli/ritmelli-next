@@ -1,0 +1,12 @@
+{
+ "mic": "Microfone (Áudio USB inventado)",
+ "monitor": "Fones de ouvido (Áudio USB inventado)",
+ "vol": 0.5,
+ "mon_vol": 0.35,
+ "monitor_on": false,
+ "voice_mon_vol": 0.8,
+ "auto": false,
+ "volume_auto": true,
+ "boas_vindas": true,
+ "metricas": true
+}

@@ -2,6 +2,7 @@ import io
 import runpy
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import mutate
@@ -117,6 +118,16 @@ src/pkg/mod.py:39: pick: i -> True
 """
 CALLS = 'def run(log):\n    log.append("b")\n    return [*log, "a"]\n'
 FAILING = "def test_run():\n    assert False\n"
+LEAVES_A_CHILD = """import subprocess
+import sys
+
+
+def test_run():
+    sleep = [sys.executable, "-c", "import time; time.sleep(3)"]
+    subprocess.Popen(sleep)
+    assert False
+"""
+SLOW = "import time\n\n\ndef test_slow():\n    time.sleep(0.3)\n"
 SAME = "def same(a, b):\n    for equal in [a == b]:\n        return int(equal)\n"
 ABOVE = (
     "from pkg.demo.same import same\n\n\ndef test_same():\n    assert same(1, 1) == 1\n"
@@ -161,8 +172,8 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     changes = {
         "src/pkg/mod.py": AFTER,
         "bad/calls.py": CALLS,
-        "bad/calls_measure.py": FAILING,
-        "src/t/a_test.py": "def test_x():\n    assert True\n",
+        "bad/calls_measure.py": LEAVES_A_CHILD,
+        "src/t/a_test.py": FAILING,
     } | dict.fromkeys(others, "X = True\n")
     for path, text in changes.items():
         (root / path).write_bytes(text.encode())
@@ -185,11 +196,13 @@ def test_tests_ruff_cases_and_removed_files_are_left_out(
 
 def test_each_change_on_a_changed_line_is_shown_unless_listed(
     planted: tuple[Path, str],
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
 ) -> None:
     written = io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(written, encoding="cp1252"))
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(sys, "argv", [str(TOOL), planted[1]])
     monkeypatch.chdir(planted[0])
     with pytest.raises(SystemExit) as done:
@@ -199,7 +212,8 @@ def test_each_change_on_a_changed_line_is_shown_unless_listed(
         "bad/calls.py: the tests of its folder and those above fail with no change\n"
     )
     assert (written.getvalue().decode(), code) == (failing + SHOWN, 1)
-    assert capfd.readouterr() == ("", "")
+    out, err = capfd.readouterr()
+    assert (out, "FAILED bad/calls_measure.py::test_run" in err) == ("", True)
     assert (planted[0] / "src/pkg/mod.py").read_bytes() == AFTER.encode()
 
 
@@ -227,6 +241,19 @@ def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text(text, "utf-8")
     assert mutate.survivors(tmp_path, "pkg/demo/same.py", {2}, set()) == []
+
+
+def test_a_test_slower_than_the_timeout_of_pytest_ini_passes_in_the_copy(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "pytest.ini": "[pytest]\npython_files = *_test.py\ntimeout = 0.1\n",
+        "slow.py": "X = 1\n",
+        "slow_test.py": SLOW,
+    }
+    for path, text in files.items():
+        (tmp_path / path).write_text(text, "utf-8")
+    assert mutate.survivors(tmp_path, "slow.py", set(), set()) == []
 
 
 def test_a_base_git_does_not_know_stops_the_step(planted: tuple[Path, str]) -> None:
