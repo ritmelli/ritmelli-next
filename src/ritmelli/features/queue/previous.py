@@ -1,14 +1,33 @@
-"""Previous: past 3 s of the track, or with an empty history, the track starts over.
-Otherwise the last track of the history goes on the deck, and the track that leaves the
-deck goes to the top of the queue. An empty deck and an empty history refuse. Every role
-keeps the same rule. In v0.7.0: server.py:1198-1218, server.py:2152-2157.
+"""Previous: past 3 s of the record, or with an empty history, the record starts over.
+Otherwise the last record of the history goes on the deck, and the one that leaves the
+deck goes to the top of the queue, not to the history. While a record loads, previous
+goes back only up to 3 s from its start second, and otherwise refuses. An empty deck
+plays the last record, or with none refuses. In v0.7.0: server.py:1198-1218, :2152-2157.
 """
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.audio.effects import ReadPosition
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.on_position_read import RESTART
+from ritmelli.features.queue.ops.went_back import WentBack, went_back
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Command, Outcome, Rejected, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={})
 @dataclass(frozen=True)
-class Previous(Command): ...
+class Previous(Command):
+    def apply(self, state: State, /) -> Outcome[WentBack]:
+        history = state[QueueState].history
+        match state[PlaybackState]:
+            case PlaybackState(track=Track(ref=ref), starting=False):
+                return Outcome(state, reply_on=ReadPosition(ref))
+            case PlaybackState(track=None) if not history:
+                return Outcome(state, rejected=Rejected("queue.no_previous"))
+            case PlaybackState(starting=True, anchor=Anchor(seconds=start)) if (
+                not history or start > RESTART
+            ):
+                return Outcome(state, rejected=Rejected("queue.loading"))
+            case _:
+                return went_back(state, False)
