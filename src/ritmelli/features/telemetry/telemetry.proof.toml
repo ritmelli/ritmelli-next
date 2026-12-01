@@ -1,7 +1,3 @@
-[seed.telemetry]
-choice = "off"
-text_version = "1"
-
 [[step]]
 role = "pc"
 command = "telemetry"
