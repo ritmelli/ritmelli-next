@@ -18,9 +18,12 @@ def test_the_example_moves_its_entry_to_the_top_and_the_built_order_stays() -> N
     assert run(start, example) == Outcome(State().put(QUEUE))
 
 
-def test_a_place_before_the_top_is_the_top_and_a_similar_entry_gets_pinned() -> None:
+def test_a_place_past_either_end_is_that_end_and_a_similar_entry_gets_pinned() -> None:
     assert run(QUEUE, Move("q3", -1)) == Outcome(
         State().put(replace(QUEUE, items=(replace(S3, pinned=True), Q1, Q2)))
+    )
+    assert run(QUEUE, Move("q1", 2**63)) == Outcome(
+        State().put(replace(QUEUE, items=(Q2, S3, Q1)))
     )
 
 

@@ -28,5 +28,5 @@ class Move(Command):
         if entry.similar:
             entry = replace(entry, pinned=True)
         items = [item for item in queue.items if item.qid != self.qid]
-        items.insert(max(0, self.to), entry)
+        items.insert(max(0, min(self.to, len(items))), entry)
         return Outcome(state.put(replace(queue, items=tuple(items))))

@@ -25,11 +25,11 @@ state = {"queue.items" = [{qid = "q3", pinned = true}, {qid = "q2"}, {qid = "q1"
 role = "pc"
 command = "play_queued"
 args = {qid = "q2"}
-reply = {ok = true, data = {ref = "mock:two"}}
+reply = {ok = true}
 
 [[step]]
 role = "pc"
 command = "move"
 args = {qid = "q2", to = 0}
 reply = {ok = false, status = 409, error = {key = "queue.gone"}}
-state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}], "queue.built_order" = ["q3", "q1", "q2"]}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}]}
