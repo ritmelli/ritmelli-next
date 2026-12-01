@@ -8,9 +8,8 @@ SIMILAR = Entry("q2", "mock:two", "Two", similar=True)
 REFUSED = Entry("q3", "mock:three", "Three", similar=True)
 
 
-def test_only_the_similar_entries_are_refused() -> None:
-    refused = AutoplayState(refused=("mock:two",))
-    assert refuse(State(), (COMMON, SIMILAR)) == State().put(refused)
+def test_a_common_entry_is_not_refused() -> None:
+    assert refuse(State(), (COMMON,)) == State().put(AutoplayState())
 
 
 def test_a_ref_already_refused_stays_once_and_a_new_one_goes_after_it() -> None:

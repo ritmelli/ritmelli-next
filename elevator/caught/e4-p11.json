@@ -3,5 +3,5 @@
     {"file": "src/ritmelli/features/queue/remove_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-01T04:21:31+00:00", "tool": "pyright"},
     {"file": "src/ritmelli/features/queue/clear_test.py", "rule": "uv run ruff format --check", "time": "2026-12-01T04:49:44+00:00", "tool": "ruff format"}
   ],
-  "fingerprint": "1420ef39fad4a648970d458a2868dcbf86771589bd05b37ed32d1e8c24a3bc71"
+  "fingerprint": "40d87b9ce7476121593f631e8b9db5f4276fd268ba5df141d8076ef340fa6a75"
 }

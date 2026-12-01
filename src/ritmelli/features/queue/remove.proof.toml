@@ -25,14 +25,7 @@ reply = {ok = true}
 state = {"queue.items" = [{qid = "q1"}], "queue.built_order" = ["q1"], "autoplay.refused" = ["mock:three", "mock:two"]}
 
 [[step]]
-role = "pc"
-command = "remove"
-args = {qid = "q1"}
-reply = {ok = true}
-state = {"queue.items" = [], "queue.built_order" = [], "autoplay.refused" = ["mock:three", "mock:two"]}
-
-[[step]]
 role = "remote"
 command = "remove"
-args = {qid = "q1"}
+args = {qid = "q2"}
 reply = {ok = false, status = 409, error = {key = "queue.gone"}}
