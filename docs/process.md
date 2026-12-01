@@ -9,8 +9,8 @@ its review rounds, where each loop stops, which models run each step, and what t
 
 - **Contributor**: anyone with a clone. Writes a PR and runs its workflows. An account that cannot write to the
   repository can still run them, as "A PR" below says for its findings.
-- **Maintainer**: an account that writes to the repository. Records findings, runs `final-review`, and adopts a PR of
-  a contributor.
+- **Maintainer**: an account that writes to the repository. Records findings, runs `final-review`, and records the
+  findings of a PR the owner adopts.
 - **Owner**: asks for each core change, with the request line that "Core" in `docs/CONTRIBUTING.md` gives (Type 1 to
   Type 4). Only the owner approves a plan, does the triage of the findings, and merges a PR the owner holds: with
   `enqueue` false, the final reviewer decides and the owner sends the PR to the merge queue.
@@ -60,7 +60,7 @@ repository holds it.
    refuters read with three lenses: the code, the smallest plan, and the faithful one.
 2. **The council**: three models of three providers read the plan, and each member gives a score from 0 to 10
    and its findings. It needs T3 Code with its three providers set up, and it has no command-line way: the session
-   that runs the stage calls it from inside T3 Code, as the `stage` skill says.
+   that runs the stage calls it from inside T3 Code, as the `stage` skill, `.claude/skills/stage/SKILL.md`, says.
 3. **One fix pass** reproduces each finding of the council in the code and applies what is real. Then one check of
    what only a plan can get wrong: the contracts between parts, the order and the waits, the design no test shows,
    and what has no way back. What the checks or the review rounds of a PR catch is left to them.
@@ -70,9 +70,6 @@ repository holds it.
 The council runs once per plan, never twice. It has no end: each reading of a large plan finds a new detail. The
 council reads a stage plan, never a PR. A PR gets its review rounds, and no other review loop with another model runs
 on it: the `sol-loop` of other repositories is not part of this one.
-
-The orchestrator is the Claude Code session that runs the stage. Its steps, the council included, are in the `stage`
-skill, `.claude/skills/stage/SKILL.md`.
 
 ## A PR
 
@@ -90,8 +87,8 @@ skill, `.claude/skills/stage/SKILL.md`.
 
 The workflow `pr` runs steps 1 to 5, through `pr-round` for each round after the first and `pr-proof` for the proof.
 `final-review` runs steps 6 and 7; it enqueues only with `enqueue` true. After a HOLD, or when `main` moves past a
-proved PR, `pr-fix` sends one fix push, runs one review round with no push and the proof again. The orchestrator's
-steps between them, a resumed stage too, are in the `stage` skill.
+proved PR, `pr-fix` sends one fix push, runs one review round with no push and the proof again. The steps of the
+session that runs the stage between them, a resumed stage too, are in the `stage` skill.
 
 A change with no plan: from the clone, make a worktree on a new branch, then open Claude Code in that worktree:
 
@@ -115,7 +112,7 @@ An account that cannot write to the repository records no finding: the round lin
 |---|---|---|
 | Review rounds of a PR | `rounds` in `review.toml`, 3 today | `review.toml`; "Rounds" of `REVIEW.md`; the Body step of the Budget |
 | Pushes after the PR opens | 3; past that, close the PR and start again with a smaller plan | the Pushes step of `.github/workflows/budget.yml` |
-| Size | 400 changed lines, the paths of `.github/uncounted-paths.txt` aside; past it, the author stops and never splits the PR on its own | the Size step of `.github/workflows/budget.yml` |
+| Size | 400 changed lines, the paths of `.github/uncounted-paths.txt` aside; past it, the workflow `pr` stops with no commit, and the PR is split | the Size step of `.github/workflows/budget.yml`; `pr` |
 | Waiting for the checks | once a minute, up to 25 minutes | `.claude/rules.md` |
 | A fix after a HOLD or a move of `main` | one fix push and one review round with no push, within the 3 pushes | `pr-fix` |
 | The final review | one decision per head: a head that changes during the review means running it again; the merge queue is watched up to 30 minutes | `final-review`; `.claude/agents/final-reviewer.md` |
@@ -154,7 +151,7 @@ checks the body with the tools of `main`, not those of the PR.
 | `## What was cut`, a local path in the body | nothing |
 | The final review | nothing: no approval is required, and an account that writes can enqueue |
 | The plan and the council | nothing |
-| The Budget of the PR itself | it runs the version of the PR, so a core PR that changes `.github/workflows/budget.yml` changes its own check; the gate runs the tools of `main` on the body and marks each file of the group "Checks" of `REVIEW.md` |
+| The Budget of the PR itself | it runs the version of the PR, so a core PR that changes `.github/workflows/budget.yml` changes its own check; the gate marks each file of the group "Checks" of `REVIEW.md` |
 | The Budget and the Mutation in the merge queue | both run only on `pull_request`; in the queue the jobs are skipped |
 | The 3 pushes | a new PR starts the count again; nothing checks that its plan is smaller |
 
