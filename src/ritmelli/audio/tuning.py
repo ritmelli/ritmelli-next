@@ -51,3 +51,7 @@ WAVE_CACHE = Constant(
     "waveforms",
     why="The streams written last; a waveform of 4 min takes about 22 KB.",
 )
+LOUDNESS_GUESS_S = Constant(8.0, "s", why="A stream with no measure gets a gain early.")
+LOUDNESS_LATE_GUESS_S = Constant(30.0, "s", why="A second guess, from more audio.")
+LOUDNESS_TARGET = Constant(-11.0, "LUFS", why="The level of Spotify's loud mode.")
+LOUDNESS_CEILING_DB = Constant(9.0, "dB", why="Lifts songs down to -20 LUFS; not hiss.")
