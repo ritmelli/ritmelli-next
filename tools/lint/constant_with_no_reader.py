@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = ("src", "installer", "tools")
+FOLDERS = ("src", "installer", "tools", "migration")
 CASES = Path("tools/lint/ruff")
 TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 MESSAGE = "no code in the repo reads {}. Delete it, or add it with its reader."

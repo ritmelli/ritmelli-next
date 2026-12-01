@@ -1,5 +1,6 @@
 from dataclasses import dataclass, replace
 
+from ritmelli.features.playback.ops.anchored import anchored
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Result, State
 
@@ -10,10 +11,12 @@ class NowPlaying(Result):
     title: str
 
 
-def started(state: State, /) -> tuple[State, NowPlaying | None]:
+def started(
+    state: State, frame: int, seconds: float, /
+) -> tuple[State, NowPlaying | None]:
     deck = state[PlaybackState]
     track = deck.track
     if track is None:
         return state, None
-    playing = replace(deck, status="playing")
-    return state.put(playing), NowPlaying(track.ref, track.title)
+    playing = state.put(replace(deck, status="playing"))
+    return anchored(playing, frame, seconds), NowPlaying(track.ref, track.title)
