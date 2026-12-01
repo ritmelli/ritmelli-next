@@ -37,7 +37,13 @@ def _rows(name: str, stage: Stage, rate: float) -> list[tuple[int, list[float]]]
     code, names, write = STAGES[stage.kind]
     if sorted(stage.numbers) != sorted(names):
         raise ValueError(f"{name}: a {stage.kind} stage takes {', '.join(names)}.")
-    numbers = write(rate, *(_float32(stage.numbers[each]) for each in names))
+    try:
+        numbers = write(rate, *(_float32(stage.numbers[each]) for each in names))
+    except ArithmeticError as error:
+        given = dict(stage.numbers)
+        raise ValueError(
+            f"{name}: a {stage.kind} stage with {given} fails: {error}"
+        ) from error
     return [(code, numbers)] if numbers else []
 
 
