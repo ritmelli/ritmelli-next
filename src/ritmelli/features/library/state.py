@@ -49,6 +49,13 @@ class LibraryState:
 
 
 @dataclass(frozen=True)
+class DownloadAsked(Event, feature="library"):
+    ref: str
+    label: str
+    play: bool
+
+
+@dataclass(frozen=True)
 class DeckHeard(Event, feature="library"):
     ref: str
     seconds: float
