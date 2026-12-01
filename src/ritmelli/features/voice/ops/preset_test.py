@@ -3,6 +3,7 @@ import struct
 import pytest
 
 from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition, effect
+from ritmelli.features.voice.ops.multiband import NUMBERS
 from ritmelli.features.voice.ops.preset import DoesNotFit, preset
 
 EVERY_STAGE = """
@@ -62,7 +63,7 @@ def numbers(written: bytes) -> list[float]:
 
 
 def chain(*stages: Stage) -> VoiceEffectDefinition:
-    return VoiceEffectDefinition("test", 1, "radio", "Teste", "Test", 0, stages)
+    return VoiceEffectDefinition("test", 1, "radio", "Teste", "Test", 0, stages, ())
 
 
 @pytest.mark.parametrize("rate", [48000.0, 44100.0])
@@ -76,7 +77,17 @@ def test_each_stage_writes_the_numbers_of_v070_at_the_rate(rate: float) -> None:
 
 def test_a_filter_cut_at_049_of_the_rate_or_above_leaves_the_chain() -> None:
     high = Stage("peak", {"hz": 23520, "gain_db": 6, "q": 1})
-    assert preset(chain(high), 48000.0) == preset(chain(), 48000.0)
+    steep = Stage("butterworth_lowpass", {"hz": 23520, "order": 2})
+    assert preset(chain(high, steep), 48000.0) == preset(chain(), 48000.0)
+
+
+def test_a_highpass_a_band_or_a_multiband_cut_at_049_of_the_rate_does_not_fit() -> None:
+    highpass = Stage("butterworth_highpass", {"hz": 23520, "order": 2})
+    band = Stage("butterworth_band", {"low_hz": 23520, "high_hz": 24000, "order": 2})
+    multiband = Stage("multiband", dict.fromkeys(NUMBERS, 1) | {"cut_3_hz": 23520})
+    for each in (highpass, band, multiband):
+        with pytest.raises(DoesNotFit, match=f"test: a {each.kind} stage does not fit"):
+            preset(chain(each), 48000.0)
 
 
 def test_a_chain_of_32_stages_fits_and_one_of_33_does_not() -> None:
@@ -90,3 +101,5 @@ def test_an_unknown_stage_or_one_with_other_numbers_raises_with_the_effect() -> 
         preset(chain(Stage("bandpass", {})), 48000.0)
     with pytest.raises(ValueError, match=r"^test: a gain stage takes db\.$"):
         preset(chain(Stage("gain", {"gain_db": 1})), 48000.0)
+    with pytest.raises(ValueError, match=r"^test: a radio stage takes no number\.$"):
+        preset(chain(Stage("radio", {"hz": 1})), 48000.0)
