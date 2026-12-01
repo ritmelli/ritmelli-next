@@ -1,7 +1,6 @@
 # A new machine
 
-What a new machine needs to run the process of `docs/process.md`, and how a stage resumes on it. Everything a stage
-did is on GitHub, but its plan.
+What a new machine needs to run the process of `docs/process.md`, and how a stage resumes on it.
 
 ## What to install
 
@@ -13,7 +12,7 @@ By role. Each role needs what the role above it needs.
 | maintainer | the model `fable` in the Claude Code account; gh with the scope `workflow` | the final review and the merge queue; the merge of a PR that changes `.github/workflows/` |
 | owner | T3 Code, with its Claude, Codex and Antigravity providers, for Opus, GPT Sol and Gemini; on Windows, an administrator account | the council of a stage plan; the proofs on the machine |
 
-Check each version:
+Check each version against the table:
 
 ```sh
 git --version
@@ -24,8 +23,6 @@ node --version
 npm --version
 claude --version
 ```
-
-`bash --version` is the Git Bash, on Windows. `uv --version` prints 0.12.15, and `claude --version` 2.1.332 or newer.
 
 ## What to configure
 
