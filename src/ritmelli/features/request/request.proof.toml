@@ -30,3 +30,17 @@ role = "pc"
 command = "request"
 args = {text = "mock:fail"}
 reply = {ok = false, status = 409, error = {key = "request.search_failed"}}
+
+[[step]]
+role = "remote"
+command = "request"
+args = {text = "o", mode = "queue", another = true}
+reply = {ok = true, data = {outcome = "queued", title = "Four", position = 2}}
+state = {"queue.items" = [{ref = "mock:two"}, {ref = "mock:four"}]}
+
+[[step]]
+role = "phone"
+command = "request"
+args = {text = "five", exact_title = true}
+reply = {ok = true, data = {outcome = "playing_now", title = "Five"}}
+state = {"playback.track" = {ref = "mock:five", title = "Five"}}
