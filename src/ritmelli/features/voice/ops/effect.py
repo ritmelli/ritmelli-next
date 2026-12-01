@@ -1,0 +1,51 @@
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class Stage:
+    kind: str
+    numbers: Mapping[str, float]
+
+
+@dataclass(frozen=True)
+class VoiceEffectDefinition:
+    id: str
+    order: int
+    group: str
+    name_pt: str
+    name_en: str
+    compensation_db: float
+    stages: tuple[Stage, ...]
+
+
+def effect(text: str, name: str, /) -> VoiceEffectDefinition:
+    try:
+        table: dict[str, Any] = {"stage": [], **tomllib.loads(text)}
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(f"{name}: {error}") from error
+    match table:
+        case {
+            "order": int(order),
+            "group": "radio" | "ambiente" | "personagem" as group,
+            "compensation_db": int() | float() as db,
+            "name": {"pt": str(pt), "en": str(en), **names},
+            "stage": [*stages],
+            **rest,
+        } if not names and {*rest} <= {"look"} and bool not in {type(order), type(db)}:
+            chain = tuple(_stage(each, name) for each in stages)
+            return VoiceEffectDefinition(name, order, group, pt, en, db, chain)
+        case _:
+            raise ValueError(f"{name}: out of the shape that effects/README.md gives")
+
+
+def _stage(table: Any, name: str) -> Stage:
+    match table:
+        case {"kind": str(kind), **numbers} if all(
+            type(number) in {int, float} for number in numbers.values()
+        ):
+            return Stage(kind, numbers)
+        case _:
+            raise ValueError(f"{name}: a stage holds a kind and numbers: {table}")
