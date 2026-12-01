@@ -1,0 +1,16 @@
+# Rules for every agent of a workflow
+
+- Work only in the clone or the worktree the workflow names, on the branch it names. Never push to `main`, merge,
+  enqueue (the final reviewer only, when its workflow says so), use `--admin` or a bypass, force-push, rebase a branch
+  already pushed, or change a setting of the repository. To bring `main` in, merge `origin/main`.
+- The scratch folder sits outside the clone: a new folder under the scratchpad of your session or the temp folder of
+  the system, named `<id>-<step>-<four random digits>`. Delete only what you created. Why: `tools/check.py` counts a
+  new file of the clone as a file of the PR.
+- Count the pushes as the Pushes step of the Budget counts them: the distinct heads of the Budget runs of the branch
+  since the PR opened, plus the head of now, minus one. Read the runs with `gh api` on the runs of `budget.yml`, as the
+  step does. Never trust a count another agent handed you.
+- A proof or a test that changes the machine writes down first what it will change, undoes it at the end, also when it
+  fails, and checks that it is back. Never touch an installed Ritmelli or its data folder: use a copy.
+- Never run `tools/mutation/mutate.py` on your machine over a commit that changes `src/ritmelli/app.py` or
+  `src/ritmelli/machine/`: a mutant there can act on the machine (#195). The Mutation check of the PR runs it.
+- Never end a process you did not start. Wait for checks with `gh pr checks`, once a minute, up to 25 minutes.
