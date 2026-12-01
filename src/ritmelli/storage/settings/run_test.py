@@ -21,14 +21,16 @@ def test_the_old_file_alone_gives_each_choice_to_its_slice_and_writes_nothing(
     library = tmp_path / "Ritmelli" / "library"
     library.mkdir(parents=True)
     old = library / "config.json"
-    old.write_text(json.dumps({"voice_mon_vol": 0.9}, indent=1))
+    old.write_text(
+        json.dumps({"vol": 0.7, "mon_vol": 0.5, "voice_mon_vol": 0.9}, indent=1)
+    )
     before = old.read_bytes()
 
     state, notes = run.opened(tmp_path / "Ritmelli", SLICES, State())
 
     assert notes == ()
     assert state[VoiceState] == VoiceState(monitor_volume=0.9)
-    assert state[MixState] == MixState()
+    assert state[MixState] == MixState(volume=0.7, monitor_volume=0.5)
     assert [path.name for path in library.iterdir()] == ["config.json"]
     assert old.read_bytes() == before
 
