@@ -1,0 +1,76 @@
+import json
+from dataclasses import replace
+
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.enqueue import Enqueue, Queued
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import Outcome, Rejected, State
+from ritmelli.sources.effects import Resolve
+from ritmelli.testing import run
+
+R0 = Record("r0", "Zero", None, None, None, None, "2026-01-01T00:00:00+00:00")
+R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added)
+SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover")
+ALBUM = {"album_title": "Album", "album_artist": "Artist"}
+ZERO = Track("mock:zero", "Zero")
+Q1 = Entry("q1", "mock:one", "One")
+S2 = Entry("q2", "mock:two", "Two", similar=True)
+WATCH = "https://www.youtube.com/watch?v=abcdefghijk"
+HTTP = "http://example.com/a.mp3"
+HTTPS = "https://example.com/b.mp3"
+
+
+def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> None:
+    example = Enqueue(**json.loads(json.dumps(Enqueue.EXAMPLE)))
+    refused = (
+        (example, "not_on_shelf"),
+        (Enqueue(), "nothing_to_queue"),
+        (Enqueue(url="file:///x"), "bad_video"),
+        (Enqueue(youtube_id="dQw4w9WgXcQ", duration=-1.0), "bad_duration"),
+        (Enqueue(youtube_id="dQw4w9WgXcQ", duration=86400.5), "too_long"),
+    )
+    assert [run(State(), each) for each, _ in refused] == [
+        Outcome(State(), rejected=Rejected(f"queue.{key}")) for _, key in refused
+    ]
+
+
+def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() -> None:
+    deck = PlaybackState(ZERO, "playing")
+    start = State().put(LibraryState(shelf=(R0, replace(R1, **ALBUM)))).put(deck)
+    queued = start.put(QueueState(items=(Q1, S2), next_qid=5))
+    entry = replace(SHELVED, qid="q5", **ALBUM)
+    assert run(queued, Enqueue(id="r1")) == Outcome(
+        queued.put(QueueState(items=(Q1, entry, S2), next_qid=6)),
+        result=Queued("q5", 2, playing=False),
+    )
+    asked = (
+        Enqueue(youtube_id="dQw4w9WgXcQ"),
+        Enqueue(url=WATCH),
+        Enqueue(youtube_id="abcdefghijk", title="X", channel="C", thumb="T"),
+        Enqueue(url=HTTP, duration=0.0),
+        Enqueue(url=HTTPS, duration=86400.0),
+    )
+    assert [run(start, each).state[QueueState].items for each in asked] == [
+        (replace(SHELVED, **ALBUM),),
+        (Entry("q0", "youtube:abcdefghijk", WATCH),),
+        (Entry("q0", "youtube:abcdefghijk", "X", None, "C", "T"),),
+        (Entry("q0", f"youtube:{HTTP}", HTTP, 0.0),),
+        (Entry("q0", f"youtube:{HTTPS}", HTTPS, 86400.0),),
+    ]
+
+
+def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -> None:
+    queue = QueueState((Q1, S2), shuffle=True, built_order=("q1", "q2"), next_qid=3)
+    video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
+    track = Track("youtube:abcdefghijk", "X", 200.0)
+    loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0))
+    left = replace(queue, next_qid=4, seed=6912158355717386040)
+    assert run(queue, video) == Outcome(
+        State().put(left).put(loading),
+        effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
+        result=Queued("q3", 1, playing=True),
+    )
+    ended = State().put(queue).put(PlaybackState(ZERO, "ended"))
+    after = State().put(replace(left, history=(ZERO,))).put(loading)
+    assert run(ended, video).state == after

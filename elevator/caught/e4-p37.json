@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/features/queue/enqueue_test.py", "rule": "reportArgumentType", "time": "2026-12-01T08:32:15+00:00", "tool": "pyright"}
+  ],
+  "fingerprint": "5c4336bc2b3bcc50f83b02904546f34e9ff44b22a13477fa16edf03cccb1b5cf"
+}
