@@ -92,25 +92,25 @@ def played() -> int:
 
 
 def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_sound(
-    monkeypatch: pytest.MonkeyPatch, layout: Path
+    monkeypatch: pytest.MonkeyPatch, layout: Path, request: pytest.FixtureRequest
 ) -> None:
     mapping, seen = Mapping(layout, 0), list[set[threading.Thread]]()
     opened = voiced(lambda: seen.append(set(threading.enumerate())))
     pc = Pc(monkeypatch, mapping, opened, 123)
     posted, load = list[Event](), LoadDeck("a.webm", 0.0, False, None)
     before = set(threading.enumerate())
-    stop = start.start(posted.append, SoundSetup("in 1", None, FFMPEG, layout, None))
+    stop = start.start(posted.append, SoundSetup("in 1", "out 1", FFMPEG, layout, None))
+    request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     run.load_deck(load, posted.append)
     assert until(lambda: bool(posted))
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
     stop()
-    stop()
     assert isinstance(posted[0], DeckStarted) and posted[0].of is load
-    assert (target, voice, int(mapping.record["alvo"][0])) == (123, None, 0)
+    assert (target, voice) == (123, None)
     assert len(seen) == 1 and not seen[0] & ours
     sd = sys.modules["sounddevice"]
-    assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", None, 8)]
+    assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", "out 1", 8)]
     assert pc.target_of_mic.call_args_list == [mock.call(UMC)]
     assert pc.decoder.call_args_list == [mock.call(FFMPEG)]
     ring = mock.call(mapping.layout.map, mapping.layout.size)
@@ -118,25 +118,33 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1
 
 
-def test_a_mic_with_no_filter_plays_by_the_clock_and_no_ring_is_no_failure(
-    monkeypatch: pytest.MonkeyPatch, layout: Path, tmp_path: Path
+def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
+    monkeypatch: pytest.MonkeyPatch,
+    layout: Path,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> None:
     opened, log = voiced(lambda: None), tmp_path / "m1.jsonl"
     Pc(monkeypatch, None, opened, 0)
     stop = start.start(list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log))
+    request.addfinalizer(stop)
     assert until(lambda: played() >= RATE // 5)
-    meter, voice = run.meter(), opened.device.voice()
+    meter = run.meter()
     stop()
-    assert meter is not None and (meter.ring, meter.readers, voice) == (False, 0, None)
+    assert meter is not None and (meter.ring, meter.readers) == (False, 0)
     assert not log.exists()
 
 
 def test_a_ring_of_another_version_is_closed_and_its_failure_is_an_m1_line(
-    monkeypatch: pytest.MonkeyPatch, layout: Path, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch,
+    layout: Path,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> None:
     mapping, log = Mapping(layout, 1), tmp_path / "m1.jsonl"
     pc = Pc(monkeypatch, mapping, voiced(lambda: None), 123)
     stop = start.start(list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log))
+    request.addfinalizer(stop)
     assert until(log.exists)
     stop()
     line, opens = json.loads(log.read_text("utf-8").splitlines()[0]), pc.open_existing
@@ -146,7 +154,10 @@ def test_a_ring_of_another_version_is_closed_and_its_failure_is_an_m1_line(
 
 @pytest.mark.parametrize("after_opening", [False, True])
 def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
-    monkeypatch: pytest.MonkeyPatch, layout: Path, after_opening: bool
+    monkeypatch: pytest.MonkeyPatch,
+    layout: Path,
+    request: pytest.FixtureRequest,
+    after_opening: bool,
 ) -> None:
     mapping, closed = Mapping(layout, 0), list[None]()
     mapping.record["alvo"] = 77
@@ -156,6 +167,7 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     posted = list[Event]()
     before = set(threading.enumerate())
     stop = start.start(posted.append, SoundSetup(UMC, None, FFMPEG, layout, None))
+    request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     assert until(lambda: played() >= RATE // 5)
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()

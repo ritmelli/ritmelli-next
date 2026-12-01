@@ -65,10 +65,8 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
     sound.start()
 
     def stop() -> None:
-        global _opened
         sound.stop()
-        current, _opened = _opened, None
-        if current is not None:
-            current.close()
+        if _opened is not None:
+            _opened.close()
 
     return stop
