@@ -2,6 +2,19 @@ name: Build
 
 on:
   pull_request:
+    paths:
+      - installer/**
+      - filter/**
+      - src/ritmelli/app.py
+      - src/ritmelli/machine/**
+      - src/ritmelli/update/**
+      - src/ritmelli/transports/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/build.yml
+      - .github/actions/**
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
