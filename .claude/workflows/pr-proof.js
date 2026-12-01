@@ -1,6 +1,7 @@
 export const meta = {
   name: 'pr-proof',
   description: 'The proof of an open PR: a verifier that wrote no commit runs its card, then the author closes the review section and waits for the Budget',
+  whenToUse: 'dir must be the folder where the session opened: each agent of a workflow starts its commands there',
   phases: [
     { title: 'Prove', detail: 'the verifier runs the proof card on the head of now and writes the verdict' },
     { title: 'Close', detail: 'one No open findings line, one line of the pushes, the citations, the Budget green' },
@@ -22,8 +23,8 @@ const ITEM = {
 }
 const PROVED = {
   type: 'object',
-  properties: { verdict: { type: 'string', enum: ['PASS', 'FAIL'] }, head: TEXT, items: { type: 'array', items: ITEM }, body_updated: { type: 'boolean' } },
-  required: ['verdict', 'head', 'items', 'body_updated'],
+  properties: { in_dir: { type: 'boolean' }, verdict: { type: 'string', enum: ['PASS', 'FAIL'] }, head: TEXT, items: { type: 'array', items: ITEM }, body_updated: { type: 'boolean' } },
+  required: ['in_dir', 'verdict', 'head', 'items', 'body_updated'],
 }
 const CLOSED = {
   type: 'object',
@@ -34,11 +35,14 @@ const CLOSED = {
 phase('Prove')
 const proof = await agent(`${BRIEF}
 
-Run the proof card of the spec on the head of now of the PR. Read the base and the head once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.${args.note ? `
+First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false, the verdict FAIL and the other fields empty.
+Otherwise run the proof card of the spec on the head of now of the PR. Read the base and the head once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.${args.note ? `
 The card was corrected after an earlier proof: ${args.note}
 Run the corrected card.` : ''}
 Return the verdict, the full sha of the head, each item, and whether you updated the body.`,
   { label: `prove:#${PR}`, phase: 'Prove', agentType: 'verifier', schema: PROVED, model: MODEL })
+
+if (proof && !proof.in_dir) throw new Error(`proof of #${PR}: open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`)
 
 phase('Close')
 const close = proof && await agent(`${BRIEF}

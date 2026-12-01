@@ -1,6 +1,7 @@
 export const meta = {
   name: 'pr-round',
   description: 'One review round of an open PR: one reviewer, then the author records, fixes and writes the line of the round',
+  whenToUse: 'dir must be the folder where the session opened: each agent of a workflow starts its commands there',
   phases: [
     { title: 'Round', detail: 'one reviewer on what changed since the review round before, then the author' },
   ],
@@ -32,13 +33,14 @@ const PATTERN = {
 const REVIEWED = {
   type: 'object',
   properties: {
+    in_dir: { type: 'boolean' },
     base: TEXT,
     head: TEXT,
     findings: { type: 'array', items: FINDING },
     patterns: { type: 'array', items: PATTERN },
     review_md: { type: 'array', items: { type: 'object', properties: { item: TEXT, occurs: { type: 'boolean' } }, required: ['item', 'occurs'] } },
   },
-  required: ['base', 'head', 'findings', 'patterns', 'review_md'],
+  required: ['in_dir', 'base', 'head', 'findings', 'patterns', 'review_md'],
 }
 const DONE = {
   type: 'object',
@@ -49,12 +51,13 @@ const DONE = {
 phase('Round')
 const review = await agent(`${BRIEF}
 
-You are the one reviewer of review round ${N}, with no lens of its own. Run \`git fetch\`, then read the base and the head of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.
+You are the one reviewer of review round ${N}, with no lens of its own. First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty. Otherwise run \`git fetch\`, then read the base and the head of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.
 ${READ}
 Read also the code around it that you need, and \`## Review\` of the body (\`gh pr view ${PR} --json body\`).
 Return the base, the full sha of the head you read, the findings, the patterns and your walk of \`REVIEW.md\`.`,
   { label: `round-${N}:#${PR}`, phase: 'Round', agentType: 'reviewer', schema: REVIEWED, model: MODEL })
 if (!review) throw new Error(`review round ${N} of #${PR}: the reviewer returned nothing`)
+if (!review.in_dir) throw new Error(`review round ${N} of #${PR}: open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`)
 
 const LINE = `Round ${N} on \`${review.head.slice(0, 7)}\``
 const FOUND = review.findings.length > 0
@@ -69,7 +72,7 @@ const PATTERNS = review.patterns.length ? `\nThe patterns of the reviewer, to re
 const done = await agent(`${BRIEF}
 
 ${TASK}${PATTERNS}
-Return the head after this review round, the pushes after opening, counted as \`.claude/rules.md\` says, the findings you turned down and the ones that stay open, each with why, and the issues of the patterns you recorded.`,
+Return the head after this review round, the pushes after opening, counted as \`.claude/rules.md\` says, the findings you turned down and the ones that stay open, each with why, and the issues you recorded for the patterns of the reviewer, none when it gave none.`,
   { label: `round-${N}:#${PR}:author`, phase: 'Round', agentType: 'pr-author', schema: DONE, model: MODEL, ...(!FOUND && { effort: 'low' }) })
 
 return { read: review.head, findings: review.findings, ...done }
