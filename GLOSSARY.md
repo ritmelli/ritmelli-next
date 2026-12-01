@@ -78,7 +78,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - roteiro de prova = proof script
 - roteiro do juiz = judge script (the steps the judge runs on both sides, each with the observations both must reach)
 - seca = dry-out
-- semente = seed (the number in the queue state that its shuffle draws from, with no effect; --mock starts at 0)
+- semente = seed (the slices an app in --mock starts with: the `[seed.<subject>]` of a proof script, passed as `--seed`; in the queue state, also the number its shuffle draws from, with no effect)
 - som rápido = quick sound (a short record of the shelf that plays on top of the music)
 - sorteio = draw (a value taken at random: a code or a key by the `Draw` effect of `ports/secret/`, or a place in the queue from its seed)
 - thread do som = sound thread (the one thread that mixes and writes the ring)
