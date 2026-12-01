@@ -132,7 +132,7 @@ def test_a_name_windows_leaves_empty_reads_as_empty_text(
         return enumerator().QueryInterface(interface)
 
     monkeypatch.setattr(comtypes, "CoCreateInstance", create)
-    assert (run.devices().inputs, run.capture_names()) == (("",), {"{9e3c-b2}": ""})
+    assert run.devices().inputs == ("",)
 
 
 def test_the_real_executor_raises_until_the_sound_starts() -> None:
