@@ -188,7 +188,7 @@ is the owner's alone.
 ### Core
 
 Core is `kernel/`, `update/`, `machine/`, `storage/legacy/`, `filter/`, `installer/`, `.github/`, `tools/`,
-`.claude/`, `sources/conformance.py`, every file at the root but `pyproject.toml` and `uv.lock`, and every path no
+`.claude/`, `sources/conformance_test.py`, every file at the root but `pyproject.toml` and `uv.lock`, and every path no
 other kind covers. Only the `core` kind covers it.
 
 It is what the rest stands on: the update and the installer that reach each PC, the filter on the microphone, the
