@@ -1,7 +1,7 @@
-"""Waveform: the low, mid and high bands of a track, for the DJ visor of the pc. A record
-of the shelf is drawn from its file, and any other track from what the deck has read of
-its stream. The reply holds the columns in base64, and a track with no waveform is
-refused. As `server.py:1978-1985` of v0.7.0."""
+"""Waveform: the low, mid and high bands of a track, for the DJ visor of the pc.
+A record of the shelf is drawn from its file, and any other track from what the deck
+has read of its stream. The reply holds the columns in base64, and a track with no
+waveform is refused. As `server.py:1978-1985` of v0.7.0."""
 
 from dataclasses import dataclass
 

@@ -1,0 +1,14 @@
+{
+  "caught": [
+    {"file": "tools/finding_pattern_test.py", "rule": "uv run ruff format --check", "time": "2026-12-01T14:10:11+00:00", "tool": "ruff format"},
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:15:17+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:15:17+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:15:17+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:15:17+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:15:17+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:17:24+00:00", "tool": "python tools/proof/prove.py"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:41:49+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/process/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:46:18+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "a51ded6d8e8a9e7f90701b1173e35e971a9d09d87bdf49fc05c974d47d9bbaf7"
+}
