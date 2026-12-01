@@ -1,0 +1,45 @@
+import pytest
+
+from ritmelli.kernel import Event
+from ritmelli.kernel.effect import executors
+from ritmelli.ports.clock import effects as clock
+from ritmelli.ports.http import effects as http
+from ritmelli.ports.secret import effects as secret
+from ritmelli.ports.sound_device import effects as sound_device
+from ritmelli.ports.win_volume import effects as win_volume
+from ritmelli.ports.window import effects as window
+
+RAIL_OF = {
+    clock.Wait: "general",
+    http.Post: "general",
+    secret.Draw: "general",
+    sound_device.OpenDevices: "devices",
+    win_volume.SetMicVolume: "devices",
+    window.RaiseWindow: "general",
+    window.CloseWindow: "general",
+}
+FEATURE_OF = {
+    clock.Waited: None,
+    http.Posted: None,
+    http.PostFailed: None,
+    secret.Drawn: None,
+    sound_device.DevicesOpened: None,
+    sound_device.DevicesFailed: None,
+    sound_device.DevicesNotOpened: "devices",
+    sound_device.DeviceListChanged: "devices",
+    win_volume.MicVolumeRead: "voice",
+    window.WindowRaised: None,
+    window.WindowMissing: None,
+}
+
+
+@pytest.mark.parametrize("mode", ["mock", "run"])
+def test_each_mode_runs_each_effect_of_the_ports_on_its_rail(mode: str) -> None:
+    found = executors(mode, ("ritmelli.ports",))
+    assert {effect: each.rail for effect, each in found.items()} == RAIL_OF
+
+
+def test_each_event_of_the_ports_belongs_to_its_feature() -> None:
+    events = Event.__subclasses__()
+    ours = [each for each in events if each.__module__.startswith("ritmelli.ports.")]
+    assert {event: event.feature for event in ours} == FEATURE_OF

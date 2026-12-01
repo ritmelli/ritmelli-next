@@ -19,15 +19,6 @@ def test_the_app_looks_for_executors_in_the_four_effect_packages() -> None:
 """,
         [120],
     ),
-    "#227": (
-        "src/ritmelli/kernel/command_test.py",
-        94,
-        """\
-def test_the_commands_and_slices_of_a_package_are_found_by_folder() -> None:
-    assert Command.TIMEOUT == 10.0
-""",
-        [95],
-    ),
     "#266": (
         "src/ritmelli/features/library/search_test.py",
         21,
@@ -47,10 +38,23 @@ def test_a_skip_waits_20_s_for_its_stream() -> None:
 """,
         [29],
     ),
+    "#379": (
+        "src/ritmelli/features/queue/play_queued_test.py",
+        33,
+        """\
+def test_the_reply_waits_through_the_tries_of_a_resolve_as_a_skip_does() -> None:
+    assert PlayQueued.TIMEOUT == Skip.TIMEOUT
+""",
+        [34],
+    ),
 }
 BARE = """\
 def test_a_command_has_roles(kind) -> None:
     assert kind.ROLES
+"""
+GOOD = """\
+def test_a_feature_module_that_declares_nothing_is_refused() -> None:
+    assert str(refused.value) == NOTHING
 """
 SPELLED = """\
 def test_each_spelling() -> None:
@@ -73,9 +77,9 @@ def test_it_flags_each_occurrence(pr: str) -> None:
     assert flagged(where, padding + body) == lines
 
 
-def test_an_assert_with_no_comparison_and_a_file_that_is_not_a_test_pass() -> None:
+def test_a_bare_assert_a_value_the_code_made_and_a_file_not_a_test_pass() -> None:
     where, _, body, _ = OCCURRENCES["#261"]
-    assert flagged("src/ritmelli/kernel/command_test.py", BARE) == []
+    assert flagged("src/ritmelli/kernel/command_test.py", BARE + GOOD) == []
     assert flagged(where.replace("_test", ""), body) == []
 
 

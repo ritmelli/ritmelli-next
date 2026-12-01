@@ -11,7 +11,7 @@ from aiohttp import web
 
 import ritmelli.features
 from ritmelli.kernel import Rejected, Role, State, message
-from ritmelli.kernel.codec import decode
+from ritmelli.kernel.codec import Json, decode
 from ritmelli.kernel.command import Registry, discover
 from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import EFFECT_PACKAGES, Effect, Executor, executors
@@ -28,9 +28,14 @@ HOST = "127.0.0.1"
 def _seeded(registry: Registry, file: str, /) -> State:
     kinds = {kind.__module__.split(".")[2]: kind for kind in registry.slices}
     state = State()
-    for feature, fields in json.loads(Path(file).read_text("utf-8")).items():
+    seed: Json = json.loads(Path(file).read_text("utf-8"))
+    if not isinstance(seed, dict):
+        raise ValueError("it is not a JSON object")
+    for feature, fields in seed.items():
         if feature not in kinds:
             raise ValueError(f"no feature named {feature} has a slice")
+        if not isinstance(fields, dict):
+            raise ValueError(f"{feature}: it is not a JSON object")
         part = decode(kinds[feature], fields)
         if isinstance(part, Rejected):
             said = message("ritmelli.kernel", part.key, **part.params)

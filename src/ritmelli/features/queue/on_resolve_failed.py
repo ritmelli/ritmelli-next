@@ -6,4 +6,4 @@ from ritmelli.sources.effects import ResolveFailed
 
 @on(ResolveFailed)
 def resolve_failed(state: State, event: ResolveFailed, /) -> Outcome[NowPlaying]:
-    return play_failed(state, event.reason)
+    return play_failed(state, "queue.play_failed", detail=event.reason)

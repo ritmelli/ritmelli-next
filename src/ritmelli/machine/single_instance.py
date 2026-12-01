@@ -39,7 +39,10 @@ def bring_forward(port: int, /) -> bool:
     end = time.monotonic() + WAIT
     while left := max(end - time.monotonic(), 0):
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=left)
-        with contextlib.suppress(OSError), contextlib.closing(connection):
+        with (
+            contextlib.suppress(OSError, http.client.HTTPException),
+            contextlib.closing(connection),
+        ):
             connection.request("POST", "/api/command/focus_window", body=b"{}")
             if connection.getresponse().status == 200:
                 return True

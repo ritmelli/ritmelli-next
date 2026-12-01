@@ -32,7 +32,7 @@ def test_an_empty_queue_stops_the_deck_and_a_second_skip_refuses() -> None:
     stop = run(PlaybackState(zero, "loading", repeat=True), Skip())
     assert stop == Outcome(
         State().put(QueueState(history=(zero,))).put(PlaybackState()),
-        effects=(StopDeck(lane="deck.load"), SilenceQuickSounds()),
+        effects=(StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
         result=Stopped(stopped=True),
     )
     assert run(stop.state, Skip()) == Outcome(
