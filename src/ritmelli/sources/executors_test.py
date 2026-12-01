@@ -1,3 +1,5 @@
+import pytest
+
 from ritmelli.kernel import Event
 from ritmelli.kernel.effect import executors
 from ritmelli.sources import effects
@@ -28,8 +30,9 @@ FEATURE_OF = {
 }
 
 
-def test_the_mock_runs_each_effect_of_the_sources_on_its_rail() -> None:
-    found = executors("mock", ("ritmelli.sources",))
+@pytest.mark.parametrize("mode", ["mock", "run"])
+def test_each_mode_runs_each_effect_of_the_sources_on_its_rail(mode: str) -> None:
+    found = executors(mode, ("ritmelli.sources",))
     assert {effect: each.rail for effect, each in found.items()} == RAIL_OF
 
 
