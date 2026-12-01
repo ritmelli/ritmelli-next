@@ -39,7 +39,7 @@ OUTPUTS = {
     "uv run lint-imports": "Contracts\r\nSubprocess BROKEN\r\nWindows KEPT\r\n",
     "uv run python tools/check_layout.py": "src/f.py: 301 lines.\nSyntaxError: x\n",
     "uv run python tools/lint/run.py": "src/g.py:5: no-comments: a.\n",
-    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\n",
+    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\npkg\\slow_test.py .+ Timeout +\n+ Timeout +\n",
 }
 NOTED = [
     ("uv sync --locked", "uv sync --locked", ""),
@@ -51,6 +51,7 @@ NOTED = [
     ("python tools/check_layout.py", "uv run python tools/check_layout.py", "src/f.py"),
     ("python tools/lint/run.py", "no-comments", "src/g.py"),
     ("pytest", "uv run pytest", "tools/h_test.py"),
+    ("pytest", "uv run pytest", "pkg/slow_test.py"),
 ]
 RECORD = [
     ("feature/x", "ruff check", "F401", "src/a.py", "t1"),
@@ -131,6 +132,7 @@ def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
     return ran
 
 
+@pytest.mark.timeout(5)
 def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -162,6 +164,7 @@ def test_a_note_takes_the_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
             check.noted(tmp_path, "feature/x", NOTED)
 
 
+@pytest.mark.timeout(20)
 def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
@@ -184,6 +187,17 @@ def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_i
     assert check.verify(tmp_path, "origin/main", "HEAD", "feature/x") == 0
 
 
+@pytest.mark.timeout(5)
+def test_a_detached_head_stops_the_run_with_a_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    forked(tmp_path, "      - run: |\n          uv run pytest\n")
+    git(tmp_path, "checkout", "-q", "--detach")
+    shown = (check.main(tmp_path), capsys.readouterr().out)
+    assert shown == (1, f"{check.DETACHED}\n")
+
+
+@pytest.mark.timeout(25)
 def test_verify_fails_after_a_change_to_a_file_of_the_pr_and_without_the_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -198,6 +212,7 @@ def test_verify_fails_after_a_change_to_a_file_of_the_pr_and_without_the_file(
     assert (verdicts, capsys.readouterr().out) == ([1, 1], printed)
 
 
+@pytest.mark.timeout(10)
 def test_verify_passes_a_merge_base_without_check_py_and_stops_on_an_unknown_base(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:

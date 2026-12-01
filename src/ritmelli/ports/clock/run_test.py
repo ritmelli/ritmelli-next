@@ -48,3 +48,14 @@ def test_a_real_wait_of_50_ms_fires_within_a_second_with_a_time_in_utc() -> None
     waited = fired.get(timeout=1)
     assert isinstance(waited, Waited) and waited.of is asked
     assert datetime.fromisoformat(waited.at).utcoffset() == timedelta(0)
+
+
+def test_a_newer_wait_of_a_lane_cancels_the_timer_of_the_one_it_replaced(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(run, "Timer", HeldTimer)
+    newer = Wait(5.0, lane="mix.duck")
+    for each in [Wait(30.0, lane="mix.duck"), Wait(30.0), Wait(30.0), newer]:
+        run.wait(each, lambda _: None)
+    cancelled = [timer.finished.is_set() for timer in held[-4:]]
+    assert cancelled == [True, False, False, False]

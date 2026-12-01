@@ -1,4 +1,5 @@
 from ritmelli.audio.effects import DeckStarted, LoadDeck, PauseDeck
+from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_started import deck_started
@@ -14,8 +15,9 @@ def test_the_started_deck_plays_from_the_anchor_of_the_event() -> None:
     )
     loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 30.0), starting=True)
     playing = PlaybackState(ONE, "playing", anchor=Anchor(7, 30.0))
+    heard = DeckHeard("mock:one", 30.0, True)
     assert deck_started(State().put(loading), event) == Outcome(
-        State().put(playing), result=NOW
+        State().put(playing), events=(heard,), result=NOW
     )
 
 
