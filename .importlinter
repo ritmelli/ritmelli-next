@@ -45,6 +45,17 @@ protected_modules =
 allowed_importers =
     ritmelli.ports.process
 
+[importlinter:contract:source-libraries]
+name = Only ritmelli.sources.youtube imports yt_dlp, ytmusicapi and itself
+type = protected
+protected_modules =
+    yt_dlp
+    ytmusicapi
+    ritmelli.sources.youtube
+allowed_importers =
+    ritmelli.sources.youtube
+broken_contract_guidance = The code of a source runs only in its child process. A handler does no I/O: return an effect of ritmelli.sources.effects.
+
 [importlinter:contract:features-apart]
 name = features-apart: a feature imports from another only its state and its ops
 type = independence
