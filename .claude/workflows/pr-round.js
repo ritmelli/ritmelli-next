@@ -61,7 +61,7 @@ const FOUND = review.findings.length > 0
 const TASK = FOUND
   ? `The reviewer of review round ${N} read the head ${review.head}, on the base origin/${review.base}, and found:
 ${JSON.stringify(review.findings, null, 2)}
-Fix them, and record with \`--found-in ${FOUND_IN}\`. ${args.push === false ? 'This review round has no push: change only the body, and no file of the clone. A reproduced finding that needs code stays open, with "no push in this round".' : 'A fix of code goes in one commit and one push; then wait for the checks.'}
+Fix them, and record with \`--found-in ${FOUND_IN}\`. ${args.push === false ? 'This review round has no push: change only the body, and no file of the clone.' : 'A fix of code goes in one commit and one push; then wait for the checks.'}
 Add to \`## Review\` of the body, right before the attribution line, the line "${LINE}:" with what you fixed, what you turned down and why, and what stays open and why (\`gh pr edit ${PR} --body-file\`).`
   : `The reviewer of review round ${N} read the head ${review.head} and found nothing. Add to \`## Review\` of the body, right before the attribution line, the line "${LINE}: one reviewer. No findings." (\`gh pr edit ${PR} --body-file\`).`
 const PATTERNS = review.patterns.length ? `\nThe patterns of the reviewer, to record with \`--found-in ${FOUND_IN}\`:\n${JSON.stringify(review.patterns, null, 2)}` : ''
