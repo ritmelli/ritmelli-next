@@ -6,6 +6,10 @@ pt = "A fila está vazia: não há próximo disco."
 en = "Couldn't play \"{title}\" ({detail})."
 pt = "Não foi possível tocar \"{title}\"."
 
+["queue.audio_missing"]
+en = "Couldn't play \"{title}\" (no audio file)."
+pt = "Não foi possível tocar \"{title}\" (sem arquivo de áudio)."
+
 ["queue.gone"]
 en = "That record has already left the queue."
 pt = "Este disco já saiu da fila."
