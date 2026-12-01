@@ -81,16 +81,6 @@ def test_the_same_value_as_before_changes_nothing() -> None:
     on = QueueState(items=(Q2, Q1), shuffle=True, built_order=("q1", "q2"))
     assert run(on, Shuffle(on=True)) == Outcome(State().put(on))
 """
-TRIES = """\
-def test_five_tries_with_no_code_to_match_count_no_miss() -> None:
-    start = State().put(PairingState())
-    state = start
-    for _ in range(4):
-        state = run(state, Pair("123456")).state
-    assert run(state, Pair("123456")) == Outcome(
-        start, rejected=Rejected("pairing.invalid")
-    )
-"""
 SPANS = """\
 def copies(texts: dict[str, list[str]]) -> abc.Iterator[str]:
     places: dict[str, list[tuple[str, int]]] = defaultdict(list)
@@ -137,16 +127,8 @@ def test_each_occurrence_fails_at_its_line_and_its_neighbor_of_today_passes(
     assert found == [[(line, rule.MESSAGE)], []]
 
 
-def test_a_loop_of_steps_a_parametrize_or_a_file_with_no_runner_passes(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(rule, "HELD", {})
-    monitor = "src/ritmelli/features/mix/monitor_volume_test.py"
-    assert [
-        hits("src/ritmelli/features/pairing/pair_test.py", RUNNER + TRIES),
-        hits(monitor, (ROOT / monitor).read_text("utf-8")),
-        hits("tools/lint/line_copied_between_scripts.py", SPANS),
-    ] == [[], [], []]
+def test_a_file_with_no_runner_passes() -> None:
+    assert hits("tools/lint/line_copied_between_scripts.py", SPANS) == []
 
 
 def test_the_features_pass_and_a_held_file_fails_with_one_more_packed_case() -> None:

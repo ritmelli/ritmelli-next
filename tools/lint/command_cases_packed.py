@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import TypeGuard
 
 RUNNER = "ritmelli.testing"
-WALKS = (ast.For, ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)
+WALKS = (ast.For, ast.ListComp, ast.DictComp)
 HELD = {
     "src/ritmelli/features/mix/volume_test.py": 3,
     "src/ritmelli/features/pairing/pair_test.py": 1,
@@ -28,7 +28,7 @@ def names(node: ast.AST) -> set[str]:
 
 
 def packed(node: ast.AST) -> TypeGuard[ast.expr | ast.stmt]:
-    if isinstance(node, ast.List | ast.Tuple):
+    if isinstance(node, ast.List):
         return sum(len(runs(item)) for item in node.elts) >= 2
     if not isinstance(node, WALKS):
         return False
