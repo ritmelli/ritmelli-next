@@ -6,7 +6,7 @@ from ritmelli.kernel import Message, State
 
 def test_stopped_empties_every_field_of_the_deck_and_silences_quick_sounds() -> None:
     full = PlaybackState(
-        track=Track("mock:one", "One", 200.0, "Channel", "thumb"),
+        track=Track("mock:one", "One"),
         status="playing",
         error=Message("queue.play_failed", {"title": "Two"}, "Could not play Two."),
         repeat=True,
