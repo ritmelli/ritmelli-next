@@ -70,6 +70,7 @@ class Feeder:
         self._capacity = deck.space()
         self._asked: SimpleQueue[Feed] = SimpleQueue()
         self._wanted: tuple[int, bool] | None = None
+        self._running: Callable[[], bool] = lambda: False
         self._decoder: Decoder | None = None
         self._waves: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
 
