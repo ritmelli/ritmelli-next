@@ -32,11 +32,15 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
     broken = (
         ECHO + "order = 5",
         ECHO + "colour = 1",
-        ECHO.replace("order = 4", ""),
         ECHO.replace("order = 4", "order = true"),
-        ECHO + '[[stage]]\nkind = "gain"\ndb = "-4"',
+        ECHO.replace("order = 4", 'order = "4"'),
+        ECHO.replace("2.7", "true"),
+        ECHO.replace("2.7", '"2.7"'),
+        ECHO.replace('"Eco"', "1"),
+        ECHO.replace('"Echo"', "1"),
+        ECHO.replace('"ambiente"', '"ambient"'),
         ECHO + '[[stage]]\nkind = "gain"\ndb = true',
-        ECHO + "[[stage]]\ndb = -4",
+        ECHO + "[[stage]]\nkind = 1\ndb = -4",
     )
     for text in broken:
         with pytest.raises(ValueError, match=r"^eco: "):

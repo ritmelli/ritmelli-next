@@ -29,7 +29,7 @@ def effect(text: str, name: str, /) -> VoiceEffectDefinition:
     match table:
         case {
             "order": int(order),
-            "group": str(group),
+            "group": "radio" | "ambiente" | "personagem" as group,
             "compensation_db": int() | float() as db,
             "name": {"pt": str(pt), "en": str(en)},
             "stage": [*stages],
