@@ -18,6 +18,8 @@ CAUGHT = "elevator/caught"
 PR_FILES = ("--", ".", f":(exclude){CAUGHT}")
 DELETED = "0" * 40
 RECORD = "elevator-caught.jsonl"
+GIT_TIMEOUT = 60.0
+STEP_TIMEOUT = 900.0
 PATTERNS = {
     "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
     "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
@@ -32,7 +34,9 @@ BEFORE = f"::notice::the merge base has no tools/check.py: {CAUGHT}/ is checked 
 
 
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=True)
+    done = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, check=True, timeout=GIT_TIMEOUT
+    )
     return done.stdout.decode()
 
 
@@ -57,7 +61,9 @@ def tool(step: str) -> str:
 
 
 def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
-    return subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+    return subprocess.run(
+        command, cwd=root, stdout=subprocess.PIPE, stderr=stderr, timeout=STEP_TIMEOUT
+    )
 
 
 def report(root: Path, step: str, flags: str) -> Any:

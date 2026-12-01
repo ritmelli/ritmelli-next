@@ -160,8 +160,11 @@ def run(
             apps.append(Spy(*args, **kwargs))
             return apps[-1]
 
+        def tone(command: list[Any], timeout: float) -> None:
+            tones.append([*command, timeout])
+
         monkeypatch.setattr(subprocess, "Popen", spy)
-        monkeypatch.setattr(subprocess, "check_call", tones.append)
+        monkeypatch.setattr(subprocess, "check_call", tone)
         monkeypatch.setattr(Spy, "waits", [])
         monkeypatch.setattr(Door, "timeouts", [])
         monkeypatch.setattr(judge, "HTTPConnection", Door)
@@ -194,7 +197,7 @@ def test_two_apps_that_agree_pass_and_each_exits_by_itself(
     assert set(Door.timeouts) == {10.0}
     lavfi = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i"]
     assert tones == [
-        [*lavfi, f"sine=duration={s}", library / f"{disc}.wav"]
+        [*lavfi, f"sine=duration={s}", library / f"{disc}.wav", 30.0]
         for disc, _, s in RECORDS
     ]
     assert json.loads((library / "library.json").read_text("utf-8")) == [

@@ -28,11 +28,17 @@ from ritmelli.app import MODES
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = 1
+GIT_TIMEOUT = 60.0
 
 
 def git(*args: str) -> str:
     return subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        ["git", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=GIT_TIMEOUT,
     ).stdout
 
 

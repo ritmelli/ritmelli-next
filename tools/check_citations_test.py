@@ -100,13 +100,14 @@ def test_a_release_is_cloned_to_be_read_and_a_tree_the_clone_lacks_is_not(
     trees = {("", "head"): {"tools/a.py": b""}}
 
     def run(
-        args: list[str], check: bool, capture_output: bool = False
+        args: list[str], check: bool, timeout: float, capture_output: bool = False
     ) -> SimpleNamespace:
+        assert timeout == 60.0
         if args[1] == "clone":
             assert check and not capture_output
             trees[args[-1], args[-3]] = {"server.py": b"\n--port\n"}
             return SimpleNamespace(stdout=b"")
-        assert capture_output
+        assert capture_output and (check or "ls-tree" in args)
         tree, _, name = args[-1].partition(":")
         files = trees.get((args[2] if args[1] == "-C" else "", tree), {})
         if check and not files:

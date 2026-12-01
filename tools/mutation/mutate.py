@@ -24,6 +24,8 @@ Comparison = type[ast.cmpop]
 SWAP: dict[Comparison, Comparison] = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
 NO_CONTEXT = ast.parse("__import__('contextlib').nullcontext()", mode="eval").body
 Site = tuple[str, ast.AST, str, ast.stmt | ast.expr]
+GIT_TIMEOUT = 60.0
+TESTS_TIMEOUT = 120.0
 
 
 def collected(root: Path) -> list[str]:
@@ -35,7 +37,12 @@ def collected(root: Path) -> list[str]:
 def changed(root: Path, base: str) -> dict[str, set[int]]:
     git = ["git", "diff", "-U0", "--no-prefix", "--diff-filter=d", base, "--", "*.py"]
     diff = subprocess.run(
-        git, cwd=root, capture_output=True, encoding="utf-8", check=True
+        git,
+        cwd=root,
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        timeout=GIT_TIMEOUT,
     )
     lines: dict[str, set[int]] = {}
     for text in diff.stdout.splitlines():
@@ -122,9 +129,16 @@ def failure(root: Path, tests: list[Path]) -> bytes | None:
     if not tests:
         return None
     pytest = [sys.executable, "-B", "-m", "pytest", "-x", "--timeout=10", *tests]
-    done = subprocess.run(
-        pytest, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
-    )
+    try:
+        done = subprocess.run(
+            pytest,
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=TESTS_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return f"the tests ran past {TESTS_TIMEOUT:.0f} s\n".encode()
     return done.stdout if done.returncode else None
 
 
@@ -158,7 +172,7 @@ def survivors(
 
 def copied(root: Path, into: Path) -> Path:
     git = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
-    listed = subprocess.run(git, cwd=root, capture_output=True)
+    listed = subprocess.run(git, cwd=root, capture_output=True, timeout=GIT_TIMEOUT)
     for name in listed.stdout.decode().split("\0"):
         if (root / name).is_file():
             (into / name).parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -57,3 +58,18 @@ def test_the_exe_leaves_out_the_modules_pytest_ini_names_as_tests(
     modules = build_info.source_modules()
     named = ("ritmelli.app_test", "ritmelli.audio.mock_test")
     assert [m for m in named if m in modules] == ["ritmelli.audio.mock_test"]
+
+
+def test_git_runs_in_the_root_with_a_time_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[tuple[list[str], dict[str, object]]] = []
+
+    def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        asked.append((command, options))
+        return subprocess.CompletedProcess(command, 0, "abc\n")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert build_info.git("rev-parse", "HEAD") == "abc\n"
+    flags = {"capture_output": True, "text": True, "check": True, "timeout": 60.0}
+    assert asked == [(["git", "rev-parse", "HEAD"], {"cwd": build_info.ROOT, **flags})]
