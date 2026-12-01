@@ -137,6 +137,29 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     assert [(r["tool"], r["rule"], r["file"]) for r in rows] == NOTED
 
 
+def test_a_tool_that_stops_without_a_report_is_noted_as_its_step_and_the_run_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    git(tmp_path, "init", "-q", "-b", "feature/x")
+    steps = "- run: uv run ruff check --ignore-noqa\n- run: uv run pyright\n"
+    planted(tmp_path, {".github/workflows/check.yml": steps})
+
+    def ran(_: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
+        alone = stderr == subprocess.DEVNULL
+        return CompletedProcess(command, 2, b"" if alone else b"failed\n")
+
+    monkeypatch.setattr(check, "ran", ran)
+    assert check.main(tmp_path) == 1
+    printed = "$ uv run ruff check --ignore-noqa\nfailed\n$ uv run pyright\nfailed\n"
+    assert capsys.readouterr().out == f"{printed}{check.LEFT}\n"
+    lines = (tmp_path / ".git" / check.RECORD).read_text("utf-8").splitlines()
+    rows = [json.loads(line) for line in lines]
+    assert [(r["tool"], r["rule"], r["file"]) for r in rows] == [
+        ("ruff check", "uv run ruff check --ignore-noqa", ""),
+        ("pyright", "uv run pyright", ""),
+    ]
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="msvcrt is only on Windows")
 def test_a_note_takes_the_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(check.msvcrt, "LK_LOCK", check.msvcrt.LK_NBLCK)
