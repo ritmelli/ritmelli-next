@@ -54,7 +54,7 @@ def test_a_halt_after_the_track_ended_closes_nothing() -> None:
     tape = Tape(music(1.0), None)
     feeder = Feeder(deck, opener(tape), 2, 2)
     with feeding(feeder):
-        feeder.ask(Feed(1, "a.webm", 0.0, False))
+        feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert tape.closed.wait(1)
     tape.closed.clear()
     before = set(threading.enumerate())
