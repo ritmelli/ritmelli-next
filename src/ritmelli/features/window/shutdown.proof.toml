@@ -1,0 +1,6 @@
+[[step]]
+role = "pc"
+command = "shutdown"
+args = {}
+reply = {ok = true}
+state = {"window.closing" = true}
