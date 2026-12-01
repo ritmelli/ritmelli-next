@@ -14,8 +14,10 @@ from ritmelli.kernel import Rejected, Role, State, message
 from ritmelli.kernel.codec import decode
 from ritmelli.kernel.command import Registry, discover
 from ritmelli.kernel.contract import contract
-from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
+from ritmelli.kernel.effect import EFFECT_PACKAGES, Effect, Executor, executors
 from ritmelli.kernel.keeper import Keeper
+from ritmelli.storage import start
+from ritmelli.storage.legacy import folder
 from ritmelli.transports.http_local import REMOTE, app
 from ritmelli.transports.phone import by_cookie
 
@@ -35,6 +37,28 @@ def _seeded(registry: Registry, file: str, /) -> State:
             raise ValueError(f"{feature}: {said.text}")
         state = state.put(part)
     return state
+
+
+def _started(
+    registry: Registry, base: str | None, /
+) -> tuple[State, dict[type[Effect], Executor]] | None:
+    if base is None:
+        return State(), executors("mock", EFFECT_PACKAGES)
+    data = folder.found(Path(base))
+    if folder.is_real(data, folder.base()):
+        print(
+            f"--data {base}: {data} is or leads into the data folder of this PC,"
+            " which --mock never opens",
+            file=sys.stderr,
+        )
+        return None
+    loaded, notes = start.load(registry.slices, data)
+    for note in notes:
+        print(note, file=sys.stderr)
+    return loaded, {
+        **executors("mock", ("ritmelli.audio", "ritmelli.sources", "ritmelli.ports")),
+        **executors("run", ("ritmelli.storage",)),
+    }
 
 
 def _pc_or_remote(token: str, request: web.Request, /) -> Role:
@@ -72,17 +96,26 @@ async def _serve(keeper: Keeper, built: dict[str, Any], /) -> None:
 def main(args: Sequence[str]) -> int:
     registry = discover(ritmelli.features)
     match list(args):
+        case [*rest, "--data", base]:
+            pass
+        case rest:
+            base = None
+    match rest:
         case []:
-            state = State()
+            seeded = State()
         case ["--seed", file]:
             try:
-                state = _seeded(registry, file)
+                seeded = _seeded(registry, file)
             except (OSError, ValueError) as error:
                 print(f"bad seed: {error}", file=sys.stderr)
                 return UNKNOWN
         case _:
             return UNKNOWN
-    keeper = Keeper(registry, executors("mock", EFFECT_PACKAGES), state)
+    started = _started(registry, base)
+    if started is None:
+        return UNKNOWN
+    state, run = started
+    keeper = Keeper(registry, run, State({**state.slices, **seeded.slices}))
     keeper.start()
     asyncio.run(_serve(keeper, contract(registry)))
     keeper.stop()
