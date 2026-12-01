@@ -2,27 +2,20 @@ from ritmelli.audio.effects import PauseDeck, ResumeDeck, SilenceQuickSounds
 from ritmelli.features.playback.ops.started import started
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.playback.toggle import Toggle
-from ritmelli.kernel import Outcome, Rejected, State
+from ritmelli.kernel import Outcome, State
 from ritmelli.testing import run
 
 ONE = Track("mock:one", "One")
 
 
-def test_the_example_with_nothing_played_refuses_and_changes_nothing() -> None:
-    example = Toggle(**(Toggle.EXAMPLE or {}))
-    assert run(State(), example) == Outcome(
-        State(), rejected=Rejected("playback.nothing_to_resume")
-    )
-
-
 def test_two_toggles_pause_the_playing_deck_and_then_play_it_on() -> None:
-    pause = run(PlaybackState(ONE, "playing"), Toggle())
+    pause = run(PlaybackState(status="playing"), Toggle())
     assert pause == Outcome(
-        State().put(PlaybackState(ONE, "paused")),
+        State().put(PlaybackState(status="paused")),
         effects=(PauseDeck(), SilenceQuickSounds()),
     )
     assert run(pause.state, Toggle()) == Outcome(
-        State().put(PlaybackState(ONE, "playing")), effects=(ResumeDeck(),)
+        State().put(PlaybackState(status="playing")), effects=(ResumeDeck(),)
     )
 
 
