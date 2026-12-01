@@ -3,16 +3,15 @@ from dataclasses import replace
 
 from ritmelli.audio.effects import RepeatDeck, SeekDeck
 from ritmelli.features.playback.repeat import Repeat
-from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Outcome, State
 from ritmelli.testing import run
 
-ONE = Track("mock:one", "One")
-ENDED = PlaybackState(ONE, "ended", anchor=Anchor(9, 180.0))
+ENDED = PlaybackState(status="ended")
 
 
 def test_the_example_turns_repeat_on_and_a_playing_deck_goes_on() -> None:
-    playing = PlaybackState(ONE, "playing", anchor=Anchor(9, 12.0))
+    playing = PlaybackState(status="playing")
     example = Repeat(**json.loads(json.dumps(Repeat.EXAMPLE)))
     assert run(playing, example) == Outcome(
         State().put(replace(playing, repeat=True)), effects=(RepeatDeck(True),)

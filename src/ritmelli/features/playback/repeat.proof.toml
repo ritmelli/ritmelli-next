@@ -1,5 +1,4 @@
 [seed.playback]
-track = {ref = "mock:one", title = "One"}
 status = "ended"
 anchor = {frame = 9, seconds = 180.0}
 
