@@ -71,8 +71,7 @@ def _ts(node: ast.expr, prefix: dict[str, str]) -> str:
             values = ast.literal_eval(ast.unparse(node).removeprefix("Literal"))
             return " | ".join(map(json.dumps, values))
         case ast.Subscript(ast.Name("tuple"), ast.Tuple([item, _])):
-            inner = _ts(item, prefix)
-            return f"readonly ({inner})[]" if " | " in inner else f"readonly {inner}[]"
+            return f"readonly {_ts(item, prefix)}[]"
         case _:
             name = ast.unparse(node)
             return SCALARS.get(name) or prefix.get(name, "") + name
@@ -90,7 +89,8 @@ def typescript(built: dict[str, Any], /) -> str:
     lines = [MESSAGE, "export interface Commands {"]
     for name, about in built["commands"].items():
         args = [_member(a, "default" in e, e, prefix) for a, e in about["args"].items()]
-        lines.append(f"  {name}: {{args: {{{'; '.join(args)}}}}};")
+        shape = f"{{{'; '.join(args)}}}" if args else "Record<string, never>"
+        lines.append(f"  {name}: {{args: {shape}}};")
     lines += ["}", "", "export interface State {"]
     for feature, fields in built["slices"].items():
         seen = [
@@ -125,7 +125,7 @@ def main(args: Sequence[str]) -> int:
                 for name, each in twice:
                     print(f"{name} is declared in {' and '.join(each)}: rename one")
                 return 1
-            Path(file).write_text(typescript(built), "utf-8", newline="\n")
+            Path(file).write_text(typescript(built), "utf-8")
         case [file] if not file.startswith("--"):
             Path(file).write_text(json.dumps(built), encoding="utf-8")
         case _:

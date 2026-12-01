@@ -17,7 +17,7 @@ from ritmelli.kernel import Message, Role, shown, slice_
 @dataclass(frozen=True)
 class Track:
     ref: str
-    duration: float | None = None
+    duration: float | None
 
 
 @slice_
@@ -39,7 +39,7 @@ from ..now_playing.state import Track
 @dataclass(frozen=True)
 class QueueState:
     history: tuple[Track, ...] = ()
-    order: tuple[int | None, ...] = shown((), to={Role.PHONE})
+    order: tuple[int, ...] = shown((), to={Role.PHONE})
 """
 TWICE = """
 from dataclasses import dataclass
@@ -69,14 +69,31 @@ class Move(Command):
     qid: str
     on_top: bool = False
 """
-TYPES = """
+SKIP = """
+from dataclasses import dataclass
+
+from ritmelli.kernel import Command, Role, command
+
+
+@command(roles={Role.PC}, example=None)
+@dataclass(frozen=True)
+class Skip(Command):
+    pass
+"""
+TYPES = """export interface Message {
+  readonly key: string;
+  readonly params: Readonly<Record<string, string | Message>>;
+  readonly text: string;
+}
+
 export interface Commands {
   move: {args: {qid: string; on_top?: boolean}};
+  skip: {args: Record<string, never>};
 }
 
 export interface State {
   readonly now_playing?: {readonly track: NowPlayingTrack | null; readonly status: "idle" | "paused"; readonly error?: Message | null};
-  readonly queue?: {readonly history?: readonly NowPlayingTrack[]; readonly order: readonly (number | null)[]};
+  readonly queue?: {readonly history?: readonly NowPlayingTrack[]; readonly order: readonly number[]};
 }
 
 export interface NowPlayingTrack {readonly ref: string; readonly duration: number | null}
@@ -88,6 +105,7 @@ def planted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, queue: str) -> None
         "now_playing/state.py": NOW_PLAYING,
         "queue/state.py": queue,
         "queue/move.py": MOVE,
+        "queue/skip.py": SKIP,
     }
     found = discover(features(tmp_path, monkeypatch, f"typed_{tmp_path.name}", files))
 
@@ -103,7 +121,7 @@ def test_each_form_of_the_contract_becomes_typescript_and_a_reference_names_its_
     planted(tmp_path, monkeypatch, QUEUE)
     file = tmp_path / "contract.d.ts"
     assert mode.main(["--types", str(file)]) == 0
-    assert file.read_text("utf-8") == mode.MESSAGE + TYPES
+    assert file.read_text("utf-8") == TYPES
 
 
 def test_a_type_name_two_features_declare_writes_nothing_and_names_both(
