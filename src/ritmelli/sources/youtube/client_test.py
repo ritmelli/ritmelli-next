@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,6 +13,31 @@ PLAIN: dict[str, object] = {
     "logtostderr": True,
     "js_runtimes": {"deno": {}, "node": {}},
 }
+LUMEN = "UClumenvale"
+
+
+class Suggesting(client.Music):
+    def __init__(self, answer: dict[str, Any]) -> None:
+        self.answer = answer
+        self.asked: list[tuple[str, dict[str, Any]]] = []
+
+    def _send_request(
+        self, endpoint: str, body: dict[str, Any], additionalParams: str = ""
+    ) -> dict[str, Any]:
+        self.asked.append((endpoint, body))
+        return self.answer
+
+
+def column(*runs: dict[str, Any]) -> dict[str, Any]:
+    return {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": list(runs)}}}
+
+
+def link(channel: str, page: str) -> dict[str, Any]:
+    music = {
+        "browseEndpointContextMusicConfig": {"pageType": f"MUSIC_PAGE_TYPE_{page}"}
+    }
+    browse = {"browseId": channel, "browseEndpointContextSupportedConfigs": music}
+    return {"navigationEndpoint": {"browseEndpoint": browse}}
 
 
 def test_one_youtube_dl_serves_the_same_options_in_any_order(
@@ -26,7 +52,7 @@ def test_one_youtube_dl_serves_the_same_options_in_any_order(
 
 
 def test_trimmed_keeps_the_fields_the_app_reads_also_of_each_entry() -> None:
-    video = {
+    video: dict[str, Any] = {
         "id": "abcdefghijk",
         "title": "Paper Moons",
         "duration": 186,
@@ -91,3 +117,43 @@ def test_a_hit_a_duration_and_the_artists_of_a_track() -> None:
     named = {"artists": [{"name": "Lumen Vale"}, {}, {"name": "Paper Moons"}]}
     assert client.artists(named) == "Lumen Vale, Paper Moons"
     assert client.artists({"artists": None}) is None
+
+
+def test_the_suggestions_give_each_artist_once_and_only_the_songs_if_any() -> None:
+    by = {"text": "Lumen Vale", **link(LUMEN, "ARTIST")}
+    album = {"text": "Paper Moons", **link("MPREb_paper", "ALBUM")}
+    song = {
+        "playlistItemData": {"videoId": "abcdefghijk"},
+        "flexColumns": [
+            column({"text": "Paper Moons"}),
+            column({"text": "Song"}, {"text": " • "}, by, {"text": " • 1M plays"}),
+            column(album),
+        ],
+    }
+    video: dict[str, Any] = {
+        "playlistItemData": {"videoId": "bcdefghijkl"},
+        "flexColumns": [
+            column({"text": "Glass Tide"}),
+            column({"text": "Video"}, {"text": " • "}, by, {"text": " • 2M views"}),
+            {"musicResponsiveListItemFlexColumnRenderer": {}},
+        ],
+    }
+    artist = link("UCkipash", "ARTIST") | {
+        "flexColumns": [
+            column({"text": "Kip Ash"}),
+            column({"text": "4M monthly audience"}),
+        ]
+    }
+    rows = [{"musicResponsiveListItemRenderer": row} for row in (artist, song, video)]
+    typed = {"searchSuggestionRenderer": {"suggestion": {"runs": [{"text": "paper"}]}}}
+    sections = [{"contents": [typed]}, {"contents": rows}]
+    answer = {
+        "contents": [{"searchSuggestionsSectionRenderer": each} for each in sections]
+    }
+    music = Suggesting(answer)
+    assert music.suggestions("paper") == (
+        [("Kip Ash", "UCkipash"), ("Lumen Vale", LUMEN)],
+        [client.hit("abcdefghijk", "Paper Moons", None, "Lumen Vale")],
+    )
+    assert music.asked == [("music/get_search_suggestions", {"input": "paper"})]
+    assert Suggesting({"trackingParams": "abc"}).suggestions("paper") == ([], [])

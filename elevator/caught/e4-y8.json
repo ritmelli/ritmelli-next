@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/sources/youtube/client.py", "rule": "local-hides-module-function", "time": "2026-12-01T07:20:56+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "5401c517b8313f5e84553fe55463846b92fc3de77bed0c03d362bbd54b982719"
+}
