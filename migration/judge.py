@@ -155,7 +155,7 @@ def _stepped(bases: dict[str, str], observe: list[str], step: dict[str, Any]) ->
     for name, (look, actions) in SIDES.items():
         ask = partial(_asked, bases[name])
         if "action" in step:
-            status = actions[step["action"]](ask)
+            status = actions[step["action"]](ask, step.get("args", {}))
             if status != step.get("reply", {}).get(name, 200):
                 raise RuntimeError(f"{name} replied {status}")
         seen[name] = _settled(name, partial(look, ask, observe), step)

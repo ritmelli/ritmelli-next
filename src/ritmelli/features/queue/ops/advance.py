@@ -4,9 +4,12 @@ from ritmelli.features.queue.ops.take import take
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import FindAudio
 
 
-def advance(state: State, /, qid: str | None = None) -> tuple[State, Resolve] | None:
+def advance(
+    state: State, /, qid: str | None = None
+) -> tuple[State, Resolve | FindAudio] | None:
     if qid is None:
         qid = next((item.qid for item in state[QueueState].items), "")
     taken = take(state, qid)
