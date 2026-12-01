@@ -1,12 +1,13 @@
 import asyncio
 import contextlib
+import logging
 import secrets
 import sys
 import threading
 import webbrowser
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, TextIO, cast
 
 from aiohttp import web
 
@@ -88,6 +89,8 @@ def _logged(logs: Path, /) -> None:
         with contextlib.suppress(OSError):
             file.replace(file.with_name(f"{file.stem}.previous{file.suffix}"))
         setattr(sys, stream, file.open("w", encoding="utf-8", buffering=1))
+    for handler in logging.getLogger("pywebview").handlers:
+        cast(logging.StreamHandler[TextIO], handler).setStream(sys.stderr)
 
 
 def main(args: Sequence[str]) -> int:
@@ -100,7 +103,11 @@ def main(args: Sequence[str]) -> int:
         return 0
     if sys.__stdout__ is None:
         _logged(folder.found(folder.base()) / "logs")
-    print("in memory:", ", ".join(name.rpartition(".")[2] for name in MEMORY))
+    print(
+        "in memory:",
+        ", ".join(name.rpartition(".")[2] for name in MEMORY),
+        flush=True,
+    )
     running = served(PORT)
     try:
         window.show(f"http://{HOST}:{running.port}{PAGE}", "Ritmelli")

@@ -8,5 +8,5 @@
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:22:01+00:00", "tool": "pytest"},
     {"file": "", "rule": "uv run pytest", "time": "2026-12-01T17:42:14+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "b800897e4f441359de23b73002099738f084d7f24812b9dae85b8a68cc416dfb"
+  "fingerprint": "35a427159f5914a830d7266dceadebb8864eb707e2477dfd004e261adb8aaae5"
 }

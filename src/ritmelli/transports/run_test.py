@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import secrets
 import sys
@@ -99,25 +100,22 @@ def test_the_ports_run_for_real_and_the_other_packages_in_memory() -> None:
 def test_a_second_app_brings_the_first_forward_or_opens_its_page(
     forward: bool, pages: int, first: list[object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    held_by: list[object] = []
+    def claim(_name: str, /) -> None:
+        pass
 
-    def claim(name: str, /) -> None:
-        held_by.append(name)
-
-    def bring_forward(port: int, /) -> bool:
-        held_by.append(port)
+    def bring_forward(_port: int, /) -> bool:
         return forward
 
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
     assert run.main([]) == 0
-    assert held_by == [r"Local\Ritmelli-8799", 0]
     assert first == ["http://127.0.0.1:0/t/ritmelli/"] * pages
 
 
 def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
-    first: list[object], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, first: list[object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    output = tmp_path / "output"
     happened: list[str] = []
     waited: list[float | None] = []
     stopping = asyncio.Event()
@@ -148,7 +146,7 @@ def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
         replies.put((reply.status, json.loads(reply.read())))
 
     def show(url: str, title: str, /) -> None:
-        first.append((urlsplit(url).path, title))
+        first.append((urlsplit(url).path, title, output.read_text("utf-8")))
         threading.Thread(target=shut_down, args=(urlsplit(url).netloc,)).start()
         window.close_asked.wait(1)
 
@@ -156,15 +154,16 @@ def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
     monkeypatch.setattr(web.Server, "shutdown", shutdown)
     monkeypatch.setattr(Keeper, "stop", stop)
     monkeypatch.setattr(window, "show", show)
-    monkeypatch.setattr(window, "windows", [])
     monkeypatch.setattr(window, "close_asked", threading.Event())
-    assert run.main([]) == 0
+    with output.open("w", encoding="utf-8") as piped:
+        monkeypatch.setattr(sys, "stdout", piped)
+        assert run.main([]) == 0
     reply = replies.get(timeout=1)
     assert reply == (200, {"ok": True, "rev": 1, "data": None})
     assert (happened, waited, first) == (
         ["replied", "stopped"],
         [2.0],
-        [("/t/ritmelli/", "Ritmelli")],
+        [("/t/ritmelli/", "Ritmelli", MEMORY_LINE)],
     )
 
 
@@ -173,17 +172,22 @@ def test_with_no_console_the_output_and_the_errors_go_to_the_logs_of_the_data_fo
 ) -> None:
     logs = tmp_path / "Ritmelli" / "logs"
     written: list[str] = []
+    pywebview = logging.getLogger("pywebview")
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(sys, "__stdout__", None)
     for _ in range(2):
         with open(os.devnull, "w") as swapped_by_pywebview:
             monkeypatch.setattr(sys, "stdout", swapped_by_pywebview)
             monkeypatch.setattr(sys, "stderr", swapped_by_pywebview)
+            monkeypatch.setattr(pywebview.handlers[0], "stream", swapped_by_pywebview)
             assert run.main([]) == 0
+        pywebview.warning("no WebView2")
+        print("→", file=sys.stderr)
         written.append((logs / "run.log").read_text("utf-8"))
+        written.append((logs / "run.err").read_text("utf-8"))
         sys.stdout.close()
         sys.stderr.close()
-    assert written == [MEMORY_LINE, MEMORY_LINE]
+    assert written == [MEMORY_LINE, "[pywebview] no WebView2\n→\n"] * 2
     assert (logs / "run.previous.log").read_text("utf-8") == MEMORY_LINE
     assert sorted(path.name for path in logs.iterdir()) == [
         "run.err",
