@@ -1,7 +1,8 @@
 """Seek: the record on the deck plays from another second of it, cut just before its
 end. Paused, it stays paused; ended, it plays again. With nothing on the deck, or while
 the record loads, seek refuses.
-In v0.7.0: POST /api/seek, server.py:2189-2195 and engine.py:3483-3490.
+See the POST /api/seek in `server.py:2189-2195` of `v0.7.0` and
+`engine.py:3483-3490` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace

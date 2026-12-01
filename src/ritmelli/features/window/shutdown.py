@@ -1,7 +1,7 @@
 """Shut the app down, as closing its window does: a record of the shelf that plays,
 or is paused after it started, keeps the second it stopped at, and then the window
 closes. Only the pc, since only the pc turns it back on.
-As `server.py:2360-2372` of v0.7.0."""
+As `server.py:2360-2372` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 

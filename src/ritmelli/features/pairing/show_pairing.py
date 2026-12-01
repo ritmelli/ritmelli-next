@@ -1,7 +1,7 @@
 """Show the pairing on the pc: the address of the app on the home network, the code and
 its QR code. Without that address there is no code. A code that ran out or was used
 gives way to a new one here; a burned code does not come back.
-As in server.py:2479-2494 and pareamento.py:95-102 of v0.7.0."""
+As `server.py:2479-2494` of `v0.7.0` and `pareamento.py:95-102` of `v0.7.0`."""
 
 from dataclasses import dataclass
 

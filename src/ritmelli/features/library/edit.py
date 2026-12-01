@@ -1,7 +1,7 @@
 """Rename a record of the shelf, or put it in the quick sounds by hand or take it out.
 The deck shows the new title at once when it plays that record. A record that left the
 shelf refuses. While the shelf file did not open, the shelf is read only, and an edit
-refuses. As the PATCH /api/library/{iid} of v0.7.0, server.py:2078-2088."""
+refuses. As the PATCH /api/library/{iid} in `server.py:2078-2088` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 

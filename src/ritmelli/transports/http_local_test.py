@@ -156,7 +156,13 @@ def test_the_root_sends_to_the_page_which_comes_unstored_and_then_as_304(
 def test_the_public_reads_the_page_src_and_texts_once_and_no_other_file_of_ui(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    paths = ("", "src/main.js", "package.json", "src/..%5Cpackage.json")
+    paths = (
+        "",
+        "src/main.js",
+        "package.json",
+        "src/..%5Cpackage.json",
+        "texts/es.json",
+    )
     read: list[str] = []
 
     def counted(contract: dict[str, Any], ui: Path, lang: str, /) -> dict[str, str]:
@@ -173,6 +179,6 @@ def test_the_public_reads_the_page_src_and_texts_once_and_no_other_file_of_ui(
 
     monkeypatch.setattr(screen, "texts", counted)
     got, words = served(planted(request, tmp_path, monkeypatch), public, talk)
-    assert got == [200, 200, 404, 404]
+    assert got == [200, 200, 404, 404, 404]
     assert words == ["Send a level or a step.", *["Mande um nível ou um passo."] * 2]
     assert read == ["en", "pt"]

@@ -89,4 +89,5 @@ and `## Review`, with a `Round <n>` line for each review round of `review.toml` 
 step of the Budget check reads. The verifier, who wrote no commit of the PR, puts the card in place of the `Pending`
 line, ending with `Verdict: PASS on <head>`. Until then the Proof step of the Budget check fails.
 The workflow `pr` writes this body, runs the review rounds and the proof.
-No local path or secret in the body. Citations fails a `path:N` that the head lacks: cite `server.py:2136` of `v0.7.0`.
+No local path or secret in the body. Citations fails a `path:N` that the head lacks, and one of another tree with no
+code that the cited line holds: cite `server.py:2136` of `v0.7.0` for `/api/queue/play`, on one line.
