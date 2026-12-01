@@ -1,0 +1,39 @@
+["queue.title"]
+en = "Up next"
+pt = "A seguir"
+
+["queue.no_entries"]
+en = "The queue is empty."
+pt = "A fila está vazia."
+
+["queue.play"]
+en = "Play now: {title}"
+pt = "Tocar agora: {title}"
+
+["queue.remove"]
+en = "Remove from queue: {title}"
+pt = "Remover da fila: {title}"
+
+["queue.move"]
+en = "Move {title} in the queue: drag it, or use the up and down arrow keys"
+pt = "Mover {title} na fila: arraste ou use as setas para cima e para baixo"
+
+["queue.similar"]
+en = "Auto"
+pt = "Automático"
+
+["queue.autoplay"]
+en = "Play similar songs"
+pt = "Tocar parecidas"
+
+["queue.clear"]
+en = "Clear the queue"
+pt = "Limpar a fila"
+
+["queue.clear_asked"]
+en = "Clear the queue?"
+pt = "Limpar a fila?"
+
+["queue.cancel"]
+en = "Cancel"
+pt = "Cancelar"
