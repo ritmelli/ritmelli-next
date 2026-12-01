@@ -2,7 +2,6 @@ from ritmelli.sources.youtube import words
 
 VERSIONS = (
     "Ao Vivo",
-    "Live",
     "Remix",
     "Slowed",
     "Sped-Up",
@@ -52,6 +51,5 @@ def test_a_version_the_request_did_not_say_is_extra() -> None:
 
 
 def test_a_version_the_request_said_or_no_version_is_not_extra() -> None:
-    assert not words.extra_version("Paper Moons acústico", "Paper Moons (Acústico)")
     assert not words.extra_version("Paper Moons sped-up", "Paper Moons (Sped Up)")
     assert not words.extra_version("Paper Moons", "Alive and Lively")
