@@ -21,7 +21,7 @@ def test_an_effect_with_no_stage_has_an_empty_chain() -> None:
 
 def test_an_effect_keeps_its_stages_frozen_in_order_and_takes_a_look() -> None:
     peak = Stage("peak", {"hz": 1800, "gain_db": 6, "q": 1.2})
-    echo = effect(ECHO + TWO_STAGES, "eco")
+    echo = effect(ECHO.replace('"ambiente"', '"personagem"') + TWO_STAGES, "eco")
     assert echo.stages == (peak, Stage("gain", {"db": -4}))
     for each, field in ((echo, "order"), (echo.stages[0], "kind")):
         with pytest.raises(AttributeError, match="cannot delete field"):
@@ -41,6 +41,8 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
         ECHO.replace('"ambiente"', '"ambient"'),
         ECHO + '[[stage]]\nkind = "gain"\ndb = true',
         ECHO + "[[stage]]\nkind = 1\ndb = -4",
+        ECHO.replace('"Echo"', '"Echo", es = "Eco"'),
+        ECHO + "stage = 1",
     )
     for text in broken:
         with pytest.raises(ValueError, match=r"^eco: "):

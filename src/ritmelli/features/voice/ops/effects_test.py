@@ -13,10 +13,7 @@ def test_effects_reads_each_toml_of_the_folder_once_in_their_order(
     written = {"a.toml": EFFECT.format(2), "b.toml": EFFECT.format(1)}
     for name, text in written.items():
         (folder / name).write_text(text, "utf-8")
-
-    def anchored(_package: str) -> object:
-        return voice
-
+    anchored = {"ritmelli.features.voice": voice}.get
     monkeypatch.setattr("ritmelli.features.voice.ops.effects.files", anchored)
     effects.cache_clear()
     first = effects()

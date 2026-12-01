@@ -31,10 +31,10 @@ def effect(text: str, name: str, /) -> VoiceEffectDefinition:
             "order": int(order),
             "group": "radio" | "ambiente" | "personagem" as group,
             "compensation_db": int() | float() as db,
-            "name": {"pt": str(pt), "en": str(en)},
+            "name": {"pt": str(pt), "en": str(en), **names},
             "stage": [*stages],
             **rest,
-        } if rest.keys() <= {"look"} and bool not in {type(order), type(db)}:
+        } if not names and {*rest} <= {"look"} and bool not in {type(order), type(db)}:
             chain = tuple(_stage(each, name) for each in stages)
             return VoiceEffectDefinition(name, order, group, pt, en, db, chain)
         case _:
