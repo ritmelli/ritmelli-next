@@ -11,5 +11,5 @@
     {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:45:33+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/features/catalog_test.py", "rule": "uv run pytest", "time": "2026-12-01T21:35:20+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "f60f52d390606ff1f7ace4a49ba1591f39eff8bc510b37d3c8c342448efc78cb"
+  "fingerprint": "e59f0c3e6573859f0f90a193f0062f48e235614b7961f27e9321457d06aaf966"
 }
