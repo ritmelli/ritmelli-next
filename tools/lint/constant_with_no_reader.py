@@ -2,10 +2,10 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+PYTEST_INI = (ROOT := Path(__file__).resolve().parents[2]) / "pytest.ini"
 FOLDERS = ("src", "installer", "tools", "migration")
 CASES = Path("tools/lint/ruff")
-TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 MESSAGE = "no code in the repo reads {}. Delete it, or add it with its reader."
 
 

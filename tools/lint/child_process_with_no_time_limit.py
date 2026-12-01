@@ -2,8 +2,8 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
+PYTEST_INI = Path(__file__).resolve().parents[2] / "pytest.ini"
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 WAITING = ("run", "call", "check_call", "check_output")
 MESSAGE = (
     "subprocess.{} with no timeout=: a child process that stalls holds the step until"
