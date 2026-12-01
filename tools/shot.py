@@ -54,7 +54,7 @@ FOCUSED = """(selector) => {
 }"""
 FITS = """() => {
   const all = [...document.querySelectorAll("body, body *")].map((each) => [each, each.getBoundingClientRect()]);
-  const [past] = all.find(([, box]) => box.right > innerWidth + 1) ?? all.find(([, box]) => box.bottom > innerHeight + 1) ?? [];
+  const [past] = all.find(([, box]) => box.right + scrollX > innerWidth + 1) ?? all.find(([, box]) => box.bottom + scrollY > innerHeight + 1) ?? [];
   const name = past ? past.localName + (past.id && "#" + past.id) : "";
   const page = document.documentElement;
   return { width: page.scrollWidth, height: page.scrollHeight, past: name };
