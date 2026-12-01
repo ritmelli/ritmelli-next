@@ -39,16 +39,26 @@ def wrong(body: str) -> list[str]:
     )
 
 
-def test_a_file_of_another_tree_fails_until_the_citation_names_the_tree() -> None:
+def test_a_citation_of_another_tree_fails_until_it_names_its_tree_and_code() -> None:
     assert wrong(f"Kind: core\n\n{SERVER}\n{MIGRATION}") == [
         "line 3: server.py:2414-2420: no such file at the head",
         "line 4: microfone.py:1049-1057: no such file at the head",
     ]
-    assert wrong(SERVER.replace("2420`", "2420` of `v0.7.0`")) == []
-    assert wrong(MIGRATION.replace("1057`", "1057` at `8cacd23`")) == []
-    assert wrong("`pastas.py:22` of v0.7.0") == []
-    assert wrong("`pastas.py:18-19` and `:42-43` of v0.7.0") == []
-    assert wrong("`mic_setup.py:999` of `instala()`") == [
+    body = [
+        "- VIVO_OPS, which sent only the stream (`server.py:262` of `v0.7.0`).",
+        "The strip (`server.py:467` of `v0.7.0`).",
+        MIGRATION.replace("1057`", "1057` at `8cacd23`"),
+        "`pastas.py:22` of v0.7.0",
+        "`pastas.py:18-19` and `:42-43` of v0.7.0",
+    ]
+    assert wrong("\n".join(body)) == [
+        "line 1: server.py:262: a citation of v0.7.0 needs for and code",
+        "line 2: server.py:467: a citation of v0.7.0 needs for and code",
+        "line 3: microfone.py:1049-1057: a citation of 8cacd23 needs for and code",
+        "line 4: pastas.py:22: a citation of v0.7.0 needs for and code",
+        "line 5: pastas.py:18-19: a group with and needs a path and a for on each range",
+    ]
+    assert wrong("the draft cited `mic_setup.py:999` of `instala()`") == [
         "line 1: mic_setup.py:999: the file has 140 lines"
     ]
 

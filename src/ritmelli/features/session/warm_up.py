@@ -1,7 +1,7 @@
 """Someone is about to ask for a track: the connections to YouTube idle for over 180 s
 are renewed, and the process that resolves streams opens if it is not running, so the
 request finds them ready. It answers at once.
-As the POST /api/aquece of v0.7.0, server.py:2044-2053."""
+As the POST /api/aquece in `server.py:2044-2053` of `v0.7.0`."""
 
 from dataclasses import dataclass
 

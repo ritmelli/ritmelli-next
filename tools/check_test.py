@@ -112,7 +112,9 @@ def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
     }
     texts = OUTPUTS | reruns
 
-    def ran(_: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
+    def ran(
+        _: Path, command: list[str], stderr: int = subprocess.STDOUT
+    ) -> CompletedProcess[bytes]:
         shown = " ".join(command)
         assert stderr == (subprocess.DEVNULL if shown in reruns else subprocess.STDOUT)
         return CompletedProcess(command, 1, texts[shown].encode())
@@ -126,12 +128,14 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
 ) -> None:
     git(tmp_path, "init", "-q", "-b", "feature/x")
     planted(tmp_path, {".github/workflows/check.yml": STEPS})
-    monkeypatch.setattr(check, "ran", red(tmp_path))
+    ran = red(tmp_path)
+    monkeypatch.setattr(check, "ran", ran)
+    monkeypatch.setattr(check, "echoed", ran)
     shown = io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(shown, "utf-8", newline="\n"))
     assert check.main(tmp_path) == 1
     sys.stdout.flush()
-    printed = "".join(f"$ {step}\n{text}" for step, text in OUTPUTS.items())
+    printed = "".join(f"$ {step}\n" for step in OUTPUTS)
     assert shown.getvalue().decode() == f"{printed}{check.LEFT}\n"
     lines = (tmp_path / ".git" / check.RECORD).read_text("utf-8").splitlines()
     rows = [json.loads(line) for line in lines]

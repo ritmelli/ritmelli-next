@@ -114,11 +114,9 @@ def test_every_check_passes_and_each_app_exits_by_itself_when_its_stdin_closes(
 ) -> None:
     started = spied(monkeypatch)
     assert prove.main(faked(tmp_path, FAKE, "play.proof.toml", GOOD)) == 0
-    assert capsys.readouterr().out.splitlines() == [
-        *GENERIC,
-        "PASS play.proof.toml step 1",
-        "PASS play.proof.toml step 2",
-    ]
+    assert sorted(capsys.readouterr().out.splitlines()) == sorted(
+        [*GENERIC, "PASS play.proof.toml step 1", "PASS play.proof.toml step 2"]
+    )
     assert [app.returncode for app in started] == [0, 0]
 
 
@@ -134,14 +132,16 @@ def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
     state = (
         'stat is not a key of a step; fake.sent [] does not match [{"name": "play"}]'
     )
-    assert capsys.readouterr().out.splitlines() == [
-        GENERIC[0],
-        f"FAIL play example as phone: 500 {said}",
-        "FAIL every command: play refused as remote: timed out",
-        f"FAIL broken.proof.toml step 1: the reply {reply}",
-        f"FAIL broken.proof.toml step 2: {state}",
-        "FAIL broken.proof.toml step 3: 'role'",
-    ]
+    assert sorted(capsys.readouterr().out.splitlines()) == sorted(
+        [
+            GENERIC[0],
+            f"FAIL play example as phone: 500 {said}",
+            "FAIL every command: play refused as remote: timed out",
+            f"FAIL broken.proof.toml step 1: the reply {reply}",
+            f"FAIL broken.proof.toml step 2: {state}",
+            "FAIL broken.proof.toml step 3: 'role'",
+        ]
+    )
 
 
 @pytest.mark.timeout(5)
@@ -155,7 +155,7 @@ def test_an_app_that_exits_before_it_prints_its_ports_fails_each_check_at_once(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     assert done.value.code == 1
-    assert capsys.readouterr().out.splitlines() == [
+    assert sorted(capsys.readouterr().out.splitlines()) == [
         "FAIL every command: the app exited before it printed its ports",
         "FAIL play.proof.toml: the app exited before it printed its ports",
     ]
@@ -175,3 +175,28 @@ def test_an_app_that_stays_open_with_no_ports_fails_at_the_timeout_and_is_ended(
         "FAIL every command: the app printed no ports in 0.2 s",
     ]
     assert started[0].returncode not in (None, 0)
+
+
+@pytest.mark.timeout(5)
+def test_a_line_shows_before_a_run_stopped_in_the_next_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answers: list[list[str]] = [[]]
+
+    def nothing(app: list[str]) -> list[str]:
+        return []
+
+    def step(ports: dict[str, str], step: dict[str, Any]) -> list[str]:
+        if not answers:
+            raise KeyboardInterrupt
+        return answers.pop()
+
+    monkeypatch.setattr(prove, "_every_command", nothing)
+    monkeypatch.setattr(prove, "_step", step)
+    argv = faked(tmp_path, FAKE, "play.proof.toml", GOOD)
+    shown = tmp_path / "shown"
+    with shown.open("w", encoding="utf-8") as out:
+        monkeypatch.setattr(sys, "stdout", out)
+        with pytest.raises(KeyboardInterrupt):
+            prove.main(argv)
+        assert shown.read_text("utf-8") == "PASS play.proof.toml step 1\n"
