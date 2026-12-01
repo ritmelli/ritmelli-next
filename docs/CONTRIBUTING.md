@@ -217,9 +217,9 @@ from memory, and the app listens on three free ports of `127.0.0.1`: one for `pc
 `public`, where the cookie of a paired phone gives `phone`. The `remote` goes in through the `pc` port, with a token.
 The step reads the commands from `GET /api/contract`:
 
-- a shell answers 501 to `{}`, through the first of its roles that `--mock` opens;
+- a shell answers 501 to `{}`, through the first of its roles among `pc`, `phone` and `remote`;
 - a filled command answers its `example` with 200, or with 409 for a refusal, through each of its roles but `public`,
-  and with 403 through the first role that `--mock` opens and the command does not take.
+  and with 403 through the first of `pc`, `phone` and `remote` that the command does not take.
 
 It also runs each proof script, `src/ritmelli/features/<subject>/<command>.proof.toml`, in an app of its own. It prints
 one line per check, such as `PASS volume example as phone` or `FAIL skip.proof.toml step 2: ...`, and exits with 1

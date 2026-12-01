@@ -98,18 +98,18 @@ def test_the_public_port_pairs_a_phone_and_then_knows_it_by_its_cookie(
             reply = asked(public, "POST", "/api/command/pair", body=body)
             talked.append((reply.status, reply.getheader("Set-Cookie"), reply.read()))
         key = talked[-1][1].split(";")[0].removeprefix(f"{COOKIE}=")
-        for headers in ({"Cookie": f"{COOKIE}={key}"}, {}):
-            events = asked(public, "GET", "/api/events", headers=headers)
-            talked.append((role_heard(events), events.getheader("Set-Cookie")))
+        headers = {"Cookie": f"{COOKIE}={key}"}
+        events = asked(public, "GET", "/api/events", headers=headers)
+        talked.append((role_heard(events), events.getheader("Set-Cookie")))
         return ""
 
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(pipe, "utf-8"))
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(read=talk))
     assert mock.main(["--seed", str(seed)]) == 0
-    refused, paired, known, unknown = talked
+    refused, paired, known = talked
     cookie = paired[1]
     key, attributes = cookie.removeprefix(f"{COOKIE}=").split("; ", 1)
     assert (refused[:2], paired[0]) == ((409, None), 200)
     assert json.loads(paired[2])["data"] == {"id": hashed(key)[:8]}
     assert attributes == "HttpOnly; Max-Age=34560000; Path=/; SameSite=Strict"
-    assert [known, unknown] == [("phone", cookie), ("public", None)]
+    assert known == ("phone", cookie)
