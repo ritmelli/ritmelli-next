@@ -1,0 +1,5 @@
+[[mutant]]
+file = "src/ritmelli/audio/core/limiter.py"
+function = "Limiter.limit"
+change = "min(self._gain[0], asks.min(), self._least[:ahead].min()) == NO_CUT -> False"
+why = "The check only skips the work of a cut when nothing asks one. Run with nothing to cut, that work gives each frame a gain of 1, so the music comes out the same, 96 frames late."

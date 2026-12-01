@@ -105,7 +105,7 @@ class EndsAsItIsTaken(Deck):
 def test_a_measure_goes_out_once_and_a_whole_one_before_its_end() -> None:
     deck, outbox = EndsAsItIsTaken(2), deque[AudioEvent]()
     inbox = deque[AudioCommand]([Load(token=7, deck=0, generation=2, seconds=0.0)])
-    mixer = Mixer([deck], Levels(0.5), inbox, outbox)
+    mixer = Mixer([deck], Levels(0.5), inbox, outbox, 6.0, 96, 0.15)
     mixer.render()
     assert deck.put(2, np.zeros((480, 2), np.float32))
     mixer.render()

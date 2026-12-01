@@ -168,3 +168,14 @@ class Measured(AudioEvent):
 @dataclass(frozen=True)
 class Loop(AudioCommand):
     on: bool
+
+
+@dataclass(frozen=True)
+class AutoGain(AudioCommand):
+    on: bool
+
+
+@dataclass(frozen=True)
+class DeckGain(AudioCommand):
+    deck: int
+    db: float
