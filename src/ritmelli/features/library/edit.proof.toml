@@ -1,7 +1,7 @@
 [seed.library]
 shelf = [
     {id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00"},
-    {id = "r2", title = "Two", duration = 12.0, youtube_id = "bbbbbbbbbbb", thumb = "", channel = "", added = "2000-01-01T00:00:00"},
+    {id = "r2", title = "Two", duration = 12.0, youtube_id = "bbbbbbbbbbb", thumb = "", channel = "", added = "2000-01-01T00:00:00", quick = true},
 ]
 unread = ["library/library.json"]
 
@@ -14,14 +14,14 @@ role = "phone"
 command = "edit"
 args = {id = "r2", title = "Deux"}
 reply = {ok = true}
-state = {"library.shelf" = [{id = "r1", title = "One"}, {id = "r2", title = "Deux"}], "playback.track" = {ref = "shelf:r2", title = "Deux"}}
+state = {"library.shelf" = [{id = "r1", title = "One"}, {id = "r2", title = "Deux", quick = true}], "playback.track" = {ref = "shelf:r2", title = "Deux"}}
 
 [[step]]
 role = "pc"
 command = "edit"
 args = {id = "r1", title = " ", quick = true}
 reply = {ok = true}
-state = {"library.shelf" = [{id = "r1", title = "One", quick = true}, {id = "r2", title = "Deux", quick = false}], "playback.track" = {ref = "shelf:r2", title = "Deux"}}
+state = {"library.shelf" = [{id = "r1", title = "One", quick = true}, {id = "r2", title = "Deux", quick = true}], "playback.track" = {ref = "shelf:r2", title = "Deux"}}
 
 [[step]]
 role = "phone"
