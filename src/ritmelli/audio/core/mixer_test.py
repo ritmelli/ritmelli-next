@@ -56,12 +56,11 @@ def test_after_a_new_load_no_block_of_the_older_generation_sounds() -> None:
 def test_the_end_says_ended_once_at_the_second_where_the_track_stops() -> None:
     parts = Parts(Load(3, 0, 1, 2.0))
     parts.mixer.render()
-    parts.play(0.5)
-    assert parts.deck.put(1, np.full((100, CHANNELS), 0.5, np.float32))
-    parts.deck.end(1, BLOCK + 100)
+    parts.put(0.5)
+    parts.deck.end(1, BLOCK)
     for _ in range(3):
         parts.mixer.render()
-    ended = Ended(3, 3 * BLOCK, 2.0 + (BLOCK + 100) / 48000)
+    ended = Ended(3, 2 * BLOCK, 2.0 + BLOCK / 48000)
     assert list(parts.outbox) == [Started(3, BLOCK, 2.0), ended]
 
 

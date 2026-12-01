@@ -4,5 +4,5 @@
     {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-01T04:58:51+00:00", "tool": "python tools/lint/run.py"},
     {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T05:04:53+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "7d55e8e595a6b126ef6bff12a2e64b2ac0bdb18a5e013a74060c1d971d7a297a"
+  "fingerprint": "49239dd665a2cbe01ecc7ab0dc918b29030424f76cd1ab7573509dc33ec46f75"
 }
