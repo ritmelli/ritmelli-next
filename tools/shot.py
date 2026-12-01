@@ -1,5 +1,8 @@
 import asyncio
 import base64
+import contextlib
+import io
+import itertools
 import json
 import re
 import shutil
@@ -26,11 +29,11 @@ FLAGS = (
     "--remote-debugging-port=0",
     "--lang=en-US",
     "--hide-scrollbars",
+    "about:blank",
 )
 OPTIONS = ("--seed", "--role", "--size", "--out")
 LISTENING = b"DevTools listening on "
 PAIR = re.compile(r"((?:[^=\[]|\[[^\]]*\])*)=(.*)")
-EVALUATE = {"awaitPromise": True, "returnByValue": True}
 MOUSE = {"button": "left", "clickCount": 1}
 SCREEN = {"deviceScaleFactor": 1, "mobile": False}
 LATER = "new Promise((done) => setTimeout(done, 50)).then(() => {})"
@@ -38,20 +41,23 @@ LOADED = "() => document.body?.dataset.ready === '1'"
 SEEN = """(selector, text) =>
   document.querySelector(selector)?.textContent.includes(text)"""
 CENTER = """(selector) => {
-  const box = document.querySelector(selector)?.getBoundingClientRect();
-  return box && [box.x + box.width / 2, box.y + box.height / 2];
+  const element = document.querySelector(selector);
+  element?.scrollIntoView({ block: "nearest" });
+  const box = element?.getBoundingClientRect() ?? {};
+  const point = [box.x + box.width / 2, box.y + box.height / 2];
+  return element?.contains(document.elementFromPoint(...point)) && point;
 }"""
-TYPED = """(selector, text) => {
+FOCUSED = """(selector) => {
   const field = document.querySelector(selector);
-  if (field) field.value = text;
-  return Boolean(field?.dispatchEvent(new Event("input", { bubbles: true })));
+  field?.select();
+  return Boolean(field);
 }"""
 FITS = """() => {
   const all = [...document.querySelectorAll("body, body *")].map((each) => [each, each.getBoundingClientRect()]);
   const [past] = all.find(([, box]) => box.right > innerWidth + 1) ?? all.find(([, box]) => box.bottom > innerHeight + 1) ?? [];
-  const page = document.documentElement;
   const name = past ? past.localName + (past.id && "#" + past.id) : "";
-  return { sideways: page.scrollWidth > innerWidth + 1, down: page.scrollHeight > innerHeight + 1, past: name };
+  const page = document.documentElement;
+  return { width: page.scrollWidth, height: page.scrollHeight, past: name };
 }"""
 
 
@@ -70,36 +76,37 @@ def said(ok: bool, what: str, /) -> bool:
 
 
 def fit(seen: dict[str, Any], width: int, height: int, /) -> bool:
-    ok = not seen["sideways"] and (width < DESK or not seen["down"])
+    ok = seen["width"] <= width + 1 and (width < DESK or seen["height"] <= height + 1)
     past = "" if ok else f": {seen['past']} goes past the screen"
     return said(ok, f"fits {width}x{height}{past}")
-
-
-type Given = dict[str, str]
-type Pairs = list[tuple[str, str]]
 
 
 class Tab:
     def __init__(self, socket: aiohttp.ClientWebSocketResponse, /) -> None:
         self.socket = socket
         self.session: dict[str, str] = {}
+        self.ids = itertools.count()
 
-    async def call(self, method: str, args: Mapping[str, object], /) -> dict[str, Any]:
-        sent = {"id": 1, "method": method, "params": args, **self.session}
+    async def call(
+        self, method: str, args: Mapping[str, object], /, seconds: float = READY
+    ) -> dict[str, Any]:
+        sent = {"id": next(self.ids), "method": method, "params": args, **self.session}
         await self.socket.send_json(sent)
-        while True:
-            reply = await self.socket.receive_json()
-            if reply.get("id") == 1:
-                return reply.get("result", {})
+        async with asyncio.timeout(seconds):
+            while (reply := await self.socket.receive_json()).get("id") != sent["id"]:
+                pass
+        return reply.get("result", {})
 
-    async def value(self, code: str, /) -> Any:
-        reply = await self.call("Runtime.evaluate", {"expression": code, **EVALUATE})
+    async def value(self, code: str, /, seconds: float = READY) -> Any:
+        evaluate = {"expression": code, "awaitPromise": True, "returnByValue": True}
+        reply = await self.call("Runtime.evaluate", evaluate, seconds)
         return reply.get("result", {}).get("value")
 
     async def until(self, seconds: float, check: str, /) -> bool:
         end, found = time.monotonic() + seconds, False
-        while not found and time.monotonic() < end:
-            found = bool(await self.value(LATER.format(check)))
+        while not found and (left := end - time.monotonic()) > 0:
+            with contextlib.suppress(TimeoutError):
+                found = bool(await self.value(LATER.format(check), left))
         return found
 
     async def click(self, selector: str, /) -> bool:
@@ -110,12 +117,17 @@ class Tab:
         return bool(point)
 
     async def typed(self, value: str, /) -> bool:
-        return bool(await self.value(called(TYPED, *split(value))))
+        selector, text = split(value)
+        if found := bool(await self.value(called(FOCUSED, selector))):
+            await self.call("Input.insertText", {"text": text})
+        return found
 
     async def expect(self, value: str, /) -> bool:
         return await self.until(EXPECT, called(SEEN, *split(value)))
 
-    async def shown(self, url: str, given: Given, steps: Pairs, /) -> int:
+    async def shown(
+        self, url: str, given: dict[str, str], steps: list[tuple[str, str]], /
+    ) -> int:
         width, height = map(int, given["--size"].split("x"))
         target = await self.call("Target.createTarget", {"url": "about:blank"})
         attach = {"targetId": target["targetId"], "flatten": True}
@@ -148,6 +160,7 @@ def browser(profile: str, /) -> list[str]:
 
 
 async def shoot(argv: list[str], /) -> int:
+    cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
     words = iter(argv)
     pairs = [(word, next(words)) for word in words]
     given, steps = dict(pairs), [pair for pair in pairs if pair[0] not in OPTIONS]
@@ -171,6 +184,7 @@ async def shoot(argv: list[str], /) -> int:
                 return await Tab(socket).shown(url, given, steps)
         finally:
             opened.kill()
+            opened.communicate(timeout=READY)
 
 
 if __name__ == "__main__":
