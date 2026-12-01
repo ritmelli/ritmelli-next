@@ -16,7 +16,7 @@ OTHER_TREE = re.compile(rf"{SAME_FILE}\s+(?:of|at)\s+{TREE}")
 FOR = re.compile(rf"(?:\s+(?:of|at)\s+{TREE})?\s+for\s+`([^`]+)`")
 REPORTED = re.compile(r"\bcite[sd]\s+$")
 RELEASES = "https://github.com/ritmelli/ritmelli.git"
-Citation = tuple[int, str, str, int, int, str | None, str | None]
+Citation = tuple[int, str, str, int, int, str | None, str | None, bool]
 
 
 def citations(body: str) -> Iterator[Citation]:
@@ -31,7 +31,9 @@ def citations(body: str) -> Iterator[Citation]:
                 cell = line.startswith("|")
                 code = named and named[3].replace("\\|", "|" if cell else "\\|")
                 tree = other and (other[1] or other[2])
-                yield number, span[1], path, int(first), int(last or first), tree, code
+                grouped = other is not None and other[0].split()[0] == "and"
+                bounds = int(first), int(last or first)
+                yield number, span[1], path, *bounds, tree, code, grouped
 
 
 def wrong(
@@ -41,8 +43,13 @@ def wrong(
 ) -> list[str]:
     suffixes = {PurePosixPath(name).suffix for name in names(None)}
     found: list[str] = []
-    for number, text, path, first, last, tree, code in citations(body):
+    for number, text, path, first, last, tree, code, grouped in citations(body):
         if PurePosixPath(path).suffix not in suffixes:
+            continue
+        if grouped:
+            found.append(
+                f"line {number}: {text}: a group with and needs a path and a for on each range"
+            )
             continue
         if tree and not code:
             found.append(
