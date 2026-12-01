@@ -22,6 +22,11 @@ VIDEO = {
 HANDLE = 44
 
 
+@pytest.fixture(autouse=True)
+def no_real_priority(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+
+
 def test_the_progress_of_a_download_with_a_size_and_the_first_video_of_a_list(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
