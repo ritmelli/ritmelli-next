@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from ritmelli.audio.device import Memory
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.messages import BLOCK, Ended, Load, MusicGain, RingFailed, Started
@@ -43,8 +44,10 @@ def test_the_pump_waits_1_15_s_the_stop_1_s_and_the_laps_keep_200_buckets(
 
 
 def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
-    heard, tape = Heard(), opener(Tape(music(0.5), None))
+    heard, tape, memory = Heard(), opener(Tape(music(0.5), None)), Memory()
+    memory.voices.extend(music(0.25)[:, 0] for _ in range(3))
     sound = Sound(broken, tape, Realtime(), heard, None)
+    sound.use(memory, 0)
     sound.start()
     sound.send(MusicGain(1.0))
     sound.feed(Feed(1, "a.webm", 0.0))
@@ -56,6 +59,7 @@ def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
     assert meter is not None and (meter.seconds, meter.ring) == (0.01, False)
     blocks = (meter.frame - started.frame) // BLOCK - 1
     assert meter.track == pytest.approx(0.5 * 0.85**blocks)
+    assert meter.mic == pytest.approx(0.25 * 0.85 ** (meter.frame // BLOCK - 3))
 
 
 def test_the_m1_log_starts_again_past_1_mib_before_a_line(tmp_path: Path) -> None:

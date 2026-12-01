@@ -78,6 +78,7 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
     assert {name for _, name in heard} == {"ritmelli-pump"}
     assert meter is not None and meter.frame > started.frame
     assert (meter.ring, meter.readers, played) == (True, 1, True)
+    assert (meter.track, meter.out) == (0.5, 0.5)
 
 
 def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -> None:
@@ -104,7 +105,7 @@ def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -
 def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
     text: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    began, kept = time.time(), tmp_path / "m1.jsonl"
+    began, kept, said = time.time(), tmp_path / "m1.jsonl", dict[Path, int]()
     for log in (kept, tmp_path / "gone" / "m1.jsonl"):
         heard, tape = Heard(), opener(Tape(music(0.5), None))
         sound = Sound(reading(text, 0)[0], tape, Realtime(), heard, log)
@@ -113,9 +114,13 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
         sound.feed(Feed(1, "a.webm", 0.0))
         sound.send(Load(7, 0, 1, 0.0))
         assert heard.wait(Started, 1)
+        meter = sound.meter()
         sound.stop()
+        said[log] = sum(isinstance(event, DryOut) for event, _ in heard)
+        assert meter is not None and meter.headroom_min_ms == 0.0
+        assert meter.dry_outs >= 2 and meter.lap_max_ms > 0
     lines = [json.loads(line) for line in kept.read_text("utf-8").splitlines()]
-    assert len(lines) >= 2
+    assert len(lines) == said[kept] >= 2
     assert {(line.pop("event"), began <= line.pop("time")) for line in lines} == {
         ("DryOut", True)
     }
