@@ -11,6 +11,7 @@ from ritmelli.audio.messages import (
     Ended,
     Failed,
     Load,
+    Loop,
     MusicGain,
     Started,
     Unload,
@@ -63,3 +64,15 @@ def test_a_failed_load_gives_its_reason_and_an_unload_by_name_silences() -> None
     assert deck.put(2, np.ones((480, 2), np.float32))
     inbox.append(Unload(token=10, deck=0))
     assert not mixer.render().game.any()
+
+
+def test_a_loop_by_name_keeps_the_end_from_saying_ended() -> None:
+    deck = Deck(2)
+    load = Load(token=11, deck=0, generation=1, seconds=0.0)
+    mixer, _, outbox = mixed(deck, load, Loop(on=True))
+    mixer.render()
+    assert deck.put(1, np.ones((480, 2), np.float32))
+    deck.end(1, 480)
+    mixer.render()
+    mixer.render()
+    assert list(outbox) == [Started(token=11, frame=480, seconds=0.0)]

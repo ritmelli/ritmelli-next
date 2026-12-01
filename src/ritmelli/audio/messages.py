@@ -109,3 +109,8 @@ class CutVoice(AudioCommand):
 @dataclass(frozen=True)
 class MicRate(AudioEvent):
     hz: int
+
+
+@dataclass(frozen=True)
+class Loop(AudioCommand):
+    on: bool

@@ -17,6 +17,7 @@ from ritmelli.audio.messages import (
     Ended,
     Failed,
     Load,
+    Loop,
     MonitorMusic,
     MonitorVoice,
     MusicGain,
@@ -98,6 +99,7 @@ class Mixer:
             case Load():
                 self._decks[command.deck].switch(command.generation, command.seconds)
                 self._loaded[command.deck] = Loaded(command.token, False, False)
+                self._loop = False
             case Unload():
                 self._loaded[command.deck] = None
             case MusicGain():
@@ -108,10 +110,14 @@ class Mixer:
                 self._voice_level = command.level if command.on else 0.0
             case CutVoice():
                 self.mute = command.on
+            case Loop():
+                self._loop = command.on
             case _:
                 pass
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:
+        if self._loop:
+            deck.rewind()
         seconds = deck.seconds
         block = deck.take()
         if block is not None:
@@ -119,7 +125,7 @@ class Mixer:
                 loaded.started = True
                 self._outbox.append(Started(loaded.token, self.frame, seconds))
             np.add(self._music, block, out=self._music)
-        elif deck.ended:
+        elif deck.ended and not self._loop:
             loaded.over = True
             self._outbox.append(Ended(loaded.token, self.frame, deck.seconds))
         elif deck.failed is not None:

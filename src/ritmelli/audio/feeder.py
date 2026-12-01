@@ -26,6 +26,7 @@ class Feed(NamedTuple):
     generation: int
     stream: str
     seconds: float
+    repeat: bool
 
 
 class Feeder:
@@ -38,16 +39,22 @@ class Feeder:
         self._stream_ahead = stream_ahead
         self._capacity = deck.space()
         self._asked: SimpleQueue[Feed] = SimpleQueue()
+        self._wanted: tuple[int, bool] | None = None
         self._decoder: Decoder | None = None
 
     def ask(self, feed: Feed) -> None:
-        self._wanted: int | None = feed.generation
+        self._wanted = (feed.generation, feed.repeat)
         self.close_current()
         self._asked.put(feed)
 
     def halt(self) -> None:
         self._wanted = None
         self.close_current()
+
+    def set_repeat(self, on: bool) -> None:
+        wanted = self._wanted
+        if wanted is not None:
+            self._wanted = (wanted[0], on)
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -61,18 +68,26 @@ class Feeder:
                 self._play(self._asked.get(timeout=BLOCK / RATE))
 
     def _play(self, feed: Feed) -> None:
-        if not self._wants(feed):
-            return
+        seconds = feed.seconds
+        while self._wants(feed) and self._pass(feed, seconds):
+            self._deck.again(feed.generation)
+            seconds = 0.0
+
+    def _pass(self, feed: Feed, seconds: float) -> bool:
         try:
-            decoder = self._open(feed.stream, feed.seconds)
+            decoder = self._open(feed.stream, seconds)
         except Exception as error:
             self._publish(feed, 0, str(error))
-            return
+            return False
         self._decoder = decoder
         try:
-            self._publish(feed, *self._read(feed, decoder))
+            frames, reason = self._read(feed, decoder)
+            if frames and self._wanted == (feed.generation, True):
+                return True
+            self._publish(feed, frames, reason)
         finally:
             decoder.close()
+        return bool(frames) and self._until(feed, self._deck.clear_end)
 
     def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
         limit = self._stream_ahead if feed.stream.startswith("http") else self._ahead
@@ -98,7 +113,8 @@ class Feeder:
             self._deck.fail(feed.generation, reason)
 
     def _wants(self, feed: Feed) -> bool:
-        return self._running() and self._wanted == feed.generation
+        wanted = self._wanted
+        return self._running() and wanted is not None and wanted[0] == feed.generation
 
     def _until(self, feed: Feed, ready: Callable[[], bool]) -> bool:
         while self._wants(feed) and not ready():
