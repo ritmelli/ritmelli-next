@@ -27,6 +27,7 @@ class Child:
     def __init__(self, process: subprocess.Popen[bytes]) -> None:
         self._process = process
         self._input = cast(IO[bytes], process.stdin)
+        self.stdout = cast(IO[bytes], process.stdout)
         self.pid = process.pid
 
     def send(self, line: str) -> None:
@@ -46,7 +47,7 @@ class Child:
         return self._process.poll()
 
 
-def _open(argv: Sequence[str]) -> subprocess.Popen[bytes]:
+def _open(argv: Sequence[str], stderr: int) -> subprocess.Popen[bytes]:
     program = Path(argv[0])
     if not program.is_absolute():
         raise ValueError(f"{program}: give the full path of the program")
@@ -57,7 +58,7 @@ def _open(argv: Sequence[str]) -> subprocess.Popen[bytes]:
         cwd=program.parent,
         stdin=pipe,
         stdout=pipe,
-        stderr=pipe,
+        stderr=stderr,
         creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
         startupinfo=(
             subprocess.STARTUPINFO(dwFlags=STARTF_FORCEOFFFEEDBACK) if windows else None
@@ -75,12 +76,12 @@ def open_child(
     said: Callable[[str], None],
     timeout: float | None,
 ) -> Child:
-    process = _open(argv)
-    output = cast(IO[bytes], process.stdout)
+    process = _open(argv, subprocess.PIPE)
+    child = Child(process)
     errors = cast(IO[bytes], process.stderr)
 
     def hear() -> None:
-        for raw in output:
+        for raw in child.stdout:
             heard(_text(raw))
         heard(None)
 
@@ -96,4 +97,8 @@ def open_child(
 
     for target in (hear, tell, expire):
         threading.Thread(target=target, daemon=True).start()
-    return Child(process)
+    return child
+
+
+def spawn(argv: Sequence[str]) -> Child:
+    return Child(_open(argv, subprocess.DEVNULL))
