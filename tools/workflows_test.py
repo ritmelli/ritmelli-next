@@ -57,3 +57,10 @@ def test_stage_plan_with_an_empty_or_missing_argument_stops_before_any_agent() -
     node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
     result = subprocess.run(node, capture_output=True, encoding="utf-8")
     assert result.stdout == "stage-plan: args lacks front, title, scope, out\n"
+
+
+def test_stage_plan_with_its_four_arguments_runs_its_first_agent() -> None:
+    args = json.dumps({"front": "f", "title": "t", "scope": "s", "out": "o"})
+    node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
+    result = subprocess.run(node, capture_output=True, encoding="utf-8")
+    assert result.stdout.splitlines()[0] == "map:f"
