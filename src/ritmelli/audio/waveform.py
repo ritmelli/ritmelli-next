@@ -23,7 +23,7 @@ def columns(sound: NDArray[np.float32], rate: int) -> NDArray[np.uint8]:
     hz = np.fft.rfftfreq(size, 1 / rate)
     edges = pairwise((WAVE_LOW_HZ, WAVE_MID_HZ, WAVE_HIGH_HZ, WAVE_TOP_HZ))
     bands = [(hz >= low) & (hz < high) for low, high in edges]
-    scale = 2 / (size * float((window * window).sum()))
+    scale = 2 / (size * (window * window).sum())
     second = round(1 / WAVE_STEP_S)
     found = np.zeros((count, len(bands)), np.uint8)
     for start in range(0, count, second):
@@ -55,7 +55,7 @@ class Accumulator:
         size = round(RATE * WAVE_STEP_S)
         first = math.ceil(self._start / WAVE_STEP_S - 1e-6)
         skip = round((first * WAVE_STEP_S - self._start) * RATE)
-        count = (len(sound) - skip) // size
+        count = max(0, (len(sound) - skip) // size)
         if count:
             self._write(first, columns(sound[skip : skip + count * size], RATE))
         self._pending = [sound[skip + count * size :]]

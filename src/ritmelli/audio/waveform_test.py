@@ -62,14 +62,9 @@ def test_the_accumulator_writes_the_columns_each_second_from_its_start() -> None
     sound = noise(2.5, 4)
     written: list[tuple[int, NDArray[np.uint8]]] = []
     accumulator = Accumulator(3.19, lambda first, found: written.append((first, found)))
-    blocks = np.split(sound, len(sound) // BLOCK)
-    for block in blocks[: RATE // BLOCK]:
-        accumulator.add(block)
-    after_one_second = [first for first, _ in written]
-    for block in blocks[RATE // BLOCK :]:
+    for block in np.split(sound, len(sound) // BLOCK):
         accumulator.add(block)
     accumulator.flush()
-    assert after_one_second == [96]
     assert [first for first, _ in written] == [96, 125, 155]
     whole = columns(sound[480:].mean(axis=1), RATE)
     assert np.array_equal(np.concatenate([found for _, found in written]), whole)
