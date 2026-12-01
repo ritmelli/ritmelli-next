@@ -1,5 +1,7 @@
+import itertools
 import queue
 import sys
+import threading
 import time
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -62,15 +64,18 @@ def place(monkeypatch: pytest.MonkeyPatch) -> Iterator[children.Place]:
 def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
     place: children.Place, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    asked("echo")
     start = time.monotonic()
     monkeypatch.setattr(children, "clock", iter([start, start + 1.0]).__next__)
+    monkeypatch.setattr(children, "numbers", itertools.count(7))
+    threading.Timer(0.3, place["fake"].lines.put, ['{"id": 7, "result": 0}']).start()
     with pytest.raises(SourceFailed) as late:
         children.ask("fake", LATE, 0.1)
     assert str(late.value) == "the fake source didn't answer in 0.1 s"
     monkeypatch.setattr(children, "clock", time.monotonic)
     first = place["fake"].child
     _, op, seen = asked("echo")
-    assert (op, seen) == ("echo", ["late", "echo"])
+    assert (op, seen) == ("echo", ["echo", "late", "echo"])
     with pytest.raises(SourceFailed):
         children.ask("fake", LATE, 0.1)
     assert place["fake"].child is first
