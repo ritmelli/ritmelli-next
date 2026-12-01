@@ -1,0 +1,120 @@
+import ctypes
+import sys
+from typing import Any, ClassVar
+
+import pytest
+
+from ritmelli.ports.win_volume import com, run
+from ritmelli.ports.win_volume.effects import SetMicVolume
+
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows Core Audio")
+
+ENDPOINTS = [
+    (1, 1, "{0.0.1.00000000}.{5D2A-A1}", "IN 2 (2- BEHRINGER UMC 404HD 192k)"),
+    (0, 1, "{0.0.0.00000000}.{7e1f-d4}", "Speakers (USB)"),
+]
+DEFAULTS = {(1, 1): "Line In (USB)"}
+NAME_READ = ("{A45C254E-DF1C-4EFD-8020-67D146A850E0}", 14, 24)
+SDK_ORDER = ["GetCount", "GetAt", "GetValue", "Activate", "OpenPropertyStore", "GetId"]
+E_NOTFOUND = 0x80070490 - (1 << 32)
+
+
+def fake_device(audio: Any) -> Any:
+    from comtypes import COMObject
+
+    duplicate = ctypes.windll.shlwapi.SHStrDupW
+
+    class Device(COMObject):
+        _com_interfaces_: ClassVar[list[Any]] = [audio.IMMDevice, audio.IPropertyStore]
+
+        def __init__(self, endpoint: str, name: str) -> None:
+            self.endpoint, self.name = endpoint, name
+
+        def IMMDevice_GetId(self, this: Any, endpoint: Any) -> int:
+            return duplicate(self.endpoint, endpoint)
+
+        def OpenPropertyStore(self, mode: int) -> Any:
+            if mode:
+                raise PermissionError(mode)
+            return self.QueryInterface(audio.IPropertyStore)
+
+        def IPropertyStore_GetValue(self, this: Any, key: Any, value: Any) -> int:
+            if (str(key[0].fmtid), key[0].pid, ctypes.sizeof(value[0])) != NAME_READ:
+                return 0
+            return duplicate(self.name, ctypes.byref(value[0], 8))
+
+    return Device
+
+
+def fake_enumerator(audio: Any) -> Any:
+    from comtypes import COMObject, ReturnHRESULT
+
+    device = fake_device(audio)
+    both = [audio.IMMDeviceEnumerator, audio.IMMDeviceCollection]
+
+    class Enumerator(COMObject):
+        _com_interfaces_: ClassVar[list[Any]] = both
+
+        @classmethod
+        def alive(cls) -> int:
+            return len(cls._instances_)
+
+        def EnumAudioEndpoints(self, flow: int, mask: int) -> Any:
+            self.found = [
+                device(e, n) for f, s, e, n in ENDPOINTS if f == flow and s & mask
+            ]
+            return self.QueryInterface(audio.IMMDeviceCollection)
+
+        def GetCount(self) -> int:
+            return len(self.found)
+
+        def Item(self, index: int) -> Any:
+            return self.found[index].QueryInterface(audio.IMMDevice)
+
+        def GetDefaultAudioEndpoint(self, flow: int, role: int) -> Any:
+            if (flow, role) not in DEFAULTS:
+                raise ReturnHRESULT(E_NOTFOUND, "no device")
+            return device("", DEFAULTS[flow, role]).QueryInterface(audio.IMMDevice)
+
+    return Enumerator
+
+
+def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> None:
+    com.enter_com()
+    import comtypes
+
+    audio = run.core_audio()
+    order = [m.name for m in audio.IPropertyStore._methods_ + audio.IMMDevice._methods_]
+    enumerator = fake_enumerator(audio)
+    clear = ctypes.windll.ole32.PropVariantClear
+    log: list[str] = []
+
+    def create(clsid: Any, interface: Any) -> Any:
+        log.append("create")
+        return enumerator().QueryInterface(interface)
+
+    def cleared(value: Any) -> int:
+        log.append("clear")
+        return clear(value)
+
+    monkeypatch.setattr(run, "enter_com", lambda: log.append("enter"))
+    monkeypatch.setattr(comtypes, "CoCreateInstance", create)
+    monkeypatch.setattr(ctypes.windll.ole32, "PropVariantClear", cleared)
+    assert run.devices() == run.Devices(
+        inputs=("IN 2 (2- BEHRINGER UMC 404HD 192k)",),
+        outputs=("Speakers (USB)",),
+        default_input="Line In (USB)",
+        default_output=None,
+    )
+    assert (log, enumerator.alive()) == (["enter", "create", *["clear"] * 3], 0)
+    assert run.capture_names() == {
+        "{5d2a-a1}": "IN 2 (2- BEHRINGER UMC 404HD 192k)",
+    }
+    assert (log[5:], enumerator.alive()) == (["enter", "create", "clear"], 0)
+    assert order == SDK_ORDER
+
+
+def test_the_real_executor_raises_until_the_sound_starts() -> None:
+    with pytest.raises(RuntimeError) as error:
+        run.set_mic_volume(SetMicVolume(0.5), print)
+    assert str(error.value) == "the sound is not started"
