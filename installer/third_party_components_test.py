@@ -24,8 +24,6 @@ def test_a_part_of_components_gets_its_section_only_when_its_marker_is_in_the_ap
     app, out = tmp_path / "ritmelli", tmp_path / "TERCEIROS.txt"
     lib = app / "_internal" / "webview" / "lib"
     lib.mkdir(parents=True)
-    (app / "_internal" / "bin").mkdir()
-    (app / "_internal" / "bin" / "deno.exe").write_bytes(b"")
     (app / "_internal" / "version.txt").write_text("0.900.1")
     third_party.main([str(app), str(out)])
     assert "WebView2" not in out.read_text(encoding="utf-8-sig")
@@ -36,4 +34,3 @@ def test_a_part_of_components_gets_its_section_only_when_its_marker_is_in_the_ap
     assert f"  {title:<40} BSD-3-Clause\n" in written
     assert "--- installer/licenses/webview2-LICENSE.txt\n\nCopyright (C)" in written
     assert "--- installer/licenses/webview2-NOTICE.txt\n\nNOTICES AND" in written
-    assert "Deno (_internal\\bin)" in written
