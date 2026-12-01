@@ -31,7 +31,6 @@ claude --version
 3. The name and e-mail of git: `git config --global user.name` and `git config --global user.email`.
 4. For the council only: T3 Code, with its Claude, Codex and Antigravity providers signed in. The council has no
    command-line way.
-5. On Windows, an administrator account, for the proofs on the machine.
 
 ## What to bring back
 
@@ -57,6 +56,16 @@ a workflow 10 minutes after its last turn.
 
 In this form, the session cannot write to `.claude/`, not even with an `Edit(.claude/**)` rule: a PR whose spec
 changes `.claude/` needs a session in which the owner approves that write.
+
+The `claude -p` that step 4 of the `stage` skill opens asks for an approval that a `claude -p` session cannot give,
+and `.claude/settings.json` has no rule for it. Whoever runs the stage gives the rule in their own session: a copy of
+`.claude/settings.json` in a folder of theirs, with the allow rule below added, taken by `--settings` in place of
+`.claude/settings.json`. It is the narrowest rule that serves, and it still takes any option after its prefix,
+`--permission-mode bypassPermissions` included (#573).
+
+```json
+"Bash(CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json --append-system-prompt-file AGENTS.md:*)"
+```
 
 ## Resume a stage
 

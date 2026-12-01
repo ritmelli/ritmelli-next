@@ -5,7 +5,6 @@
       "Bash(uv sync:*)",
       "Bash(uv run:*)",
       "Bash(node:*)",
-      "Bash(CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json --append-system-prompt-file AGENTS.md:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git show:*)",

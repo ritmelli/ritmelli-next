@@ -66,6 +66,16 @@ For each PR of the plan whose waits are all on `main`, all at once, one session 
      --permission-mode acceptEdits "<the request>" < /dev/null > <the folder of the plan>/<stage>-<id>.log
    ```
 
+   This command asks for an approval that a `claude -p` session cannot give, and `.claude/settings.json` has no rule
+   for it. Whoever runs the stage gives the rule in their own session: a copy of `.claude/settings.json` in a folder of
+   theirs, with the allow rule below added, taken by `--settings` in place of `.claude/settings.json`. It is the
+   narrowest rule that serves, and it still takes any option after its prefix, `--permission-mode bypassPermissions`
+   included (#573).
+
+   ```json
+   "Bash(CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json --append-system-prompt-file AGENTS.md:*)"
+   ```
+
    Read that log when the session ends. In this form, the session cannot write to `.claude/`, not even with an
    `Edit(.claude/**)` rule: a PR whose spec changes `.claude/` needs a session in which the owner approves that write.
 3. The request: run the workflow `pr` with `id`, `spec`, `section`, `context`, `request`, `dir` (the worktree itself)
@@ -98,8 +108,10 @@ Delete its branch: an old branch misled a later run.
 List the PRs of the stage:
 
 ```sh
-gh pr list --state all --limit 200 --search "head:<stage>-" --json number,headRefName,state,mergeable,body
+gh pr list --state all --limit 1000 --search "head:<stage>-" --json number,headRefName,state,mergeable,body
 ```
+
+The list stops at 1000 PRs. If it holds 1000, stop and say so: the table needs the whole stage.
 
 For each id of the plan, run what the first matching row says:
 
