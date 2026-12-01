@@ -12,7 +12,7 @@ def test_a_path_through_dot_dot_or_inside_a_real_folder_is_real(
     tmp_path: Path,
 ) -> None:
     assert folder.is_real(tmp_path / "draft" / ".." / "Ritmelli", tmp_path) is True
-    assert folder.is_real(tmp_path / "Vitrola" / "library" / "x", tmp_path) is True
+    assert folder.is_real(tmp_path / "Vitrola" / "x", tmp_path) is True
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="only Windows ignores the case")
@@ -20,7 +20,7 @@ def test_a_real_folder_in_another_case_is_real(tmp_path: Path) -> None:
     assert folder.is_real(tmp_path / "RITMELLI", tmp_path) is True
 
 
-def test_a_draft_folder_whose_library_resolves_where_the_real_library_does_is_real(
+def test_a_folder_is_real_when_it_or_its_library_resolves_into_a_real_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     local, draft = tmp_path / "local", tmp_path / "draft"
@@ -29,16 +29,17 @@ def test_a_draft_folder_whose_library_resolves_where_the_real_library_does_is_re
     def through_junctions(path: Path) -> Path:
         if path in (draft / "library", local / "Ritmelli" / "library"):
             return tmp_path / "music"
+        if path == local / "Ritmelli" / "logs" / "library":
+            return tmp_path / "elsewhere"
         return resolve(path)
 
     monkeypatch.setattr(Path, "resolve", through_junctions)
     assert folder.is_real(draft, local) is True
+    assert folder.is_real(local / "Ritmelli" / "logs", local) is True
 
 
 def test_the_data_folder_of_a_draft_base_is_not_real(tmp_path: Path) -> None:
     local, draft = tmp_path / "local", tmp_path / "draft"
-    (local / "Ritmelli" / "library").mkdir(parents=True)
-    (draft / "Ritmelli" / "library").mkdir(parents=True)
     assert folder.is_real(folder.found(draft), local) is False
 
 
