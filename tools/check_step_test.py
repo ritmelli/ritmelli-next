@@ -14,6 +14,7 @@ end = time.monotonic() + 1
 while not shown.read_bytes() and time.monotonic() < end:
     time.sleep(0.01)
 print("seen" if shown.read_bytes() else "unseen")
+sys.exit(3)
 """
 
 
@@ -24,6 +25,7 @@ def test_each_line_of_a_step_shows_while_the_step_still_runs(
     shown = tmp_path / "shown"
     with shown.open("w", encoding="utf-8") as out:
         monkeypatch.setattr(sys, "stdout", out)
-        done = check.echoed(tmp_path, [sys.executable, "-c", SEEN, str(shown)])
+        done = check.echoed(tmp_path, [sys.executable, "-c", SEEN, "shown"])
     lines = [b"caught", b"seen"]
-    assert (done.stdout.splitlines(), shown.read_bytes().splitlines()) == (lines, lines)
+    read = (done.returncode, done.stdout.splitlines(), shown.read_bytes().splitlines())
+    assert read == (3, lines, lines)
