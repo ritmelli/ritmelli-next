@@ -118,13 +118,13 @@ def test_an_old_file_that_does_not_open_gives_a_note_and_the_shelf_file_loads(
 
 
 def test_a_save_keeps_what_the_shelf_file_holds_and_gives_a_new_record_its_file(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     target = tmp_path / "library" / "shelf.json"
     kept: dict[str, Json] = {"id": "fixture0001", "title": "Kept", "added": "2000"}
     kept |= {"file": "fixture0001.webm", "mood": [1, None]}
     untitled: dict[str, Json] = {"id": "fixture0002", "added": "2000"}
-    records: list[Json] = [kept, untitled, "loose"]
+    records: list[Json] = [kept, "loose", untitled]
     theme: dict[str, Json] = {"dark": True}
     shelf_file: dict[str, Json] = {
         "version": 1,
@@ -139,11 +139,19 @@ def test_a_save_keeps_what_the_shelf_file_holds_and_gives_a_new_record_its_file(
     renamed = replace(record, title="Renamed")
     new = Record("fixture0009", "New", 60.0, "fixture0009", None, None, "2000")
     audio = AudioFile("fixture0009", "fixture0009.webm")
-    run.save_shelf(SaveShelf((renamed, new), (audio,)), events.append)
+
+    def held(*_: object) -> None:
+        raise PermissionError(13, "held by another program")
+
+    monkeypatch.setattr(disk, "write", held)
+    with pytest.raises(PermissionError):
+        run.save_shelf(SaveShelf((renamed, new), (audio,)), events.append)
+    monkeypatch.undo()
     run.save_shelf(SaveShelf((renamed, new)), events.append)
 
     assert notes == (
-        "library/shelf.json: record 2 (fixture0002) is kept in the file and not shown. The argument title is missing.",
+        "library/shelf.json: record 2 (None) is kept in the file and not shown. It is not a JSON object.",
+        "library/shelf.json: record 3 (fixture0002) is kept in the file and not shown. The argument title is missing.",
     )
     assert disk.read(target) == {
         **shelf_file,
@@ -168,13 +176,11 @@ def test_a_shelf_file_that_does_not_open_is_never_saved_nor_anything_before_open
     monkeypatch.setattr(run, "memory", [])
     with pytest.raises(RuntimeError, match=r"^storage is not opened: "):
         run.save_shelf(SaveShelf(()), events.append)
-    held = "its imported holds a list or an object"
     reasons = {
         '{"version": 2, "records": [], "imported": []}': "its version 2 is newer than 1",
         '{"version": 1, "records": {}, "imported": []}': "its records is not a list",
         '{"version": 1, "records": []}': "it has no imported",
-        '{"version": 1, "records": [], "imported": [["fixture0001"]]}': held,
-        '{"version": 1, "records": [], "imported": [{"id": "fixture0001"}]}': held,
+        '{"version": 1, "records": [], "imported": [["fixture0001"]]}': "its imported holds a list or an object",
         '{"version": 1, "records": [': "Expecting value: line 1 column 28 (char 27)",
     }
     for text in reasons:

@@ -1,4 +1,3 @@
-from collections.abc import Iterable, Mapping
 from dataclasses import asdict, fields, replace
 from pathlib import Path
 
@@ -20,28 +19,33 @@ memory: list[tuple[Path, Shelf]] = []
 
 
 def _split(
-    where: str, rows: Iterable[Mapping[str, Json]], notes: list[str], /
-) -> tuple[list[Mapping[str, Json]], list[Record], list[Json]]:
-    kept: list[Mapping[str, Json]] = []
+    where: str, rows: Json, notes: list[str], /
+) -> tuple[list[dict[str, Json]], list[Record], list[Json]]:
+    kept: list[dict[str, Json]] = []
     records: list[Record] = []
     aside: list[Json] = []
-    for n, row in enumerate(rows, 1):
-        given = {name: value for name, value in row.items() if name in FIELDS}
-        match decode(Record, OPTIONAL | given):
+    for n, row in enumerate(rows if isinstance(rows, list) else (), 1):
+        given = row if isinstance(row, dict) else {}
+        fit = {name: value for name, value in given.items() if name in FIELDS}
+        match decode(Record, OPTIONAL | fit):
             case Record() as record:
-                kept.append(row)
+                kept.append(given)
                 records.append(record)
             case refused:
-                said = message("ritmelli.kernel", refused.key, **refused.params)
-                notes.append(
-                    f"{where}: record {n} ({row.get('id')}) is kept in the file"
-                    f" and not shown. {said.text}"
+                why = (
+                    message("ritmelli.kernel", refused.key, **refused.params).text
+                    if isinstance(row, dict)
+                    else "It is not a JSON object."
                 )
-                aside.append(dict(row))
+                notes.append(
+                    f"{where}: record {n} ({given.get('id')}) is kept in the file"
+                    f" and not shown. {why}"
+                )
+                aside.append(row)
     return kept, records, aside
 
 
-def _old(here: Path, notes: list[str], /) -> list[Mapping[str, Json]]:
+def _old(here: Path, notes: list[str], /) -> list[dict[str, Json]]:
     data = disk.read(here / OLD)
     rows = data if isinstance(data, disk.Unreadable) else library.rows(data)
     if not isinstance(rows, list):
@@ -52,10 +56,10 @@ def _old(here: Path, notes: list[str], /) -> list[Mapping[str, Json]]:
                 " in this run, and it is kept as it is"
             )
         rows = list[dict[str, Json]]()
-    return _split(f"library/{OLD}", rows, notes)[0]
+    return _split(f"library/{OLD}", [*rows], notes)[0]
 
 
-def _shelf(here: Path, old: list[Mapping[str, Json]], notes: list[str], /) -> Shelf:
+def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf:
     data = disk.read(here / NAME)
     if data is None or isinstance(data, disk.Unreadable):
         checked = data
@@ -64,10 +68,15 @@ def _shelf(here: Path, old: list[Mapping[str, Json]], notes: list[str], /) -> Sh
             data, file.VERSION, {"records": list, "imported": list}
         )
     if not isinstance(checked, disk.Unreadable):
+        said: list[str] = []
+        kept, _, aside = _split(f"library/{NAME}", checked and checked["records"], said)
         try:
-            return file.opened(checked, old)
+            shelf = file.opened(checked and {**checked, "records": [*kept]}, old)
         except TypeError:
             checked = disk.Unreadable("its imported holds a list or an object")
+        else:
+            notes += said
+            return replace(shelf, aside=tuple(aside))
     blocked = (
         f"library/{NAME} does not open: {checked.reason}. It is kept as it is,"
         " and the shelf is not saved in this run"
@@ -80,8 +89,7 @@ def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / "library"
     notes: list[str] = []
     shelf = _shelf(here, _old(here, notes), notes)
-    kept, records, aside = _split(f"library/{NAME}", shelf.records, notes)
-    shelf = replace(shelf, records=tuple(kept), aside=(*shelf.aside, *aside))
+    _, records, _ = _split(f"library/{NAME}", [*map(dict, shelf.records)], notes)
     memory[:] = [(folder, shelf)]
     shown = replace(state[LibraryState], shelf=tuple(records))
     return state.put(shown), tuple(notes)
@@ -97,5 +105,5 @@ def save_shelf(effect: SaveShelf, _emit: Emit, /) -> None:
     names = {each.record: each.name for each in effect.files}
     rows = [asdict(record) for record in effect.shelf]
     after, data = file.written(shelf, rows, names)
-    disk.write(folder / "library" / NAME, data)
     memory[:] = [(folder, after)]
+    disk.write(folder / "library" / NAME, data)

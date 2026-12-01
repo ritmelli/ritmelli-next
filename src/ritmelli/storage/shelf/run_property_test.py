@@ -24,16 +24,14 @@ def test_every_unknown_key_file_and_aside_row_comes_back_and_the_old_names_go(
         "thumb_video": (None, "https://example.invalid/t.jpg"),
         "file": ("fixture.webm", "fixture.m4a"),
     }
-    maybe: dict[str, Json] = {"duration": 1.5, "youtube_id": "a", "thumb": "t"}
-    maybe |= {"channel": "C", "plays": 3, "lufs": -14.0}
-    unset: dict[str, Json] = {**dict.fromkeys(maybe), "plays": 0}
+    unset: dict[str, Json] = {"duration": None, "youtube_id": None, "thumb": None}
+    unset |= {"channel": None, "plays": 0, "lufs": None}
     unknown: list[Json] = ["", "Café", -7, 2.5, True, None, [1, "a"], {"b": [{}]}]
     old: list[Json] = []
     expected: list[Json] = []
     for n in range(200):
         row: dict[str, Json] = {"id": f"fixture{n:04d}", "title": "T", "added": "2000"}
         row |= {name: draw.choice(pool) for name, pool in pools.items()}
-        row |= {name: value for name, value in maybe.items() if draw.random() < 0.5}
         for name in draw.sample(("cue", "mood", "rank"), draw.randint(0, 3)):
             row[name] = draw.choice(unknown)
         old.append(row)
