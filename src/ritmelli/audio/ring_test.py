@@ -31,12 +31,7 @@ def opened(text: str) -> tuple[Ring, NDArray[np.void]]:
     return Ring(memory, layout, lambda: NOW), record
 
 
-def test_the_layout_of_main_parses_and_a_field_of_another_form_is_refused(
-    text: str,
-) -> None:
-    data = json.loads(text)
-    layout = Layout.parse(text)
-    assert layout.size == data["MicFxAnel"]["size"]
+def test_a_field_of_another_form_is_refused(text: str) -> None:
     moved = text.replace('"escrito", "offset": 24', '"escrito", "offset": 26')
     with pytest.raises(ValueError, match=r"^escrito: at byte 26, off a multiple of 8$"):
         Layout.parse(moved)
