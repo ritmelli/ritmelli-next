@@ -7,18 +7,32 @@ is idle or ended. The reply says what happened, with the title and the place."""
 from dataclasses import dataclass
 from typing import Literal
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.request.on_tracks_found import Requested
+from ritmelli.kernel import Command, Constant, Outcome, Rejected, Role, State, command
+from ritmelli.sources.effects import SearchTracks
+
+HITS = Constant(
+    3, "hits", why="The remote searched for three hits and took the first one."
+)
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"text": "zzz"})
 @dataclass(frozen=True)
 class Request(Command):
-    """mode now plays the hit in place of the deck. another skips the track on the deck,
-    the queue, the tracks played and other versions of the one on the deck. exact_title
-    prefers a hit that is not a version the text did not ask for, such as live or a
-    remix, unless another is on."""
+    """text is what to search for, and the spaces at its ends do not count.
+    mode now plays the hit in place of the deck, and queue puts it in the queue.
+    another and exact_title are not read yet: the first hit is the pick."""
+
+    TIMEOUT = Constant(30.0, "s", why="A request waits on a search, as a search does.")
 
     text: str
     mode: Literal["now", "queue"] = "now"
     another: bool = False
     exact_title: bool = False
+
+    def apply(self, state: State, /) -> Outcome[Requested]:
+        text = self.text.strip()
+        if not text:
+            return Outcome(state, rejected=Rejected("request.empty"))
+        searched = SearchTracks(text, int(HITS), 0, tag=self.mode)
+        return Outcome(state, reply_on=searched)

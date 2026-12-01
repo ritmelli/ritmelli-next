@@ -1,0 +1,33 @@
+[seed.playback]
+status = "playing"
+track = {ref = "mock:three", title = "Three"}
+
+[seed.queue]
+next_qid = 2
+items = [{qid = "q1", ref = "mock:two", title = "Two"}]
+
+[[step]]
+role = "remote"
+command = "request"
+args = {text = "one"}
+reply = {ok = true, data = {outcome = "playing_now", title = "One"}}
+state = {"playback.status" = "playing", "playback.track" = {ref = "mock:one", title = "One"}}
+
+[[step]]
+role = "remote"
+command = "request"
+args = {text = "two", mode = "queue"}
+reply = {ok = true, data = {outcome = "already_queued", title = "Two", position = 1}}
+state = {"queue.items" = [{qid = "q1", ref = "mock:two"}]}
+
+[[step]]
+role = "phone"
+command = "request"
+args = {text = "zzz"}
+reply = {ok = true, data = {outcome = "not_found"}}
+
+[[step]]
+role = "pc"
+command = "request"
+args = {text = "mock:fail"}
+reply = {ok = false, status = 409, error = {key = "request.search_failed"}}
