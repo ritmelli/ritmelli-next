@@ -69,17 +69,12 @@ def test_the_first_same_song_with_a_video_id_gives_its_cover_at_544_px_or_none(
     assert search.asked == [(QUERY, {"filter": "songs", "limit": 3})] * 2
 
 
-def test_no_album_track_past_the_first_three_songs_or_for_a_video_with_no_length(
+def test_no_album_track_past_the_first_three_songs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     other = TRACK | {"title": "Glass Tide"}
-    search = plant(monkeypatch, [other, other, other, TRACK])
-    found = [
-        album.find(VIDEO, "video"),
-        album.find(VIDEO | {"duration": None}, "video"),
-    ]
-    assert found == [None, None]
-    assert len(search.asked) == 1
+    plant(monkeypatch, [other, other, other, TRACK])
+    assert album.find(VIDEO, "video") is None
 
 
 def test_a_song_with_other_words_or_other_artists_is_another_song(

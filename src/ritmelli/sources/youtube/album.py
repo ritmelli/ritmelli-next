@@ -12,7 +12,7 @@ UNCOUNTED = frozenset(
 CREDIT = re.compile(r"\b(?:ft|feat|featuring|prod)\b")
 BRACKET = re.compile(r"[(\[\u3010)\]\u3011]")
 BRACKETED = re.compile(r"[(\[\u3010]([^)\]\u3011]*)[)\]\u3011]")
-SEPARATOR = re.compile(r"\s[-\u2012\u2013\u2014|]\s|\|")
+SEPARATOR = re.compile(r"\s[-\u2012\u2013\u2014]\s|\|")
 WORD = re.compile(r"\w+")
 SIZE = re.compile(r"=w\d+-h\d+")
 SEARCHED = Constant(
@@ -31,8 +31,6 @@ COVER = Constant(
 
 
 def find(hit: Mapping[str, Any], kind: str | None) -> dict[str, Any] | None:
-    if not hit["duration"]:
-        return None
     songs = client.music().search(
         _query(hit, kind), filter="songs", limit=int(SEARCHED)
     )
