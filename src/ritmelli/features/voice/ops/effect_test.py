@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition, effect
@@ -26,6 +28,9 @@ def test_an_effect_keeps_its_stages_frozen_in_order_and_takes_a_look() -> None:
     for each, field in ((echo, "order"), (echo.stages[0], "kind")):
         with pytest.raises(AttributeError, match="cannot delete field"):
             delattr(each, field)
+    numbers: Any = echo.stages[1].numbers
+    with pytest.raises(TypeError, match="does not support item assignment"):
+        numbers["db"] = 99
 
 
 def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:

@@ -1,0 +1,36 @@
+from dataclasses import replace
+
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.state import DeckAsked
+from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.sources.effects import Downloaded
+from ritmelli.storage.effects import AudioFile, SaveShelf
+
+
+@on(Downloaded)
+def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
+    hit, library = event.hit, state[LibraryState]
+    source, _, video = hit.ref.partition(":")
+    youtube_id = video if source == "youtube" else None
+    record = Record(
+        video, hit.title, hit.duration, youtube_id, hit.thumb, hit.channel, event.added
+    )
+    shelf = (*(each for each in library.shelf if each.id != video), record)
+    downloads = tuple(
+        replace(each, status="done", progress=1.0, record_id=video, label=hit.title)
+        if each.id == event.of.job
+        else each
+        for each in library.downloads
+    )
+    state = state.put(replace(library, shelf=shelf, downloads=downloads))
+    saved = SaveShelf(shelf, (AudioFile(video, event.file),))
+    track = Track(f"shelf:{video}", hit.title, hit.duration, hit.channel, hit.thumb)
+    match state[PlaybackState]:
+        case PlaybackState(
+            track=Track(ref), status="loading", repeat=repeat, anchor=Anchor(seconds=at)
+        ) if ref == event.of.ref:
+            asked = DeckAsked(track, at, repeat)
+            return Outcome(state, effects=(saved,), events=(asked,))
+        case _:
+            return Outcome(state, effects=(saved,))
