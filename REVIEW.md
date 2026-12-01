@@ -42,14 +42,13 @@ Every code file: `*.py`, `*.spec`, `*.ps1`, `*.iss`, `*.bat`, `*.cpp`, `*.h` and
 - `check-passes-on-empty-read`: a check that passes when it reads nothing, because it does not require the lines or files it compares (#131).
 - `fix-brings-no-scenario`: a fix whose failing input ran only by hand or outside the repo, with no scenario next to the code (#145).
 - `text-pipe-in-the-windows-code-page`: a script that writes text it did not write itself, such as a title or a line of code, to a stdout or a stderr that can be a pipe on Windows, where Python encodes it in the ANSI code page, such as cp1252, and stops on a character outside it (#167).
-- `cast-hides-a-none`: a value that can be `None` passed on as one that cannot, with no check behind it, in a form the ban on `typing.cast` in `ruff.toml` does not see: an annotation on an `Any`, a JSON round trip, or a `cast` outside `src/ritmelli/features/` (#255).
-- `logic-copied-between-modules`: the same rule in two modules or scripts, in a form `line_copied_between_scripts` misses: other names, another shape, a copy under its 80 characters, or a folder it does not read, such as the pattern of an 11-character video id in `features/queue/enqueue.py` and `sources/youtube/ids.py` (#264).
+- `cast-hides-a-none`: a value that can be `None` passed on as one that cannot, with no check behind it, in a form the ban on `typing.cast` in `ruff.toml` does not see: an annotation on an `Any` or a JSON round trip (#255).
+- `logic-copied-between-modules`: the same rule in two modules or scripts, in a form `line_copied_between_scripts` misses: other names, another shape, a copy too short for it, or a folder it does not read, such as the pattern of an 11-character video id in `features/queue/` and `sources/youtube/ids.py` (#264).
 - `name-says-what-the-value-is-not`: a name that says something other than what its value holds, such as `album_title` for the title of a song or `retrying` for the ref of a record (#356).
 - `late-result-acts-after-a-stop`: a result that arrives after a stop or a close and still acts, because its effect has no `lane` the stop supersedes, such as the `FindAudio` of a quick sound, or because the stop ran before there was anything to stop, such as a window not shown yet (#381).
 - `child-holds-the-folder-of-its-caller`: a process the code starts that keeps open a folder its caller deletes, as its working folder or as a folder it writes, such as a temp folder, so on Windows the delete fails while it or a process it started still runs (#415).
 - `thread-with-no-work`: a thread or a timer that starts with nothing to do, or runs on after its work is gone, such as the timer of a wait that a newer one replaced (#421).
 - `deadline-counts-polls-not-the-clock`: a wait whose limit counts tries, or whose each try can block past the time left, so it lasts longer than the limit it names (#491).
-- `raw-exception-for-a-bad-value`: a bad value from a file, a request or a script, such as JSON of the wrong shape, an unknown language or a `q` of 0, that raises a raw `KeyError`, `IndexError`, `TypeError`, `AttributeError` or `ZeroDivisionError`, which its caller does not catch, in place of the error the code gives a bad value (#519).
 
 ### Checks
 
@@ -61,8 +60,6 @@ Lint rules, CI steps, check scripts and the root files that hold a rule or an ex
 - `check-fails-a-correct-form`: a check that fails or crashes on a correct form of what it reads, such as a keyword argument or a host with a port (#161).
 - `shared-list-read-two-ways`: a list or a file that two places read by different rules, such as a line of a paths file taken as a literal prefix in one and as a git pathspec in the other (#175).
 - `output-held-until-the-end`: a check or a tool that prints what it found only when it ends, so a run stopped by a time limit shows none of it (#196).
-- `empty-value-used-as-a-name`: an empty or missing value, such as the branch of a detached HEAD or an argument not passed to a workflow, used to build a name or a path, with nothing that stops the run or names it (#366).
-- `capped-list-read-as-the-whole`: a list that a tool caps, such as `gh ... --limit` or the 100 comments `gh issue list` gives per issue, read as if it held every item (#373).
 - `request-repeats-its-agent-type`: a request of a workflow that says again a rule its agent type already loads, from `.claude/agents/` or `.claude/rules.md`, such as the stop past 400 lines of `.claude/agents/pr-author.md` (#428).
 
 ### Tests
@@ -95,7 +92,7 @@ Every PR: its body, its proof and every file of its diff.
 - `scenario-passes-without-the-rule`: a test, a check or a scenario that still passes when a part of the code it tests is cut by hand, such as a condition, an item of a list, an `except`, the `context=tls()` of a `urlopen` call or an option the test's harness sets itself (#81).
 - `error-text-names-another-cause`: an error text that names a cause other than the one that failed, one text for two causes, or an error text that sends the reader to a file or a section that does not say it (#141).
 - `incomplete-list-in-pr-body`: a list in the PR body that reads as the whole set, such as the places a pattern occurs or what changes for a caller, and misses an item its own command shows (#156).
-- `test-input-no-mutation-fails`: a test input, an assert or a scenario that no change of the code makes fail: neither a mutant of the Mutation check nor a cut by hand of a part of the code, as `scenario-passes-without-the-rule` names, so the tests catch the same changes without it (#157).
+- `test-input-no-mutation-fails`: a test input, an assert or a scenario that no change of the code makes fail: neither a mutant of the Mutation check nor a cut by hand of a part of the code, as `scenario-passes-without-the-rule` names (#157).
 - `any-failure-taken-as-the-expected-one`: a check, a scenario, a proof item or an `except` that waits for one failure and takes any failure as that one, such as a timeout, a crash or an error raised for another cause (#164).
 - `flag-with-no-reader`: a field, a key or a flag that no code reads, such as a field of a workflow's return schema or a column of `kinds.toml` that only repeats the kind's name (#201).
 - `absent-value-read-two-ways`: one absence read by two rules, such as an empty text taken as absent in one line and as a value in the next, a slice that reads as its default but is left out of what a role sees, or an empty answer that stops a workflow when one agent gives it and not when another does (#223).
@@ -104,7 +101,10 @@ Every PR: its body, its proof and every file of its diff.
 - `name-reused-for-another-concept`: a name that GLOSSARY.md or the code already gives to one concept, used for another, such as `Track` for a row of the radio while the playback slice declares `Track` as the track on the deck (#288).
 - `already-fixed-occurrence-missing-from-pr-body`: the PR of a finding does not say which of its occurrences no longer reproduce on `main`, and which PR fixed them (#303).
 - `second-name-for-a-glossary-concept`: a second name for a concept that already has one, a word of GLOSSARY.md or a value of another module, such as `record` for the track on the deck or `VIDEO` for the `VIDEO_ID` of `sources/youtube/ids.py` (#354).
+- `empty-value-used-as-a-name`: an empty or missing value, such as the branch of a detached HEAD, an argument not passed to a workflow or an empty device name, used to build a name or a path or matched as a name, with nothing that stops the run or names it (#366).
+- `capped-list-read-as-the-whole`: a list that a tool caps, such as `gh ... --limit` or the 100 comments `gh issue list` gives per issue, read as if it held every item (#373).
 - `plan-ids-cited-in-pr-body`: an id of a stage plan that is not in the repo, such as P69 or Q16, cited in the PR body in place of what it stands for (#486).
+- `raw-exception-for-a-bad-value`: a bad value from a file, a request or a script, such as JSON of the wrong shape, an unknown language or a `q` of 0, that raises a raw `KeyError`, `IndexError`, `TypeError`, `AttributeError` or `ZeroDivisionError`, which its caller does not catch, in place of the error the code gives a bad value (#519).
 - `proof-seed-changes-no-verdict`: a seed entry or a step of a proof, or a test or a step wider than its plan, whose removal changes no verdict, on the head, on the base or with a part of the rule it proves cut by hand (#541).
 
 ## What does not count
