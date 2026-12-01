@@ -19,6 +19,8 @@ def test_a_loading_record_counts_as_its_video_and_a_mock_or_a_link_does_not() ->
     pasted = Track("youtube:https://example.com/song", "Song")
     link = State().put(PlaybackState(pasted, "playing"))
     assert retire(link)[QueueState].played == ()
+    short = State().put(PlaybackState(Track("youtube:abcdefghij", "Ten"), "playing"))
+    assert retire(short)[QueueState].played == ()
 
 
 def test_the_same_video_twice_in_a_row_is_played_once() -> None:
