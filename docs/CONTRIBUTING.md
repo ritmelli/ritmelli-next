@@ -213,8 +213,9 @@ The card sits under `## Proof` in the PR body and ends with the line `Verdict: P
 that line on the current head, so a push after the proof asks for the proof again.
 
 The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect is answered
-from memory, and the app listens on two free ports of `127.0.0.1`, one for `pc` and one for `phone`. The `remote` goes
-in through the `pc` port, with a token. The step reads the commands from `GET /api/contract`:
+from memory, and the app listens on three free ports of `127.0.0.1`: one for `pc`, one for `phone`, and one for
+`public`, where the cookie of a paired phone gives `phone`. The `remote` goes in through the `pc` port, with a token.
+The step reads the commands from `GET /api/contract`:
 
 - a shell answers 501 to `{}`, through the first of its roles that `--mock` opens;
 - a filled command answers its `example` with 200, or with 409 for a refusal, through each of its roles but `public`,
@@ -248,8 +249,8 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
   its default.
 - The steps run in order. A step takes only `role`, `command`, `args`, `reply` and `state`. Another key fails it.
 - A step that sends has `role`, `command` and `args`, `{}` for none: `POST /api/command/<command>` with `args` as the
-  body. The role is `pc`, `phone` or `remote`. `--mock` opens no port for `public`, which the conformance covers. Each
-  `remote` step sends a new `X-Ritmelli-Id`.
+  body. The role is `pc`, `phone`, `public` or `remote`. A step sends no cookie, so a `public` step stays `public`.
+  Each `remote` step sends a new `X-Ritmelli-Id`.
 - `reply` checks the reply: `ok`, with `data` or `error`, and `status`, its HTTP code. A step that expects a refusal
   writes its `status`.
 - `state` checks each `<subject>.<field>` it names in the state that `pc` sees: a state of a new connection to

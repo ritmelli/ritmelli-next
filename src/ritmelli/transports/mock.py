@@ -17,6 +17,7 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.transports.http_local import REMOTE, app
+from ritmelli.transports.phone import by_cookie
 
 UNKNOWN = 2
 HOST = "127.0.0.1"
@@ -53,6 +54,7 @@ async def _serve(keeper: Keeper, built: dict[str, Any], /) -> None:
     for role, role_of in (
         (Role.PC, partial(_pc_or_remote, token)),
         (Role.PHONE, _phone),
+        (Role.PUBLIC, by_cookie(keeper)),
     ):
         runner = web.AppRunner(app(keeper, built, role_of, hosts))
         await runner.setup()

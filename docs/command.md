@@ -65,9 +65,9 @@ reply = {ok = true, data = {ref = "mock:one", title = "One"}}
 state = {"queue.items" = [], "playback.status" = "playing"}
 ```
 
-- `[seed.<subject>]` holds fields of that slice at the start. A step takes only `role` (`pc`, `phone` or `remote`),
-  `command`, `args`, `reply` and `state`. The last two check only what they hold: in a table, the keys the script
-  writes; in a list, its length and each item.
+- `[seed.<subject>]` holds fields of that slice at the start. A step takes only `role` (`pc`, `phone`, `public` or
+  `remote`), `command`, `args`, `reply` and `state`. The last two check only what they hold: in a table, the keys the
+  script writes; in a list, its length and each item.
 - `reply` checks `ok`, `data` or `error`, and `status`, the HTTP code, which a refusal writes. `state` checks each
   `<subject>.<field>` that `pc` sees within 2 s after the reply. TOML has no null: check a `None` through another field.
 - The Proof step also sends the `example` of each filled command as each of its roles but `public`, for a 200 or 409.
