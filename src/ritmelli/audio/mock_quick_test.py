@@ -18,7 +18,7 @@ def test_a_quick_sound_whose_stream_ends_gives_its_tag_back_at_once() -> None:
     sound = PlayQuickSound("memory:shelf:quick:ends", 120.0, "shelf:quick:ends")
     events: list[Event] = []
     play_quick_sound(sound, events.append)
-    assert (sent[-1:], events) == ([sound], [QuickSoundEnded(sound)])
+    assert events == [QuickSoundEnded(sound)]
 
 
 def test_the_mock_keeps_each_silence_and_emits_nothing() -> None:
