@@ -24,3 +24,9 @@ AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the so
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
+PUMP_HZ = Constant(15.0, "Hz", why="An event of the sound waits 67 ms at most.")
+M1_LOG_BYTES = Constant(
+    1048576, "bytes", why="Past this the M1 log starts over and keeps the file before."
+)
+DECAY = Constant(0.85, "per block", why="A meter keeps this much over a silent block.")
+LAP_BUCKETS = Constant(200, "buckets", why="One per ms: the last holds 199 ms and up.")
