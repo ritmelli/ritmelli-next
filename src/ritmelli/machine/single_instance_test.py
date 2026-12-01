@@ -14,7 +14,6 @@ from ritmelli.machine import single_instance
 HANDLE = 500
 NAME = r"Local\ritmelli-test"
 FOCUS = ("/api/command/focus_window", b"{}")
-DROP = 0
 GARBAGE = 1
 UPTIME = 124.002
 
@@ -30,7 +29,6 @@ class Opening(http.server.BaseHTTPRequestHandler):
         status = Opening.answers.pop(0)
         if status == GARBAGE:
             self.wfile.write(b"garbage\r\n")
-        if status in (DROP, GARBAGE):
             self.close_connection = True
             return
         self.send_response(status)
@@ -114,20 +112,25 @@ def test_an_app_still_opening_is_asked_again_until_its_window_comes(
             super().__init__(host, port, timeout=timeout)
             made.append(self)
 
+        def connect(self) -> None:
+            if len(made) == 1:
+                raise ConnectionRefusedError
+            super().connect()
+
     def slept(seconds: float) -> None:
         clock.append(clock[-1] + seconds)
 
     monkeypatch.setattr(http.client, "HTTPConnection", Watched)
     monkeypatch.setattr(single_instance.time, "monotonic", lambda: clock[-1])
     monkeypatch.setattr(single_instance.time, "sleep", slept)
-    Opening.answers[:] = [DROP, GARBAGE, 200]
+    Opening.answers[:] = [GARBAGE, 503, 200]
     Opening.asked.clear()
     assert single_instance.bring_forward(SERVER.server_port) is True
     assert dll.call_args_list == [mock.call("user32")]
     assert dll.return_value.AllowSetForegroundWindow.call_args_list == [mock.call(-1)]
     assert Opening.asked == [FOCUS] * 3
-    assert [each.timeout for each in made] == pytest.approx([4.0, 3.5, 3.0])
-    assert [each.sock for each in made] == [None] * 3
+    assert [each.timeout for each in made] == pytest.approx([4.0, 3.5, 3.0, 2.5])
+    assert [each.sock for each in made] == [None] * 4
 
 
 def test_an_app_that_answers_without_its_window_gives_false(
