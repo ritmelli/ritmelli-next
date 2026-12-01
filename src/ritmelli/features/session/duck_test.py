@@ -31,8 +31,8 @@ def test_a_zero_ends_the_duck_with_no_wait_and_each_range_holds_its_ends() -> No
 
 
 def test_past_either_range_it_refuses_and_changes_nothing() -> None:
-    asked = ((40.5, 1), (1.0, 30001))
+    asked = ((-0.5, 1), (40.5, 1), (1.0, -1), (1.0, 30001))
     refused = [run(BEFORE, Duck(db, ms)) for db, ms in asked]
-    assert refused == 2 * [
+    assert refused == 4 * [
         Outcome(BEFORE, rejected=Rejected("session.duck_out_of_range"))
     ]
