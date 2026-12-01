@@ -48,7 +48,6 @@ RESTART = """
 role = "pc"
 command = "play"
 args = {}
-reply = {ok = true}
 
 [[step]]
 restart = true
@@ -100,16 +99,37 @@ def test_an_app_that_leaves_the_data_folder_unread_fails_the_step_after_the_rest
     assert cleaned(started)
 
 
-def test_an_app_that_saves_and_exits_with_1_fails_the_restart(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("failing", "stop", "after"),
+    [
+        (
+            FAKE.replace("sys.exit(0)", "sys.exit(1)"),
+            prove.STOP_TIMEOUT,
+            ["FAIL play.proof.toml step 2: the app exited with 1", f"{PASSED} 3"],
+        ),
+        (
+            FAKE.replace(
+                "sys.stdin.read()\n", "sys.stdin.read()\nthreading.Event().wait()\n"
+            ),
+            0.2,
+            [
+                "FAIL play.proof.toml step 2: the app did not exit in 0.2 s",
+                'FAIL play.proof.toml step 3: fake.sent [] does not match ["play"]',
+            ],
+        ),
+    ],
+)
+def test_an_app_that_exits_with_1_or_stays_open_fails_the_restart(
+    failing: str,
+    stop: float,
+    after: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    failing = FAKE.replace("sys.exit(0)", "sys.exit(1)")
+    monkeypatch.setattr(prove, "STOP_TIMEOUT", stop)
     assert prove.main(faked(tmp_path, failing, "play.proof.toml", RESTART)) == 1
-    assert capsys.readouterr().out.splitlines() == [
-        f"{PASSED} 1",
-        "FAIL play.proof.toml step 2: the app exited with 1",
-        f"{PASSED} 3",
-    ]
+    assert capsys.readouterr().out.splitlines() == [f"{PASSED} 1", *after]
 
 
 def test_a_restart_of_another_value_or_with_another_key_fails_and_adds_no_data_folder(
