@@ -6,29 +6,43 @@ freezes the exe, with the python of the build venv:
 
 - the Python packages PyInstaller took: the top names in the PYZ of the exe and in
   _internal\\, each tied to the package of the venv that installed files under it. The
-  text is the license files in the .dist-info of that package;
+  text is the license files in the .dist-info of that package, or else
+  installer/licenses/<name>-LICENSE*, with <name> its Name in lower case and _ for -;
 - Python, by the LICENSE.txt of its install, and PyInstaller, whose bootloader is the
-  start of ritmelli.exe.
+  start of ritmelli.exe;
+- each part of COMPONENTS whose marking file is in its folder of _internal\\, with the
+  texts it names in installer/licenses/: a part that no package of the venv ships with
+  its license, such as the WebView2 SDK inside pywebview.
 
-A name of no package in the venv, a package without a license file, or a library of
+A name of no package in the venv, a package with no license text, or a library of
 Python in _internal\\ whose text that LICENSE.txt lacks, stops the build rather than
-ship a setup that lacks a notice. The repo keeps no third-party license text: for a
-package that ships without its own, take a version that ships it, or add the text to
-the repo with the code that reads it.
+ship a setup that lacks a notice. The repo keeps a third-party license text only for a
+part that ships without one.
 """
 
 import csv
 import re
 import sys
+from collections.abc import Iterable
 from importlib.metadata import (
     Distribution,
     distribution,
     distributions,
     packages_distributions,
 )
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 OURS = {"ritmelli", "icone", "microfone"}
+LICENSES = Path(__file__).parent / "licenses"
+COMPONENTS = (
+    (
+        "webview/lib",
+        "Microsoft.Web.WebView2.Core.dll",
+        "Microsoft Edge WebView2 SDK",
+        "BSD-3-Clause",
+        ("webview2-LICENSE.txt", "webview2-NOTICE.txt"),
+    ),
+)
 LICENSE_NAME = re.compile(r"LICEN[CS]E|COPYING|NOTICE|COPYRIGHT", re.IGNORECASE)
 PYTHON_LIBRARIES = {
     "libcrypto-*.dll": "Apache License",
@@ -116,6 +130,14 @@ def texts(package: Distribution) -> list[tuple[str, str]]:
     ]
 
 
+def kept(names: Iterable[str]) -> list[tuple[str, str]]:
+    return [(f"installer/licenses/{name}", read(LICENSES / name)) for name in names]
+
+
+def joined(found: list[tuple[str, str]]) -> str:
+    return "\n\n".join(f"--- {where}\n\n{text}" for where, text in found)
+
+
 def folders() -> dict[str, set[str]]:
     found: dict[str, set[str]] = {}
     for package in distributions():
@@ -142,7 +164,9 @@ def package_sections(names: set[str]) -> list[Section]:
     shipped = {"pyinstaller"}.union(*(found[name] for name in theirs))
     for name in sorted(shipped, key=str.lower):
         package = distribution(name)
-        body = "\n\n".join(f"--- {where}\n\n{text}" for where, text in texts(package))
+        base = package.metadata["Name"].replace("-", "_").lower()
+        files = sorted(path.name for path in LICENSES.glob(f"{base}-LICENSE*"))
+        body = joined(texts(package) or kept(files))
         if not body:
             missing.append(name)
         elif name == "pyinstaller":
@@ -158,6 +182,18 @@ def package_sections(names: set[str]) -> list[Section]:
     if missing:
         sys.exit(f"packages without a license file in the venv: {missing}")
     return sections
+
+
+def component_sections(app: Path) -> list[Section]:
+    return [
+        (
+            f"{title} ({PureWindowsPath('_internal', folder)})",
+            named,
+            joined(kept(files)),
+        )
+        for folder, marker, title, named, files in COMPONENTS
+        if (app / "_internal" / folder / marker).exists()
+    ]
 
 
 def write(out: Path, version: str, sections: list[Section]) -> list[str]:
@@ -179,7 +215,11 @@ def main(args: list[str]) -> None:
     if len(args) != 2:
         sys.exit(__doc__)
     app, out = Path(args[0]), Path(args[1])
-    sections = [python_section(app), *package_sections(frozen_names(app))]
+    sections = [
+        python_section(app),
+        *package_sections(frozen_names(app)),
+        *component_sections(app),
+    ]
     version = (app / "_internal" / "version.txt").read_text(encoding="ascii")
     listing = write(out, version, sections)
     print("\n".join(listing))
