@@ -15,7 +15,14 @@ def test_the_first_entry_loads_with_repeat_off_and_the_track_goes_to_history() -
     assert run(start, Skip()) == Outcome(
         State()
         .put(QueueState(items=(q2,), history=(zero,)))
-        .put(PlaybackState(Track("mock:one", "One"), "loading", anchor=Anchor(0, 0.0))),
+        .put(
+            PlaybackState(
+                Track("mock:one", "One"),
+                "loading",
+                anchor=Anchor(0, 0.0),
+                starting=True,
+            )
+        ),
         reply_on=Resolve("mock:one", lane="deck.load"),
     )
 

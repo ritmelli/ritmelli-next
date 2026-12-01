@@ -1,11 +1,16 @@
-"""Pause the deck and silence the quick sounds on top of it, and the shelf keeps where
-the record stopped. As `server.py:2169-2172` of v0.7.0."""
+"""Pause the deck and silence the quick sounds on top of it. A deck that is still loading
+pauses too: its record starts paused, at the second it was to start from. With nothing
+playing, only the quick sounds stop. As `server.py:2169-2172` of v0.7.0."""
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.playback.ops.paused import paused
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={})
 @dataclass(frozen=True)
-class Pause(Command): ...
+class Pause(Command):
+    def apply(self, state: State, /) -> Outcome[Result]:
+        state, effects = paused(state)
+        return Outcome(state, effects=effects)
