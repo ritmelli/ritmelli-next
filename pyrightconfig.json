@@ -3,5 +3,6 @@
   "pythonVersion": "3.12",
   "pythonPlatform": "Windows",
   "typeCheckingMode": "strict",
-  "enableTypeIgnoreComments": false
+  "enableTypeIgnoreComments": false,
+  "reportUninitializedInstanceVariable": "error"
 }

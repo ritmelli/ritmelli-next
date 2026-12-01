@@ -34,3 +34,10 @@ command = "enqueue"
 args = {url = "https://youtu.be/dQw4w9WgXcQ"}
 reply = {ok = true, data = {qid = "q5", position = 4, playing = false}}
 state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4"}, {qid = "q5", ref = "shelf:r1"}, {qid = "q2"}]}
+
+[[step]]
+role = "pc"
+command = "enqueue"
+args = {youtube_id = "abcdefghijk", title = "X"}
+reply = {ok = true, data = {qid = "q6", position = 5, playing = false}}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6", ref = "youtube:abcdefghijk", job = "youtube:abcdefghijk"}, {qid = "q2"}], "library.downloads" = [{id = "youtube:abcdefghijk", label = "X", play = false}]}

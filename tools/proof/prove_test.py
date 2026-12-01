@@ -108,6 +108,7 @@ def spied(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[Any]]:
     return started
 
 
+@pytest.mark.timeout(5)
 def test_every_check_passes_and_each_app_exits_by_itself_when_its_stdin_closes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -121,6 +122,7 @@ def test_every_check_passes_and_each_app_exits_by_itself_when_its_stdin_closes(
     assert [app.returncode for app in started] == [0, 0]
 
 
+@pytest.mark.timeout(5)
 def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -142,6 +144,7 @@ def test_a_reply_or_a_state_that_breaks_a_check_fails_its_line_and_exits_with_1(
     ]
 
 
+@pytest.mark.timeout(5)
 def test_an_app_that_exits_before_it_prints_its_ports_fails_each_check_at_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -158,6 +161,7 @@ def test_an_app_that_exits_before_it_prints_its_ports_fails_each_check_at_once(
     ]
 
 
+@pytest.mark.timeout(5)
 def test_an_app_that_stays_open_with_no_ports_fails_at_the_timeout_and_is_ended(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
