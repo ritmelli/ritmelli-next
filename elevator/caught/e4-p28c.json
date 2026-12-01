@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "src/ritmelli/features/mix/auto_level_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-01T06:56:52+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "d7500bf6916fc0fc7a043d33bfd81fb3305e04acbfedf0954ab96ade6f63cc32"
+  "fingerprint": "fa2cf2858a66f3904556f5b383649cf4d10b6c13c745a45743eb815ac6e22e5b"
 }
