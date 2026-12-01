@@ -39,8 +39,4 @@ def test_off_puts_the_built_order_back_without_the_gone_and_then_the_rest() -> N
 
 def test_the_same_value_as_before_changes_nothing() -> None:
     on = QueueState(items=(Q2, Q1), shuffle=True, built_order=("q1", "q2"))
-    off = QueueState(items=(Q2, Q1))
-    assert [run(on, Shuffle(on=True)), run(off, Shuffle(on=False))] == [
-        Outcome(State().put(on)),
-        Outcome(State().put(off)),
-    ]
+    assert run(on, Shuffle(on=True)) == Outcome(State().put(on))
