@@ -20,7 +20,8 @@ def terminate(pid: int) -> None:
         kernel.TerminateProcess(handle, 1)
         kernel.CloseHandle(handle)
     else:
-        os.kill(pid, signal.SIGKILL)
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
 
 
 class Child:

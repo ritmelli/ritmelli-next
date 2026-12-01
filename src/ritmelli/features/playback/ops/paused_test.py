@@ -2,7 +2,7 @@ from ritmelli.audio.effects import LoadDeck, SilenceQuickSounds
 from ritmelli.features.playback.ops.paused import paused
 from ritmelli.features.playback.ops.play_stream import play_stream
 from ritmelli.features.playback.state import Anchor, PlaybackState, QuickSound, Track
-from ritmelli.kernel import State
+from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve, Resolved
 
 ONE = Track("mock:one", "One")
@@ -17,7 +17,7 @@ def test_a_loading_deck_pauses_with_no_pause_and_loads_from_its_start() -> None:
     assert (state[PlaybackState], effects) == (held, (SilenceQuickSounds(),))
     resolved = Resolved(Resolve("mock:one", lane="deck.load"), "memory:mock:one")
     load_deck = LoadDeck("memory:mock:one", 42.0, False, None, lane="deck.load")
-    assert play_stream(state, resolved) == (state, load_deck)
+    assert play_stream(state, resolved) == Outcome(state, reply_on=load_deck)
 
 
 def test_with_nothing_playing_only_the_quick_sounds_stop() -> None:

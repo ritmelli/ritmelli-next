@@ -1,0 +1,153 @@
+import contextlib
+import importlib.util
+import itertools
+import json
+import queue
+import sys
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from ritmelli.kernel import Constant
+from ritmelli.kernel.effect import THREADS
+from ritmelli.ports.process.child import Child, open_child
+from ritmelli.sources.child import argv
+from ritmelli.sources.effects import Hit
+
+REQUESTS = Constant(40, "requests", why="YouTube can refuse a child's old state.")
+LIFE = Constant(3600, "s", why="YouTube can refuse a child's old state.")
+IDLE = Constant(180, "s", why="YouTube drops a connection idle for 240 s.")
+NEAR_END = Constant(60, "s", why="The request after a warm comes seconds later.")
+MISSES = Constant(2, "timeouts", why="One late answer keeps a warm child.")
+
+clock = time.monotonic
+numbers = itertools.count()
+
+
+class SourceFailed(Exception): ...
+
+
+@dataclass
+class LiveChild:
+    child: Child
+    lines: queue.SimpleQueue[str | None]
+    born: float
+    used: float
+    asked: int = 0
+    missed: int = 0
+
+
+Place = dict[str, LiveChild]
+places: queue.SimpleQueue[Place] = queue.SimpleQueue()
+for _ in range(THREADS["sources"]):
+    places.put({})
+
+
+def split(ref: str) -> tuple[str, str]:
+    prefix, _, target = ref.partition(":")
+    try:
+        found = importlib.util.find_spec(f"ritmelli.sources.{prefix}.source")
+    except ModuleNotFoundError:
+        found = None
+    if found is None:
+        raise SourceFailed(f"no source for {prefix}")
+    return prefix, target
+
+
+def hit(data: Mapping[str, Any]) -> Hit:
+    return Hit(**data)
+
+
+def _opened(name: str, now: float) -> LiveChild:
+    lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+
+    def told(line: str) -> None:
+        print(f"{name}: {line}", file=sys.stderr)
+
+    return LiveChild(open_child(argv(name), lines.put, told, None), lines, now, now)
+
+
+def _kept(place: Place, name: str, now: float, life: float) -> LiveChild | None:
+    live = place.get(name)
+    if live and (
+        live.asked >= REQUESTS
+        or now - live.born > life
+        or live.child.wait(0) is not None
+    ):
+        live.child.close()
+        live = None
+    return live
+
+
+def _send(live: LiveChild, request: Mapping[str, Any], now: float) -> int:
+    number = next(numbers)
+    live.used = now
+    live.child.send(json.dumps({"id": number, **request}))
+    return number
+
+
+def _answer(name: str, live: LiveChild, number: int, end: float) -> dict[str, Any]:
+    while line := live.lines.get(timeout=max(0.0, end - clock())):
+        if (answer := json.loads(line))["id"] == number:
+            return answer
+    return {"error": f"the {name} source quit without an answer", "keep": False}
+
+
+def _asked(place: Place, name: str, request: Mapping[str, Any], timeout: float) -> Any:
+    now = clock()
+    live = place[name] = _kept(place, name, now, LIFE) or _opened(name, now)
+    live.asked += 1
+    try:
+        answer = _answer(name, live, _send(live, request, now), now + timeout)
+    except queue.Empty:
+        live.missed += 1
+        if live.missed >= MISSES:
+            place.pop(name).child.kill()
+        raise SourceFailed(
+            f"the {name} source didn't answer in {timeout:g} s"
+        ) from None
+    live.missed = 0
+    if answer.get("keep") is False:
+        place.pop(name).child.kill()
+    if "error" in answer:
+        raise SourceFailed(answer["error"])
+    return answer["result"]
+
+
+def ask(name: str, request: Mapping[str, Any], timeout: float) -> Any:
+    place = places.get()
+    try:
+        return _asked(place, name, request, timeout)
+    finally:
+        places.put(place)
+
+
+def _free() -> list[Place]:
+    free: list[Place] = []
+    with contextlib.suppress(queue.Empty):
+        while True:
+            free.append(places.get_nowait())
+    return free
+
+
+def warm(name: str) -> None:
+    now = clock()
+    free = _free()
+    try:
+        for place in free:
+            live = _kept(place, name, now, LIFE - NEAR_END)
+            if live is None or now - live.used > IDLE:
+                live = place[name] = live or _opened(name, now)
+                _send(live, {"op": "warm"}, now)
+    finally:
+        for place in free:
+            places.put(place)
+
+
+def close() -> None:
+    for place in _free():
+        for live in place.values():
+            live.child.close()
+        place.clear()
+        places.put(place)
