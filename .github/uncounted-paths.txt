@@ -12,3 +12,4 @@ filter/apo/voz.cpp
 filter/apo/micfx.def
 filter/apo/version.rc
 elevator/caught
+ui/package-lock.json

@@ -33,10 +33,14 @@ uv run lint-imports
 uv run python tools/check_layout.py
 uv run python tools/lint/run.py
 uv run pytest
+uv run python tools/ui.py
 uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
+The ui step writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, then runs `npm ci`,
+`tsc` and eslint in `ui/`. An `eslint-disable` comment silences nothing there either. The step needs Node with npm:
+20.19 or a later 20, 22.13 or a later 22, or 24 and newer.
 The Check also runs two steps of more than one line: the ring layout under g++, and actionlint on
 `.github/workflows/`. They run only in the CI.
 
