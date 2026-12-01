@@ -109,7 +109,7 @@ def test_an_app_that_leaves_the_data_folder_unread_fails_the_step_after_the_rest
         ),
         (
             FAKE.replace(
-                "sys.stdin.read()\n", "sys.stdin.read()\nthreading.Event().wait()\n"
+                "sys.stdin.read()\n", "sys.stdin.read()\nthreading.Event().wait(30)\n"
             ),
             0.2,
             [
@@ -128,6 +128,7 @@ def test_an_app_that_exits_with_1_or_stays_open_fails_the_restart(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(prove, "STOP_TIMEOUT", stop)
+    monkeypatch.chdir(tmp_path)
     assert prove.main(faked(tmp_path, failing, "play.proof.toml", RESTART)) == 1
     assert capsys.readouterr().out.splitlines() == [f"{PASSED} 1", *after]
 
