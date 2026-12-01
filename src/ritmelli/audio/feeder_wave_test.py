@@ -14,7 +14,7 @@ def read(reads: list[tuple[str, float, Tape]], blocks: int) -> Feeder:
     with feeding(feeder):
         for generation, (stream, seconds, tape) in enumerate(reads, 1):
             deck.switch(generation, seconds)
-            feeder.ask(Feed(generation, stream, seconds))
+            feeder.ask(Feed(generation, stream, seconds, False, False))
             assert tape.closed.wait(1)
     return feeder
 
@@ -42,6 +42,22 @@ def test_a_read_from_second_10_starts_at_column_300_and_keeps_the_others() -> No
     )
     expected = np.zeros((315, 3), np.uint8)
     expected[:45] = columns(first.mean(axis=1), RATE)
+    expected[300:] = columns(later.mean(axis=1), RATE)
+    wave = feeder.waveform("https://a")
+    assert wave is not None and np.array_equal(wave, expected)
+
+
+def test_a_pass_from_0_writes_its_columns_from_column_0() -> None:
+    first, later = noise(0.1, 1), noise(0.1, 2)
+    last = Tape(first[:0], None)
+    deck = Deck(20)
+    deck.switch(1, 10.0)
+    feeder = Feeder(deck, opener(Tape(later, None), Tape(first, None), last), 20, 20)
+    with feeding(feeder):
+        feeder.ask(Feed(1, "https://a", 10.0, False, True))
+        assert last.closed.wait(1)
+    expected = np.zeros((303, 3), np.uint8)
+    expected[:3] = columns(first.mean(axis=1), RATE)
     expected[300:] = columns(later.mean(axis=1), RATE)
     wave = feeder.waveform("https://a")
     assert wave is not None and np.array_equal(wave, expected)

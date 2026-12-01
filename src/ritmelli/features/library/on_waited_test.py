@@ -1,0 +1,68 @@
+from dataclasses import replace
+
+import pytest
+
+from ritmelli.features.library.on_waited import waited
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.kernel import Outcome, State
+from ritmelli.ports.clock.effects import Wait, Waited
+from ritmelli.storage.effects import SaveShelf
+
+ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
+TWO = Record("r2", "Two", None, None, None, None, "2000-01-01T00:00:00")
+LISTEN = LibraryState(shelf=(ONE, TWO), listen_from=10.0, listen_left=30.0)
+WAIT = Wait(30.0, lane="library.listen")
+LAP = Wait(200.0, lane="library.listen")
+
+
+def _ended(wait: Wait) -> Waited:
+    return Waited(wait, "2026-01-01T00:00:00+00:00")
+
+
+def _start(deck: PlaybackState, ref: str) -> State:
+    return State().put(deck).put(replace(LISTEN, listen_ref=ref))
+
+
+def test_the_wait_on_a_record_with_no_duration_counts_one_listen() -> None:
+    start = _start(
+        PlaybackState(Track("shelf:r2", "Two"), "playing", repeat=True), "shelf:r2"
+    )
+    shelf = (ONE, replace(TWO, plays=1))
+    counted = replace(
+        LISTEN, shelf=shelf, listen_ref="shelf:r2", listen_from=40.0, listen_left=0.0
+    )
+    assert waited(start, _ended(WAIT)) == Outcome(
+        start.put(counted), effects=(SaveShelf(shelf),)
+    )
+
+
+def test_each_lap_counts_again_with_the_repeat_on_after_the_listen() -> None:
+    start = _start(PlaybackState(Track("shelf:r1", "One"), "playing"), "shelf:r1")
+    first = waited(start, _ended(WAIT))
+    shelf = (replace(ONE, plays=1), TWO)
+    lap = replace(
+        LISTEN, shelf=shelf, listen_ref="shelf:r1", listen_from=40.0, listen_left=200.0
+    )
+    assert first == Outcome(start.put(lap), effects=(SaveShelf(shelf), LAP))
+    looping = first.state.put(
+        PlaybackState(Track("shelf:r1", "One"), "playing", repeat=True)
+    )
+    shelf = (replace(ONE, plays=2), TWO)
+    assert waited(looping, _ended(LAP)) == Outcome(
+        looping.put(replace(lap, shelf=shelf)), effects=(SaveShelf(shelf), LAP)
+    )
+
+
+@pytest.mark.parametrize(
+    ("deck", "ref"),
+    [
+        (PlaybackState(Track("shelf:r1", "One"), "paused"), "shelf:r1"),
+        (PlaybackState(Track("shelf:r2", "Two"), "playing"), "shelf:r1"),
+    ],
+)
+def test_a_paused_deck_or_another_record_counts_nothing(
+    deck: PlaybackState, ref: str
+) -> None:
+    start = _start(deck, ref)
+    assert waited(start, _ended(WAIT)) == Outcome(start)

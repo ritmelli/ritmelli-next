@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import types
 from collections.abc import Callable, Iterator
@@ -16,6 +17,12 @@ REGISTRY_WRITES = (
     "winreg.DeleteValue",
     "winreg.DeleteKey",
 )
+ACTS = "{} acts on this PC. Fake it in the test: {}"
+OPENS_A_PROCESS = (
+    "subprocess.Popen opens a process, which can outlast the timeout of pytest.ini"
+    " on a loaded PC. Mark the test with @pytest.mark.timeout(N), N the seconds it"
+    " needs, measured."
+)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -23,10 +30,10 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         session.exitstatus = pytest.ExitCode.OK
 
 
-def guard(port: str, fake: str, reached: list[str]) -> Callable[..., NoReturn]:
+def guard(failure: str, reached: list[str]) -> Callable[..., NoReturn]:
     def call(*_: object, **__: object) -> NoReturn:
-        reached.append(f"{port} acts on this PC. Fake it in the test: {fake}")
-        raise RuntimeError(reached[-1])
+        reached.append(failure)
+        raise RuntimeError(failure)
 
     return call
 
@@ -53,9 +60,12 @@ def no_real_effect(
         ports += REGISTRY_WRITES
     for port in ports:
         fake = f'monkeypatch.setattr("{port}", fake)'
-        monkeypatch.setattr(port, guard(port, fake, reached))
+        monkeypatch.setattr(port, guard(ACTS.format(port, fake), reached))
+    if request.node.get_closest_marker("timeout") is None:
+        opened = guard(OPENS_A_PROCESS, reached)
+        monkeypatch.setattr(subprocess.Popen, "_execute_child", opened)
     fake = 'monkeypatch.setitem(sys.modules, "sounddevice", fake)'
-    sound = guard("sounddevice.query_hostapis", fake, reached)
+    sound = guard(ACTS.format("sounddevice.query_hostapis", fake), reached)
     monkeypatch.setitem(
         sys.modules, "sounddevice", types.SimpleNamespace(query_hostapis=sound)
     )

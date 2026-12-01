@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr-fix',
   description: 'One fix push to a PR that was held or that fails with the main of now, then one review round with no push and the proof again',
-  whenToUse: 'dir must be the folder where the session opened: each agent of a workflow starts its commands there',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
   phases: [
     { title: 'Fix', detail: 'the base merged in, the smallest fix, one push' },
   ],
@@ -24,18 +24,19 @@ const FIXED = {
 
 phase('Fix')
 const fix = await agent(`PR #${PR}, in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.
+Run every command in ${args.dir}: each Bash call starts with \`cd "${args.dir}" &&\`, since the folder of a call does not carry to the next one, or uses \`git -C "${args.dir}"\`; read and write each file of the clone by its path under ${args.dir}.
 ${WHY} The spec of this fix push: ${args.fix}.
 
-First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.
+First run \`cd "${args.dir}" && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.
 Otherwise run \`git fetch\`, then read the base, the head and the body of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid,body\`, and use \`origin/<base>\`. Count the pushes after opening, as \`.claude/rules.md\` says. At 3, stop before any merge or push: return that head as the head before and after, and each failure of the fix spec in \`open\`, with "push limit: close the PR and start again with a smaller plan".
 Otherwise that head is the head before, \`git merge-base <head> origin/<base>\` is main_before, and the next review round is the one after the highest \`Round <n>\` line of \`## Review\`.
-Read the fix spec whole. Reproduce each failure it gives before you change anything: on the branch, \`git merge --no-commit origin/<base>\`, then what shows the failure, such as a \`run: uv ...\` step of \`.github/workflows/check.yml\`, never \`tools/check.py\`, which writes a tracked file. When none reproduces, run \`git merge --abort\` and push nothing.
+Read the fix spec whole. Reproduce each failure it gives before you change anything: on the branch, \`git merge --no-commit origin/<base>\`, then what shows the failure, such as a \`run: uv ...\` step of \`.github/workflows/check.yml\`, never \`tools/check.py\`, which writes a tracked file. When none reproduces, run \`git merge --abort\`, push nothing, and return the full sha of the head before as the head after too.
 When one reproduces, end the merge first: resolve any conflict and commit it. With a merge still open, \`tools/check.py\` counts the files the base brought as files of the PR, and the Caught step fails. Then the smallest fix, the commits you need and one push, and wait for the checks. Record with \`--found-in proof\` each failed card item that the fix spec gives as a defect of the code, and nothing else: the final reviewer recorded the reasons of a hold. Do not touch the body: the proof closes it.
 Return in_dir, the head before, the head after your push, main_before, the next review round, and the failures you turned down and the ones that stay open, each with why.`,
   { label: `fix:#${PR}`, phase: 'Fix', agentType: 'pr-author', schema: FIXED, model: MODEL })
 
 if (!fix) throw new Error(`fix of #${PR}: the author returned nothing`)
-if (!fix.in_dir) throw new Error(`fix of #${PR}: open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`)
+if (!fix.in_dir) throw new Error(`fix of #${PR}: dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`)
 if (fix.head === fix.prev_head) {
   return { fix }
 }

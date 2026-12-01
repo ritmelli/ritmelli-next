@@ -144,7 +144,7 @@ def test_a_command_that_is_not_itself_a_frozen_dataclass_is_refused() -> None:
 
         @command(roles={Role.PC}, example=None)
         class Play(Command):
-            qid: str
+            qid: str = ""
 
     assert str(refused.value) == (
         "kernel/command_test.py: Play is not a frozen dataclass."
