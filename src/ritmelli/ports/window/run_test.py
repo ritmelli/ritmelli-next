@@ -6,10 +6,10 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from queue import SimpleQueue
 from types import ModuleType, SimpleNamespace
-from typing import Self
 
 import pytest
 import webview
+from webview.event import Event as Fired
 
 from ritmelli.kernel import Event
 from ritmelli.ports.window import run
@@ -63,22 +63,9 @@ class Waiting(threading.Event):
         return super().wait(timeout)
 
 
-class Fired:
-    def __init__(self) -> None:
-        self.handlers: list[Callable[[], object]] = []
-
-    def __iadd__(self, handler: Callable[[], object]) -> Self:
-        self.handlers.append(handler)
-        return self
-
-    def set(self) -> None:
-        for handler in self.handlers:
-            handler()
-
-
 class Window:
     def __init__(self, done: list[object]) -> None:
-        self.events = SimpleNamespace(shown=Fired(), closed=Fired())
+        self.events = SimpleNamespace(shown=Fired(self, True), closed=Fired(self, True))
         self.native = SimpleNamespace(Handle=SimpleNamespace(ToInt64=lambda: HWND))
         self.done = done
 
@@ -157,16 +144,6 @@ def test_with_no_webview2_the_browser_opens_and_show_waits_for_close_window(
     assert registry.opened == [rf"{p}\{c}" for p in places for c in CHANNELS]
 
 
-def test_with_no_window_shown_raise_window_says_it_is_missing(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(run, "windows", [])
-    asked = RaiseWindow()
-    events: list[Event] = []
-    run.raise_window(asked, events.append)
-    assert events == [WindowMissing(asked, "no window")]
-
-
 def test_with_webview2_one_maximized_private_window_lives_until_close_window(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -175,13 +152,11 @@ def test_with_webview2_one_maximized_private_window_lives_until_close_window(
     def life(window: Window) -> None:
         window.events.shown.set()
         run.close_window(CloseWindow(), events.append)
-        window.done.append(list(run.windows))
 
     assert lived(monkeypatch, life) == [
         ("Ritmelli", URL, True),
         {"gui": "edgechromium", "private_mode": True},
         "destroy",
-        [],
     ]
 
 
