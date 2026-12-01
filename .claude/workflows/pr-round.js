@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr-round',
   description: 'One review round of an open PR: one reviewer, then the author records, fixes and writes the line of the round',
-  whenToUse: 'dir must be the folder where the session opened: each agent of a workflow starts its commands there',
+  whenToUse: 'dir is the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
   phases: [
     { title: 'Round', detail: 'one reviewer on what changed since the review round before, then the author' },
   ],
@@ -12,7 +12,8 @@ const N = args.n
 const PR = args.pr
 const FOUND_IN = `round-${N}`
 
-const BRIEF = `PR #${PR}, in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.`
+const BRIEF = `PR #${PR}, in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.
+Run every command in ${args.dir}: each Bash call starts with \`cd ${args.dir} &&\`, since the folder of a call does not carry to the next one, or uses \`git -C ${args.dir}\`; read and write each file of the clone by its path under ${args.dir}.`
 
 const READ = args.main_before
   ? `This review round follows a push that merged the base into the PR. Compare the diff of the PR before that push, \`git diff ${args.main_before} ${args.from}\`, with the diff of the PR now, \`git diff origin/<base>...<head>\`. Review only what changed between the two, the merge resolution and the fix, and not the code the base brought.`
@@ -51,13 +52,13 @@ const DONE = {
 phase('Round')
 const review = await agent(`${BRIEF}
 
-You are the one reviewer of review round ${N}, with no lens of its own. First run \`git rev-parse --show-toplevel\`. When it does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty. Otherwise run \`git fetch\`, then read the base and the head of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.
+You are the one reviewer of review round ${N}, with no lens of its own. First run \`cd ${args.dir} && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty. Otherwise run \`git fetch\`, then read the base and the head of the PR once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.
 ${READ}
 Read also the code around it that you need, and \`## Review\` of the body (\`gh pr view ${PR} --json body\`).
 Return the base, the full sha of the head you read, the findings, the patterns and your walk of \`REVIEW.md\`.`,
   { label: `round-${N}:#${PR}`, phase: 'Round', agentType: 'reviewer', schema: REVIEWED, model: MODEL })
 if (!review) throw new Error(`review round ${N} of #${PR}: the reviewer returned nothing`)
-if (!review.in_dir) throw new Error(`review round ${N} of #${PR}: open the session in ${args.dir}, because each agent of a workflow starts its commands in the folder of the session`)
+if (!review.in_dir) throw new Error(`review round ${N} of #${PR}: dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`)
 
 const LINE = `Round ${N} on \`${review.head.slice(0, 7)}\``
 const FOUND = review.findings.length > 0
