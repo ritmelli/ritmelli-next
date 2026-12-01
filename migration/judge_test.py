@@ -96,7 +96,7 @@ def run(
             (tmp_path / where).write_text(text, "utf-8")
 
         def spy(*args: Any, **kwargs: Any) -> Spy:
-            apps.append(Spy(*args, **kwargs))
+            apps.append(Spy(*args, **kwargs, cwd=tmp_path))
             return apps[-1]
 
         monkeypatch.setattr(subprocess, "Popen", spy)
