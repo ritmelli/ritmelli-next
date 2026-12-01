@@ -1,0 +1,135 @@
+import json
+import sys
+import time
+from collections import deque
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+from threading import Event, Thread
+
+from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
+from ritmelli.audio.core.mixer import Mixer, Out
+from ritmelli.audio.device import Device
+from ritmelli.audio.feeder import Feed, Feeder, OpenDecoder
+from ritmelli.audio.messages import RATE, AudioCommand, AudioEvent, DryOut, RingFailed
+from ritmelli.audio.ring import Lap, Ring, loop
+from ritmelli.audio.tuning import (
+    AHEAD,
+    DECAY,
+    LAP_BUCKETS,
+    M1_LOG_BYTES,
+    PUMP_HZ,
+    STREAM_AHEAD,
+)
+
+
+class Metered(Mixer):
+    def __init__(self, deck: Deck, levels: Levels, publish: Callable[[], None]) -> None:
+        self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
+        super().__init__([deck], levels, self.inbox, self.outbox)
+        self._publish = publish
+
+    def render(self) -> Out:
+        out = super().render()
+        self._publish()
+        return out
+
+    def state(self) -> str:
+        loaded = self._loaded[0]
+        if loaded is None or loaded.over:
+            return "silent"
+        return "playing" if loaded.started else "loading"
+
+
+class Sound:
+    def __init__(
+        self,
+        open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
+        open_decoder: OpenDecoder,
+        enter_realtime: Callable[[], Callable[[], None]],
+        on_event: Callable[[AudioEvent], None],
+        m1_log: Path | None,
+    ) -> None:
+        self._deck = Deck(int(STREAM_AHEAD))
+        self._feeder = Feeder(self._deck, open_decoder, int(AHEAD), int(STREAM_AHEAD))
+        levels = self._levels = Levels(DECAY)
+        laps = self.laps = Laps(int(LAP_BUCKETS))
+        headroom = self._headroom = Headroom(RATE)
+        mixer = self._mixer = Metered(self._deck, levels, self._publish)
+        outbox = self._outbox = mixer.outbox
+        self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
+        self._meter: Meter | None = None
+        self._enter_realtime, self._on_event = enter_realtime, on_event
+        self._m1_log, self._told, self._stopped = m1_log, False, Event()
+        self._threads = [
+            Thread(target=body, name=f"ritmelli-{name}", daemon=True)
+            for name, body in (
+                ("sound", self._play),
+                ("feeder", lambda: self._feeder.run(self._running)),
+                ("pump", self._pump),
+            )
+        ]
+
+    def start(self) -> None:
+        for thread in self._threads:
+            thread.start()
+
+    def stop(self) -> None:
+        self._feeder.close_current()
+        self._stopped.set()
+        for thread in self._threads:
+            thread.join(1.0)
+
+    def send(self, command: AudioCommand) -> None:
+        self._mixer.inbox.append(command)
+
+    def feed(self, feed: Feed) -> None:
+        self._feeder.ask(feed)
+
+    def halt(self) -> None:
+        self._feeder.halt()
+
+    def use(self, device: Device, target: int) -> None:
+        self._lap.port = (device, target)
+
+    def meter(self) -> Meter | None:
+        return self._meter
+
+    def _running(self) -> bool:
+        return not self._stopped.is_set()
+
+    def _play(self) -> None:
+        undo = self._enter_realtime()
+        try:
+            loop(self._lap, self._running)
+        finally:
+            undo()
+
+    def _publish(self) -> None:
+        now, lap, headroom = self._levels.now, self._lap, self._headroom
+        heard = (now["track"], now["mic"], now["out"])
+        ring = (lap.ring, lap.readers, headroom.min_ms, headroom.dry_outs)
+        self._meter = Meter(
+            self._mixer.frame, self._deck.seconds, *heard, *ring, self.laps.max_ms
+        )
+
+    def _pump(self) -> None:
+        while not self._stopped.wait(1 / PUMP_HZ):
+            while self._outbox:
+                event = self._outbox.popleft()
+                if self._m1_log is not None and isinstance(event, DryOut | RingFailed):
+                    self._log(self._m1_log, event)
+                self._on_event(event)
+
+    def _log(self, path: Path, event: DryOut | RingFailed) -> None:
+        line = {"time": time.time(), "event": type(event).__name__, **asdict(event)}
+        try:
+            if path.exists() and path.stat().st_size > M1_LOG_BYTES:
+                path.replace(f"{path}.previous")
+            with path.open("a", encoding="utf-8") as log:
+                log.write(json.dumps(line) + "\n")
+        except OSError as error:
+            if not self._told:
+                self._told = True
+                print(f"the m1 log failed: {error}", file=sys.stderr)

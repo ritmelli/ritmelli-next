@@ -70,8 +70,11 @@ class Render(Mixer):
         self.game = np.zeros((480, 2), np.float32)
         self.headphones: NDArray[np.float32] | None = np.zeros((480, 2), np.float32)
         self.mute = False
+        self.broken = False
 
     def render(self) -> Out:
+        if self.broken:
+            raise OSError("the device is gone")
         self.count += 1
         self.game.fill(self.count)
         if self.headphones is not None:
@@ -140,17 +143,19 @@ def test_with_no_reader_the_sound_renders_by_the_clock_and_never_past_0_2_s() ->
     assert not bench.events
 
 
-def test_an_error_closes_the_ring_says_why_and_the_next_open_waits_1_s() -> None:
+def test_an_error_closes_the_ring_says_why_once_a_retry_and_reopens_in_1_s() -> None:
     ring = Fake(5)
     opener = Opener(ValueError("the ring has magic 0x0"), ring, ring)
     bench = Bench(opener)
     for now, broken in [(0.0, False), (1.0, False), (4.0, True)]:
         ring.broken = broken
         bench.lap.run(now)
-    ring.broken = False
+    ring.broken, bench.render.broken = False, True
     bench.lap.run(4.5)
-    assert opener.opened == 2
     bench.lap.run(5.0)
+    assert opener.opened == 2
+    bench.render.broken = False
+    bench.lap.run(6.0)
     assert opener.opened == 3
     assert ring.calls.count(("closed", None)) == 1
     assert list(bench.events) == [
@@ -158,6 +163,7 @@ def test_an_error_closes_the_ring_says_why_and_the_next_open_waits_1_s() -> None
         ReadersChanged(count=1),
         RingFailed(reason="the view is gone"),
         ReadersChanged(count=0),
+        RingFailed(reason="the device is gone"),
         ReadersChanged(count=1),
     ]
 

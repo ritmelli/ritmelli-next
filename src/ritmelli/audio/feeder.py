@@ -119,6 +119,7 @@ class Feeder:
                 return True
             self._publish(feed, frames, reason)
         finally:
+            self._decoder = None
             decoder.close()
         return bool(frames) and self._until(feed, self._deck.clear_end)
 

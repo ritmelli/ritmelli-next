@@ -1,5 +1,104 @@
-from ritmelli.audio.effects import DrawWaveform, SendVoicePreset
+from itertools import count
+from typing import Protocol
+
+from ritmelli.audio.core.meters import Laps, Meter
+from ritmelli.audio.effects import (
+    DeckFailed,
+    DeckStarted,
+    DrawWaveform,
+    LoadDeck,
+    SendVoicePreset,
+    SetMusicGain,
+    StopDeck,
+)
+from ritmelli.audio.feeder import Feed
+from ritmelli.audio.messages import (
+    AudioCommand,
+    AudioEvent,
+    Failed,
+    Load,
+    MusicGain,
+    Started,
+    Unload,
+)
 from ritmelli.kernel import Emit, runs
+
+
+class Controls(Protocol):
+    @property
+    def laps(self) -> Laps: ...
+
+    def send(self, command: AudioCommand) -> None: ...
+
+    def feed(self, feed: Feed) -> None: ...
+
+    def halt(self) -> None: ...
+
+    def meter(self) -> Meter | None: ...
+
+
+class Attached:
+    def __init__(self, sound: Controls, post: Emit) -> None:
+        self.sound = sound
+        self.post = post
+        self.tokens = count(1)
+        self.generations = count(1)
+        self.loads: dict[int, LoadDeck] = {}
+
+
+_attached: Attached | None = None
+
+
+def attach(sound: Controls, post: Emit) -> None:
+    global _attached
+    _attached = Attached(sound, post)
+
+
+def _sound() -> Attached:
+    if _attached is None:
+        raise RuntimeError("the sound is not started")
+    return _attached
+
+
+def meter() -> Meter | None:
+    return None if _attached is None else _attached.sound.meter()
+
+
+def laps() -> Laps | None:
+    return None if _attached is None else _attached.sound.laps
+
+
+def on_event(event: AudioEvent) -> None:
+    attached = _sound()
+    match event:
+        case Started() if (load := attached.loads.get(event.token)) is not None:
+            attached.post(DeckStarted(load, event.frame, event.seconds))
+        case Failed() if (load := attached.loads.get(event.token)) is not None:
+            attached.post(DeckFailed(load, event.reason))
+        case _:
+            pass
+
+
+@runs(SetMusicGain, rail="sound")
+def set_music_gain(effect: SetMusicGain, _emit: Emit, /) -> None:
+    _sound().sound.send(MusicGain(effect.level))
+
+
+@runs(LoadDeck, rail="sound")
+def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    token, generation = next(attached.tokens), next(attached.generations)
+    attached.loads = {token: effect}
+    attached.sound.feed(Feed(generation, effect.stream, effect.start, measure=False))
+    attached.sound.send(Load(token, 0, generation, effect.start))
+
+
+@runs(StopDeck, rail="sound")
+def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.loads = {}
+    attached.sound.halt()
+    attached.sound.send(Unload(next(attached.tokens), 0))
 
 
 @runs(SendVoicePreset, rail="sound")
