@@ -89,3 +89,4 @@ and `## Review`, with a `Round <n>` line for each review round of `review.toml` 
 step of the Budget check reads. The verifier, who wrote no commit of the PR, puts the card in place of the `Pending`
 line, ending with `Verdict: PASS on <head>`. Until then the Proof step of the Budget check fails.
 No local path or secret in the body. Citations fails a `path:N` that the head lacks: cite `server.py:2136` of `v0.7.0`.
+A throwaway line for the proof of #493, number 0.
