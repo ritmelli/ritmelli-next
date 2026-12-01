@@ -43,6 +43,8 @@ OCCURRENCE = re.compile(
     r"^<!-- occurrence pr=(\d+) (?:.* found=([\w-]+) -->)?", re.MULTILINE
 )
 LIMIT = 4000
+REVIEW = Path(__file__).parents[1] / "REVIEW.md"
+ITEM = re.compile(rf"^- `({NAME})`:", re.MULTILINE)
 
 Step = tuple[str, list[str]]
 
@@ -92,7 +94,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     actions.add_parser("list", help="print the findings, promote first, archived last")
     parser = actions.add_parser("record", help="record one occurrence", **text)
     parser.add_argument("--name", type=valid_name, required=True)
-    parser.add_argument("--kind", choices=["bug", "leftover", "rule"], required=True)
+    parser.add_argument(
+        "--kind", choices=["bug", "leftover", "rule", "pattern"], required=True
+    )
     parser.add_argument("--pr", type=int, required=True)
     parser.add_argument("--file", required=True)
     parser.add_argument("--line", type=int, required=True)
@@ -102,7 +106,14 @@ def parse(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument("--found-in", type=valid_found_in)
     parser.add_argument("--dry-run", action="store_true", help="read and print only")
-    return top.parse_args(argv)
+    args = top.parse_args(argv)
+    if args.action == "record" and args.kind == "pattern":
+        if args.name in ITEM.findall(REVIEW.read_text("utf-8")):
+            parser.error(
+                f"--kind pattern: REVIEW.md lists {args.name}, "
+                "and a listed item is a finding of the PR"
+            )
+    return args
 
 
 def note(args: argparse.Namespace) -> str:

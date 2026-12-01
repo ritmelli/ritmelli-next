@@ -275,7 +275,8 @@ A review runs in the number of rounds that `rounds` in `review.toml` sets. REVIE
 - Every finding that reproduced is recorded, as the next section shows.
 - A pattern that no written rule names is not a finding of the PR: the review lists it apart, with file:line, the
   command that shows it and its output, and the author records each one that reproduces with
-  `tools/finding.py record --kind rule`, with no fix in the PR.
+  `tools/finding.py record --kind pattern`, with no fix in the PR. That kind refuses a name that REVIEW.md lists: a
+  listed item is a finding of the PR.
 
 ## Findings
 
@@ -321,7 +322,7 @@ Each finding is one issue titled `finding: <name>`, with the label `finding`. On
 Each occurrence adds the PR, the file, the line, the command and its output.
 
 Record a finding after its command ran again and reproduced, with that output saved to a file.
-Fill in the upper-case words. KIND is bug, leftover or rule.
+Fill in the upper-case words. KIND is bug, leftover or rule, or pattern for what the review lists apart.
 
 ```text
 uv run python tools/finding.py list
