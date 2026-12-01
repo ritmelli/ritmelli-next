@@ -1,0 +1,115 @@
+import pytest
+
+from ritmelli.audio import run
+from ritmelli.audio.core.meters import Laps, Meter
+from ritmelli.audio.effects import (
+    DeckFailed,
+    DeckStarted,
+    LoadDeck,
+    SetMusicGain,
+    StopDeck,
+)
+from ritmelli.audio.feeder import Feed
+from ritmelli.audio.messages import (
+    AudioCommand,
+    Failed,
+    Load,
+    MusicGain,
+    Started,
+    Unload,
+)
+from ritmelli.kernel import Event
+
+NOW = Meter(480, 1.5, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
+A = LoadDeck("a.webm", 1.5, False, None)
+B = LoadDeck("b.webm", 0.0, False, None)
+
+
+class Recorded:
+    def __init__(self) -> None:
+        self.calls: list[object] = []
+        self.laps = Laps(1)
+
+    def send(self, command: AudioCommand) -> None:
+        self.calls.append(command)
+
+    def feed(self, feed: Feed) -> None:
+        self.calls.append(feed)
+
+    def halt(self) -> None:
+        self.calls.append("halt")
+
+    def meter(self) -> Meter | None:
+        return NOW
+
+
+@pytest.fixture(autouse=True)
+def detached(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(run, "_attached", None)
+
+
+def attached() -> tuple[Recorded, list[Event]]:
+    sound, posted = Recorded(), list[Event]()
+    run.attach(sound, posted.append)
+    return sound, posted
+
+
+def test_a_load_feeds_its_new_generation_then_loads_it_from_the_same_second() -> None:
+    sound, posted = attached()
+    run.set_music_gain(SetMusicGain(0.4), posted.append)
+    run.load_deck(A, posted.append)
+    run.load_deck(B, posted.append)
+    assert sound.calls == [
+        MusicGain(level=0.4),
+        Feed(generation=1, stream="a.webm", seconds=1.5, measure=False),
+        Load(token=1, deck=0, generation=1, seconds=1.5),
+        Feed(generation=2, stream="b.webm", seconds=0.0, measure=False),
+        Load(token=2, deck=0, generation=2, seconds=0.0),
+    ]
+
+
+def test_started_comes_back_as_deck_started_of_the_same_load() -> None:
+    _, posted = attached()
+    run.load_deck(A, posted.append)
+    run.on_event(Started(token=1, frame=960, seconds=1.5))
+    (event,) = posted
+    assert isinstance(event, DeckStarted)
+    assert event.of is A and (event.frame, event.seconds) == (960, 1.5)
+
+
+def test_failed_comes_back_as_deck_failed_of_the_same_load() -> None:
+    _, posted = attached()
+    run.load_deck(A, posted.append)
+    run.on_event(Failed(token=1, reason="the decoder gave no audio"))
+    (event,) = posted
+    assert isinstance(event, DeckFailed)
+    assert event.of is A and event.reason == "the decoder gave no audio"
+
+
+def test_no_event_comes_back_for_a_token_no_load_holds() -> None:
+    _, posted = attached()
+    run.on_event(Started(token=1, frame=0, seconds=0.0))
+    run.load_deck(A, posted.append)
+    run.load_deck(B, posted.append)
+    run.on_event(Started(token=1, frame=480, seconds=1.5))
+    run.on_event(Failed(token=1, reason="late"))
+    run.stop_deck(StopDeck(), posted.append)
+    run.on_event(Started(token=2, frame=960, seconds=0.0))
+    assert posted == []
+
+
+def test_a_stop_halts_the_feeder_and_unloads_the_deck_with_a_token_of_its_own() -> None:
+    sound, posted = attached()
+    run.load_deck(A, posted.append)
+    run.stop_deck(StopDeck(), posted.append)
+    assert sound.calls[2:] == ["halt", Unload(token=2, deck=0)]
+
+
+def test_the_executors_raise_and_nothing_is_read_until_the_sound_attaches() -> None:
+    posted: list[Event] = []
+    with pytest.raises(RuntimeError) as raised:
+        run.load_deck(A, posted.append)
+    assert str(raised.value) == "the sound is not started"
+    assert (run.meter(), run.laps()) == (None, None)
+    sound, _ = attached()
+    assert (run.meter(), run.laps()) == (NOW, sound.laps)

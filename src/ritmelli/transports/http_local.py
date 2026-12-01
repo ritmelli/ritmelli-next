@@ -102,6 +102,18 @@ def _event(name: str, data: object, /) -> bytes:
     return f"event: {name}\ndata: {encode(data)}\n\n".encode()
 
 
+async def _states(
+    request: web.Request, response: web.StreamResponse, newest: Newest, role_of: RoleOf
+) -> None:
+    role = request[ROLE]
+    while now := await newest.take():
+        if role_of(request) is not role:
+            await response.write(_event("disconnected", {}))
+            return
+        seen = {"rev": now.rev, "state": visible(now.state, role)}
+        await response.write(_event("state", seen))
+
+
 def _guard(keeper: Keeper, role_of: RoleOf, hosts: Container[str], /) -> Middleware:
     @web.middleware
     async def guard(request: web.Request, handler: Handler) -> web.StreamResponse:
@@ -152,9 +164,7 @@ def app(
             await response.prepare(request)
             can = {"role": role.value, "commands": caps(contract, role)}
             await response.write(_event("caps", can))
-            while now := await newest.take():
-                seen = {"rev": now.rev, "state": visible(now.state, role)}
-                await response.write(_event("state", seen))
+            await _states(request, response, newest, role_of)
         finally:
             cancel()
         return response

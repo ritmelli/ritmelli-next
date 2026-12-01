@@ -204,7 +204,10 @@ def test_two_apps_that_agree_pass_and_each_exits_by_itself(
     assert json.loads(seed.read_text("utf-8")) == {
         "library": {"shelf": shelf},
         "playback": {"track": {"ref": "shelf:r1", "title": "One"}, "status": "playing"},
-        "queue": {"items": [{"qid": "q0", "ref": "shelf:r2", "title": "Two"}]},
+        "queue": {
+            "items": [{"qid": "q0", "ref": "shelf:r2", "title": "Two"}],
+            "next_qid": 1,
+        },
         "mix": {},
     }
 
