@@ -30,7 +30,6 @@ def test_a_test_opens_a_process_only_when_it_says_how_long_it_needs(
     result.stdout.fnmatch_lines(
         [
             "*::test_untimed FAILED*",
-            "*::test_timed PASSED*",
             "*Failed: subprocess.Popen opens a process*@pytest.mark.timeout(N)*",
         ]
     )

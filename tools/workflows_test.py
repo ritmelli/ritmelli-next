@@ -42,6 +42,7 @@ def test_a_workflow_one_brace_short_fails(tmp_path: Path) -> None:
     assert result.returncode == 1
 
 
+@pytest.mark.timeout(5)
 def test_a_round_whose_author_returns_nothing_stops_with_its_number() -> None:
     node = ["node", "-e", ROUND_WITH_A_SILENT_AUTHOR, str(WORKFLOWS / "pr-round.js")]
     result = subprocess.run(node, capture_output=True, encoding="utf-8")
