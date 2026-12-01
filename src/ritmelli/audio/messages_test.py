@@ -16,6 +16,7 @@ from ritmelli.audio.messages import (
     Hold,
     Jump,
     Load,
+    Loop,
     Moved,
     MusicGain,
     Started,
@@ -89,3 +90,15 @@ def test_hold_jump_and_continue_by_name_give_their_events_and_starved() -> None:
     assert (held.token, held.frame, held.seconds) == (2, 1440, 0.01)
     assert (moved.token, moved.frame, moved.seconds) == (3, 1440, 4.0)
     assert (continued.token, continued.frame, continued.seconds) == (4, 1440, 4.0)
+
+
+def test_a_loop_by_name_keeps_the_end_from_saying_ended() -> None:
+    deck = Deck(2)
+    load = Load(token=11, deck=0, generation=1, seconds=0.0)
+    mixer, _, outbox = mixed(deck, load, Loop(on=True))
+    mixer.render()
+    assert deck.put(1, np.ones((480, 2), np.float32))
+    deck.end(1, 480)
+    mixer.render()
+    mixer.render()
+    assert list(outbox) == [Started(token=11, frame=480, seconds=0.0)]
