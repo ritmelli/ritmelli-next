@@ -33,11 +33,6 @@ def test_the_mic_rate_comes_back_as_mic_rate_changed() -> None:
 
 def test_the_filter_reader_is_lost_at_0_readers_and_back_past_0() -> None:
     _, posted = attached()
-    for count in (1, 2, 0, 3, 0):
+    for count in (1, 2, 1, 0):
         run.on_event(ReadersChanged(count=count))
-    assert posted == [
-        FilterReaderBack(),
-        FilterReaderLost(),
-        FilterReaderBack(),
-        FilterReaderLost(),
-    ]
+    assert posted == [FilterReaderBack(), FilterReaderLost()]

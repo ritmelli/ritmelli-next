@@ -54,7 +54,9 @@ def test_a_taken_effect_brings_the_filter_voice_and_a_refused_one_the_raw(
     for now, answer, level in [(0.0, 0, 0.75), (1.0, 0, 0.75), (2.0, 2, 0.5)]:
         ring.answer = (answer, error)
         speak(bench, ring, now, level)
-    assert bench.heard() == [0.25, 0.25, heard]
+    bench.device.voices.append(np.full(480, 0.125, np.float32))
+    bench.lap.run(3.0)
+    assert bench.heard() == [0.25, 0.25, heard] + ([] if error == 0 else [0.125])
     assert list(bench.events) == [MicRate(hz=48000), PresetTaken(token=4, error=error)]
 
 
@@ -97,5 +99,7 @@ def test_a_new_ring_drops_the_taken_effect() -> None:
     speak(bench, ring, 2.0, 0.5)
     ring.broken = True
     bench.lap.run(3.0)
+    bench.device.voices.append(np.full(480, 0.125, np.float32))
+    bench.lap.run(3.5)
     speak(bench, again, 4.0, 0.5)
-    assert bench.heard() == [0.5, 0.25]
+    assert bench.heard() == [0.5, 0.125, 0.25]

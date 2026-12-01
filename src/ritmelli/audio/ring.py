@@ -341,7 +341,7 @@ class Lap:
 
     def _fallback(self, device: Device, now: float) -> None:
         while (block := device.voice()) is not None:
-            if now - self._voiced >= VOICE_ALIVE_S:
+            if now - self._voiced >= VOICE_ALIVE_S and not (self.ring and self._fx_on):
                 self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:
