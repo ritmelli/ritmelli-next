@@ -1,9 +1,13 @@
 import ast
+import configparser
 import sys
 from importlib.util import resolve_name
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+pytest_ini = configparser.ConfigParser()
+pytest_ini.read(ROOT / "pytest.ini", encoding="utf-8")
+TESTS = pytest_ini["pytest"]["python_files"].split()
 CORE = (
     "__future__ numpy math time collections dataclasses typing"
     " ritmelli.audio.messages ritmelli.audio.core"
@@ -46,8 +50,12 @@ for path in sorted((ROOT / "src").rglob("*.py")):
         found.append(
             f"{where}: {lines} lines, over 300. Split it: one command or operation per file."
         )
-    if path.name.startswith("test_"):
-        found.append(f"{where}: pytest skips it. Name it {path.name[5:-3]}_test.py.")
+    body = ast.parse(path.read_bytes()).body
+    tests = [
+        n for n in body if isinstance(n, ast.FunctionDef) and n.name.startswith("test")
+    ]
+    if tests and not any(map(path.match, TESTS)):
+        found.append(f"{where}: pytest skips it. Name it {' or '.join(TESTS)}.")
     if where.startswith("src/ritmelli/audio/core/"):
         for name in imported(path):
             if not allowed(name):

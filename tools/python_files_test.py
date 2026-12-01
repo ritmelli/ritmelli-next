@@ -1,9 +1,12 @@
 import ast
 import configparser
+import re
 import runpy
 import subprocess
 import tomllib
 from pathlib import Path
+
+import pytest
 
 TOOLS = Path(__file__).parent
 PLACES = (
@@ -15,16 +18,23 @@ PLACES = (
     "lint/installed_name_as_bare_literal.py",
     "lint/scenarios_past_the_file_limit.py",
     "lint/test_compares_a_constant_with_its_copy.py",
+    "lint/line_copied_between_scripts.py",
 )
+LAYOUT = "check_layout.py"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 FAILING = "def test_it():\n    assert False\n"
 READS = "isinstance(node, ast.Assign)\n"
 SIZE = "def size(n=1):\n    return n\n"
 NAMED = 'TASK = "Planted task"\n'
 FOUR_COPIES = "def test_it():\n    assert X == 1\n" * 4
+COPIED = (
+    "def test_the_copy_holds_the_same_scenario():\n"
+    "    assert sorted({'third': 3, 'first': 1}) == ['first', 'third']\n"
+)
 DECK = (
     "src/ritmelli/features/deck/play_check.py",
     "src/ritmelli/features/deck/play_test.py",
+    "src/ritmelli/features/deck/state_check.py",
 )
 PLANTED = {
     "pytest.ini": "[pytest]\npython_files = *_check.py\n",
@@ -32,6 +42,10 @@ PLANTED = {
     "src/a/same_test.py": FAILING,
     "src/b/size.py": SIZE,
     "src/b/size_check.py": "from size import size\n\n\ndef test_size():\n    size(2)\n",
+    "src/c/one_check.py": COPIED,
+    "src/c/one_test.py": COPIED,
+    "src/d/two_check.py": COPIED,
+    "src/d/two_test.py": COPIED,
     "src/ritmelli/machine/installed.py": NAMED,
     "tools/lint/reads_check.py": READS,
     "tools/lint/reads_check_test.py": "",
@@ -41,6 +55,8 @@ FOUND = {
         "src/a/same.py",
         "src/a/same_test.py",
         "src/b/size.py",
+        "src/c/one_test.py",
+        "src/d/two_test.py",
         "src/ritmelli/machine/installed.py",
     ],
     "mutate.survivors": [
@@ -56,21 +72,42 @@ FOUND = {
     "installed_name_as_bare_literal": ["src/a/same_test.py"],
     "scenarios_past_the_file_limit": ["src/ritmelli/features/deck/play_check.py"],
     "test_compares_a_constant_with_its_copy": ["src/b/size_check.py"],
+    "line_copied_between_scripts": [
+        (
+            "src/c/one_test.py:1-2 repeats src/d/two_test.py:1-2."
+            " Keep one copy, in a place both files use."
+        )
+    ],
+    "check_layout": [
+        f"src/{p}: pytest skips it. Name it *_check.py."
+        for p in ("a/same_test.py", "c/one_test.py", "d/two_test.py")
+    ],
+}
+SCANNED = ("src", "installer", "tools")
+BY_HAND = ("endswith", "removesuffix", "startswith")
+PATTERN = re.compile(r"^test_|_(test|measure)(\.py)?$")
+LEFT_ALONE = {
+    "src/ritmelli/kernel/command.py:132: name.endswith(('_test', '_measure'))": (
+        "The installed app carries no pytest.ini, and kernel/ is closed."
+    ),
 }
 
 
 def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
-    tmp_path: Path,
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    tools = {f"tools/{p}": (TOOLS / p).read_text("utf-8") for p in PLACES}
+    tools = {f"tools/{p}": (TOOLS / p).read_text("utf-8") for p in (*PLACES, LAYOUT)}
     for where, text in (tools | PLANTED).items():
         (tmp_path / where).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / where).write_text(text, "utf-8")
     for git in (["init", "-q"], ["add", "-A"]):
         subprocess.run(["git", *git], cwd=tmp_path, capture_output=True, check=True)
-    mutate, run, skips, unread, params, installed, scenarios, copies = (
-        runpy.run_path(str(tmp_path / p)) for p in tools
+    mutate, run, skips, unread, params, installed, scenarios, copies, copied = (
+        runpy.run_path(str(tmp_path / "tools" / p)) for p in PLACES
     )
+    with pytest.raises(SystemExit):
+        runpy.run_path(str(tmp_path / "tools" / LAYOUT))
+    laid_out = capsys.readouterr().out.splitlines()
     changed = sorted(mutate["changed"](tmp_path, EMPTY_TREE))
     rules = [p.name for p in run["rules"](tmp_path / "tools/lint")]
     tests = ("src/a/same_test.py", "src/b/size_check.py")
@@ -96,6 +133,8 @@ def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
         "test_compares_a_constant_with_its_copy": [
             p for p in tests if copies["check"](Path(p), ast.parse(FOUR_COPIES), "")
         ],
+        "line_copied_between_scripts": copied["FOUND"],
+        "check_layout": laid_out,
     } == FOUND
 
 
@@ -109,3 +148,25 @@ def test_ruff_exempts_as_tests_the_files_pytest_collects() -> None:
         glob for glob, codes in ignores.items() if codes == ignores.get(collected[0])
     )
     assert exempt == sorted(collected)
+
+
+def by_hand(call: ast.Call) -> bool:
+    args = [n for a in call.args for n in ast.walk(a)]
+    texts = [str(n.value) for n in args if isinstance(n, ast.Constant)]
+    named = isinstance(call.func, ast.Attribute) and call.func.attr in BY_HAND
+    return named and any(map(PATTERN.search, texts))
+
+
+def test_no_code_writes_a_test_file_pattern_by_hand() -> None:
+    root = TOOLS.parent
+    files = [p for f in SCANNED for p in (root / f).rglob("*")]
+    paths = sorted(p for p in files if p.suffix in (".py", ".spec"))
+    found = [
+        f"{path.relative_to(root).as_posix()}:{call.lineno}: {ast.unparse(call)}"
+        for path in paths
+        for call in ast.walk(ast.parse(path.read_bytes()))
+        if isinstance(call, ast.Call) and by_hand(call)
+    ]
+    assert {
+        f: LEFT_ALONE.get(f, "Read python_files in pytest.ini.") for f in found
+    } == LEFT_ALONE
