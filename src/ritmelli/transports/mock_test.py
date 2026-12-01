@@ -71,15 +71,22 @@ def test_with_no_seed_stdin_closed_at_once_exits_0_and_leaves_no_thread(
 def test_a_wrong_argument_or_a_bad_seed_exits_with_2_and_says_why(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    seeds = ['{"nope": {}}', json.dumps({"queue": {"items": [{"qid": "q1"}]}})]
+    seeds = [
+        '{"nope": {}}',
+        json.dumps({"queue": {"items": [{"qid": "q1"}]}}),
+        "[]",
+        '{"queue": []}',
+    ]
     files = [tmp_path / f"{n}.json" for n in range(len(seeds))]
     for file, text in zip(files, seeds, strict=True):
         file.write_text(text, "utf-8")
     codes = [mock.main(["--seed", str(file)]) for file in files]
-    assert [*codes, mock.main(["--seed"])] == [2, 2, 2]
+    assert [*codes, mock.main(["--seed"])] == [2, 2, 2, 2, 2]
     assert capsys.readouterr().err.splitlines() == [
         "bad seed: no feature named nope has a slice",
         "bad seed: queue: The argument items.ref is missing.",
+        "bad seed: it is not a JSON object",
+        "bad seed: queue: it is not a JSON object",
     ]
 
 

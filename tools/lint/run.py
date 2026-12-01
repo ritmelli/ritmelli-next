@@ -15,12 +15,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+PYTEST_INI = (ROOT := Path(__file__).resolve().parents[2]) / "pytest.ini"
 FOLDERS = ("src", "installer", "tools", "typings", "migration")
 SOURCES = (".py", ".pyi", ".spec")
 MODULES = {"ast", "re", "tokenize", "pathlib", "dataclasses", "typing", "collections"}
 MAX_LINES = 60
-TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 
 Check = Callable[[Path, ast.Module, str], list[tuple[int, str]]]
 

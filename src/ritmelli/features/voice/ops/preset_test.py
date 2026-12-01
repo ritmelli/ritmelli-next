@@ -103,3 +103,17 @@ def test_an_unknown_stage_or_one_with_other_numbers_raises_with_the_effect() -> 
         preset(chain(Stage("gain", {"gain_db": 1})), 48000.0)
     with pytest.raises(ValueError, match=r"^test: a radio stage takes no number\.$"):
         preset(chain(Stage("radio", {"hz": 1})), 48000.0)
+
+
+def test_a_q_of_0_or_a_number_past_a_32_bit_float_raises_with_the_effect() -> None:
+    flat = Stage("peak", {"hz": 1000, "gain_db": 3, "q": 0})
+    huge = Stage("low_shelf", {"hz": 1e39, "gain_db": 3, "q": 1})
+    said: list[str] = []
+    for stage in (flat, huge):
+        with pytest.raises(ValueError) as raised:
+            preset(chain(stage), 48000.0)
+        said.append(str(raised.value))
+    assert said == [
+        "test: a peak stage with {'hz': 1000, 'gain_db': 3, 'q': 0} fails: float division by zero",
+        "test: a low_shelf stage with {'hz': 1e+39, 'gain_db': 3, 'q': 1} fails: float too large to pack with f format",
+    ]

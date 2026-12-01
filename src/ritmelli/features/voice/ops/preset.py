@@ -56,7 +56,12 @@ def _rows(name: str, stage: Stage, rate: float) -> list[tuple[int, list[float]]]
         takes = ", ".join(names) or "no number"
         raise ValueError(f"{name}: a {stage.kind} stage takes {takes}.")
     written = _float32 if stage.kind in PEDALBOARD else float
-    numbers = write(rate, *(written(stage.numbers[each]) for each in names))
+    try:
+        numbers = write(rate, *(written(stage.numbers[each]) for each in names))
+    except ArithmeticError as error:
+        raise ValueError(
+            f"{name}: a {stage.kind} stage with {stage.numbers} fails: {error}"
+        ) from error
     if numbers is None:
         raise DoesNotFit(f"{name}: a {stage.kind} stage does not fit {rate:g} Hz.")
     return [(code, numbers)] if numbers else []

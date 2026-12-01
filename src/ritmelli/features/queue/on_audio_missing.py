@@ -6,4 +6,4 @@ from ritmelli.storage.effects import AudioMissing
 
 @on(AudioMissing)
 def audio_missing(state: State, _event: AudioMissing, /) -> Outcome[NowPlaying]:
-    return play_failed(state, "no audio file")
+    return play_failed(state, "queue.audio_missing")
