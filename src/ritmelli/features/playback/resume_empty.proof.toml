@@ -1,0 +1,5 @@
+[[step]]
+role = "remote"
+command = "resume"
+args = {}
+reply = {ok = false, status = 409, error = {key = "playback.nothing_to_resume"}}
