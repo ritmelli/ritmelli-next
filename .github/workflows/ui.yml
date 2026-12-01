@@ -1,0 +1,41 @@
+name: UI shots
+
+on:
+  pull_request:
+    paths:
+      - ui/**
+      - src/ritmelli/transports/**
+      - tools/shot.py
+      - .github/workflows/ui.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: UI shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked
+      - name: The desk and the phone at three sizes
+        run: |
+          mkdir shots
+          failed=0
+          for size in 1366x768 1920x1080 390x844; do
+            uv run python tools/shot.py --seed ui/shots/desk.json --role pc --size "$size" --out "shots/desk-$size.png" || failed=1
+            uv run python tools/shot.py --seed ui/shots/phone.json --role phone --size "$size" --out "shots/phone-$size.png" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots/
+          if-no-files-found: error

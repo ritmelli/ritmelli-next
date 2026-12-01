@@ -78,7 +78,8 @@ def shoot(
             asked.append((method, params, sent.get("sessionId")))
             if (answer := answers.get(params.get("expression"))) is ...:
                 continue
-            result = RESULTS.get(method, {"result": {"value": answer}})
+            value = answer() if callable(answer) else answer
+            result = RESULTS.get(method, {"result": {"value": value}})
             await socket.send_json({"method": "Target.attachedToTarget"})
             await socket.send_json({"id": sent["id"], "result": result})
         return socket
