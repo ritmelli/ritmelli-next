@@ -1,7 +1,7 @@
 """Move: the entry goes to a new place in the queue. With shuffle on, the built order
 stays as it was. A similar entry of autoplay that a person moved is pinned: autoplay
 leaves it where it was put. An entry that already left refuses.
-As `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.7.0`.
+See `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace

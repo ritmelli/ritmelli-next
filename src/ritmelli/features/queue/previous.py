@@ -2,7 +2,7 @@
 Otherwise the last record of the history goes on the deck, and the one that leaves the
 deck goes to the top of the queue, not to the history. While a record loads, previous
 goes back only up to 3 s from its start second, and otherwise refuses. An empty deck
-plays the last record, or with none refuses. As `server.py:1198-1218` of `v0.7.0` and
+plays the last record, or with none refuses. See `server.py:1198-1218` of `v0.7.0` and
 `server.py:2152-2157` of `v0.7.0`.
 """
 

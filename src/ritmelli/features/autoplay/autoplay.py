@@ -1,7 +1,7 @@
 """Autoplay: while it is on, the queue never runs out: the similar tracks of the last
 record a person chose sit at its end. Off takes the similar entries out of the queue.
 It is saved, and a new install starts with it on.
-As `automatico.py:76-83` of `v0.7.0`, `server.py:588-589` of `v0.7.0` and
+See `automatico.py:76-83` of `v0.7.0`, `server.py:588-589` of `v0.7.0` and
 `server.py:2240-2242` of `v0.7.0`.
 """
 

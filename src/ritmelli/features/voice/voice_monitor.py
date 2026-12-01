@@ -1,6 +1,6 @@
 """Monitor one's own voice: it plays in the headphones with its effect, also when the voice
 is muted. Without headphones nothing plays. Not saved: the app starts with it off.
-As the voice_monitor of POST /api/settings in `server.py:2226-2228` of `v0.7.0` and
+See the voice_monitor of POST /api/settings in `server.py:2226-2228` of `v0.7.0` and
 `engine.py:1908-1911` of `v0.7.0`.
 """
 

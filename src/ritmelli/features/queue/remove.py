@@ -1,6 +1,6 @@
 """Remove: the entry leaves the queue and the built order of shuffle. A similar entry of
 autoplay that a person removed does not come back in this session. An entry that already
-left refuses. As `server.py:1358-1365` of `v0.7.0` and
+left refuses. See `server.py:1358-1365` of `v0.7.0` and
 `automatico.py:71-74` of `v0.7.0`.
 """
 

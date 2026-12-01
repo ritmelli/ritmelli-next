@@ -1,7 +1,7 @@
 """Toggle: a deck that plays or loads pauses as pause does, and any other resumes as
 resume does. Two toggles in a row pause and resume, also while the record loads.
-As the POST /api/toggle in `server.py:2179-2182` of `v0.7.0` and
-`engine.py:3424-3442` of `v0.7.0`, except that an idle deck did nothing there.
+See the POST /api/toggle in `server.py:2179-2182` of `v0.7.0` and
+`engine.py:3424-3442` of `v0.7.0`, where an idle deck did nothing.
 """
 
 from dataclasses import dataclass

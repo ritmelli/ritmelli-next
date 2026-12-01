@@ -1,7 +1,7 @@
 """Play queued: the entry leaves the queue and goes on the deck now, and the track that
 leaves the deck goes to the history. The reply waits for the deck to start and gives the
 track that plays. An entry that already left refuses, and a broken one leaves the queue.
-As `comandos.py:195-207` of `v0.7.0` and `server.py:2136-2141` of `v0.7.0`.
+See `comandos.py:195-207` of `v0.7.0` and `server.py:2136-2141` of `v0.7.0`.
 """
 
 from dataclasses import dataclass

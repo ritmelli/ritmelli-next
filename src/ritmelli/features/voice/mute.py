@@ -1,7 +1,7 @@
 """Mute: the voice stops going to the game, and the music goes on. One's own voice still
 plays in the headphones, to try an effect away from the game. Not saved: the app starts
 with the voice on.
-As the mic_mute of POST /api/settings in `server.py:2226-2228` of `v0.7.0` and
+See the mic_mute of POST /api/settings in `server.py:2226-2228` of `v0.7.0` and
 `engine.py:1904-1908` of `v0.7.0`.
 """
 

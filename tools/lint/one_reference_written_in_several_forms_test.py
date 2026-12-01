@@ -50,8 +50,8 @@ def test_it_flags_each_occurrence_and_passes_it_in_the_form(pr: str) -> None:
 
 
 def test_it_flags_each_line_with_a_citation_out_of_the_form() -> None:
-    source = '"""\nAs `server.py:1` of `v0.7.0` and\n`engine.py:2` of\n`v0.7.0`, server.py:3."""\n'
-    assert flagged("src/ritmelli/features/a.py", source) == [3, 4]
+    source = '"""As `server.py:1` of `v0.7.0` and\n`engine.py:2` of\n`v0.7.0`, server.py:3 and engine.py:4."""\n'
+    assert flagged("src/ritmelli/features/a.py", source) == [2, 3]
 
 
 def test_outside_a_module_docstring_of_features_it_passes() -> None:
