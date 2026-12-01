@@ -53,12 +53,16 @@ def searched() -> tuple[SearchTracks, list[Event]]:
     return effect, events
 
 
-def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def plant_source(monkeypatch: pytest.MonkeyPatch) -> None:
     source = ModuleType("ritmelli.sources.planted.source")
     source.__spec__ = ModuleSpec(source.__name__, None)
     monkeypatch.setitem(sys.modules, source.__name__, source)
+
+
+def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plant_source(monkeypatch)
     asked = plant_ask(monkeypatch, {"stream": STREAM})
     effect, events = resolved("planted:abcdefghijk")
     assert events == [Resolved(effect, STREAM)]
@@ -86,12 +90,15 @@ def test_the_hits_of_a_search_come_back_as_hits_after_asking_youtube_for_25_s(
     assert asked == [("youtube", request, 25.0)]
 
 
-def test_a_search_that_failed_gives_its_reason(
+def test_a_failure_of_the_child_gives_its_reason_to_a_search_and_to_a_resolve(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    plant_source(monkeypatch)
     plant_ask(monkeypatch, SourceFailed("Sign in to confirm you're not a bot"))
-    effect, events = searched()
-    assert events == [SearchFailed(effect, "Sign in to confirm you're not a bot")]
+    search, found = searched()
+    resolve, failed = resolved("planted:abcdefghijk")
+    assert found == [SearchFailed(search, "Sign in to confirm you're not a bot")]
+    assert failed == [ResolveFailed(resolve, "Sign in to confirm you're not a bot")]
 
 
 def test_warming_the_sources_warms_the_youtube_children(
