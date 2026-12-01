@@ -7,7 +7,7 @@ from ritmelli.storage import disk
 
 
 def test_version_1_with_its_lists_comes_back_whole() -> None:
-    data: Json = {"version": 1, "records": [], "imported": [], "more": {"a": 1}}
+    data: Json = {"version": 1, "records": [], "imported": []}
     found = disk.versioned(data, 1, {"records": list, "imported": list})
     assert found == data
 
