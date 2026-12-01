@@ -6,9 +6,12 @@ from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import FindAudio
 
 
-def advance(state: State, /, qid: str | None = None) -> tuple[State, Resolve] | None:
+def advance(
+    state: State, /, qid: str | None = None
+) -> tuple[State, Resolve | FindAudio] | None:
     queue = state[QueueState]
     picked = [item for item in queue.items if qid is None or item.qid == qid]
     if not picked:

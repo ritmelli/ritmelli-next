@@ -43,7 +43,10 @@ jobs:
       - uses: ./.github/actions/inno-setup
       - name: Freeze
         shell: powershell
-        run: installer\build.ps1 -Version $env:VERSION -Channel test
+        run: |
+          # the ui step writes this file into ui/src, and the exe goes without it: "The page in the exe" checks that
+          $null = New-Item -ItemType File ui\src\contract.d.ts
+          installer\build.ps1 -Version $env:VERSION -Channel test
       - name: The exe
         shell: powershell
         run: |
@@ -113,6 +116,13 @@ jobs:
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $source = (git -c core.quotepath=off ls-files ':(glob)src/ritmelli/features/voice/effects/*.toml' | Split-Path -Leaf | Sort-Object) -join ' '
           $exe = (Get-ChildItem dist\ritmelli\_internal\ritmelli\features\voice\effects\*.toml -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ' '
           if ($exe -ne $source) { throw "the exe has the voice effects '$exe', not '$source'" }
+      - name: The page in the exe
+        shell: powershell
+        run: |
+          $source = (git ls-files ui/index.html ui/src | Sort-Object) -join ' '
+          $page = Get-ChildItem dist\ritmelli\_internal\ui -Recurse -File -Name -ErrorAction SilentlyContinue
+          $exe = ($page | ForEach-Object { 'ui/' + $_.Replace('\', '/') } | Sort-Object) -join ' '
+          if ($exe -ne $source) { throw "the exe has the page files '$exe', not '$source'" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: build-${{ env.VERSION }}

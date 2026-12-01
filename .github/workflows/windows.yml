@@ -35,7 +35,7 @@ jobs:
           version: "0.12.15"
       - run: uv sync --locked
         if: steps.paths.outputs.run == 'true'
-      - run: uv run pytest src/ritmelli/machine src/ritmelli/ports src/ritmelli/update src/ritmelli/app_test.py
+      - run: uv run pytest src/ritmelli/machine src/ritmelli/ports src/ritmelli/update src/ritmelli/sources src/ritmelli/app_test.py
         if: steps.paths.outputs.run == 'true'
       - name: The two SYSTEM tasks, --atualizador remove and the hook
         if: ${{ !cancelled() && steps.paths.outputs.run == 'true' }}

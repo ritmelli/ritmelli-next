@@ -1,0 +1,12 @@
+{
+ "lan_token": "fixture-lan-token",
+ "mic": "Microfone (Áudio USB inventado)",
+ "monitor": "default",
+ "vol": 0.45,
+ "mon_vol": 0.6,
+ "monitor_on": true,
+ "voice_mon_vol": 0.8,
+ "auto": false,
+ "boas_vindas": true,
+ "metricas": false
+}

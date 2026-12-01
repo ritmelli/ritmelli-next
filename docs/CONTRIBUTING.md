@@ -38,7 +38,8 @@ uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
-The ui step writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, then runs `npm ci`,
+The ui step first names each key of a `ui/src/**/texts.toml` that is not a table with `en` and `pt`, and fails on one.
+Then it writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, and runs `npm ci`,
 `tsc` and eslint in `ui/`. An `eslint-disable` comment silences nothing there either. The step needs Node with npm:
 20.19 or a later 20, 22.13 or a later 22, or 24 and newer.
 The Check also runs two steps of more than one line: the ring layout under g++, and actionlint on
@@ -95,8 +96,8 @@ The `Title` step of the Budget check enforces these rules. It runs again when th
 | `revert` | Undoes a merged PR. The title the Revert button of GitHub writes, `Revert "<title>"`, passes as it is. |
 
 The scope is the folder the PR is about: `machine`, `update`, `audio`, `features`, `kernel`, `storage`, `sources`,
-`ports` or `transports` in `src/ritmelli/`, or `installer`, `filter`, `ui` or `tools` at the root. Use `lint` for
-`tools/lint/`, and the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
+`ports` or `transports` in `src/ritmelli/`, or `installer`, `filter`, `migration`, `ui` or `tools` at the root. Use
+`lint` for `tools/lint/`, and the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
 
 Write the description in plain words, in the imperative (`port the silent device check`). In a `fix`, say what is true
 after the fix (`the build stops when ...`). No PR number.
@@ -156,8 +157,8 @@ After the first line, up to 15 lines say what changes for the person using the a
 | `theme` | A visual tweak to a screen piece | `ui/src/pieces/**`, `ui/src/pixel/**` |
 | `piece` | A new screen piece and its place | `ui/src/pieces/**`, `ui/src/layouts/**`, `ui/src/pixel/**` |
 | `tuning` | A tuned number | `src/ritmelli/features/**/tuning.py`, `src/ritmelli/audio/**/tuning.py` |
-| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py`, `src/ritmelli/storage/settings.py` |
-| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py`, `ui/src/pieces/**` |
+| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py` |
+| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `ui/src/pieces/**` |
 | `core` | A core change the owner asked for | everything |
 
 A new command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is declared:
@@ -251,8 +252,8 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
   `remote` step sends a new `X-Ritmelli-Id`.
 - `reply` checks the reply: `ok`, with `data` or `error`, and `status`, its HTTP code. A step that expects a refusal
   writes its `status`.
-- `state` checks each `<subject>.<field>` it names in the state that `pc` sees: the first state of a new connection to
-  `GET /api/events`, after the reply when the step also sends.
+- `state` checks each `<subject>.<field>` it names in the state that `pc` sees: a state of a new connection to
+  `GET /api/events` within 2 s, after the reply when the step also sends.
 - `reply` and `state` check only what they hold: in a table, the keys the script writes; in a list, the same length,
   and each item in the same way.
 

@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-01T07:45:13+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T07:45:57+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "cb94c5ff21a9ef23ca47b9b71e408b121aee7ae5886bb65ed3cce4404ab38c86"
+}

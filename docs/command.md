@@ -19,7 +19,7 @@ The Budget's Plan step fails each file outside its kind but `elevator/caught/`. 
 - `io-command`, a command whose reply waits for I/O, such as a search: `src/ritmelli/features/*/**`. The verifier
   shows its proof script failing on the base.
 - `sound`, a feature that crosses the sound path, such as a new effect in `audio/effects.py` and its executor in
-  `audio/mock.py`: `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py` and
+  `audio/mock.py`: `src/ritmelli/audio/**`, `src/ritmelli/features/*/**` and
   `ui/src/pieces/**`. The verifier runs the short sound measures of the Check, and the proof script of the command.
 
 ## Its rules
@@ -69,7 +69,7 @@ state = {"queue.items" = [], "playback.status" = "playing"}
   `command`, `args`, `reply` and `state`. The last two check only what they hold: in a table, the keys the script
   writes; in a list, its length and each item.
 - `reply` checks `ok`, `data` or `error`, and `status`, the HTTP code, which a refusal writes. `state` checks each
-  `<subject>.<field>` that `pc` sees after the reply. TOML has no null: check a `None` through another field.
+  `<subject>.<field>` that `pc` sees within 2 s after the reply. TOML has no null: check a `None` through another field.
 - The Proof step also sends the `example` of each filled command as each of its roles but `public`, for a 200 or 409.
 
 ## The Check and the PR

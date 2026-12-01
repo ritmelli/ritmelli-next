@@ -1,13 +1,18 @@
 """Rename a record of the shelf, or put it in the quick sounds by hand or take it out.
-The deck shows the new title at once when it plays that record. A title that cannot be
-saved refuses. As the PATCH /api/library/{iid} of v0.7.0, server.py:2078-2088."""
+The deck shows the new title at once when it plays that record. A record that left the
+shelf refuses. While the shelf file did not open, the shelf is read only, and an edit
+refuses. As the PATCH /api/library/{iid} of v0.7.0, server.py:2078-2088."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.library.ops.read_only import read_only
+from ritmelli.features.library.state import LibraryState
+from ritmelli.features.playback.ops.renamed import renamed
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
+from ritmelli.storage.effects import SaveShelf
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
 @dataclass(frozen=True)
 class Edit(Command):
     """id is the record.
@@ -18,3 +23,19 @@ class Edit(Command):
     id: str
     title: str | None = None
     quick: bool | None = None
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        if read_only(state):
+            return Outcome(state, rejected=Rejected("library.read_only"))
+        library = state[LibraryState]
+        record = next((each for each in library.shelf if each.id == self.id), None)
+        if record is None:
+            return Outcome(state, rejected=Rejected("library.missing"))
+        given = self.title or ""
+        title = given if given.strip() else record.title
+        quick = record.quick if self.quick is None else self.quick
+        edited = replace(record, title=title, quick=quick)
+        shelf = tuple(edited if each.id == self.id else each for each in library.shelf)
+        saved = state.put(replace(library, shelf=shelf))
+        deck = renamed(saved, f"shelf:{self.id}", title)
+        return Outcome(deck, effects=(SaveShelf(shelf),))

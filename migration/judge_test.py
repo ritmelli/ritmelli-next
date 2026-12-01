@@ -16,17 +16,48 @@ import json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text()
+SHELF = Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json")
+TITLES = {disc["id"]: disc["title"] for disc in json.loads(SHELF.read_text())}
+SAVED = Path(sys.argv[-1], "queue.json")
+DECK, QUEUE = [None, "idle"], json.loads(SAVED.read_text()) if SAVED.exists() else []
+VOLUME = [0.6]
 SAID = []
 
 
 class Door(BaseHTTPRequestHandler):
     def do_GET(self):
         SAID.append(len(SAID))
-        if SAID[-1]:
+        if SAID[-1] and self.path == "/api/state":
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(json.dumps({"mock": SAID[-1] > 1}).encode())
+            seen = {"track": DECK[0] and {"title": DECK[0]}, "status": DECK[1]}
+            seen |= {"queue": QUEUE, "vol": VOLUME[0]}
+            self.wfile.write(json.dumps({**seen, "mock": SAID[-1] > 1}).encode())
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        said, status = {}, 200
+        queued = [each for each in QUEUE if each["qid"] == body.get("qid")]
+        if self.path == "/api/play" and 2 in SAID:
+            DECK[:] = [TITLES[body["id"]], "playing"]
+            said = {"por_cima": True} if body["por_cima"] else {}
+        elif self.path == "/api/queue":
+            QUEUE.append({"qid": os.urandom(4).hex(), "title": TITLES[body["id"]]})
+            SAVED.write_text(json.dumps(QUEUE))
+        elif self.path == "/api/queue/play" and queued:
+            QUEUE.remove(queued[0])
+            DECK[:] = [queued[0]["title"], "playing"]
+        elif self.path == "/api/volume" and "vol" in body:
+            VOLUME[0] = min(1.0, body["vol"])
+        elif self.path == "/api/stop":
+            DECK[:] = [None, "idle"]
+        elif self.path == "/api/next" and QUEUE:
+            DECK[:] = [QUEUE.pop(0)["title"], "playing"]
+        else:
+            status = 409
+        self.send_response(status)
+        self.end_headers()
+        self.wfile.write(json.dumps(said).encode())
 
 
 port = int(sys.argv[sys.argv.index("--port") + 1])
@@ -36,7 +67,6 @@ server = ThreadingHTTPServer(("127.0.0.1", port), Door)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 print("listening", flush=True)
 sys.stdin.read()
-sys.exit(0 if 2 in SAID else 4)
 """
 NEW = """
 import json, os, sys, threading
@@ -44,6 +74,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text()
+SEED = json.loads(Path(sys.argv[-1]).read_text())
+DECK = [SEED["playback"]["track"]["title"], "playing"]
+QUEUE = SEED["queue"]["items"]
+VOLUME = [0.6]
 ASKED = []
 
 
@@ -52,14 +86,38 @@ class Door(BaseHTTPRequestHandler):
         ASKED.append(self.path)
         self.send_response(200 if len(ASKED) > 1 else 404)
         self.end_headers()
+        if self.path == "/api/events":
+            deck = {"track": DECK[0] and {"title": DECK[0]}, "status": DECK[1]}
+            mix = {"volume": VOLUME[0]}
+            said = json.dumps({"state": {"playback": deck, "queue": {"items": QUEUE}, "mix": mix}})
+            self.wfile.write(f"event: caps\\ndata: {{}}\\n\\nevent: state\\ndata: {said}\\n\\n".encode())
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        queued = [each for each in QUEUE if each["qid"] == body.get("qid")]
+        skip = self.path == "/api/command/skip" and DECK[0]
+        play = self.path == "/api/command/play_queued" and queued
+        volume = self.path == "/api/command/volume" and "level" in body
+        self.send_response(200 if skip or play or volume else 409)
+        self.end_headers()
+        if skip and QUEUE:
+            DECK[:] = [QUEUE.pop(0)["title"], "playing"]
+        elif skip:
+            DECK[:] = [None, "idle"]
+        elif play:
+            QUEUE.remove(queued[0])
+            DECK[:] = [queued[0]["title"], "playing"]
+        elif volume:
+            VOLUME[0] = min(1.0, body["level"])
 
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), Door)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 print(json.dumps({"pc": f"http://127.0.0.1:{server.server_port}"}), flush=True)
 sys.stdin.read()
-sys.exit(0 if ASKED == ["/api/contract"] * 2 else 4)
+sys.exit(0 if ASKED.count("/api/contract") == 2 else 4)
 """
+SKIP = (judge.SCRIPTS / "skip.toml").read_text("utf-8").replace("hold_s = 1.0\n", "")
 RECORDS = [("r1", "One", 40), ("r2", "Two", 40), ("ends", "Ends", 3)]
 BLANK = {"youtube_id": None, "thumb": None, "channel": None, "added": ""}
 
@@ -81,17 +139,19 @@ class Door(HTTPConnection):
 
 
 type Judged = tuple[int, str, list[Spy], list[list[Any]]]
-type Run = Callable[[str, str], Judged]
+type Run = Callable[[str, str, dict[str, str]], Judged]
 
 
 @pytest.fixture
 def run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> Run:
-    def judged(old: str, new: str) -> Judged:
+    def judged(old: str, new: str, scripts: dict[str, str]) -> Judged:
         apps: list[Spy] = []
         tones: list[list[Any]] = []
-        for where, text in {"old/server.py": old, "new.py": new}.items():
+        files = {"old/server.py": old, "new.py": new}
+        files |= {f"{name}.toml": text for name, text in scripts.items()}
+        for where, text in files.items():
             (tmp_path / where).parent.mkdir(exist_ok=True)
             (tmp_path / where).write_text(text, "utf-8")
 
@@ -104,38 +164,67 @@ def run(
         monkeypatch.setattr(Spy, "waits", [])
         monkeypatch.setattr(Door, "timeouts", [])
         monkeypatch.setattr(judge, "HTTPConnection", Door)
-        monkeypatch.setattr(judge, "NEW", [sys.executable, tmp_path / "new.py"])
+        new_app = [sys.executable, tmp_path / "new.py", *judge.NEW[1:]]
+        monkeypatch.setattr(judge, "NEW", new_app)
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
         flags = ["--old", tmp_path / "old", "--python", sys.executable, "--scratch"]
-        code = judge.main([str(each) for each in [*flags, tmp_path / "s"]])
+        paths = [tmp_path / f"{name}.toml" for name in scripts]
+        code = judge.main([str(each) for each in [*flags, tmp_path / "s", *paths]])
         return code, capsys.readouterr().out, apps, tones
 
     return judged
 
 
-def test_two_apps_that_answer_pass_start_and_each_exits_by_itself(
+def test_two_apps_that_agree_pass_and_each_exits_by_itself(
     run: Run, tmp_path: Path
 ) -> None:
-    code, out, apps, tones = run(OLD, NEW)
+    code, out, apps, tones = run(OLD, NEW, {"skip": SKIP})
     library = tmp_path / "s" / "Ritmelli" / "library"
-    old = cast(list[Any], apps[0].args)
+    seed = tmp_path / "s" / "new" / "skip" / "seed.json"
+    old, new = (cast(list[Any], app.args) for app in apps)
     flags = f"--mock --port {old[4]} --no-browser --so-local --stop-on-stdin-eof"
-    assert (code, out, [app.returncode for app in apps]) == (0, "PASS start\n", [0, 0])
-    assert old[2:] == [*flags.split(), "--data-dir", tmp_path / "s" / "old" / "start"]
-    assert set(Door.timeouts) == {10.0}
-    assert [tone[-2:] for tone in tones] == [
-        [f"sine=duration={s}", library / f"{disc}.wav"] for disc, _, s in RECORDS
-    ]
-    assert json.loads((library / "library.json").read_text("utf-8")) == [
+    shelf = [
         {"id": disc, "title": title, "duration": s, **BLANK}
-        | {"file": f"{disc}.wav", "last_pos": 0}
         for disc, title, s in RECORDS
     ]
+    assert (code, out, [app.returncode for app in apps]) == (0, "PASS skip\n", [0, 0])
+    assert old[2:] == [*flags.split(), "--data-dir", tmp_path / "s" / "old" / "skip"]
+    assert new[2:] == ["-m", "ritmelli.app", "--mock", "--seed", seed]
+    assert set(Door.timeouts) == {10.0}
+    lavfi = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i"]
+    assert tones == [
+        [*lavfi, f"sine=duration={s}", library / f"{disc}.wav"]
+        for disc, _, s in RECORDS
+    ]
+    assert json.loads((library / "library.json").read_text("utf-8")) == [
+        {**record, "file": f"{record['id']}.wav", "last_pos": 0} for record in shelf
+    ]
+    assert json.loads(seed.read_text("utf-8")) == {
+        "library": {"shelf": shelf},
+        "playback": {"track": {"ref": "shelf:r1", "title": "One"}, "status": "playing"},
+        "queue": {"items": [{"qid": "q0", "ref": "shelf:r2", "title": "Two"}]},
+        "mix": {},
+    }
+
+
+def test_a_difference_fails_with_both_values(run: Run) -> None:
+    kept = NEW.replace('DECK[:] = [None, "idle"]', 'DECK[1] = "idle"')
+    said = 'FAIL skip step 2: deck.title old=null new="Two"\n'
+    assert run(OLD, kept, {"skip": SKIP})[:2] == (1, said)
+
+
+def test_a_start_the_old_app_plays_on_top_or_refuses_fails_at_step_0(run: Run) -> None:
+    played = 'said = {"por_cima": True} if body["por_cima"] else {}'
+    by_folder = 'said, status = ({"por_cima": True}, 200) if sys.argv[-1].endswith("top") else ({}, 404)'
+    said = "the old app answered /api/play with"
+    out = f"FAIL top step 0: {said} 200 {{'por_cima': True}}\nFAIL refused step 0: {said} 404 {{}}\n"
+    scripts = {"top": SKIP, "refused": SKIP}
+    assert run(OLD.replace(played, by_folder), NEW, scripts)[:2] == (1, out)
 
 
 def test_a_side_that_exits_fails(run: Run) -> None:
-    said = "FAIL start: the new app exited with 0\n"
-    assert run(OLD, "print('no ports')")[:2] == (1, said)
+    said = "FAIL skip: the new app exited with 0\n"
+    assert run(OLD, "print('no ports')", {"skip": SKIP})[:2] == (1, said)
 
 
 def test_a_side_that_never_answers_fails_and_is_killed_after_2_s(
@@ -146,8 +235,8 @@ def test_a_side_that_never_answers_fails_and_is_killed_after_2_s(
         sleep=slept.append, monotonic=lambda: 2.0 * len(slept)
     )
     monkeypatch.setattr(judge, "time", each_look_takes_2_s)
-    code, out, apps, _ = run("__import__('time').sleep(1)", NEW)
-    assert (code, out) == (1, "FAIL start: the old app was not ready in 60 s\n")
+    code, out, apps, _ = run("__import__('time').sleep(1)", NEW, {"skip": SKIP})
+    assert (code, out) == (1, "FAIL skip: the old app was not ready in 60 s\n")
     assert (len(slept), set(slept), Spy.waits) == (30, {0.05}, [2.0, None] * 2)
     assert apps[0].returncode not in (None, 0)
 

@@ -13,6 +13,7 @@ from ritmelli.kernel.keeper import Keeper, Snapshot
 from ritmelli.kernel.message import Message, message
 from ritmelli.kernel.state import State, visible
 from ritmelli.transports.contract import caps
+from ritmelli.transports.screen import routes, unstored
 
 REMOTE = "X-Ritmelli-Remote"
 REQUEST_ID = "X-Ritmelli-Id"
@@ -121,7 +122,8 @@ def app(
         response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
         try:
             await response.prepare(request)
-            await response.write(_event("caps", caps(contract, role)))
+            can = {"role": role.value, "commands": caps(contract, role)}
+            await response.write(_event("caps", can))
             while now := await newest.take():
                 seen = {"rev": now.rev, "state": visible(now.state, role)}
                 await response.write(_event("state", seen))
@@ -140,5 +142,7 @@ def app(
     made.router.add_post("/api/command/{name}", command)
     made.router.add_get("/api/contract", served)
     made.router.add_get("/api/events", events)
+    made.add_routes(routes(contract))
+    made.on_response_prepare.append(unstored)
     made.on_shutdown.append(stopped)
     return made

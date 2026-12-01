@@ -59,7 +59,7 @@ def test_a_phone_hears_its_caps_then_its_part_of_the_state_at_each_new_rev(
             return [*first, await heard(response)]
 
     assert served(given, phone, talk) == [
-        ("caps", ["volume"]),
+        ("caps", {"role": "phone", "commands": ["volume"]}),
         ("state", {"rev": 0, "state": {"mix": mix(0.5), "keeper_test": {}}}),
         ("state", {"rev": 1, "state": {"mix": mix(0.3), "keeper_test": {}}}),
     ]

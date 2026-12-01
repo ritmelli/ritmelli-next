@@ -1,0 +1,20 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One"}
+status = "playing"
+repeat = true
+error = {key = "queue.play_failed", params = {title = "Two"}, text = "Couldn't play Two."}
+on_top = [{ref = "shelf:r1", title = "Horn"}]
+
+[[step]]
+role = "phone"
+command = "stop"
+args = {}
+reply = {ok = true}
+state = {"playback.status" = "idle", "playback.repeat" = false, "playback.on_top" = [], "queue.history" = [{ref = "mock:one", title = "One"}]}
+
+[[step]]
+role = "pc"
+command = "stop"
+args = {}
+reply = {ok = true}
+state = {"playback.status" = "idle", "queue.history" = [{ref = "mock:one", title = "One"}]}

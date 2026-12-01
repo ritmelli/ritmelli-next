@@ -1,0 +1,18 @@
+from ritmelli.audio.effects import DeckResumed, ResumeDeck
+from ritmelli.features.playback.on_deck_resumed import deck_resumed
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.kernel import Outcome, State
+
+ONE = Track("mock:one", "One")
+RESUMED = DeckResumed(ResumeDeck(), 9, 12.5)
+
+
+def test_the_playing_deck_takes_the_anchor_of_the_resume() -> None:
+    playing = State().put(PlaybackState(ONE, "playing"))
+    after = State().put(PlaybackState(ONE, "playing", anchor=Anchor(9, 12.5)))
+    assert deck_resumed(playing, RESUMED) == Outcome(after)
+
+
+def test_a_resume_that_comes_after_the_deck_paused_again_changes_nothing() -> None:
+    paused = State().put(PlaybackState(ONE, "paused"))
+    assert deck_resumed(paused, RESUMED) == Outcome(paused)
