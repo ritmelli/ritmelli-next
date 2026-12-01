@@ -1,0 +1,29 @@
+import json
+from dataclasses import replace
+
+from ritmelli.features.queue.move import Move
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import Outcome, Rejected, State
+from ritmelli.testing import run
+
+Q1 = Entry("q1", "mock:one", "One")
+Q2 = Entry("q2", "mock:two", "Two")
+S3 = Entry("q3", "mock:three", "Three", similar=True)
+QUEUE = QueueState(items=(Q1, Q2, S3), shuffle=True, built_order=("q3", "q1", "q2"))
+
+
+def test_the_example_moves_its_entry_to_the_top_and_the_built_order_stays() -> None:
+    example = Move(**json.loads(json.dumps(Move.EXAMPLE)))
+    start = replace(QUEUE, items=(Q2, Q1, S3))
+    assert run(start, example) == Outcome(State().put(QUEUE))
+
+
+def test_a_place_before_the_top_is_the_top_and_a_similar_entry_gets_pinned() -> None:
+    assert run(QUEUE, Move("q3", -1)) == Outcome(
+        State().put(replace(QUEUE, items=(replace(S3, pinned=True), Q1, Q2)))
+    )
+
+
+def test_an_entry_that_already_left_refuses_and_changes_nothing() -> None:
+    start = State().put(replace(QUEUE, items=(Q1, S3)))
+    assert run(start, Move("q2", 0)) == Outcome(start, rejected=Rejected("queue.gone"))
