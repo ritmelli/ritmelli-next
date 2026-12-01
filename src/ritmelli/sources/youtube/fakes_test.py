@@ -9,9 +9,11 @@ class FakeYoutubeDL:
     def __init__(self, infos: dict[str, Any], options: dict[str, Any]) -> None:
         self.infos = infos
         self.options = options
+        self.downloads: list[bool] = []
         options["compat_opts"] = set[str]()
 
     def extract_info(self, url: str, download: bool) -> Any:
+        self.downloads.append(download)
         info = self.infos[url]
         if isinstance(info, Exception):
             raise info

@@ -2,11 +2,17 @@
 that were in it do not come back in this session. In v0.7.0: server.py:1402-1406.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={})
 @dataclass(frozen=True)
-class Clear(Command): ...
+class Clear(Command):
+    def apply(self, state: State, /) -> Outcome[Result]:
+        queue = state[QueueState]
+        left = replace(queue, items=(), built_order=())
+        return Outcome(refuse(state.put(left), queue.items))
