@@ -22,7 +22,8 @@ def apartment():
 """
 STA_FIRST = """
 ctypes.windll.ole32.CoInitializeEx(None, 2); enter_com()
-import comtypes; apartment()
+thread = threading.Thread(target=enter_com); thread.start(); thread.join()
+enter_com(); import comtypes; apartment()
 """
 MTA_FIRST = """
 def first():

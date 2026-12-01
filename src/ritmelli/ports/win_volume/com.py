@@ -10,14 +10,12 @@ _entered = threading.local()
 
 
 def enter_com() -> None:
-    if hasattr(_entered, "mode"):
-        return
-    result: int = ctypes.windll.ole32.CoInitializeEx(None, MTA)
-    if result == RPC_E_CHANGED_MODE:
-        mode = STA
-    elif result < 0:
-        raise ctypes.WinError(result)
-    else:
-        mode = MTA
-    sys.__dict__["coinit_flags"] = mode
-    _entered.mode = mode
+    if not hasattr(_entered, "mode"):
+        result: int = ctypes.windll.ole32.CoInitializeEx(None, MTA)
+        if result == RPC_E_CHANGED_MODE:
+            _entered.mode = STA
+        elif result < 0:
+            raise ctypes.WinError(result)
+        else:
+            _entered.mode = MTA
+    sys.__dict__["coinit_flags"] = _entered.mode

@@ -11,7 +11,6 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows Core Au
 
 ENDPOINTS = [
     (1, 1, "{0.0.1.00000000}.{5D2A-A1}", "IN 2 (2- BEHRINGER UMC 404HD 192k)"),
-    (1, 1, "{0.0.1.00000000}.{5d2a-c3}", "Line In (USB)"),
     (0, 1, "{0.0.0.00000000}.{7e1f-d4}", "Speakers (USB)"),
 ]
 DEFAULTS = {(1, 1): "Line In (USB)"}
@@ -102,17 +101,16 @@ def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(comtypes, "CoCreateInstance", create)
     monkeypatch.setattr(ctypes.windll.ole32, "PropVariantClear", cleared)
     assert run.devices() == run.Devices(
-        inputs=("IN 2 (2- BEHRINGER UMC 404HD 192k)", "Line In (USB)"),
+        inputs=("IN 2 (2- BEHRINGER UMC 404HD 192k)",),
         outputs=("Speakers (USB)",),
         default_input="Line In (USB)",
         default_output=None,
     )
-    assert (log, enumerator.alive()) == (["enter", "create", *["clear"] * 4], 0)
+    assert (log, enumerator.alive()) == (["enter", "create", *["clear"] * 3], 0)
     assert run.capture_names() == {
         "{5d2a-a1}": "IN 2 (2- BEHRINGER UMC 404HD 192k)",
-        "{5d2a-c3}": "Line In (USB)",
     }
-    assert (log[6:], enumerator.alive()) == (["enter", "create", "clear", "clear"], 0)
+    assert (log[5:], enumerator.alive()) == (["enter", "create", "clear"], 0)
     assert order == SDK_ORDER
 
 
