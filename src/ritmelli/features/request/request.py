@@ -15,6 +15,12 @@ from ritmelli.sources.effects import SearchTracks
 HITS = Constant(
     3, "hits", why="The remote searched for three hits and took the first one."
 )
+OTHER_HITS = Constant(
+    8, "hits", why="The remote searched for eight hits to pass over those heard."
+)
+EXACT_HITS = Constant(
+    5, "hits", why="The remote searched for five hits to pass over the versions."
+)
 
 
 @command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"text": "zzz"})
@@ -22,7 +28,9 @@ HITS = Constant(
 class Request(Command):
     """text is what to search for, and the spaces at its ends do not count.
     mode now plays the hit in place of the deck.
-    another and exact_title are not read yet: the first hit is the pick."""
+    another picks a hit that is not on the deck, in the queue or played, nor another
+    version of the song on the deck. Without another, exact_title prefers a hit that
+    is not a live, remix or other version the text does not name."""
 
     TIMEOUT = Constant(30.0, "s", why="A request waits on a search, as a search does.")
 
@@ -35,5 +43,13 @@ class Request(Command):
         text = self.text.strip()
         if not text:
             return Outcome(state, rejected=Rejected("request.empty"))
-        searched = SearchTracks(text, int(HITS), 0, tag=self.mode)
+        choice, hits = (
+            ("another", OTHER_HITS)
+            if self.another
+            else ("exact", EXACT_HITS)
+            if self.exact_title
+            else ("", HITS)
+        )
+        tag = f"{self.mode} {choice}".rstrip()
+        searched = SearchTracks(text, int(hits), 0, tag=tag)
         return Outcome(state, reply_on=searched)
