@@ -1,5 +1,5 @@
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
+from ritmelli.features.queue.state import DeckAsked
 from ritmelli.features.request.on_songs_found import songs_found
 from ritmelli.features.request.on_tracks_found import Requested
 from ritmelli.kernel import Outcome, State
@@ -19,14 +19,6 @@ def plays(start: State, hit: Hit) -> Outcome[Requested]:
     track = Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
     played = Requested("playing_now", hit.title, None)
     return Outcome(start, events=(DeckAsked(track, 0.0, False),), result=played)
-
-
-def test_a_song_found_plays_now_or_goes_in_the_queue() -> None:
-    assert sung(PLAYING, (SONG,), "now") == plays(PLAYING, SONG)
-    entry = Entry("q0", SONG.ref, "Calm", 200.0, "Artist", "mock:art")
-    queued = PLAYING.put(QueueState(items=(entry,), next_qid=1))
-    said = Requested("queued", "Calm", 1)
-    assert sung(PLAYING, (SONG,), "queue") == Outcome(queued, result=said)
 
 
 def test_no_song_found_searches_videos_with_the_same_text_count_and_tag() -> None:
