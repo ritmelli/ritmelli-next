@@ -1,0 +1,187 @@
+import shutil
+from pathlib import Path
+
+import pytest
+
+import ritmelli.features
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.devices.state import DevicesState
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.mix.state import MixState
+from ritmelli.features.pairing.state import PairingState, Phone
+from ritmelli.features.telemetry.state import TelemetryState
+from ritmelli.features.voice.state import VoiceState
+from ritmelli.features.window.state import WindowState
+from ritmelli.kernel import Role
+from ritmelli.kernel.command import discover
+from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
+from ritmelli.kernel.keeper import Keeper
+from ritmelli.kernel.state import visible
+from ritmelli.storage.legacy import folder
+from ritmelli.storage.start import load
+
+FIXTURES = Path(__file__).with_name("legacy") / "fixtures"
+REGISTRY = discover(ritmelli.features)
+HASH = "5ed165843af4bcce319be85f499ff5dd389f1673904b8509a75e27b82274cee0"
+MIC = "Microfone (Áudio USB inventado)"
+
+
+@pytest.mark.parametrize("beside", [[], ["Ritmelli/logs"]])
+def test_a_v041_folder_under_vitrola_opens_with_its_records_choices_and_phone(
+    beside: list[str], tmp_path: Path
+) -> None:
+    shutil.copytree(FIXTURES / "v0.4.1", tmp_path, dirs_exist_ok=True)
+    for name in beside:
+        (tmp_path / name).mkdir(parents=True)
+    before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
+
+    found = folder.found(tmp_path)
+    state, notes = load(REGISTRY.slices, found)
+
+    assert (found, notes) == (tmp_path / "Vitrola", ())
+    assert state[LibraryState].shelf == (
+        Record(
+            "fixture0001",
+            "Canção inventada um (Clipe Oficial)",
+            214,
+            "fixture0001",
+            "https://lh3.googleusercontent.com/fixture0001=w544-h544",
+            "Canal Inventado",
+            "2026-11-19T21:07:33",
+            last_position=83.4,
+            plays=7,
+            quick=True,
+            album_title="Canção inventada um",
+            album_artist="Banda Inventada",
+            video_thumb="https://i.ytimg.com/vi/fixture0001/mqdefault.jpg",
+            cover_looked_up=True,
+        ),
+        Record(
+            "fixture0002",
+            "Música de teste dois",
+            187,
+            "fixture0002",
+            "https://i.ytimg.com/vi/fixture0002/mqdefault.jpg",
+            "Outro Canal Inventado",
+            "2026-11-20T09:41:02",
+        ),
+    )
+    assert (state[MixState], state[VoiceState], state[DevicesState]) == (
+        MixState(volume=0.45, monitor_volume=0.6, monitor=True),
+        VoiceState(monitor_volume=0.8),
+        DevicesState(chosen_mic=MIC, chosen_headphones="default"),
+    )
+    assert (state[AutoplayState], state[WindowState], state[TelemetryState]) == (
+        AutoplayState(on=False),
+        WindowState(welcome_seen=True),
+        TelemetryState(choice="off", text_version="1"),
+    )
+    assert state[PairingState].phones == (
+        Phone(
+            "fixture0009",
+            "Android · Chrome",
+            "2026-11-19T22:03:41",
+            "2026-11-20T23:15:08",
+            HASH,
+        ),
+    )
+    assert {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")} == before
+
+
+def test_a_v070_folder_opens_with_its_records_its_11_choices_and_the_phone_key_hash(
+    tmp_path: Path,
+) -> None:
+    shutil.copytree(FIXTURES / "v0.7.0", tmp_path, dirs_exist_ok=True)
+    before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
+
+    found = folder.found(tmp_path)
+    state, notes = load(REGISTRY.slices, found)
+
+    assert (found, notes) == (tmp_path / "Ritmelli", ())
+    assert state[LibraryState].shelf == (
+        Record(
+            "fixture0007",
+            "Ação e reação (Lyric Video)",
+            229,
+            "fixture0007",
+            "https://lh3.googleusercontent.com/fixture0007=w544-h544",
+            "Canal Inventado",
+            "2026-11-28T20:15:09",
+            last_position=30.5,
+            plays=5,
+            quick=True,
+            lufs=-13.1,
+            album_title="Ação e reação",
+            album_artist="Grupo Inventado",
+            video_thumb="https://i.ytimg.com/vi/fixture0007/mqdefault.jpg",
+            cover_looked_up=True,
+        ),
+        Record(
+            "fixture0008",
+            "Sertanejo fictício oito",
+            195,
+            "fixture0008",
+            "https://i.ytimg.com/vi/fixture0008/mqdefault.jpg",
+            "Outro Canal Inventado",
+            "2026-11-29T22:48:51",
+        ),
+    )
+    assert (state[MixState], state[VoiceState], state[DevicesState]) == (
+        MixState(volume=0.6, monitor_volume=0.5, monitor=True, auto_level=True),
+        VoiceState(monitor_volume=0.8),
+        DevicesState(
+            chosen_mic=MIC, chosen_headphones="Fones de ouvido (Áudio USB inventado)"
+        ),
+    )
+    assert (state[AutoplayState], state[WindowState], state[TelemetryState]) == (
+        AutoplayState(on=True),
+        WindowState(welcome_seen=True),
+        TelemetryState(choice="on", text_version="2"),
+    )
+    assert state[PairingState].phones == (
+        Phone(
+            "fixture0009",
+            "Android · Chrome",
+            "2026-11-19T22:03:41",
+            "2026-11-30T19:26:04",
+            HASH,
+        ),
+    )
+    assert {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")} == before
+
+
+def test_a_cut_old_shelf_gives_one_note_and_the_choices_and_phones_still_open(
+    tmp_path: Path,
+) -> None:
+    shutil.copytree(FIXTURES / "v0.7.0", tmp_path, dirs_exist_ok=True)
+    old = tmp_path / "Ritmelli" / "library" / "library.json"
+    old.write_bytes(old.read_bytes()[:430])
+    before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
+
+    state, notes = load(REGISTRY.slices, tmp_path / "Ritmelli")
+
+    assert notes == (
+        (
+            "library/library.json does not open: Unterminated string starting at:"
+            " line 15 column 18 (char 399). None of its records come in this run,"
+            " and it is kept as it is"
+        ),
+    )
+    assert state[LibraryState].shelf == ()
+    assert state[TelemetryState] == TelemetryState(choice="on", text_version="2")
+    assert [phone.id for phone in state[PairingState].phones] == ["fixture0009"]
+    assert {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")} == before
+
+
+def test_the_keeper_starts_with_the_loaded_state_and_the_phone_sees_the_shelf(
+    tmp_path: Path,
+) -> None:
+    shutil.copytree(FIXTURES / "v0.7.0", tmp_path, dirs_exist_ok=True)
+    start = load(REGISTRY.slices, folder.found(tmp_path))
+
+    keeper = Keeper(REGISTRY, executors("mock", EFFECT_PACKAGES), start.state)
+    keeper.start()
+    seen = visible(keeper.snapshot().state, Role.PHONE)["library"]["shelf"]
+    keeper.stop()
+
+    assert seen == start.state[LibraryState].shelf != ()
