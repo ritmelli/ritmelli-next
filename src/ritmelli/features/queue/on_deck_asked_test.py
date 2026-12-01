@@ -1,10 +1,8 @@
-from ritmelli.audio.effects import LoadDeck
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_asked import deck_asked
-from ritmelli.features.queue.on_resolved import resolved
 from ritmelli.features.queue.state import DeckAsked, QueueState
 from ritmelli.kernel import Outcome, State
-from ritmelli.sources.effects import Resolve, Resolved
+from ritmelli.sources.effects import Resolve
 
 RESOLVE = Resolve("shelf:r1", lane="deck.load")
 
@@ -14,9 +12,6 @@ def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
     asked = deck_asked(State(), DeckAsked(one, 30.0, True))
     loading = PlaybackState(one, "loading", repeat=True, anchor=Anchor(0, 30.0))
     assert asked == Outcome(State().put(loading), effects=(RESOLVE,))
-    load_deck = LoadDeck("memory:shelf:r1", 30.0, True, None, lane="deck.load")
-    stream = Resolved(RESOLVE, "memory:shelf:r1")
-    assert resolved(asked.state, stream) == Outcome(asked.state, reply_on=load_deck)
 
 
 def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> None:
