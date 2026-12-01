@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T05:03:21+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run pytest", "time": "2026-12-01T06:19:46+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "eec14342667c36d14badb11ea941512f043c3d3f9422c043ca05ec05c039e08e"
+}
