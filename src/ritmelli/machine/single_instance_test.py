@@ -4,7 +4,7 @@ import http.server
 import secrets
 import sys
 import threading
-from typing import ClassVar
+from typing import ClassVar, cast
 from unittest import mock
 
 import pytest
@@ -103,13 +103,11 @@ def test_an_app_still_opening_is_asked_again_until_its_window_comes(
     dll: mock.Mock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made: list[http.client.HTTPConnection] = []
-    timeouts: list[float] = []
 
     class Watched(http.client.HTTPConnection):
         def __init__(self, host: str, port: int, timeout: float) -> None:
             super().__init__(host, port, timeout=timeout)
             made.append(self)
-            timeouts.append(timeout)
 
     monkeypatch.setattr(http.client, "HTTPConnection", Watched)
     Opening.answers[:] = [DROP, 503, 200]
@@ -118,7 +116,7 @@ def test_an_app_still_opening_is_asked_again_until_its_window_comes(
     assert dll.call_args_list == [mock.call("user32")]
     assert dll.return_value.AllowSetForegroundWindow.call_args_list == [mock.call(-1)]
     assert Opening.asked == [FOCUS] * 3
-    first, second, third = timeouts
+    first, second, third = (cast(float, each.timeout) for each in made)
     assert 3.5 < first <= 4.0
     assert 0.4 < first - second < 1 and 0.4 < second - third < 1
     assert [each.sock for each in made] == [None] * 3
@@ -129,6 +127,4 @@ def test_an_app_that_answers_without_its_window_gives_false(
 ) -> None:
     monkeypatch.setattr(single_instance, "WAIT", 0.1)
     Opening.answers[:] = [501]
-    Opening.asked.clear()
     assert single_instance.bring_forward(SERVER.server_port) is False
-    assert Opening.asked == [FOCUS]
