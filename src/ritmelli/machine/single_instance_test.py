@@ -15,6 +15,7 @@ HANDLE = 500
 NAME = r"Local\ritmelli-test"
 FOCUS = ("/api/command/focus_window", b"{}")
 DROP = 0
+GARBAGE = 1
 
 
 class Opening(http.server.BaseHTTPRequestHandler):
@@ -26,7 +27,9 @@ class Opening(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         Opening.asked.append((self.path, body))
         status = Opening.answers.pop(0)
-        if status == DROP:
+        if status == GARBAGE:
+            self.wfile.write(b"garbage\r\n")
+        if status in (DROP, GARBAGE):
             self.close_connection = True
             return
         self.send_response(status)
@@ -110,7 +113,7 @@ def test_an_app_still_opening_is_asked_again_until_its_window_comes(
             made.append(self)
 
     monkeypatch.setattr(http.client, "HTTPConnection", Watched)
-    Opening.answers[:] = [DROP, 503, 200]
+    Opening.answers[:] = [DROP, GARBAGE, 200]
     Opening.asked.clear()
     assert single_instance.bring_forward(SERVER.server_port) is True
     assert dll.call_args_list == [mock.call("user32")]
