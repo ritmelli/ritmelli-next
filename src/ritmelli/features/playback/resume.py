@@ -1,8 +1,9 @@
 """Resume: the paused deck plays on, and a record at its end plays again from 0. A
 deck paused while its record loads goes back to loading, from its start second. An idle
 deck plays the last record of the history again, from 0, and it leaves the history; with
-an empty history, resume refuses. In v0.7.0: POST /api/resume, server.py:2174-2177 and
-engine.py:3448-3457, where an idle deck did nothing.
+an empty history, resume refuses. As the POST /api/resume in
+`server.py:2174-2177` of `v0.7.0` and `engine.py:3448-3457` of `v0.7.0`, except that an
+idle deck did nothing there.
 """
 
 from dataclasses import dataclass

@@ -2,7 +2,7 @@
 long it is still good for, and the paired phones. With an address a phone can reach, a
 code that ran out or was used gives way to a new one here, so this changes the state;
 without one, there is no code. A burned code does not come back.
-As in server.py:2479-2494 and pareamento.py:95-102 of v0.7.0."""
+As `server.py:2479-2494` of `v0.7.0` and `pareamento.py:95-102` of `v0.7.0`."""
 
 from dataclasses import dataclass
 

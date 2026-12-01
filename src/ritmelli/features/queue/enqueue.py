@@ -2,7 +2,8 @@
 no next, at a random place before them. A video on the shelf goes as its record. The
 remote queues by request, in mode queue. When the deck is idle or its track ended, the
 entry plays now.
-In v0.7.0: server.py:452-481, server.py:1267-1350, comandos.py:162-192.
+As `server.py:452-481` of `v0.7.0`, `server.py:1267-1350` of `v0.7.0` and
+`comandos.py:162-192` of `v0.7.0`.
 """
 
 import re

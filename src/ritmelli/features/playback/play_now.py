@@ -1,6 +1,6 @@
 """Play a video now, from the start and never on top: one on the shelf from its file, and
 another from its stream while it downloads. The track that leaves the deck goes to the
-history. As `server.py:2055-2076` of v0.7.0."""
+history. As `server.py:2055-2076` of `v0.7.0`."""
 
 from dataclasses import dataclass
 

@@ -1,5 +1,6 @@
 """The level of one's own voice in the headphones. It is saved.
-In v0.7.0: voice_mon_vol in POST /api/settings, server.py:2216 and server.py:2222-2223.
+As the voice_mon_vol of POST /api/settings in `server.py:2216` of `v0.7.0` and
+`server.py:2222-2223` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace

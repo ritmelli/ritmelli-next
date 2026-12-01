@@ -1,7 +1,8 @@
 """Choose the microphone and the headphones. The sound opens again on them, and both are
 saved. Only a device the call names must be connected. When it does not open, the call
 refuses and the devices from before come back.
-In v0.7.0: POST /api/devices, server.py:2323-2336 and engine.py:1628-1649.
+As the POST /api/devices in `server.py:2323-2336` of `v0.7.0` and
+`engine.py:1628-1649` of `v0.7.0`.
 """
 
 from dataclasses import dataclass
