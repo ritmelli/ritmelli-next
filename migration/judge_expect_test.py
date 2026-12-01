@@ -41,6 +41,7 @@ CASES: dict[str, tuple[dict[str, Side], str]] = {
 }
 
 
+@pytest.mark.timeout(10)
 @pytest.mark.parametrize("case", CASES)
 def test_a_side_that_ignores_the_action_or_answers_it_otherwise_fails(
     run: Run, monkeypatch: pytest.MonkeyPatch, case: str
@@ -60,6 +61,7 @@ def test_a_side_that_ignores_the_action_or_answers_it_otherwise_fails(
     assert run(OLD, NEW, {"skip": SKIP})[:2] == (1, f"FAIL skip step 1: {said}\n")
 
 
+@pytest.mark.timeout(10)
 def test_a_state_that_does_not_hold_fails(
     run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -71,6 +73,7 @@ def test_a_state_that_does_not_hold_fails(
     assert run(OLD.replace(shown, ends), NEW, {})[:2] == (1, said)
 
 
+@pytest.mark.timeout(15)
 def test_scripts_in_a_row_keep_apart_and_a_step_with_no_expect_is_refused(
     run: Run,
 ) -> None:

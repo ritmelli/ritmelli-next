@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from ritmelli.audio.effects import DeckPaused, PauseDeck
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.state import DeckHeard, LibraryState, Record
 from ritmelli.features.playback.on_deck_paused import deck_paused
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Outcome, State
@@ -20,7 +20,8 @@ def test_the_paused_deck_takes_the_anchor_and_its_record_keeps_the_second() -> N
     shelf = (replace(record, last_position=12.5),)
     paused = replace(deck, anchor=Anchor(9, 12.5))
     after = held.put(LibraryState(shelf=shelf)).put(paused)
-    assert deck_paused(held, PAUSED) == Outcome(after, effects=(SaveShelf(shelf),))
+    heard, save = DeckHeard("shelf:r1", 12.5, False), SaveShelf(shelf)
+    assert deck_paused(held, PAUSED) == Outcome(after, effects=(save,), events=(heard,))
 
 
 @pytest.mark.parametrize(

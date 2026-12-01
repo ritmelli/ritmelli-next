@@ -77,6 +77,7 @@ def test_another_failure_raises_with_its_code(monkeypatch: pytest.MonkeyPatch) -
     assert error.value.winerror == -2147024809
 
 
+@pytest.mark.timeout(15)
 @pytest.mark.parametrize(
     ("script", "printed"),
     [(STA_FIRST, "3 0\n"), (MTA_FIRST, "-1 0\n1 0\n1 0\n")],
