@@ -26,13 +26,6 @@ const CANVAS = "position: absolute; left: 0; top: 0; pointer-events: none; image
  */
 export const rgb = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
-/**
- * @param {number} color
- * @param {number} k
- */
-export const dim = (color, k) =>
-  rgb((color & 255) * k | 0, ((color >> 8) & 255) * k | 0, ((color >> 16) & 255) * k | 0, color >>> 24);
-
 export const OUTLINE = rgb(26, 11, 4);
 export const OUTLINE_SOFT = rgb(46, 20, 9);
 export const SHADOW = rgb(30, 12, 4, 110);
