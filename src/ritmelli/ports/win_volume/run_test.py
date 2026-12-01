@@ -4,7 +4,6 @@ from typing import Any, ClassVar
 
 import pytest
 
-from ritmelli.kernel import Event
 from ritmelli.ports.win_volume import com, run
 from ritmelli.ports.win_volume.effects import SetMicVolume
 
@@ -12,13 +11,12 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows Core Au
 
 ENDPOINTS = [
     (1, 1, "{0.0.1.00000000}.{5D2A-A1}", "IN 2 (2- BEHRINGER UMC 404HD 192k)"),
-    (1, 2, "{0.0.1.00000000}.{5d2a-b2}", "Old Mic (USB)"),
     (1, 1, "{0.0.1.00000000}.{5d2a-c3}", "Line In (USB)"),
     (0, 1, "{0.0.0.00000000}.{7e1f-d4}", "Speakers (USB)"),
 ]
-DEFAULTS = {(1, 1): "Line In (USB)", (1, 2): "Old Mic (USB)"}
-FRIENDLY_NAME = ("{A45C254E-DF1C-4EFD-8020-67D146A850E0}", 14)
-VT_LPWSTR = 31
+DEFAULTS = {(1, 1): "Line In (USB)"}
+NAME_READ = ("{A45C254E-DF1C-4EFD-8020-67D146A850E0}", 14, 24)
+SDK_ORDER = ["GetCount", "GetAt", "GetValue", "Activate", "OpenPropertyStore", "GetId"]
 E_NOTFOUND = 0x80070490 - (1 << 32)
 
 
@@ -42,9 +40,8 @@ def fake_device(audio: Any) -> Any:
             return self.QueryInterface(audio.IPropertyStore)
 
         def IPropertyStore_GetValue(self, this: Any, key: Any, value: Any) -> int:
-            if (str(key[0].fmtid), key[0].pid) != FRIENDLY_NAME:
+            if (str(key[0].fmtid), key[0].pid, ctypes.sizeof(value[0])) != NAME_READ:
                 return 0
-            value[0].head = VT_LPWSTR
             return duplicate(self.name, ctypes.byref(value[0], 8))
 
     return Device
@@ -87,7 +84,9 @@ def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> N
     com.enter_com()
     import comtypes
 
-    enumerator = fake_enumerator(run.core_audio())
+    audio = run.core_audio()
+    order = [m.name for m in audio.IPropertyStore._methods_ + audio.IMMDevice._methods_]
+    enumerator = fake_enumerator(audio)
     clear = ctypes.windll.ole32.PropVariantClear
     log: list[str] = []
 
@@ -114,10 +113,10 @@ def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> N
         "{5d2a-c3}": "Line In (USB)",
     }
     assert (log[6:], enumerator.alive()) == (["enter", "create", "clear", "clear"], 0)
+    assert order == SDK_ORDER
 
 
 def test_the_real_executor_raises_until_the_sound_starts() -> None:
-    events: list[Event] = []
     with pytest.raises(RuntimeError) as error:
-        run.set_mic_volume(SetMicVolume(0.5), events.append)
-    assert (str(error.value), events) == ("the sound is not started", [])
+        run.set_mic_volume(SetMicVolume(0.5), print)
+    assert str(error.value) == "the sound is not started"

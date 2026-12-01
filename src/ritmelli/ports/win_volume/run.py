@@ -102,10 +102,10 @@ def _default(enumerator: Any, flow: int) -> str | None:
     from _ctypes import COMError
 
     try:
-        device = enumerator.GetDefaultAudioEndpoint(flow, MULTIMEDIA)
+        name = _name(enumerator.GetDefaultAudioEndpoint(flow, MULTIMEDIA))
     except COMError:
         return None
-    return _name(device)
+    return name
 
 
 def _devices(enumerator: Any) -> Devices:
