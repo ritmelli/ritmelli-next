@@ -252,8 +252,8 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
   `remote` step sends a new `X-Ritmelli-Id`.
 - `reply` checks the reply: `ok`, with `data` or `error`, and `status`, its HTTP code. A step that expects a refusal
   writes its `status`.
-- `state` checks each `<subject>.<field>` it names in the state that `pc` sees: the first state of a new connection to
-  `GET /api/events`, after the reply when the step also sends.
+- `state` checks each `<subject>.<field>` it names in the state that `pc` sees: a state of a new connection to
+  `GET /api/events` within 2 s, after the reply when the step also sends.
 - `reply` and `state` check only what they hold: in a table, the keys the script writes; in a list, the same length,
   and each item in the same way.
 

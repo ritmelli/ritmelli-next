@@ -4,11 +4,12 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import tomllib
 import uuid
 from collections.abc import Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from http.client import HTTPConnection
 from pathlib import Path
 from typing import IO, Any, cast
@@ -16,6 +17,7 @@ from typing import IO, Any, cast
 START_TIMEOUT = 10.0
 READ_TIMEOUT = 10.0
 STOP_TIMEOUT = 2.0
+SETTLE = 2.0
 SCRIPTS = "src/ritmelli/features"
 OPENED = ("pc", "phone", "remote")
 STEP_KEYS = {"role", "command", "args", "reply", "state"}
@@ -75,13 +77,32 @@ def _sent(ports: dict[str, str], role: str, name: str, args: object) -> tuple[in
         return reply.status, {"text": raw.decode()}
 
 
-def _state(pc: str) -> dict[str, Any]:
-    events = _connection(pc)
+def _mismatches(want: dict[str, Any], seen: dict[str, Any]) -> list[str]:
+    wrong: list[str] = []
+    for path, each in want.items():
+        feature, _, field = path.partition(".")
+        got = seen.get(feature, {}).get(field)
+        if not _matches(each, got):
+            wrong.append(f"{path} {json.dumps(got)} does not match {json.dumps(each)}")
+    return wrong
+
+
+def _state(pc: str, want: dict[str, Any]) -> list[str]:
+    deadline = time.monotonic() + SETTLE
+    events = HTTPConnection(pc.removeprefix("http://"), timeout=SETTLE)
     events.request("GET", "/api/events")
+    sock = events.sock
     lines = iter(events.getresponse())
-    while next(lines) != b"event: state\n":
-        pass
-    return json.loads(next(lines).removeprefix(b"data: "))["state"]
+    wrong, before = ["no state"], b""
+    with suppress(StopIteration, TimeoutError):
+        while wrong and (left := deadline - time.monotonic()) > 0:
+            sock.settimeout(left)
+            line = next(lines)
+            if before == b"event: state\n":
+                seen = json.loads(line.removeprefix(b"data: "))["state"]
+                wrong = _mismatches(want, seen)
+            before = line
+    return wrong
 
 
 def _matches(want: Any, got: Any) -> bool:
@@ -141,14 +162,7 @@ def _step(ports: dict[str, str], step: dict[str, Any]) -> list[str]:
             reply = json.dumps(step["reply"])
             wrong.append(f"the reply {json.dumps(got)} does not match {reply}")
     if "state" in step:
-        seen = _state(ports["pc"])
-        for path, want in step["state"].items():
-            feature, field = path.split(".", 1)
-            got = seen.get(feature, {}).get(field)
-            if not _matches(want, got):
-                wrong.append(
-                    f"{path} {json.dumps(got)} does not match {json.dumps(want)}"
-                )
+        wrong += _state(ports["pc"], step["state"])
     return wrong
 
 
