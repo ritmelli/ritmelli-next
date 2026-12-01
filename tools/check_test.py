@@ -172,6 +172,7 @@ def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_i
     assert check.verify(tmp_path, "origin/main", "HEAD", "feature/x") == 0
 
 
+@pytest.mark.timeout(5)
 def test_a_detached_head_stops_the_run_with_a_message(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
