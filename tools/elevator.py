@@ -2,6 +2,7 @@ import json
 import re
 import runpy
 import sys
+import tomllib
 from collections.abc import Sequence
 from itertools import zip_longest
 from pathlib import Path, PurePosixPath
@@ -22,9 +23,14 @@ ELEVATOR = "rule,born,PRs since,caught writing,escaped to review,last caught".sp
 BASE = "tool,rule,caught writing,last caught".split(",")
 NOTED = "elevator/caught/ holds what each writer's run of the Check noted, not a proof run again."
 GAP = "PRs merged after tools/check.py without their file in elevator/caught/: {}"
+FOUND_IN = "found in,findings,PRs".split(",")
+AFTER_ROUNDS = ("proof", "final-review", "unknown")
+REVIEW = "review.toml"
+SINCE = "PRs merged since review.toml: {}."
 
 Commit = tuple[str, str, set[str]]
 Catch = tuple[str, str, str, str]
+Occurrence = tuple[str, str]
 
 
 def merged(root: Path) -> list[Commit]:
@@ -56,16 +62,16 @@ def caught(root: Path, log: list[Commit]) -> list[Catch]:
     return found
 
 
-def occurrences(issues: list[dict[str, Any]]) -> dict[str, list[str]]:
-    found: dict[str, list[str]] = {}
+def occurrences(issues: list[dict[str, Any]]) -> dict[str, list[Occurrence]]:
+    found: dict[str, list[Occurrence]] = {}
     for issue in issues:
         comments = issue["comments"]
         if len(comments) == LISTED_COMMENTS:
             view = run_gh(*VIEW.format(issue["number"]).split())
             comments = json.loads(view)["comments"]
         texts = [issue["body"], *(comment["body"] for comment in comments)]
-        prs = [n for text in texts for n in OCCURRENCE.findall(text)]
-        found.setdefault(issue["title"].removeprefix("finding: "), []).extend(prs)
+        marks = [mark for text in texts for mark in OCCURRENCE.findall(text)]
+        found.setdefault(issue["title"].removeprefix("finding: "), []).extend(marks)
     return found
 
 
@@ -83,15 +89,42 @@ def row(
     catches: list[Catch],
     rule: str,
     path: str,
-    found: dict[str, list[str]] | None,
+    found: dict[str, list[Occurrence]] | None,
 ) -> list[str]:
     after = since(log, path)
     prs = [pr for _, pr, _ in after[:-1] if pr]
     before = {pr for _, pr, _ in log} - {*prs}
     born = after[-1][0] if after else "-"
-    review = "-" if found is None else str(sum(pr in prs for pr in found.get(rule, [])))
+    review = (
+        "-" if found is None else str(sum(pr in prs for pr, _ in found.get(rule, [])))
+    )
     count, last = counted([c for c in catches if after and c[0] not in before], rule)
     return [rule, born, str(len(prs)), count, review, last]
+
+
+def found_in(
+    root: Path,
+    log: list[Commit],
+    catches: list[Catch],
+    found: dict[str, list[Occurrence]] | None,
+) -> list[list[str]]:
+    prs = {pr for _, pr, _ in log}
+    marks = [
+        (pr, where or "unknown")
+        for each in (found or {}).values()
+        for pr, where in each
+        if pr in prs
+    ]
+    review = tomllib.loads((root / REVIEW).read_text("utf-8"))
+    names = [f"round-{n}" for n in range(1, review["rounds"] + 1)]
+    above = [w for _, w in marks if w.startswith("round-") and w not in names]
+    names += sorted(dict.fromkeys(above))
+    rows = [["writing", str(len(catches)), str(len({catch[0] for catch in catches}))]]
+    for name in [*names, *AFTER_ROUNDS]:
+        hits = [pr for pr, where in marks if where == name]
+        counts = [str(len(hits)), str(len({*hits}))]
+        rows.append([name, *(["-", "-"] if found is None else counts)])
+    return rows
 
 
 def table(title: str, rows: list[Sequence[str]]) -> str:
@@ -117,6 +150,8 @@ def main(root: Path, offline: bool) -> int:
     after = since(log, "tools/check.py")[:-1]
     print(table("Elevator", [ELEVATOR, *lint, *ruff]))
     print(table("Base", [BASE, *base]))
+    print(table("Found in", [FOUND_IN, *found_in(root, log, catches, found)]))
+    print(SINCE.format(len([pr for _, pr, _ in since(log, REVIEW)[:-1] if pr])))
     print(NOTED)
     print(GAP.format(sum(CAUGHT not in paths for _, pr, paths in after if pr)))
     return 0
