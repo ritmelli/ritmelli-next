@@ -54,6 +54,7 @@ def _open(argv: Sequence[str]) -> subprocess.Popen[bytes]:
     pipe = subprocess.PIPE
     return subprocess.Popen(
         argv,
+        cwd=program.parent,
         stdin=pipe,
         stdout=pipe,
         stderr=pipe,

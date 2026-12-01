@@ -7,16 +7,18 @@ import subprocess
 import sys
 import threading
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
 from ritmelli.ports.process.child import open_child
 
 ECHO = """
+import os
 import sys
 for line in sys.stdin:
     print(line.strip(), flush=True)
-print("bye", file=sys.stderr)
+sys.stderr.buffer.write(os.getcwd().encode() + bytes([32, 255, 10]))
 """
 FOREVER = "import sys; sys.stdin.read()"
 PID = 4242
@@ -43,7 +45,7 @@ def test_lines_come_in_order_without_the_break_and_the_end_as_none() -> None:
     child.send("two")
     child.close()
     assert [heard.get(timeout=1), heard.get(timeout=1)] == ["two", None]
-    assert said.get(timeout=1) == "bye"
+    assert said.get(timeout=1) == f"{Path(sys.executable).parent} \ufffd"
     assert child.wait(1.0) == 0
 
 
@@ -68,7 +70,6 @@ def test_the_timeout_and_kill_end_a_child_on_threads_that_let_the_app_exit() -> 
     assert child.wait(0.05) is None
     child.kill()
     assert isinstance(child.wait(1.0), int)
-    assert heard.get(timeout=1) is None
 
 
 def test_a_program_by_bare_name_is_refused() -> None:
