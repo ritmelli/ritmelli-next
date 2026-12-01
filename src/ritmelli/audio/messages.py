@@ -163,3 +163,8 @@ class Measured(AudioEvent):
     token: int
     lufs: float
     whole: bool
+
+
+@dataclass(frozen=True)
+class Loop(AudioCommand):
+    on: bool

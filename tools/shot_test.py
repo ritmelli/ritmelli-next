@@ -108,6 +108,7 @@ def pressed(kind: str) -> Asked:
     return "Input.dispatchMouseEvent", said, "s"
 
 
+@pytest.mark.timeout(10)
 def test_each_step_runs_in_its_order_and_a_page_that_fits_is_shot(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -143,6 +144,7 @@ def test_each_step_runs_in_its_order_and_a_page_that_fits_is_shot(
     assert (first.stdin is not None, profile.exists()) == (True, False)
 
 
+@pytest.mark.timeout(10)
 def test_a_step_that_finds_nothing_and_a_page_wider_than_the_screen_fail(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -160,6 +162,7 @@ def test_a_step_that_finds_nothing_and_a_page_wider_than_the_screen_fail(
     assert (code, [c[0] for c, _ in made], sent) == (1, [sys.executable, "chrome"], [])
 
 
+@pytest.mark.timeout(10)
 def test_a_page_that_never_gets_ready_is_not_shot_and_both_processes_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -171,6 +174,7 @@ def test_a_page_that_never_gets_ready_is_not_shot_and_both_processes_end(
     assert [each.returncode != 0 for _, each in made] == [False, True]
 
 
+@pytest.mark.timeout(5)
 def test_a_browser_that_exits_before_its_address_ends_the_mock_and_exits_with_1(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

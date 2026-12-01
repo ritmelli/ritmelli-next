@@ -5,6 +5,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
+
 TOOLS = Path(__file__).parent
 PLACES = (
     "mutation/mutate.py",
@@ -59,6 +61,7 @@ FOUND = {
 }
 
 
+@pytest.mark.timeout(10)
 def test_each_place_takes_the_test_files_from_a_planted_pytest_ini(
     tmp_path: Path,
 ) -> None:

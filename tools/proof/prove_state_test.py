@@ -47,6 +47,7 @@ def proved(tmp_path: Path, writes: list[tuple[float, bytes]], late: float = 0.0)
         server.server_close()
 
 
+@pytest.mark.timeout(5)
 def test_a_state_that_matches_after_one_that_does_not_passes(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -54,6 +55,7 @@ def test_a_state_that_matches_after_one_that_does_not_passes(
     assert capsys.readouterr().out.splitlines() == ["PASS volume.proof.toml step 1"]
 
 
+@pytest.mark.timeout(5)
 def test_a_state_whose_data_line_comes_after_the_deadline_fails_with_the_last_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -63,6 +65,7 @@ def test_a_state_whose_data_line_comes_after_the_deadline_fails_with_the_last_on
     assert capsys.readouterr().out.splitlines() == [FAILED]
 
 
+@pytest.mark.timeout(5)
 def test_a_stream_that_ends_before_its_state_matches_fails_at_once(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -70,6 +73,7 @@ def test_a_stream_that_ends_before_its_state_matches_fails_at_once(
     assert capsys.readouterr().out.splitlines() == [FAILED]
 
 
+@pytest.mark.timeout(5)
 def test_a_state_seen_when_2_s_are_over_on_the_monotonic_clock_does_not_count(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -81,6 +85,7 @@ def test_a_state_seen_when_2_s_are_over_on_the_monotonic_clock_does_not_count(
     ]
 
 
+@pytest.mark.timeout(10)
 def test_a_stream_that_holds_its_headers_past_the_deadline_times_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
