@@ -1,0 +1,65 @@
+from dataclasses import replace
+
+from ritmelli.audio.effects import ReadPosition, SeekDeck
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.ops.went_back import WentBack
+from ritmelli.features.queue.previous import Previous
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import Outcome, Rejected, State
+from ritmelli.sources.effects import Resolve
+from ritmelli.testing import run
+
+ONE = Track("mock:one", "One")
+TWO = Track("mock:two", "Two")
+LOADING = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
+RESOLVE = Resolve("mock:one", lane="deck.load")
+
+
+def test_the_example_with_nothing_played_refuses_and_an_empty_deck_plays_the_last() -> (
+    None
+):
+    example = Previous(**(Previous.EXAMPLE or {}))
+    assert run(State(), example) == Outcome(
+        State(), rejected=Rejected("queue.no_previous")
+    )
+    stopped = (
+        State()
+        .put(QueueState(history=(ONE,)))
+        .put(PlaybackState(anchor=Anchor(0, 60.0)))
+    )
+    assert run(stopped, Previous()) == Outcome(
+        State().put(QueueState()).put(LOADING),
+        effects=(RESOLVE,),
+        result=WentBack("previous"),
+    )
+
+
+def test_a_record_on_the_deck_reads_its_second_or_with_no_history_starts_over() -> None:
+    playing = State().put(QueueState(history=(ONE,))).put(PlaybackState(TWO, "playing"))
+    assert run(playing, Previous()) == Outcome(
+        playing, reply_on=ReadPosition("mock:two")
+    )
+    ended = State().put(PlaybackState(TWO, "ended"))
+    assert run(ended, Previous()) == Outcome(
+        State().put(PlaybackState(TWO, "playing")),
+        effects=(SeekDeck(0.0),),
+        result=WentBack("start"),
+    )
+
+
+def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past() -> (
+    None
+):
+    history = QueueState(history=(ONE,))
+    two = PlaybackState(TWO, "loading", anchor=Anchor(0, 3.0), starting=True)
+    queue = QueueState(items=(Entry("q0", "mock:two", "Two"),), next_qid=1)
+    assert run(State().put(history).put(two), Previous()) == Outcome(
+        State().put(queue).put(LOADING),
+        effects=(RESOLVE,),
+        result=WentBack("previous"),
+    )
+    held = replace(two, status="paused", anchor=Anchor(0, 30.0))
+    for start in (State().put(history).put(held), State().put(two)):
+        assert run(start, Previous()) == Outcome(
+            start, rejected=Rejected("queue.loading")
+        )

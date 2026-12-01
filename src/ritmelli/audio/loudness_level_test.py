@@ -18,6 +18,7 @@ from ritmelli.audio.messages import (
     Load,
     Measured,
     Started,
+    Starved,
 )
 
 
@@ -116,6 +117,7 @@ def test_a_measure_goes_out_once_and_a_whole_one_before_its_end() -> None:
     assert list(outbox) == [
         Started(token=7, frame=480, seconds=0.0),
         Measured(token=7, lufs=-8.0, whole=False),
+        Starved(token=7, frame=960),
         Measured(token=7, lufs=-8.5, whole=True),
         Ended(token=7, frame=2400, seconds=0.01),
     ]

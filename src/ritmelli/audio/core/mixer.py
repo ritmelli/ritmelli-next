@@ -13,15 +13,22 @@ from ritmelli.audio.messages import (
     CHANNELS,
     AudioCommand,
     AudioEvent,
+    Continue,
+    Continued,
     CutVoice,
     Ended,
     Failed,
+    Held,
+    Hold,
+    Jump,
     Load,
     Measured,
     MonitorMusic,
     MonitorVoice,
+    Moved,
     MusicGain,
     Started,
+    Starved,
     Unload,
 )
 
@@ -34,9 +41,12 @@ class Out(NamedTuple):
 @dataclass
 class Loaded:
     token: int
-    started: bool
-    over: bool
-    measure: Measure | None
+    started: bool = False
+    over: bool = False
+    paused: bool = False
+    fed: bool = False
+    jump: Jump | None = None
+    measure: Measure | None = None
 
 
 class Mixer:
@@ -74,7 +84,8 @@ class Mixer:
         for index, loaded in enumerate(self._loaded):
             if loaded is not None and not loaded.over:
                 self._measured(self._decks[index], loaded)
-                self._play(self._decks[index], loaded)
+                if not loaded.paused:
+                    self._play(self._decks[index], loaded)
         np.multiply(self._music, max(self._gain, self._music_level), out=self._game)
         self._levels.hear("track", self._game)
         np.multiply(self._music, self._gain, out=self._game)
@@ -99,10 +110,20 @@ class Mixer:
     def _apply(self, command: AudioCommand) -> None:
         match command:
             case Load():
+                self._settle(self._loaded[command.deck])
                 self._decks[command.deck].switch(command.generation, command.seconds)
-                self._loaded[command.deck] = Loaded(command.token, False, False, None)
+                self._loaded[command.deck] = Loaded(command.token)
             case Unload():
+                self._settle(self._loaded[command.deck])
                 self._loaded[command.deck] = None
+            case Hold():
+                seconds = self._pause(command.deck, True)
+                self._outbox.append(Held(command.token, self.frame, seconds))
+            case Continue():
+                seconds = self._pause(command.deck, False)
+                self._outbox.append(Continued(command.token, self.frame, seconds))
+            case Jump():
+                self._jump(command)
             case MusicGain():
                 self._gain = command.level
             case MonitorMusic():
@@ -114,6 +135,32 @@ class Mixer:
             case _:
                 pass
 
+    def _pause(self, index: int, paused: bool) -> float:
+        loaded = self._loaded[index]
+        if loaded is None:
+            return 0.0
+        loaded.paused = paused and not loaded.over
+        return self._decks[index].seconds
+
+    def _jump(self, jump: Jump) -> None:
+        loaded = self._loaded[jump.deck]
+        if loaded is None:
+            self._outbox.append(Moved(jump.token, self.frame, 0.0))
+            return
+        self._settle(loaded)
+        self._decks[jump.deck].switch(jump.generation, jump.seconds)
+        loaded.over = False
+        loaded.fed = False
+        loaded.jump = jump
+        if loaded.paused:
+            self._settle(loaded)
+
+    def _settle(self, loaded: Loaded | None) -> None:
+        if loaded is not None and loaded.jump is not None:
+            jump = loaded.jump
+            loaded.jump = None
+            self._outbox.append(Moved(jump.token, self.frame, jump.seconds))
+
     def _measured(self, deck: Deck, loaded: Loaded) -> None:
         measure = deck.measure
         if measure is not None and measure is not loaded.measure:
@@ -123,15 +170,22 @@ class Mixer:
     def _play(self, deck: Deck, loaded: Loaded) -> None:
         seconds = deck.seconds
         block = deck.take()
+        failed = deck.failed
         if block is not None:
             if not loaded.started:
                 loaded.started = True
                 self._outbox.append(Started(loaded.token, self.frame, seconds))
+            self._settle(loaded)
+            loaded.fed = True
             np.add(self._music, block, out=self._music)
-        elif deck.ended:
+        elif failed is not None and not loaded.started:
+            loaded.over = True
+            self._outbox.append(Failed(loaded.token, failed))
+        elif deck.ended or failed is not None:
             self._measured(deck, loaded)
+            self._settle(loaded)
             loaded.over = True
             self._outbox.append(Ended(loaded.token, self.frame, deck.seconds))
-        elif deck.failed is not None:
-            loaded.over = True
-            self._outbox.append(Failed(loaded.token, deck.failed))
+        elif loaded.fed:
+            loaded.fed = False
+            self._outbox.append(Starved(loaded.token, self.frame))
