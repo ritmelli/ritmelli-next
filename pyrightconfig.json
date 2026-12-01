@@ -4,8 +4,5 @@
   "pythonPlatform": "Windows",
   "typeCheckingMode": "strict",
   "enableTypeIgnoreComments": false,
-  "reportUninitializedInstanceVariable": "error",
-  "executionEnvironments": [
-    {"root": "src/ritmelli/machine/processes.py", "reportUninitializedInstanceVariable": "none"}
-  ]
+  "reportUninitializedInstanceVariable": "error"
 }
