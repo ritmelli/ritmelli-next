@@ -1,3 +1,4 @@
+from ritmelli.features.library.state import LibraryState
 from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.retire import retire
@@ -8,9 +9,10 @@ from ritmelli.kernel import Outcome, Result, State, on
 
 @on(DeckAsked)
 def deck_asked(state: State, event: DeckAsked, /) -> Outcome[Result]:
-    leaving = state[PlaybackState].track
-    video = video_of(state, event.track.ref)
-    same = leaving is not None and video_of(state, leaving.ref) == video
-    left = state if same else retire(state)
+    leaving, asked = state[PlaybackState].track, event.track.ref
+    downloads = state[LibraryState].downloads
+    fetched = {f"shelf:{each.record_id}": each.id for each in downloads}
+    same = {asked, video_of(state, asked), fetched.get(asked)}
+    left = state if leaving is not None and leaving.ref in same else retire(state)
     state, resolve = load(left, event.track, event.start, event.repeat)
     return Outcome(state, effects=(resolve,))

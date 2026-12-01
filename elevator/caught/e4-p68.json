@@ -5,5 +5,5 @@
     {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-01T12:39:41+00:00", "tool": "python tools/lint/run.py"},
     {"file": "src/ritmelli/features/library/on_downloaded_test.py", "rule": "packed-module-constants", "time": "2026-12-01T12:39:41+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "f5857c7431bb07eec4a94af46a1e8b11908a0af3f1c47c9b7c39532f121487f2"
+  "fingerprint": "02ca5e7e79066670f6db2c92235166ae82477fd9895d26f2a479c2e02fd6c784"
 }

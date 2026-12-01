@@ -10,7 +10,7 @@ TWO = "youtube:bbbbbbbbbbb"
 
 def test_a_failed_download_goes_again_beside_the_others_and_then_waits() -> None:
     again = Download(TWO, "download", "Two", "running", 0.0, None, None, True, 0.0)
-    three = replace(again, id="youtube:ccccccccccc", play=False)
+    three = replace(again, id="youtube:ccccccccccc")
     start = State().put(LibraryState(downloads=(replace(again, status="error"), three)))
     after = State().put(LibraryState(downloads=(three, again)))
     asked, sent = DownloadAsked(TWO, "Two", True), (DownloadAudio(TWO, TWO),)

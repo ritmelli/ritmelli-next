@@ -1,4 +1,6 @@
-from ritmelli.features.library.state import LibraryState, Record
+import pytest
+
+from ritmelli.features.library.state import Download, LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_asked import deck_asked
 from ritmelli.features.queue.state import DeckAsked, QueueState
@@ -6,6 +8,7 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import FindAudio
 
 FIND = FindAudio("r1", lane="deck.load")
+LINK = "youtube:https://www.youtube.com/live/aaaaaaaaaaa"
 
 
 def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
@@ -26,10 +29,12 @@ def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> Non
     assert deck_asked(playing, asked) == Outcome(after, effects=(FIND,))
 
 
-def test_the_video_on_the_deck_asked_as_its_record_stays_out_of_the_history() -> None:
+@pytest.mark.parametrize("ref", ("youtube:aaaaaaaaaaa", "shelf:r1", LINK))
+def test_the_song_on_the_deck_asked_again_stays_out_of_the_history(ref: str) -> None:
     record = Record("r1", "One", None, "aaaaaaaaaaa", None, None, "")
-    video = PlaybackState(Track("youtube:aaaaaaaaaaa", "One"), "loading")
-    start = State().put(LibraryState(shelf=(record,))).put(video)
+    fetched = Download(LINK, "download", "One", "done", 1.0, None, "r1", False, 0.0)
+    library = LibraryState(shelf=(record,), downloads=(fetched,))
+    start = State().put(library).put(PlaybackState(Track(ref, "One"), "loading"))
     one = Track("shelf:r1", "One")
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 5.0), starting=True)
     asked = deck_asked(start, DeckAsked(one, 5.0, False))

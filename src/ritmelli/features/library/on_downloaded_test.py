@@ -42,8 +42,9 @@ def test_the_old_copy_goes_and_another_deck_stays(deck: PlaybackState) -> None:
     hit = Hit("mock:two", "Two", 180.0, "Mock", None)
     event = Downloaded(DownloadAudio("mock:two", "mock:two"), "two.mock", hit, ADDED)
     record = Record("two", "Two", 180.0, None, None, "Mock", ADDED)
-    start = State().put(LibraryState(shelf=(replace(record, title="Old"),))).put(deck)
-    assert downloaded(start, event) == Outcome(
-        start.put(LibraryState(shelf=(record,))),
-        effects=(SaveShelf((record,), (AudioFile("two", "two.mock"),)),),
+    kept = replace(record, id="one")
+    start = State().put(LibraryState(shelf=(kept, replace(record, title="Old"))))
+    assert downloaded(start.put(deck), event) == Outcome(
+        start.put(LibraryState(shelf=(kept, record))).put(deck),
+        effects=(SaveShelf((kept, record), (AudioFile("two", "two.mock"),)),),
     )
