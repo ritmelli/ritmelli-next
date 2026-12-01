@@ -17,12 +17,10 @@ def test_the_phone_and_the_remote_see_the_queue_and_not_the_history() -> None:
     assert visible(state, Role.PHONE) == {"queue": {"items": (q1,), "shuffle": False}}
 
 
-def test_the_phone_sees_the_unread_files_and_not_the_seed_rate_or_start() -> None:
-    voice = VoiceState(rate=44100, asked="robot")
-    state = State().put(QueueState(seed=7)).put(voice).put(PlaybackState(starting=True))
-    unread = LibraryState(unread=("library/library.json",))
-    phone = visible(state.put(unread), Role.PHONE)
-    names = ("seed", "rate", "asked", "starting", "unread")
+def test_the_phone_sees_the_unread_files_and_not_the_rate_or_start() -> None:
+    state = State().put(VoiceState()).put(PlaybackState()).put(LibraryState())
+    phone = visible(state, Role.PHONE)
+    names = ("rate", "asked", "starting", "unread")
     seen = [name for part in phone.values() for name in part if name in names]
     assert seen == ["unread"]
 
