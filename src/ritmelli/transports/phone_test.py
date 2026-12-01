@@ -1,26 +1,100 @@
+import asyncio
+
+import pytest
+from aiohttp import ClientSession, DummyCookieJar, web
 from aiohttp.test_utils import make_mocked_request
 
+from ritmelli.features.pairing.disconnect import Disconnect
 from ritmelli.features.pairing.ops.hashed import hashed
-from ritmelli.features.pairing.state import PairingState, Phone
+from ritmelli.features.pairing.state import PairingState, Phone, PhoneSeen
 from ritmelli.kernel import Role, State
 from ritmelli.kernel.command import Registry
+from ritmelli.kernel.contract import contract
 from ritmelli.kernel.keeper import Keeper
+from ritmelli.kernel.keeper_test import started
+from ritmelli.transports import phone
+from ritmelli.transports.events_test import EVENTS, heard
 from ritmelli.transports.http_local import COOKIE, PHONE
-from ritmelli.transports.phone import by_address
+from ritmelli.transports.http_local_test import Client, served
+from ritmelli.transports.phone import by_address, by_cookie
+
+TWO = (Phone("p1", "", "", "", hashed("one")), Phone("p2", "", "", "", hashed("two")))
+
+
+def keyed(key: str, /) -> dict[str, str]:
+    return {"Cookie": f"{COOKIE}={key}"}
+
+
+def from_phone(path: str, key: str, /) -> web.Request:
+    return make_mocked_request("GET", path, headers=keyed(key))
 
 
 def test_the_loopback_is_the_pc_and_a_phone_is_known_only_by_its_cookie() -> None:
     paired = Phone("p1", "Android · Chrome", "", "", hashed("good-key"))
     state = State().put(PairingState(phones=(paired,)))
     role_of = by_address(Keeper(Registry({}, (PairingState,), {}), {}, state))
-    cookie = {"Cookie": f"{COOKIE}=good-key"}
     asked: list[tuple[str, dict[str, str]]] = [
         ("127.0.0.1", {}),
         ("192.0.2.5", {}),
-        ("192.0.2.5", cookie),
+        ("192.0.2.5", keyed("good-key")),
     ]
     seen: list[tuple[Role, str | None]] = []
     for remote, headers in asked:
         request = make_mocked_request("GET", "/", headers=headers).clone(remote=remote)
         seen.append((role_of(request), request.get(PHONE)))
     assert seen == [(Role.PC, None), (Role.PUBLIC, None), (Role.PHONE, "p1")]
+
+
+def test_a_phone_is_seen_at_its_first_api_request_and_again_only_300_s_later(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = State().put(PairingState(phones=TWO))
+    keeper = Keeper(Registry({}, (PairingState,), {}), {}, state)
+    posted: list[PhoneSeen] = []
+    moment = [0.0]
+    monkeypatch.setattr(keeper, "post", posted.append)
+    monkeypatch.setattr(phone, "clock", lambda: moment[0])
+    role_of = by_cookie(keeper)
+    listening = from_phone("/api/events", "one")
+    steps = [
+        (0.0, listening),
+        (0.0, from_phone("/api/command/skip", "one")),
+        (0.0, from_phone("/api/events", "two")),
+        (299.0, from_phone("/api/command/skip", "one")),
+        (300.0, from_phone("/t/ritmelli/", "one")),
+        (300.0, from_phone("/api/command/skip", "one")),
+        (600.0, listening),
+    ]
+    counts: list[int] = []
+    for at, request in steps:
+        moment[0] = at
+        role_of(request)
+        counts.append(len(posted))
+    assert counts == [1, 1, 2, 2, 2, 3, 3]
+    assert [each.id for each in posted] == ["p1", "p2", "p1"]
+
+
+def test_the_events_of_a_disconnected_phone_say_so_and_end_and_another_phones_go_on(
+    request: pytest.FixtureRequest,
+) -> None:
+    registry = Registry({"disconnect": Disconnect}, (PairingState,), {})
+    state = State().put(PairingState(phones=TWO))
+    keeper = started(request, Keeper(registry, {}, state))
+
+    async def talk(client: Client) -> list[object]:
+        url = client.make_url(EVENTS)
+        async with (
+            ClientSession(cookie_jar=DummyCookieJar()) as phones,
+            phones.get(url, headers=keyed("one")) as left,
+            phones.get(url, headers=keyed("two")) as stays,
+        ):
+            for each in (left, stays):
+                await heard(each)
+                await heard(each)
+            asked = keeper.submit("disconnect", {"id": "p1"}, Role.PC, "")
+            await asyncio.wrap_future(asked)
+            return [await heard(left), await left.content.read(), await heard(stays)]
+
+    said = served((keeper, contract(registry)), by_cookie(keeper), talk)
+    assert said[:2] == [("disconnected", {}), b""]
+    assert said[2] == ("state", {"rev": 1, "state": {"pairing": {}}})
