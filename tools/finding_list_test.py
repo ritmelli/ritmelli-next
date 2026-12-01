@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import finding
@@ -5,9 +6,21 @@ import pytest
 from finding_test import ISSUES, FakeGh, record
 
 
-def test_no_issue_prints_no_findings_yet(capsys: pytest.CaptureFixture[str]) -> None:
-    assert finding.main(["list"], FakeGh()) == 0
-    assert capsys.readouterr().out == "no findings yet\n"
+def test_no_issue_prints_no_findings_yet(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[tuple[list[str], float]] = []
+
+    def run(
+        command: list[str], timeout: float, **_: object
+    ) -> subprocess.CompletedProcess[str]:
+        asked.append((command[:2], timeout))
+        return subprocess.CompletedProcess(command, 0, "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert finding.main(["list"]) == 0
+    said = (capsys.readouterr().out, asked)
+    assert said == ("no findings yet\n", [(["gh", "api"], 60.0)])
 
 
 def test_two_findings_print_their_prs_with_promote_first(
