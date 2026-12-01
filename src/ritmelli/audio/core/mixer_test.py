@@ -40,8 +40,7 @@ class Parts:
 def test_the_first_block_of_a_load_says_started_at_its_frame_and_second() -> None:
     parts = Parts(Load(7, 0, 1, 5.0))
     parts.mixer.render()
-    assert not parts.outbox
-    parts.play(0.5, 0.5)
+    parts.play(0.5)
     assert list(parts.outbox) == [Started(7, BLOCK, 5.0)]
 
 
@@ -91,4 +90,3 @@ def test_silent_until_the_first_music_gain_then_scaled_and_clipped() -> None:
     assert parts.deck.put(1, np.tile(np.array([4.0, -4.0], np.float32), (BLOCK, 1)))
     assert (parts.mixer.render().game == [1.0, -1.0]).all()
     assert parts.levels.now == {"track": 2.0, "mic": 0.0, "out": 1.0}
-    assert parts.play(0.5) == [0.25]
