@@ -1,0 +1,13 @@
+[[step]]
+role = "phone"
+command = "monitor_volume"
+args = {level = 2.0}
+reply = {ok = true, data = {level = 1.0}}
+state = {"mix.monitor_volume" = 1.0}
+
+[[step]]
+role = "pc"
+command = "monitor_volume"
+args = {level = 0.25}
+reply = {ok = true, data = {level = 0.25}}
+state = {"mix.monitor_volume" = 0.25}
