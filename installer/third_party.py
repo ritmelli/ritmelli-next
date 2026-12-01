@@ -11,12 +11,15 @@ freezes the exe, with the python of the build venv:
 - Python, by the LICENSE.txt of its install, and PyInstaller, whose bootloader is the
   start of ritmelli.exe;
 - each part of COMPONENTS, such as the WebView2 SDK inside pywebview, whose marking
-  file is in its folder of _internal\\, with the texts it names in installer/licenses/.
+  file is in its folder of _internal\\, with the texts it names in installer/licenses/;
+- each folder of _internal\\ with a font, such as ui\\src\\fonts, with the license
+  texts in that folder.
 
 A name of no package in the venv and of no folder of COMPONENTS, a package with no
-license text, or a library of Python in _internal\\ whose text that LICENSE.txt lacks,
-stops the build rather than ship a setup that lacks a notice. The repo keeps a
-third-party license text only for a part that ships without one.
+license text, a folder with a font and no license text, or a library of Python in
+_internal\\ whose text that LICENSE.txt lacks, stops the build rather than ship a
+setup that lacks a notice. The repo keeps a third-party license text only for a part
+that ships without one.
 """
 
 import csv
@@ -42,7 +45,8 @@ COMPONENTS = (
         ("webview2-LICENSE.txt", "webview2-NOTICE.txt"),
     ),
 )
-LICENSE_NAME = re.compile(r"LICEN[CS]E|COPYING|NOTICE|COPYRIGHT", re.IGNORECASE)
+LICENSE_NAME = re.compile(r"LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|OFL", re.IGNORECASE)
+FONTS = {".woff2", ".woff", ".ttf", ".otf"}
 PYTHON_LIBRARIES = {
     "libcrypto-*.dll": "Apache License",
     "libssl-*.dll": "Apache License",
@@ -195,6 +199,24 @@ def component_sections(app: Path) -> list[Section]:
     ]
 
 
+def font_sections(app: Path) -> list[Section]:
+    inside = app / "_internal"
+    sections: list[Section] = []
+    for folder in sorted(
+        {path.parent for path in inside.rglob("*") if path.suffix in FONTS}
+    ):
+        title = str(PureWindowsPath("_internal", folder.relative_to(inside)))
+        found = [
+            (path.relative_to(inside).as_posix(), read(path))
+            for path in folder.iterdir()
+            if LICENSE_NAME.search(path.name)
+        ]
+        if not found:
+            sys.exit(f"{title} has a font but no license text")
+        sections.append((title, SEE, joined(found)))
+    return sections
+
+
 def write(out: Path, version: str, sections: list[Section]) -> list[str]:
     """Writes the list of the parts, then the text of each, and returns the list."""
     listing = [f"  {title:<40} {named}" for title, named, _ in sections]
@@ -218,6 +240,7 @@ def main(args: list[str]) -> None:
         python_section(app),
         *package_sections(frozen_names(app) - {folder for folder, *_ in COMPONENTS}),
         *component_sections(app),
+        *font_sections(app),
     ]
     version = (app / "_internal" / "version.txt").read_text(encoding="ascii")
     listing = write(out, version, sections)
