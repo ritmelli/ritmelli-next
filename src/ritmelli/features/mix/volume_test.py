@@ -12,7 +12,7 @@ def test_a_level_stays_from_0_to_1_and_goes_to_the_music_and_the_settings() -> N
     assert ends == [VolumeSet(1.0), VolumeSet(0.0)]
     assert run(silent, Volume(level=0.5)) == Outcome(
         State().put(MixState(volume=0.5)),
-        effects=(SetMusicGain(0.5), SaveSettings("volume", 0.5)),
+        effects=(SetMusicGain(0.5), SaveSettings("mix.volume", 0.5)),
         result=VolumeSet(0.5),
     )
 
