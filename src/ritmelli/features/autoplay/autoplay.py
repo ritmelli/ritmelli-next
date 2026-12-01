@@ -4,14 +4,22 @@ It is saved, and a new install starts with it on.
 In v0.7.0: automatico.py:76-83, server.py:588-589, server.py:2240-2242.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.queue.ops.drop_similar import drop_similar
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
+from ritmelli.storage.effects import SaveSettings
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"on": True})
 @dataclass(frozen=True)
 class Autoplay(Command):
     """on turns autoplay on when true and off when false."""
 
     on: bool
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        switched = state.put(replace(state[AutoplayState], on=self.on))
+        left = switched if self.on else drop_similar(switched)
+        return Outcome(left, effects=(SaveSettings("autoplay.on", self.on),))
