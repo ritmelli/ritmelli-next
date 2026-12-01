@@ -53,27 +53,20 @@ def test_the_voice_monitor_turns_on_and_off_at_the_level_it_has() -> None:
     run.set_voice_monitor_gain(SetVoiceMonitorGain(0.5), posted.append)
     for on in (True, True, False, False):
         run.set_voice_monitor(SetVoiceMonitor(on), posted.append)
-    assert list(sound.parts.inbox)[1:] == [
-        MonitorVoice(on=True, level=0.5),
-        MonitorVoice(on=True, level=0.5),
-        MonitorVoice(on=False, level=0.5),
-        MonitorVoice(on=False, level=0.5),
-    ]
-
-
-def test_the_voice_monitor_level_changes_and_leaves_it_off_or_on() -> None:
-    sound, posted = wired()
-    run.set_voice_monitor_gain(SetVoiceMonitorGain(0.5), posted.append)
-    run.set_voice_monitor(SetVoiceMonitor(True), posted.append)
-    run.set_voice_monitor_gain(SetVoiceMonitorGain(0.2), posted.append)
     assert list(sound.parts.inbox) == [
         MonitorVoice(on=False, level=0.5),
         MonitorVoice(on=True, level=0.5),
-        MonitorVoice(on=True, level=0.2),
+        MonitorVoice(on=True, level=0.5),
+        MonitorVoice(on=False, level=0.5),
+        MonitorVoice(on=False, level=0.5),
     ]
 
 
-def test_the_voice_monitor_plays_at_level_0_until_a_level_comes() -> None:
+def test_the_voice_monitor_plays_at_0_until_a_level_comes_and_stays_on() -> None:
     sound, posted = wired()
     run.set_voice_monitor(SetVoiceMonitor(True), posted.append)
-    assert list(sound.parts.inbox) == [MonitorVoice(on=True, level=0.0)]
+    run.set_voice_monitor_gain(SetVoiceMonitorGain(0.2), posted.append)
+    assert list(sound.parts.inbox) == [
+        MonitorVoice(on=True, level=0.0),
+        MonitorVoice(on=True, level=0.2),
+    ]
