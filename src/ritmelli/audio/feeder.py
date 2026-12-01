@@ -79,6 +79,7 @@ class Feeder:
         try:
             self._publish(feed, *self._read(feed, decoder))
         finally:
+            self._decoder = None
             decoder.close()
 
     def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:

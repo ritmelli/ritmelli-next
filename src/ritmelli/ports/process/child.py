@@ -96,7 +96,7 @@ def open_child(
         except subprocess.TimeoutExpired:
             terminate(process.pid)
 
-    for target in (hear, tell, expire):
+    for target in (hear, tell) if timeout is None else (hear, tell, expire):
         threading.Thread(target=target, daemon=True).start()
     return child
 
