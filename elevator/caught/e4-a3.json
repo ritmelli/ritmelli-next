@@ -2,5 +2,5 @@
   "caught": [
     {"file": "", "rule": "uv run pytest", "time": "2026-12-01T01:23:48+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "9770d136c94d4dfaacf9f918a053e539c5f701fbe00a3ea5173783373d51b63c"
+  "fingerprint": "8cf813168194d86d93d1760acfc3cec9ccac72d1e5a8d0618808f0ebb3515abd"
 }

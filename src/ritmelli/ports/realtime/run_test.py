@@ -27,15 +27,9 @@ def thread_priority() -> int:
     return kernel.GetThreadPriority(ctypes.c_void_p(kernel.GetCurrentThread()))
 
 
-def test_the_thread_runs_as_pro_audio_until_undone() -> None:
-    before = thread_priority()
-    undo = sound_thread()
-    during = thread_priority()
-    undo()
-    assert (before, during, thread_priority()) == (NORMAL, TIME_CRITICAL, NORMAL)
-
-
-def test_the_timer_asks_for_1_ms_until_undone(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_thread_runs_as_pro_audio_with_a_1_ms_timer_until_undone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     asked: list[str] = []
 
     class Winmm:
@@ -51,10 +45,13 @@ def test_the_timer_asks_for_1_ms_until_undone(monkeypatch: pytest.MonkeyPatch) -
         return Winmm() if name == "winmm" else real(name)
 
     monkeypatch.setattr(ctypes, "WinDLL", dll)
+    before = thread_priority()
     undo = sound_thread()
-    held = list(asked)
+    during = thread_priority()
     undo()
-    assert (held, asked) == (["begin 1"], ["begin 1", "end 1"])
+    after = thread_priority()
+    assert (before, during, after) == (NORMAL, TIME_CRITICAL, NORMAL)
+    assert asked == ["begin 1", "end 1"]
 
 
 @pytest.mark.parametrize(("born", "left"), [(0x20, 0x8000), (0x4000, 0x4000)])

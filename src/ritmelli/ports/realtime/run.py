@@ -7,9 +7,7 @@ def sound_thread() -> Callable[[], None]:
     avrt = ctypes.WinDLL("avrt")
     winmm.timeBeginPeriod(1)
     task = ctypes.c_ulong()
-    pro_audio = ctypes.c_void_p(
-        avrt.AvSetMmThreadCharacteristicsW("Pro Audio", ctypes.byref(task))
-    )
+    pro_audio = avrt.AvSetMmThreadCharacteristicsW("Pro Audio", ctypes.byref(task))
 
     def undo() -> None:
         avrt.AvRevertMmThreadCharacteristics(pro_audio)
