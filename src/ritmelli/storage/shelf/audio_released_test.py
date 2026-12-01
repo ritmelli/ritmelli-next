@@ -56,7 +56,7 @@ def test_a_record_back_on_the_shelf_before_the_release_keeps_its_file(
     run.save_shelf(SaveShelf((NEW,)), events.append)
     run.audio_released(AudioReleased(str(audio)), events.append)
 
-    assert audio.read_text() == "fixture0001.webm"
+    assert audio.read_text("utf-8") == "fixture0001.webm"
 
 
 def test_a_delete_in_use_raises_at_once_when_the_shelf_file_did_not_open(
