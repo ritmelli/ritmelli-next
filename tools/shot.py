@@ -42,7 +42,7 @@ SEEN = """(selector, text) =>
   document.querySelector(selector)?.textContent.includes(text)"""
 CENTER = """(selector) => {
   const element = document.querySelector(selector);
-  element?.scrollIntoView({ block: "nearest" });
+  element?.scrollIntoView({ block: "center" });
   const box = element?.getBoundingClientRect() ?? {};
   const point = [box.x + box.width / 2, box.y + box.height / 2];
   return element?.contains(document.elementFromPoint(...point)) && point;
