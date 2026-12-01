@@ -27,7 +27,6 @@ def test_a_record_paused_while_it_loaded_is_paused_once_it_starts() -> None:
     )
     held = PlaybackState(ONE, "paused", anchor=Anchor(0, 42.0), starting=True)
     paused = PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0))
-    heard = DeckHeard("mock:one", 42.0, False)
     assert deck_started(State().put(held), event) == Outcome(
-        State().put(paused), effects=(PauseDeck(),), events=(heard,), result=NOW
+        State().put(paused), effects=(PauseDeck(),), result=NOW
     )

@@ -19,9 +19,8 @@ def test_started_plays_the_deck_from_the_anchor_it_gives_and_names_the_track() -
 def test_a_deck_paused_while_it_loaded_stays_paused_and_pauses_the_sound() -> None:
     held = PlaybackState(ONE, "paused", anchor=Anchor(0, 42.0), starting=True)
     paused = PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0))
-    heard = DeckHeard("mock:one", 42.0, False)
     assert started(State().put(held), 7, 42.0) == Outcome(
-        State().put(paused), effects=(PauseDeck(),), events=(heard,), result=NOW
+        State().put(paused), effects=(PauseDeck(),), result=NOW
     )
 
 

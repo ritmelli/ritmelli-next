@@ -22,6 +22,6 @@ def started(state: State, frame: int, seconds: float, /) -> Outcome[NowPlaying]:
     deck = replace(deck, status="paused" if held else "playing", starting=False)
     now = NowPlaying(track.ref, track.title)
     pause = (PauseDeck(),) if held else ()
-    heard = DeckHeard(track.ref, seconds, not held)
+    heard = () if held else (DeckHeard(track.ref, seconds, True),)
     playing = anchored(state.put(deck), frame, seconds)
-    return Outcome(playing, effects=pause, events=(heard,), result=now)
+    return Outcome(playing, effects=pause, events=heard, result=now)
