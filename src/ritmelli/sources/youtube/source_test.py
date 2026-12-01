@@ -68,7 +68,6 @@ def test_the_songs_and_the_similar_answer_and_a_link_reaches_the_radio_as_an_id(
         "videoType": "MUSIC_VIDEO_TYPE_ATV",
     }
     answers: dict[str, dict[str, Any]] = {
-        "suggestions": {text: ([], [])},
         "search": {
             text: [
                 track | {"resultType": "song", "videoId": video}
