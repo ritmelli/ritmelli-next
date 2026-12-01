@@ -11,10 +11,12 @@ The finding commands also need [gh](https://cli.github.com/), logged in with `gh
 The blocks here are for a POSIX shell. On Windows, use Git Bash.
 
 ```sh
-git clone https://github.com/ritmelli/ritmelli-next.git
+git clone -c core.longpaths=true https://github.com/ritmelli/ritmelli-next.git
 cd ritmelli-next
 uv sync --locked
 ```
+
+`docs/recovery.md` says why the clone turns `core.longpaths` on.
 
 Before each push, run the Check in one command, from the root of the clone:
 

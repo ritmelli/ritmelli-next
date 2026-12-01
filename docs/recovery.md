@@ -35,11 +35,14 @@ claude --version
 ## What to bring back
 
 ```sh
-git clone https://github.com/ritmelli/ritmelli-next.git
+git clone -c core.longpaths=true https://github.com/ritmelli/ritmelli-next.git
 cd ritmelli-next
 uv sync --locked
 uv run python tools/check.py
 ```
+
+On Windows, a worktree of the clone in a deep folder, such as the scratch folder of a review, holds files whose path
+passes 260 characters, and git writes them only with `core.longpaths` on. Elsewhere the setting does nothing.
 
 Then open Claude Code in the clone once, interactively, and accept its trust dialog: until then, it ignores the
 permissions of `.claude/settings.json`. In a clone nobody trusted, `claude -p` loads no instruction file of the
