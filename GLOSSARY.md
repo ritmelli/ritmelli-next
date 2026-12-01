@@ -13,8 +13,10 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox
+- cartão de prova = proof card (the verifier's report under `## Proof`, ending with the Verdict line)
 - casca = shell (a command of the catalog with no `apply` yet)
 - catálogo = catalog (the frozen names of commands and fields, in `catalog/`)
+- conselho = council (three models of three providers read a stage plan once, and each gives a score from 0 to 10)
 - decodificador = decoder (what gives the audio of a stream in blocks of 48 kHz)
 - disjuntor = breaker (the count that turns the fast stream off in a child: two failures in a row, or one that says "not a bot")
 - dono do estado = keeper (the one thread that changes the state)
@@ -22,6 +24,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure, or archived)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - endereço rápido = fast stream (the stream asked only of the `visionos` client of YouTube, with no page of the video)
+- etapa = stage (a stretch of the migration with its own plan)
 - evento = event
 - executor = executor
 - faixa de álbum = album track (the YouTube Music track that is the same song as a video, with its square cover)
@@ -30,6 +33,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - filho = child (the same exe in a process of its own, running the code of one source, so the app never imports it)
 - filho vivo = live child (a child that answers many requests with its libraries already loaded)
 - filtro = filter (the audio effect DLL, an APO, that the microphone passes through)
+- fluxo = workflow (a script of `.claude/workflows/` that Claude Code runs by name)
 - folga = headroom
 - fone = headphones (the device a person hears the app in)
 - fonte = source (what finds tracks and turns one into a stream, such as YouTube)
@@ -37,6 +41,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - geração = generation (the number of each load of a deck: a block of an older one never plays)
 - hospedeiro = host (our APO that takes a vendor MFX slot and runs the vendor APO inside it)
 - leitor = reader (an instance of the filter that reads the ring)
+- lente = lens (the angle of a reviewer: faithful, smallest, works)
 - medidor = meter (the levels and the health of the ring, as a last value that is not state)
 - montagem de teste = test build (a setup built from main for the crossing, never published)
 - montagem do som = sound start (the function outside audio/ that joins the Windows parts to the sound and starts it)
@@ -45,6 +50,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - papel = role
 - passagem = transition
 - pasta protegida = protected folder
+- pedido do dono = owner's request (the line after `Kind: core`: Type 1 to Type 4)
 - porta do aparelho = device port (where the sound meets a device: WASAPI, memory or none)
 - portão do som = sound gate (the bench that compares the laps of the sound thread with v0.7.0 on the owner's PC)
 - prateleira = shelf
@@ -57,7 +63,9 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - registro M1 = M1 log (one line per dry-out, with its lap, state and level)
 - reprodução = playback (the feature that holds the deck, its track and its anchor)
 - resumo dos fontes = sources digest (a sha256 that changes only when a filter source changes)
+- revisor final = final reviewer (decides MERGE or HOLD, and may put the PR in the merge queue)
 - rodada = round (one run of the update task)
+- rodada de revisão = review round (one pass of reviewers over a PR; `review.toml` says how many per PR)
 - roteiro de prova = proof script
 - seca = dry-out
 - som rápido = quick sound (a short record of the shelf that plays on top of the music)
@@ -68,5 +76,6 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - triagem = triage (the owner's call on a PR past 400 lines, or on where a promoted finding goes: a lint rule, `no-lint` and a line in REVIEW.md, or archived)
 - trilho = rail
 - vaga = slot (one effect place in the FxProperties of a microphone)
+- verificador = verifier (an agent that wrote no commit of the PR and runs its proof card)
 - versão nova = new version (a version the update task found, before it is installed)
 - volta = lap (the time between two tops of the loop of the sound thread)
