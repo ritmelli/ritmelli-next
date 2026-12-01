@@ -1,5 +1,6 @@
 import ctypes
 import sys
+from collections.abc import Sequence
 from typing import Any, ClassVar
 
 import pytest
@@ -27,7 +28,7 @@ def fake_device(audio: Any) -> Any:
     class Device(COMObject):
         _com_interfaces_: ClassVar[list[Any]] = [audio.IMMDevice, audio.IPropertyStore]
 
-        def __init__(self, endpoint: str, name: str) -> None:
+        def __init__(self, endpoint: str, name: str | None) -> None:
             self.endpoint, self.name = endpoint, name
 
         def IMMDevice_GetId(self, this: Any, endpoint: Any) -> int:
@@ -39,14 +40,17 @@ def fake_device(audio: Any) -> Any:
             return self.QueryInterface(audio.IPropertyStore)
 
         def IPropertyStore_GetValue(self, this: Any, key: Any, value: Any) -> int:
-            if (str(key[0].fmtid), key[0].pid, ctypes.sizeof(value[0])) != NAME_READ:
+            read = (str(key[0].fmtid), key[0].pid, ctypes.sizeof(value[0]))
+            if read != NAME_READ or self.name is None:
                 return 0
             return duplicate(self.name, ctypes.byref(value[0], 8))
 
     return Device
 
 
-def fake_enumerator(audio: Any) -> Any:
+def fake_enumerator(
+    audio: Any, endpoints: Sequence[tuple[int, int, str, str | None]]
+) -> Any:
     from comtypes import COMObject, ReturnHRESULT
 
     device = fake_device(audio)
@@ -61,7 +65,7 @@ def fake_enumerator(audio: Any) -> Any:
 
         def EnumAudioEndpoints(self, flow: int, mask: int) -> Any:
             self.found = [
-                device(e, n) for f, s, e, n in ENDPOINTS if f == flow and s & mask
+                device(e, n) for f, s, e, n in endpoints if f == flow and s & mask
             ]
             return self.QueryInterface(audio.IMMDeviceCollection)
 
@@ -85,7 +89,7 @@ def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> N
 
     audio = run.core_audio()
     order = [m.name for m in audio.IPropertyStore._methods_ + audio.IMMDevice._methods_]
-    enumerator = fake_enumerator(audio)
+    enumerator = fake_enumerator(audio, ENDPOINTS)
     clear = ctypes.windll.ole32.PropVariantClear
     log: list[str] = []
 
@@ -112,6 +116,22 @@ def test_core_audio_lists_leave_no_pointer(monkeypatch: pytest.MonkeyPatch) -> N
     }
     assert (log[5:], enumerator.alive()) == (["enter", "create", "clear"], 0)
     assert order == SDK_ORDER
+
+
+def test_a_name_windows_leaves_empty_reads_as_empty_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    com.enter_com()
+    import comtypes
+
+    unnamed = [(1, 1, "{0.0.1.00000000}.{9e3c-b2}", None)]
+    enumerator = fake_enumerator(run.core_audio(), unnamed)
+
+    def create(clsid: Any, interface: Any) -> Any:
+        return enumerator().QueryInterface(interface)
+
+    monkeypatch.setattr(comtypes, "CoCreateInstance", create)
+    assert (run.devices().inputs, run.capture_names()) == (("",), {"{9e3c-b2}": ""})
 
 
 def test_the_real_executor_raises_until_the_sound_starts() -> None:

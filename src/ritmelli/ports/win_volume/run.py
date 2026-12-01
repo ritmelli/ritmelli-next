@@ -88,9 +88,9 @@ def _enumerator() -> Any:
 
 def _name(device: Any) -> str:
     value = device.OpenPropertyStore(READ).GetValue(core_audio().friendly_name)
-    name: str = value.text
+    name: str | None = value.text
     ctypes.windll.ole32.PropVariantClear(ctypes.byref(value))
-    return name
+    return name or ""
 
 
 def _active(enumerator: Any, flow: int) -> list[Any]:
