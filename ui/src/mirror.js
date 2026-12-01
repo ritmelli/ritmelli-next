@@ -1,0 +1,114 @@
+/**
+ * The mirror: the copy of the state on the page, that every piece reads.
+ *
+ * A piece is ui/src/pieces/<piece>/piece.js, with its piece.css and its texts.toml. It exports
+ * mount(root, {send, mirror, t}), and its layout in ui/src/layouts/ calls it in its place.
+ * - mirror.role: "pc", "phone" or "public", from the caps event that opens each connection; null before the first.
+ * - mirror.caps: the commands this role may send.
+ * - mirror.state: the slices this role sees. A slice can be missing, as in an empty --mock or for a role that does not
+ *   see it, and so can a field the phone does not see: check before you read.
+ * - mirror.rev: the revision of that state; -1 before the first one.
+ * - mirror.online: false once the app has been out of reach for 2.5 s with the page in view.
+ * - mirror.subscribe(fn): fn runs after each change of any of these.
+ *
+ * Draw once in mount, then again in fn. Read the mirror and never write it: each field is readonly, and tsc refuses a
+ * write, a nested one too.
+ * Send only through send(name, args). A refusal comes back as {ok: false, error}: show it with notice(error), from
+ * ui/src/notice.js.
+ * Each text is one table of texts.toml, with en and pt, such as ["deck.next"]. t(key, params) gives it in the language
+ * of the browser, with each {name} taken from params.
+ *
+ * Only the connection to /api/events writes the mirror. It comes back after 1, 2 and 4 s, then every 8 s, and at once
+ * when the page comes back into view: the old one may have died with no word. The event disconnected reloads the page,
+ * which comes back with the role it has now.
+ */
+
+/** @import { Commands, State } from "./contract.js" */
+/** @typedef {"pc" | "phone" | "public"} Role */
+
+const RETRY_MS = [1000, 2000, 4000, 8000];
+const OFFLINE_AFTER_MS = 2500;
+
+/** @type {Role | null} */
+let role = null;
+/** @type {readonly (keyof Commands)[]} */
+let caps = [];
+/** @type {State} */
+let state = {};
+let rev = -1;
+let online = true;
+let up = true;
+let tries = 0;
+let retryTimer = 0;
+let offlineTimer = 0;
+/** @type {EventSource | null} */
+let source = null;
+/** @type {Set<() => void>} */
+const listeners = new Set();
+
+export const mirror = Object.freeze({
+  get role() { return role; },
+  get caps() { return caps; },
+  get state() { return state; },
+  get rev() { return rev; },
+  get online() { return online; },
+  /** @param {() => void} fn */
+  subscribe(fn) { listeners.add(fn); },
+});
+
+function tell() {
+  for (const fn of listeners) fn();
+}
+
+function count() {
+  if (!document.hidden) {
+    offlineTimer = setTimeout(() => {
+      online = false;
+      tell();
+    }, OFFLINE_AFTER_MS);
+  }
+}
+
+function reached() {
+  up = true;
+  tries = 0;
+  clearTimeout(offlineTimer);
+  online = true;
+  tell();
+}
+
+function lost() {
+  source?.close();
+  retryTimer = setTimeout(connect, RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]);
+  tries += 1;
+  if (up) {
+    up = false;
+    count();
+  }
+}
+
+function connect() {
+  clearTimeout(retryTimer);
+  source?.close();
+  source = new EventSource("/api/events");
+  source.addEventListener("open", reached);
+  source.addEventListener("error", lost);
+  source.addEventListener("caps", (event) => {
+    ({ role, commands: caps } = JSON.parse(event.data));
+    tell();
+  });
+  source.addEventListener("state", (event) => {
+    ({ rev, state } = JSON.parse(event.data));
+    tell();
+  });
+  source.addEventListener("disconnected", () => location.reload());
+}
+
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(offlineTimer);
+  if (document.hidden) return;
+  connect();
+  if (!up) count();
+});
+
+connect();
