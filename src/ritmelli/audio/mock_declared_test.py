@@ -51,7 +51,7 @@ def test_each_event_the_sound_sends_by_itself_belongs_to_the_feature_it_tells() 
         FilterReaderLost(),
         FilterReaderBack(),
         FileReleased(stream="memory:mock:one"),
-        LoudnessMeasured(of=LoadDeck("memory:mock:one"), lufs=-14.0),
+        LoudnessMeasured(of=LoadDeck("memory:mock:one", 0.0, False, None), lufs=-14.0),
     )
     assert [event.feature for event in sent] == [
         "voice",
