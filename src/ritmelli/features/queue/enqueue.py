@@ -6,7 +6,6 @@ As `server.py:452-481` of `v0.7.0`, `server.py:1267-1350` of `v0.7.0` and
 `comandos.py:162-192` of `v0.7.0`.
 """
 
-import re
 from dataclasses import dataclass
 
 from ritmelli.features.library.state import LibraryState, Record
@@ -16,11 +15,9 @@ from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
 from ritmelli.features.queue.ops.too_long import too_long
+from ritmelli.features.queue.ops.video_id import video_id
 from ritmelli.features.queue.state import Entry
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
-
-VIDEO = re.compile(r"[A-Za-z0-9_-]{11}")
-LINK = re.compile(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})")
 
 
 @dataclass(frozen=True)
@@ -87,8 +84,7 @@ class Enqueue(Command):
         return self._video(state, target)
 
     def _video(self, state: State, target: str, /) -> Entry | Rejected:
-        link = LINK.search(target)
-        video = link[1] if link else target if VIDEO.fullmatch(target) else None
+        video = video_id(target)
         record = shelved(state, video) if video else None
         if record:
             return _entry_of(record)

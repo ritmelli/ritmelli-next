@@ -23,7 +23,7 @@ PATTERNS = {
     "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
     "python tools/lint/run.py": re.compile(r"(?P<file>[^\s:]+):\d+: (?P<rule>[\w-]+):"),
     "lint-imports": re.compile(r"(?P<rule>.+) BROKEN$"),
-    "pytest": re.compile(r"(?:FAILED|ERROR) (?P<file>[^\s:]+)"),
+    "pytest": re.compile(r"(?:FAILED |ERROR |(?=\S+ \S* Timeout))(?P<file>[^\s:]+)"),
 }
 LEFT = "The multi-line steps of .github/workflows/check.yml run only in the CI."
 MISSING = "::error::run `uv run python tools/check.py` and commit {}"

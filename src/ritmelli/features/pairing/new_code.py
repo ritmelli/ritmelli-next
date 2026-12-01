@@ -4,9 +4,13 @@ As `server.py:2496-2499` of `v0.7.0`, `pareamento.py:91-93` of `v0.7.0` and
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.pairing.ops.shown import Pairing
+from ritmelli.kernel import Command, Outcome, Role, State, command
+from ritmelli.ports.secret.effects import Draw
 
 
-@command(roles={Role.PC}, example=None)
+@command(roles={Role.PC}, example={})
 @dataclass(frozen=True)
-class NewCode(Command): ...
+class NewCode(Command):
+    def apply(self, state: State, /) -> Outcome[Pairing]:
+        return Outcome(state, reply_on=Draw("code", "", lane="pairing.draw"))

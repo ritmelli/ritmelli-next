@@ -1,10 +1,14 @@
+import re
 from dataclasses import replace
 
 from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Constant, State
 
 HISTORY = Constant(50, "tracks", why="As many tracks back as v0.7.0 keeps.")
+PLAYED = Constant(2000, "videos", why="As many videos played as v0.7.0 keeps.")
+VIDEO_KEY = re.compile(r"youtube:[A-Za-z0-9_-]{11}")
 
 
 def retire(state: State, /) -> State:
@@ -12,4 +16,7 @@ def retire(state: State, /) -> State:
     if track is None:
         return state
     history = (*queue.history, track)[-int(HISTORY) :]
-    return state.put(replace(queue, history=history))
+    video, played = video_of(state, track.ref), queue.played
+    if VIDEO_KEY.fullmatch(video) and played[-1:] != (video,):
+        played = (*played, video)[-int(PLAYED) :]
+    return state.put(replace(queue, history=history, played=played))
