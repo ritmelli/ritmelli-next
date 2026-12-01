@@ -1,0 +1,13 @@
+[[step]]
+role = "pc"
+command = "telemetry"
+args = {on = true}
+reply = {ok = true}
+state = {"telemetry.choice" = "on", "telemetry.text_version" = "2"}
+
+[[step]]
+role = "pc"
+command = "telemetry"
+args = {on = false}
+reply = {ok = true}
+state = {"telemetry.choice" = "off", "telemetry.text_version" = "2"}

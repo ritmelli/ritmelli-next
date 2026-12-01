@@ -21,12 +21,14 @@ class FakeYoutubeDL:
     def __init__(self, infos: dict[str, Any], options: dict[str, Any]) -> None:
         self.infos = infos
         self.options = options
+        self.downloads: list[bool] = []
         self.asked: list[str] = []
         self.downloaded: list[str] = []
         self.opened: list[str] = []
         options["compat_opts"] = set[str]()
 
     def extract_info(self, url: str, download: bool) -> Any:
+        self.downloads.append(download)
         self.asked.append(url)
         if download:
             self.downloaded.append(url)
