@@ -176,6 +176,7 @@ def run(
     return judged
 
 
+@pytest.mark.timeout(10)
 def test_two_apps_that_agree_pass_and_each_exits_by_itself(
     run: Run, tmp_path: Path
 ) -> None:
@@ -208,12 +209,14 @@ def test_two_apps_that_agree_pass_and_each_exits_by_itself(
     }
 
 
+@pytest.mark.timeout(10)
 def test_a_difference_fails_with_both_values(run: Run) -> None:
     kept = NEW.replace('DECK[:] = [None, "idle"]', 'DECK[1] = "idle"')
     said = 'FAIL skip step 2: deck.title old=null new="Two"\n'
     assert run(OLD, kept, {"skip": SKIP})[:2] == (1, said)
 
 
+@pytest.mark.timeout(10)
 def test_a_start_the_old_app_plays_on_top_or_refuses_fails_at_step_0(run: Run) -> None:
     played = 'said = {"por_cima": True} if body["por_cima"] else {}'
     by_folder = 'said, status = ({"por_cima": True}, 200) if sys.argv[-1].endswith("top") else ({}, 404)'
@@ -223,11 +226,13 @@ def test_a_start_the_old_app_plays_on_top_or_refuses_fails_at_step_0(run: Run) -
     assert run(OLD.replace(played, by_folder), NEW, scripts)[:2] == (1, out)
 
 
+@pytest.mark.timeout(5)
 def test_a_side_that_exits_fails(run: Run) -> None:
     said = "FAIL skip: the new app exited with 0\n"
     assert run(OLD, "print('no ports')", {"skip": SKIP})[:2] == (1, said)
 
 
+@pytest.mark.timeout(5)
 def test_a_side_that_never_answers_fails_and_is_killed_after_2_s(
     run: Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:

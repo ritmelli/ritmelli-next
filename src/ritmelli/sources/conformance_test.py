@@ -18,6 +18,7 @@ FOUND = [
 assert FOUND
 
 
+@pytest.mark.timeout(10)
 @pytest.mark.parametrize("name", FOUND)
 def test_a_source_answers_through_its_child_and_quits_when_its_input_closes(
     name: str, monkeypatch: pytest.MonkeyPatch
