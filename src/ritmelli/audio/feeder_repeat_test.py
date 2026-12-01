@@ -6,6 +6,8 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.deck_test import value
 from ritmelli.audio.feeder import Decoder, Feed, Feeder
 from ritmelli.audio.feeder_test import Tape, feeding, music, opener
+from ritmelli.audio.loudness.meter_test import tone
+from ritmelli.audio.loudness_level_test import Marks
 from ritmelli.audio.messages import BLOCK, RATE
 
 
@@ -35,7 +37,7 @@ def test_repeat_in_the_feed_plays_the_track_again_from_0_with_no_end() -> None:
 
     feeder = Feeder(deck, open_decoder, 4, 4)
     with feeding(feeder):
-        feeder.ask(Feed(1, "a.webm", 2.0, True))
+        feeder.ask(Feed(1, "a.webm", 2.0, False, True))
         assert third.wait(1)
     played = [(value(deck), deck.seconds) for _ in range(5)]
     step = BLOCK / RATE
@@ -58,7 +60,7 @@ def test_a_marked_end_waits_for_the_rewind_and_a_silent_pass_ends_the_track() ->
     )
     feeder.set_repeat(True)
     with feeding(feeder):
-        feeder.ask(Feed(1, "a.webm", 0.0, False))
+        feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert not deck.polls.get(timeout=1)
         feeder.set_repeat(True)
         assert value(deck) == 1.0
@@ -77,7 +79,7 @@ def test_the_rewind_of_one_end_leaves_the_next_end_marked() -> None:
         deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), third), 4, 4
     )
     with feeding(feeder):
-        feeder.ask(Feed(1, "a.webm", 0.0, False))
+        feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert not deck.polls.get(timeout=1)
         assert value(deck) == 1.0
         deck.rewind()
@@ -88,3 +90,15 @@ def test_the_rewind_of_one_end_leaves_the_next_end_marked() -> None:
         deck.rewind()
         assert third.closed.wait(1)
     assert value(deck) == 3.0
+
+
+def test_a_pass_from_0_does_not_measure_the_track_again() -> None:
+    deck = Marks(250)
+    deck.switch(1, 0.0)
+    last = Tape(music(), None)
+    passes = [Tape(tone(1.0, 0.5), None) for _ in range(2)]
+    feeder = Feeder(deck, opener(*passes, last), 250, 250)
+    with feeding(feeder):
+        feeder.ask(Feed(1, "https://a", 0.0, True, True))
+        assert last.closed.wait(1)
+    assert [(n, whole) for n, _, _, whole in deck.marks] == [(100, True)]

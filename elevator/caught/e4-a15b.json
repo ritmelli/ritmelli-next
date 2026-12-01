@@ -8,5 +8,5 @@
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:10:47+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/ports/process/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:37:54+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "edfb0665cdf9577f1fccb592344791a528920fe786147b64673837bcd8521b22"
+  "fingerprint": "5a8872a8c362083ad008220862e261b5624dc183fbc0d69af8d91d6ec7295f76"
 }

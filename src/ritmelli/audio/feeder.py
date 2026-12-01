@@ -11,8 +11,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.loudness.meter import Loudness, gain_db
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.tuning import WAVE_CACHE
+from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
 from ritmelli.audio.waveform import Accumulator
 
 
@@ -29,7 +30,33 @@ class Feed(NamedTuple):
     generation: int
     stream: str
     seconds: float
+    measure: bool
     repeat: bool
+
+
+class Measuring:
+    def __init__(self, deck: Deck, feed: Feed) -> None:
+        self._deck = deck
+        self._feed = feed
+        self._loudness = Loudness()
+        self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
+
+    def hear(self, block: NDArray[np.float32]) -> None:
+        if not self._feed.measure:
+            return
+        self._loudness.hear(block)
+        if self._guesses and self._loudness.seconds >= self._guesses[0]:
+            del self._guesses[0]
+            self._mark(False)
+
+    def stop(self, whole: bool) -> None:
+        if whole or self._guesses:
+            self._mark(whole)
+
+    def _mark(self, whole: bool) -> None:
+        lufs = self._loudness.lufs()
+        if lufs is not None:
+            self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
 
 
 class Feeder:
@@ -75,20 +102,19 @@ class Feeder:
                 self._play(self._asked.get(timeout=BLOCK / RATE))
 
     def _play(self, feed: Feed) -> None:
-        seconds = feed.seconds
-        while self._wants(feed) and self._pass(feed, seconds):
+        while self._wants(feed) and self._pass(feed):
             self._deck.again(feed.generation)
-            seconds = 0.0
+            feed = feed._replace(seconds=0.0, measure=False)
 
-    def _pass(self, feed: Feed, seconds: float) -> bool:
+    def _pass(self, feed: Feed) -> bool:
         try:
-            decoder = self._open(feed.stream, seconds)
+            decoder = self._open(feed.stream, feed.seconds)
         except Exception as error:
             self._publish(feed, 0, str(error))
             return False
         self._decoder = decoder
         try:
-            frames, reason = self._read(feed, decoder, seconds)
+            frames, reason = self._read(feed, decoder)
             if frames and self._wanted == (feed.generation, True):
                 return True
             self._publish(feed, frames, reason)
@@ -96,24 +122,31 @@ class Feeder:
             decoder.close()
         return bool(frames) and self._until(feed, self._deck.clear_end)
 
-    def _read(self, feed: Feed, decoder: Decoder, seconds: float) -> tuple[int, str]:
+    def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
         write = partial(self._write, feed.stream)
-        accumulator = Accumulator(seconds, write) if http else None
+        accumulator = Accumulator(feed.seconds, write) if http else None
+        measuring = Measuring(self._deck, feed)
         frames = 0
+        reason = "the decoder gave no audio"
+        whole = feed.seconds == 0
         try:
             while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
                 if accumulator is not None:
                     accumulator.add(block)
                 self._until(feed, partial(self._put, feed.generation, block, limit))
                 frames += len(block)
+                measuring.hear(block)
         except Exception as error:
-            return frames, str(error)
+            reason = str(error)
+            whole = False
         finally:
             if accumulator is not None:
                 accumulator.flush()
-        return frames, "the decoder gave no audio"
+        if self._wants(feed):
+            measuring.stop(whole)
+        return frames, reason
 
     def _write(self, stream: str, first: int, found: NDArray[np.uint8]) -> None:
         kept = self._waves.get(stream, np.zeros((first, 3), np.uint8))

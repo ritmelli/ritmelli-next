@@ -5,7 +5,6 @@ entry plays now.
 In v0.7.0: server.py:452-481, server.py:1267-1350, comandos.py:162-192.
 """
 
-import re
 from dataclasses import dataclass
 
 from ritmelli.features.library.state import LibraryState, Record
@@ -15,11 +14,9 @@ from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
 from ritmelli.features.queue.ops.too_long import too_long
+from ritmelli.features.queue.ops.video_id import video_id
 from ritmelli.features.queue.state import Entry
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
-
-VIDEO = re.compile(r"[A-Za-z0-9_-]{11}")
-LINK = re.compile(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})")
 
 
 @dataclass(frozen=True)
@@ -46,8 +43,8 @@ def _entry_of(record: Record, /) -> Entry:
 @dataclass(frozen=True)
 class Enqueue(Command):
     """id is a record of the shelf. youtube_id is a YouTube video, and url a link, in
-    place of an id. title, channel, thumb and duration, in seconds up to a day, tell of a
-    video off the shelf. next puts the entry right after the deck."""
+    place of an id. title, channel, thumb and duration, in seconds up to a day, tell of
+    a video off the shelf. next puts the entry right after the deck."""
 
     id: str | None = None
     youtube_id: str | None = None
@@ -86,8 +83,7 @@ class Enqueue(Command):
         return self._video(state, target)
 
     def _video(self, state: State, target: str, /) -> Entry | Rejected:
-        link = LINK.search(target)
-        video = link[1] if link else target if VIDEO.fullmatch(target) else None
+        video = video_id(target)
         record = shelved(state, video) if video else None
         if record:
             return _entry_of(record)

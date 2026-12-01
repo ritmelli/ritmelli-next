@@ -36,7 +36,8 @@ class Child:
         self._input.flush()
 
     def close(self) -> None:
-        self._input.close()
+        with contextlib.suppress(OSError):
+            self._input.close()
 
     def kill(self) -> None:
         if self._process.poll() is None:

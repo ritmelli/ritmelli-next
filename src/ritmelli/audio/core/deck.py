@@ -1,7 +1,16 @@
+from typing import NamedTuple
+
 import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
+
+
+class Measure(NamedTuple):
+    generation: int
+    lufs: float
+    gain_db: float
+    whole: bool
 
 
 class Deck:
@@ -18,6 +27,7 @@ class Deck:
         self._fail: tuple[int, str] | None = None
         self._rewind: tuple[int, int] | None = None
         self._again: int | None = None
+        self._measure: Measure | None = None
         self.generation = 0
 
     def space(self) -> int:
@@ -50,6 +60,11 @@ class Deck:
             return False
         self._end = None
         return True
+
+    def measured(
+        self, generation: int, lufs: float, gain_db: float, whole: bool
+    ) -> None:
+        self._measure = Measure(generation, lufs, gain_db, whole)
 
     def switch(self, generation: int, seconds: float) -> None:
         self._tail = self._head
@@ -91,6 +106,11 @@ class Deck:
     def failed(self) -> str | None:
         fail = self._fail
         return fail[1] if fail is not None and fail[0] == self.generation else None
+
+    @property
+    def measure(self) -> Measure | None:
+        measure = self._measure
+        return measure if measure and measure.generation == self.generation else None
 
     def _end_frames(self) -> int | None:
         end = self._end

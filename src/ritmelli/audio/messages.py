@@ -159,5 +159,12 @@ class Starved(AudioEvent):
 
 
 @dataclass(frozen=True)
+class Measured(AudioEvent):
+    token: int
+    lufs: float
+    whole: bool
+
+
+@dataclass(frozen=True)
 class Loop(AudioCommand):
     on: bool
