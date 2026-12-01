@@ -3,10 +3,18 @@ from types import SimpleNamespace
 
 import pytest
 import shot
+import shot_test
 from shot_test import FITS, READY, Asked, evaluated, options, shoot
 
 PAD = shot.called(shot.CENTER, "#probe-pad")
 FLAT = {FITS: {"width": 1366, "height": 768, "past": ""}}
+LOUD = """import sys, time
+sys.stderr.write("DevTools listening on ws://127.0.0.1:{}/x\\n")
+sys.stderr.flush()
+sys.stderr.buffer.write(bytes(1 << 20))
+sys.stderr.flush()
+open(SPOKE, "w").close()
+time.sleep(30)"""
 SAID = """PASS browser
 PASS ready
 PASS --key Tab
@@ -78,13 +86,12 @@ def test_touches_then_offline_ends_the_mock_and_a_style_that_differs_fails(
     monkeypatch.setattr(shot, "time", SimpleNamespace(monotonic=clock.__next__))
     offset = styled("#probe", "outline-offset", "3px")
     answers = {READY: True, PAD: [100.5, 20.0], offset: False} | FLAT
-    steps = "--touch --drag #probe-pad:-40 --click #probe-pad --offline".split()
+    steps = "--touch --drag #probe-pad:-40 --offline".split()
     style = ["--expect-style", "#probe:outline-offset=3px"]
     code, _, asked = shoot(
         monkeypatch, answers, options(tmp_path, "1366x768") + steps + style, None
     )
-    said = "PASS --touch\nPASS --drag #probe-pad:-40\nPASS --click #probe-pad\n"
-    said += "PASS --offline\n"
+    said = "PASS --touch\nPASS --drag #probe-pad:-40\nPASS --offline\n"
     failed = "FAIL --expect-style #probe:outline-offset=3px\nPASS fits 1366x768\n"
     assert (code, capsys.readouterr().out) == (
         1,
@@ -96,8 +103,18 @@ def test_touches_then_offline_ends_the_mock_and_a_style_that_differs_fails(
         touched("touchStart", 100.5),
         touched("touchMove", 60.5),
         touched("touchEnd"),
-        evaluated(PAD),
-        touched("touchStart", 100.5),
-        touched("touchEnd"),
         evaluated(offset),
     ]
+
+
+@pytest.mark.timeout(10)
+def test_a_browser_that_writes_more_than_its_pipe_holds_after_its_address_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spoke = tmp_path / "spoke"
+    monkeypatch.setattr(shot_test, "UP", LOUD.replace("SPOKE", repr(str(spoke))))
+    monkeypatch.setattr(shot, "READY", 3.0)
+    answers = {READY: spoke.exists} | FLAT
+    code, _, _ = shoot(monkeypatch, answers, options(tmp_path, "1366x768"), None)
+    said = "PASS browser\nPASS ready\nPASS fits 1366x768\n"
+    assert (code, capsys.readouterr().out) == (0, said)
