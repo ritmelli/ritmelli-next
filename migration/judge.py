@@ -22,7 +22,12 @@ REFUSED = 2
 
 
 def _within(seconds: float, look: Callable[[], bool]) -> bool:
-    return any(look() or time.sleep(POLL) for _ in range(round(seconds / POLL)))
+    end = time.monotonic() + seconds
+    while not look():
+        if time.monotonic() >= end:
+            return False
+        time.sleep(POLL)
+    return True
 
 
 def _shelf(library: Path) -> None:
@@ -116,8 +121,11 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     args.scratch = args.scratch.resolve()
     local = Path(os.environ["LOCALAPPDATA"]).resolve()
-    if args.scratch.is_relative_to(local) or any(args.scratch.glob("*")):
-        print(f"--scratch must be a new or empty folder outside {local}")
+    if args.scratch.is_relative_to(local):
+        print(f"--scratch {args.scratch} is under {local}")
+        return REFUSED
+    if any(args.scratch.glob("*")):
+        print(f"--scratch {args.scratch} is not empty")
         return REFUSED
     _shelf(args.scratch / "Ritmelli" / "library")
     try:

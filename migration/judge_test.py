@@ -39,16 +39,18 @@ sys.stdin.read()
 sys.exit(0 if 2 in SAID else 4)
 """
 NEW = """
-import json, sys, threading
+import json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
+Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text()
 ASKED = []
 
 
 class Door(BaseHTTPRequestHandler):
     def do_GET(self):
         ASKED.append(self.path)
-        self.send_response(200 if self.path == "/api/contract" else 404)
+        self.send_response(200 if len(ASKED) > 1 else 404)
         self.end_headers()
 
 
@@ -56,7 +58,7 @@ server = ThreadingHTTPServer(("127.0.0.1", 0), Door)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 print(json.dumps({"pc": f"http://127.0.0.1:{server.server_port}"}), flush=True)
 sys.stdin.read()
-sys.exit(0 if ASKED == ["/api/contract"] else 4)
+sys.exit(0 if ASKED == ["/api/contract"] * 2 else 4)
 """
 RECORDS = [("r1", "One", 40), ("r2", "Two", 40), ("ends", "Ends", 3)]
 BLANK = {"youtube_id": None, "thumb": None, "channel": None, "added": ""}
@@ -140,10 +142,13 @@ def test_a_side_that_never_answers_fails_and_is_killed_after_2_s(
     run: Run, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     slept: list[float] = []
-    monkeypatch.setattr(judge, "time", SimpleNamespace(sleep=slept.append))
+    each_look_takes_2_s = SimpleNamespace(
+        sleep=slept.append, monotonic=lambda: 2.0 * len(slept)
+    )
+    monkeypatch.setattr(judge, "time", each_look_takes_2_s)
     code, out, apps, _ = run("__import__('time').sleep(1)", NEW)
     assert (code, out) == (1, "FAIL start: the old app was not ready in 60 s\n")
-    assert (len(slept), set(slept), Spy.waits) == (1200, {0.05}, [2.0, None] * 2)
+    assert (len(slept), set(slept), Spy.waits) == (30, {0.05}, [2.0, None] * 2)
     assert apps[0].returncode not in (None, 0)
 
 
@@ -161,5 +166,7 @@ def test_a_scratch_inside_localappdata_or_not_empty_is_refused(
         with pytest.raises(SystemExit) as done:
             runpy.run_path(judge.__file__, run_name="__main__")
         assert done.value.code == 2
-    said = f"--scratch must be a new or empty folder outside {tmp_path / 'local'}\n"
-    assert (capsys.readouterr().out, made) == (said * 2, [])
+    local = tmp_path / "local"
+    under = f"--scratch {local / 's'} is under {local}"
+    said = [under, f"--scratch {tmp_path / 'full'} is not empty"]
+    assert (capsys.readouterr().out.splitlines(), made) == (said, [])
