@@ -36,6 +36,7 @@ KILLS = {
 windows = pytest.mark.skipif(sys.platform != "win32", reason="Windows processes")
 
 
+@pytest.mark.timeout(5)
 def test_lines_come_in_order_without_the_break_and_the_end_as_none() -> None:
     heard: queue.SimpleQueue[str | None] = queue.SimpleQueue()
     said: queue.SimpleQueue[str] = queue.SimpleQueue()
@@ -49,6 +50,7 @@ def test_lines_come_in_order_without_the_break_and_the_end_as_none() -> None:
     assert child.wait(1.0) == 0
 
 
+@pytest.mark.timeout(5)
 def test_send_to_a_child_that_quit_raises_and_close_still_passes() -> None:
     child = open_child(
         [sys.executable, "-c", "pass"], lambda _: None, lambda _: None, None
@@ -59,6 +61,7 @@ def test_send_to_a_child_that_quit_raises_and_close_still_passes() -> None:
     child.close()
 
 
+@pytest.mark.timeout(5)
 def test_the_timeout_and_kill_end_a_child_on_threads_that_let_the_app_exit() -> None:
     heard: queue.SimpleQueue[str | None] = queue.SimpleQueue()
     before = set(threading.enumerate())

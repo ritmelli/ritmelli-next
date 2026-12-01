@@ -2,6 +2,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 WORKFLOWS = Path(__file__).resolve().parent.parent / ".claude" / "workflows"
 COMPILE = """
 const AsyncFunction = (async () => {}).constructor
@@ -32,6 +34,7 @@ def compiled(files: list[Path]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(node, capture_output=True, encoding="utf-8")
 
 
+@pytest.mark.timeout(5)
 def test_each_workflow_compiles_as_the_body_of_an_async_function() -> None:
     files = sorted(WORKFLOWS.glob("*.js"))
     assert files
@@ -39,6 +42,7 @@ def test_each_workflow_compiles_as_the_body_of_an_async_function() -> None:
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.timeout(5)
 def test_a_workflow_one_brace_short_fails(tmp_path: Path) -> None:
     broken = tmp_path / "broken.js"
     broken.write_text("export const meta = {}\nif (args) {\n  log(1)\n", "utf-8")
@@ -46,12 +50,14 @@ def test_a_workflow_one_brace_short_fails(tmp_path: Path) -> None:
     assert result.returncode == 1
 
 
+@pytest.mark.timeout(5)
 def test_a_round_whose_author_returns_nothing_stops_with_its_number() -> None:
     node = ["node", "-e", ROUND_WITH_A_SILENT_AUTHOR, str(WORKFLOWS / "pr-round.js")]
     result = subprocess.run(node, capture_output=True, encoding="utf-8")
     assert result.stdout == "review round 2 of #7: the author returned nothing\n"
 
 
+@pytest.mark.timeout(5)
 def test_stage_plan_with_an_empty_or_missing_argument_stops_before_any_agent() -> None:
     args = json.dumps({"front": ""})
     node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
@@ -59,6 +65,7 @@ def test_stage_plan_with_an_empty_or_missing_argument_stops_before_any_agent() -
     assert result.stdout == "stage-plan: args lacks front, title, scope, out\n"
 
 
+@pytest.mark.timeout(5)
 def test_stage_plan_with_its_four_arguments_runs_its_first_agent() -> None:
     args = json.dumps({"front": "f", "title": "t", "scope": "s", "out": "o"})
     node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]

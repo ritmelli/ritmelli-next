@@ -66,6 +66,7 @@ def place(monkeypatch: pytest.MonkeyPatch) -> Iterator[children.Place]:
     children.close()
 
 
+@pytest.mark.timeout(5)
 def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
     place: children.Place, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -93,6 +94,7 @@ def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
     assert place == {}
 
 
+@pytest.mark.timeout(5)
 def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_replaced(
     place: children.Place,
 ) -> None:
@@ -110,6 +112,7 @@ def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_repl
     assert asked("echo")[0] != pid
 
 
+@pytest.mark.timeout(5)
 def test_close_ends_each_live_child_and_gives_its_place_back(
     place: children.Place,
 ) -> None:
@@ -121,6 +124,7 @@ def test_close_ends_each_live_child_and_gives_its_place_back(
     assert asked("echo")[0] != pid
 
 
+@pytest.mark.timeout(5)
 def test_what_a_child_writes_to_stderr_reaches_the_app_after_its_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -148,6 +152,7 @@ def ended(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
     return end
 
 
+@pytest.mark.timeout(5)
 def test_once_gives_each_progress_and_after_the_output_ends_one_answer(
     ended: threading.Event,
 ) -> None:
@@ -158,6 +163,7 @@ def test_once_gives_each_progress_and_after_the_output_ends_one_answer(
     assert (progress, op, seen) == (0.5, "fetch", ["fetch"])
 
 
+@pytest.mark.timeout(5)
 def test_once_whose_timeout_ends_kills_its_child(ended: threading.Event) -> None:
     told: list[Any] = []
     children.once("fake", {"op": "hang"}, 0.3, told.append, told.append)
