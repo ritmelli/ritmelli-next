@@ -1,0 +1,6 @@
+[[step]]
+role = "phone"
+command = "auto_level"
+args = {on = false}
+reply = {ok = true}
+state = {"mix.auto_level" = false}

@@ -1,5 +1,5 @@
 from ritmelli.audio.effects import StopDeck
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.skip import Skip, Stopped
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Rejected, State
@@ -7,15 +7,15 @@ from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run
 
 
-def test_the_first_entry_loads_and_the_track_that_left_goes_to_the_history() -> None:
+def test_the_first_entry_loads_with_repeat_off_and_the_track_goes_to_history() -> None:
     zero = Track("mock:zero", "Zero")
     q1, q2 = Entry("q1", "mock:one", "One"), Entry("q2", "mock:two", "Two")
-    deck = PlaybackState(track=zero, status="playing")
+    deck = PlaybackState(track=zero, status="playing", repeat=True)
     start = State().put(QueueState(items=(q1, q2))).put(deck)
     assert run(start, Skip()) == Outcome(
         State()
         .put(QueueState(items=(q2,), history=(zero,)))
-        .put(PlaybackState(track=Track("mock:one", "One"), status="loading")),
+        .put(PlaybackState(Track("mock:one", "One"), "loading", anchor=Anchor(0, 0.0))),
         reply_on=Resolve("mock:one", lane="deck.load"),
     )
 

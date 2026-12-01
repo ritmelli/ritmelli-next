@@ -1,0 +1,77 @@
+import numpy as np
+from numpy.typing import NDArray
+
+from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
+
+
+class Deck:
+    def __init__(self, capacity: int) -> None:
+        self._capacity = capacity
+        self._blocks = np.zeros((capacity + 1, BLOCK, CHANNELS), np.float32)
+        self._tags = np.zeros(len(self._blocks), np.int64)
+        self._head = 0
+        self._tail = 0
+        self._played = 0
+        self._start = 0.0
+        self._end: tuple[int, int] | None = None
+        self._fail: tuple[int, str] | None = None
+        self.generation = 0
+
+    def space(self) -> int:
+        return self._capacity - (self._head - self._tail)
+
+    def put(self, generation: int, block: NDArray[np.float32]) -> bool:
+        if generation != self.generation or self.space() == 0:
+            return False
+        slot = self._head % len(self._tags)
+        frames = len(block)
+        self._blocks[slot, :frames] = block
+        self._blocks[slot, frames:] = 0.0
+        self._tags[slot] = generation
+        self._head += 1
+        return True
+
+    def end(self, generation: int, frames: int) -> None:
+        self._end = (generation, frames)
+
+    def fail(self, generation: int, reason: str) -> None:
+        self._fail = (generation, reason)
+
+    def switch(self, generation: int, seconds: float) -> None:
+        self._tail = self._head
+        self._played = 0
+        self._start = seconds
+        self.generation = generation
+
+    def take(self) -> NDArray[np.float32] | None:
+        slots = len(self._tags)
+        if (
+            self._tail < self._head
+            and self._tags[self._tail % slots] != self.generation
+        ):
+            self._tail += 1
+        if self._tail == self._head:
+            return None
+        block = self._blocks[self._tail % slots]
+        self._tail += 1
+        self._played += BLOCK
+        return block
+
+    @property
+    def seconds(self) -> float:
+        frames = self._end_frames()
+        played = self._played if frames is None else min(self._played, frames)
+        return self._start + played / RATE
+
+    @property
+    def ended(self) -> bool:
+        return self._end_frames() is not None and self._tail == self._head
+
+    @property
+    def failed(self) -> str | None:
+        fail = self._fail
+        return fail[1] if fail is not None and fail[0] == self.generation else None
+
+    def _end_frames(self) -> int | None:
+        end = self._end
+        return end[1] if end is not None and end[0] == self.generation else None

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from ritmelli.features.playback.state import Track
-from ritmelli.kernel import Role, shown, slice_
+from ritmelli.kernel import Event, Role, shown, slice_
 
 
 @dataclass(frozen=True)
@@ -29,3 +29,11 @@ class QueueState:
     played: tuple[str, ...] = ()
     stopped_empty: bool = False
     next_qid: int = 0
+    seed: int = 0
+
+
+@dataclass(frozen=True)
+class DeckAsked(Event, feature="queue"):
+    track: Track
+    start: float
+    repeat: bool

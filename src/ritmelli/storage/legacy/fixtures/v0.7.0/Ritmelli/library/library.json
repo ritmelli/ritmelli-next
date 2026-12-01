@@ -1,0 +1,31 @@
+[
+ {
+  "id": "fixture0007",
+  "title": "Ação e reação (Lyric Video)",
+  "file": "fixture0007.webm",
+  "duration": 229,
+  "youtube_id": "fixture0007",
+  "thumb": "https://lh3.googleusercontent.com/fixture0007=w544-h544",
+  "channel": "Canal Inventado",
+  "added": "2026-11-28T20:15:09",
+  "last_pos": 30.5,
+  "lufs": -13.1,
+  "capa_procurada": true,
+  "ytm_titulo": "Ação e reação",
+  "ytm_artista": "Grupo Inventado",
+  "thumb_video": "https://i.ytimg.com/vi/fixture0007/mqdefault.jpg",
+  "plays": 5,
+  "rapido": true
+ },
+ {
+  "id": "fixture0008",
+  "title": "Sertanejo fictício oito",
+  "file": "fixture0008.webm",
+  "duration": 195,
+  "youtube_id": "fixture0008",
+  "thumb": "https://i.ytimg.com/vi/fixture0008/mqdefault.jpg",
+  "channel": "Outro Canal Inventado",
+  "added": "2026-11-29T22:48:51",
+  "last_pos": 0
+ }
+]

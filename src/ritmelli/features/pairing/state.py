@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ritmelli.kernel import slice_
+from ritmelli.kernel import Event, slice_
 
 
 @dataclass(frozen=True)
@@ -9,6 +9,7 @@ class Phone:
     name: str
     since: str
     seen: str
+    key_hash: str
 
 
 @slice_
@@ -18,3 +19,10 @@ class PairingState:
     code: str | None = None
     burned: bool = False
     home_url: str | None = None
+    misses: int = 0
+
+
+@dataclass(frozen=True)
+class PhoneSeen(Event, feature="pairing"):
+    id: str
+    at: str

@@ -1,15 +1,22 @@
-"""Disconnect a paired phone: it leaves the list, and its open screen asks for a code
-again. A phone that already left refuses.
-As in server.py:2501-2505, :2439-2442 and pareamento.py:141-148 of v0.7.0."""
+"""Disconnect a paired phone: it leaves the list. A phone that already left refuses.
+As in server.py:2501-2505 and pareamento.py:141-148 of v0.7.0."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.pairing.state import PairingState
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
 
-@command(roles={Role.PC}, example=None)
+@command(roles={Role.PC}, example={"id": "a1b2c3d4"})
 @dataclass(frozen=True)
 class Disconnect(Command):
     """id is the id of the phone, as the pairing lists it."""
 
     id: str
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        pairing = state[PairingState]
+        kept = tuple(phone for phone in pairing.phones if phone.id != self.id)
+        if kept == pairing.phones:
+            return Outcome(state, rejected=Rejected("pairing.already_disconnected"))
+        return Outcome(state.put(replace(pairing, phones=kept)))
