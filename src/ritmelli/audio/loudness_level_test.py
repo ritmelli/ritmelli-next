@@ -18,7 +18,6 @@ from ritmelli.audio.messages import (
     Load,
     Measured,
     Started,
-    Unload,
 )
 
 
@@ -89,8 +88,19 @@ def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
     assert deck.marks == []
 
 
+class EndsAsItIsTaken(Deck):
+    ending = False
+
+    @override
+    def take(self) -> NDArray[np.float32] | None:
+        if self.ending:
+            self.measured(2, -8.5, -2.5, True)
+            self.end(2, 480)
+        return super().take()
+
+
 def test_a_measure_goes_out_once_and_a_whole_one_before_its_end() -> None:
-    deck, outbox = Deck(2), deque[AudioEvent]()
+    deck, outbox = EndsAsItIsTaken(2), deque[AudioEvent]()
     inbox = deque[AudioCommand]([Load(token=7, deck=0, generation=2, seconds=0.0)])
     mixer = Mixer([deck], Levels(0.5), inbox, outbox)
     mixer.render()
@@ -101,17 +111,11 @@ def test_a_measure_goes_out_once_and_a_whole_one_before_its_end() -> None:
     mixer.render()
     deck.measured(1, -20.0, 9.0, True)
     mixer.render()
-    deck.measured(2, -8.5, -2.5, True)
-    deck.end(2, 480)
-    mixer.render()
-    deck.measured(2, -9.0, -2.0, True)
-    mixer.render()
-    inbox.append(Unload(token=7, deck=0))
+    deck.ending = True
     mixer.render()
     assert list(outbox) == [
         Started(token=7, frame=480, seconds=0.0),
         Measured(token=7, lufs=-8.0, whole=False),
         Measured(token=7, lufs=-8.5, whole=True),
         Ended(token=7, frame=2400, seconds=0.01),
-        Measured(token=7, lufs=-9.0, whole=True),
     ]

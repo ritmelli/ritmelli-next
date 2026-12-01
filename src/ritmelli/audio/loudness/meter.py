@@ -37,8 +37,6 @@ class Loudness:
         return self._frames / RATE
 
     def hear(self, block: NDArray[np.float32]) -> None:
-        if not len(block):
-            return
         weighted, self._state = signal.sosfilt(
             K_WEIGHTING, block.astype(np.float64), axis=0, zi=self._state
         )
