@@ -20,6 +20,7 @@ jobs:
         with:
           version: "0.12.15"
       - name: tools/check.py of the base and of the head, in a planted repo
+        shell: bash --noprofile --norc {0}
         run: |
           head=00bca0f6fcbcd93d4daf4dffbd46bd43597322cb
           base=9b6db126afa0496a1b8b0b835d5e3d23de474987
