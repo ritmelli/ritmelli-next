@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from operator import itemgetter
 from pathlib import Path
 from subprocess import CompletedProcess
-from typing import Any
+from typing import IO, Any, cast
 
 if sys.platform == "win32":
     import msvcrt
@@ -58,6 +58,18 @@ def tool(step: str) -> str:
 
 def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
     return subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+
+
+def echoed(root: Path, command: list[str]) -> CompletedProcess[bytes]:
+    lines: list[bytes] = []
+    with subprocess.Popen(
+        command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    ) as step:
+        for line in cast(IO[bytes], step.stdout):
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+            lines.append(line)
+    return CompletedProcess(command, step.returncode, b"".join(lines))
 
 
 def report(root: Path, step: str, flags: str) -> Any:
@@ -130,8 +142,7 @@ def main(root: Path) -> int:
     failed = False
     for step in STEP.findall((root / ".github/workflows/check.yml").read_text("utf-8")):
         print(f"$ {step}", flush=True)
-        done = ran(root, shlex.split(step), subprocess.STDOUT)
-        sys.stdout.buffer.write(done.stdout)
+        done = echoed(root, shlex.split(step))
         if done.returncode:
             failed = True
             output = done.stdout.decode("utf-8", "replace")

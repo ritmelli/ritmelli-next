@@ -62,6 +62,17 @@ HELD = [
     ("pyright", "reportUnknownVariableType", "src/z.py", "t0"),
     ("ruff check", "F401", "src/a.py", "t5"),
 ]
+SEEN = """import sys
+import time
+from pathlib import Path
+
+print("caught", flush=True)
+shown = Path(sys.argv[1])
+end = time.monotonic() + 1
+while not shown.read_bytes() and time.monotonic() < end:
+    time.sleep(0.01)
+print("seen" if shown.read_bytes() else "unseen")
+"""
 WRITTEN = """{
   "caught": [
     {"file": "src/z.py", "rule": "reportUnknownVariableType", "time": "t0", "tool": "pyright"},
@@ -110,7 +121,9 @@ def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
     }
     texts = OUTPUTS | reruns
 
-    def ran(_: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
+    def ran(
+        _: Path, command: list[str], stderr: int = subprocess.STDOUT
+    ) -> CompletedProcess[bytes]:
         shown = " ".join(command)
         assert stderr == (subprocess.DEVNULL if shown in reruns else subprocess.STDOUT)
         return CompletedProcess(command, 1, texts[shown].encode())
@@ -123,12 +136,14 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
 ) -> None:
     git(tmp_path, "init", "-q", "-b", "feature/x")
     planted(tmp_path, {".github/workflows/check.yml": STEPS})
-    monkeypatch.setattr(check, "ran", red(tmp_path))
+    ran = red(tmp_path)
+    monkeypatch.setattr(check, "ran", ran)
+    monkeypatch.setattr(check, "echoed", ran)
     shown = io.BytesIO()
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(shown, "utf-8", newline="\n"))
     assert check.main(tmp_path) == 1
     sys.stdout.flush()
-    printed = "".join(f"$ {step}\n{text}" for step, text in OUTPUTS.items())
+    printed = "".join(f"$ {step}\n" for step in OUTPUTS)
     assert shown.getvalue().decode() == f"{printed}{check.LEFT}\n"
     lines = (tmp_path / ".git" / check.RECORD).read_text("utf-8").splitlines()
     rows = [json.loads(line) for line in lines]
@@ -198,3 +213,14 @@ def test_verify_passes_a_merge_base_without_check_py_and_stops_on_an_unknown_bas
     assert (done.value.code, capfd.readouterr().out) == (0, f"{check.BEFORE}\n")
     with pytest.raises(subprocess.CalledProcessError):
         check.verify(tmp_path, "no-such-base", "HEAD", "feature/x")
+
+
+def test_each_line_of_a_step_shows_while_the_step_still_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shown = tmp_path / "shown"
+    with shown.open("w", encoding="utf-8") as out:
+        monkeypatch.setattr(sys, "stdout", out)
+        done = check.echoed(tmp_path, [sys.executable, "-c", SEEN, str(shown)])
+    lines = [b"caught", b"seen"]
+    assert (done.stdout.splitlines(), shown.read_bytes().splitlines()) == (lines, lines)
