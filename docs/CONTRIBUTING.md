@@ -252,8 +252,7 @@ reply = {ok = false, status = 409, error = {key = "volume.needs_level_or_step"}}
 - The steps run in order. A step takes only `role`, `command`, `args`, `reply` and `state`, or only `restart = true`.
   Another key fails it.
 - `restart = true` closes the standard input of the app, fails unless the app exits with 0 within 2 s, and starts it
-  again on the same data folder, with no seed. A script with that step runs the app with `--data` on a new folder,
-  where `storage` reads and writes for real.
+  again on the same data folder, with no seed. A script with that step runs the app with `--data` on a new folder.
 - A step that sends has `role`, `command` and `args`, `{}` for none: `POST /api/command/<command>` with `args` as the
   body. The role is `pc`, `phone`, `public` or `remote`. A step sends no cookie, so a `public` step stays `public`.
   Each `remote` step sends a new `X-Ritmelli-Id`.
