@@ -1,0 +1,13 @@
+src/ritmelli/machine/
+src/ritmelli/ports/
+src/ritmelli/update/
+src/ritmelli/app.py
+src/ritmelli/app_test.py
+installer/
+filter/
+pyproject.toml
+uv.lock
+conftest.py
+pytest.ini
+.github/workflows/windows.yml
+.github/windows-paths.txt
