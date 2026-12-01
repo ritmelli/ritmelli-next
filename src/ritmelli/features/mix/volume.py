@@ -52,6 +52,6 @@ class Volume(Command):
             return Outcome(state, rejected=Rejected("volume.needs_level_or_step"))
         return Outcome(
             state.put(replace(state[MixState], volume=level)),
-            effects=(SetMusicGain(level), SaveSettings("volume", level)),
+            effects=(SetMusicGain(level), SaveSettings("mix.volume", level)),
             result=VolumeSet(level),
         )

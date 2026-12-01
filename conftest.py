@@ -36,12 +36,19 @@ def real_registry() -> None:
     pass
 
 
+@pytest.fixture
+def real_data_base() -> None:
+    pass
+
+
 @pytest.fixture(autouse=True)
 def no_real_effect(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[None]:
     reached: list[str] = []
     ports: list[str] = list(PROGRAMS)
+    if "real_data_base" not in request.fixturenames:
+        ports.append("ritmelli.storage.legacy.folder.base")
     if sys.platform == "win32" and "real_registry" not in request.fixturenames:
         ports += REGISTRY_WRITES
     for port in ports:

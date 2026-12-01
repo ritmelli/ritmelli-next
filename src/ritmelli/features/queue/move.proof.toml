@@ -1,0 +1,35 @@
+[seed.queue]
+shuffle = true
+built_order = ["q3", "q1", "q2"]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One"},
+    {qid = "q2", ref = "mock:two", title = "Two"},
+    {qid = "q3", ref = "mock:three", title = "Three", similar = true},
+]
+
+[[step]]
+role = "remote"
+command = "move"
+args = {qid = "q1", to = 99}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q2"}, {qid = "q3", pinned = false}, {qid = "q1"}], "queue.built_order" = ["q3", "q1", "q2"]}
+
+[[step]]
+role = "phone"
+command = "move"
+args = {qid = "q3", to = -3}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q3", pinned = true}, {qid = "q2"}, {qid = "q1", pinned = false}], "queue.built_order" = ["q3", "q1", "q2"]}
+
+[[step]]
+role = "pc"
+command = "play_queued"
+args = {qid = "q2"}
+reply = {ok = true}
+
+[[step]]
+role = "pc"
+command = "move"
+args = {qid = "q2", to = 0}
+reply = {ok = false, status = 409, error = {key = "queue.gone"}}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}]}
