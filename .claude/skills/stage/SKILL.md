@@ -8,6 +8,9 @@ description: Run a stage of ritmelli-next with the workflows of .claude/workflow
 Read `AGENTS.md` and `.claude/rules.md` first, and follow them. `docs/process.md` says why each step is there; this
 file has only the steps.
 
+Run each command as written, in a Bash call of its own, from the folder the session is in: `git -C`, and `cd` with
+`git` in one call, ask for an approval that a `claude -p` session cannot give.
+
 ## 1. Where you are
 
 - A clone of the repository, on `main`, up to date: Claude Code finds the workflows by name from the clone it runs in.
@@ -53,17 +56,18 @@ From inside T3 Code, with its three providers set up. There is no other way: no 
 
 For each PR of the plan whose waits are all on `main`, all at once, one session each:
 
-1. `git worktree add <path> -b <stage>-<id> origin/main`, such as the branch `e4-w7` for the PR W7 of stage 4.
-2. From that worktree, in a shell with no `CLAUDE*` or `T3_*` variable, open a session:
+1. `git worktree add <the folder of the plan>/<stage>-<id> -b <stage>-<id> origin/main`, such as the branch `e4-w7`
+   for the PR W7 of stage 4. The worktree goes in the folder of the plan: a session can `cd` only into its own folders.
+2. `cd` to that worktree, in a Bash call of its own. Then open a session there, in the background:
 
    ```sh
    CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json \
      --append-system-prompt-file AGENTS.md --add-dir <the folder of the plan> \
-     --permission-mode acceptEdits "<the request>" < /dev/null
+     --permission-mode acceptEdits "<the request>" < /dev/null > <the folder of the plan>/<stage>-<id>.log
    ```
 
-   In this form, the session cannot write to `.claude/`, not even with an `Edit(.claude/**)` rule: a PR whose spec
-   changes `.claude/` needs a session in which the owner approves that write.
+   Read that log when the session ends. In this form, the session cannot write to `.claude/`, not even with an
+   `Edit(.claude/**)` rule: a PR whose spec changes `.claude/` needs a session in which the owner approves that write.
 3. The request: run the workflow `pr` with `id`, `spec`, `section`, `context`, `request`, `dir` (the worktree itself)
    and `branch`. Each agent of a workflow starts its commands in the folder of its session.
 
@@ -120,8 +124,8 @@ gh api graphql -f query='query { repository(owner: "ritmelli", name: "ritmelli-n
 ```
 
 Before a workflow runs on an open PR, rebuild its worktree from GitHub: `git fetch origin <headRefName>`, then
-`git worktree add <path> <headRefName>`, and run the workflow in a session opened in that worktree, as in step 4. Count
-the pushes as `.claude/rules.md` says; never remember them.
+`git worktree add <the folder of the plan>/<headRefName> <headRefName>`, and run the workflow in a session opened in
+that worktree, as in step 4. Count the pushes as `.claude/rules.md` says; never remember them.
 
 ## 9. Never
 
