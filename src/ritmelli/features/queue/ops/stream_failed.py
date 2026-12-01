@@ -12,4 +12,4 @@ def stream_failed(state: State, reason: str, /) -> Outcome[NowPlaying]:
         case PlaybackState(track=Track(ref, title), status="loading") if ref in running:
             return Outcome(state, result=NowPlaying(ref, title))
         case _:
-            return play_failed(state, reason)
+            return play_failed(state, "queue.play_failed", detail=reason)
