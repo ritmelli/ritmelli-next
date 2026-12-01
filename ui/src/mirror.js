@@ -11,8 +11,8 @@
  * - mirror.online: false once the app has been out of reach for 2.5 s with the page in view.
  * - mirror.subscribe(fn): fn runs after each change of any of these.
  *
- * Draw once in mount, then again in fn. Read the mirror and never write it: each field is readonly, and tsc refuses a
- * write, a nested one too.
+ * Draw once in mount, then again in fn. Read the mirror and never write it: each field is frozen, so a write throws,
+ * a nested one too, and tsc refuses an assignment or a push before the page runs.
  * Send only through send(name, args). A refusal comes back as {ok: false, error}: show it with notice(error), from
  * ui/src/notice.js.
  * Each text is one table of texts.toml, with en and pt, such as ["deck.next"]. t(key, params) gives it in the language
@@ -20,7 +20,7 @@
  *
  * Only the connection to /api/events writes the mirror. It comes back after 1, 2 and 4 s, then every 8 s, and at once
  * when the page comes back into view: the old one may have died with no word. The event disconnected reloads the page,
- * which comes back with the role it has now.
+ * and so does a caps with another role than the page shows: the page comes back with the role it has now.
  */
 
 /** @import { Commands, State } from "./contract.js" */
@@ -32,12 +32,11 @@ const OFFLINE_AFTER_MS = 2500;
 /** @type {Role | null} */
 let role = null;
 /** @type {readonly (keyof Commands)[]} */
-let caps = [];
+let caps = Object.freeze([]);
 /** @type {State} */
-let state = {};
+let state = Object.freeze({});
 let rev = -1;
 let online = true;
-let up = true;
 let tries = 0;
 let retryTimer = 0;
 let offlineTimer = 0;
@@ -70,7 +69,6 @@ function count() {
 }
 
 function reached() {
-  up = true;
   tries = 0;
   clearTimeout(offlineTimer);
   online = true;
@@ -80,11 +78,8 @@ function reached() {
 function lost() {
   source?.close();
   retryTimer = setTimeout(connect, RETRY_MS[Math.min(tries, RETRY_MS.length - 1)]);
+  if (!tries) count();
   tries += 1;
-  if (up) {
-    up = false;
-    count();
-  }
 }
 
 function connect() {
@@ -94,11 +89,11 @@ function connect() {
   source.addEventListener("open", reached);
   source.addEventListener("error", lost);
   source.addEventListener("caps", (event) => {
-    ({ role, commands: caps } = JSON.parse(event.data));
+    ({ role, commands: caps } = JSON.parse(event.data, (_, value) => Object.freeze(value)));
     tell();
   });
   source.addEventListener("state", (event) => {
-    ({ rev, state } = JSON.parse(event.data));
+    ({ rev, state } = JSON.parse(event.data, (_, value) => Object.freeze(value)));
     tell();
   });
   source.addEventListener("disconnected", () => location.reload());
@@ -108,7 +103,7 @@ document.addEventListener("visibilitychange", () => {
   clearTimeout(offlineTimer);
   if (document.hidden) return;
   connect();
-  if (!up) count();
+  if (tries) count();
 });
 
 connect();

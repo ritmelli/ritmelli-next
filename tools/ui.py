@@ -14,10 +14,10 @@ NO_NPM = "the ui step needs Node with npm on the PATH: see docs/CONTRIBUTING.md"
 def untranslated(root: Path) -> list[str]:
     return [
         f"{path.relative_to(root).as_posix()}: {key} lacks {lang}"
-        for path in sorted((root / "ui" / "src").glob("**/texts.toml"))
+        for path in (root / "ui" / "src").glob("**/texts.toml")
         for key, text in tomllib.loads(path.read_text("utf-8")).items()
         for lang in LANGS
-        if lang not in text
+        if not isinstance(text, dict) or lang not in text
     ]
 
 

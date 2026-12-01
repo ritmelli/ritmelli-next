@@ -38,7 +38,7 @@ uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
-The ui step first names each table of a `ui/src/**/texts.toml` that lacks `en` or `pt`, and fails when one does.
+The ui step first names each key of a `ui/src/**/texts.toml` that is not a table with `en` and `pt`, and fails on one.
 Then it writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, and runs `npm ci`,
 `tsc` and eslint in `ui/`. An `eslint-disable` comment silences nothing there either. The step needs Node with npm:
 20.19 or a later 20, 22.13 or a later 22, or 24 and newer.

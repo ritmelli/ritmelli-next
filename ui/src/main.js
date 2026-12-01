@@ -14,7 +14,9 @@ const app = /** @type {HTMLElement} */ (document.getElementById("app"));
 
 function arrange() {
   const { role } = mirror;
-  if (role && !document.body.dataset.role) {
+  const shown = document.body.dataset.role;
+  if (shown && role !== shown) location.reload();
+  if (role && !shown) {
     document.body.dataset.role = role;
     LAYOUTS[role](app, { send, mirror, t });
   }

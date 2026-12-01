@@ -5,6 +5,7 @@ import pytest
 from ui_test import NPM, TOOL, faked
 
 DECK = "ui/src/pieces/deck"
+FLAT = '"deck.hint" = "The shelf is empty. Use the search at the top of the screen."\n'
 
 
 def written(root: Path, texts: str) -> None:
@@ -12,18 +13,27 @@ def written(root: Path, texts: str) -> None:
     (root / DECK / "texts.toml").write_text(texts, "utf-8")
 
 
-@pytest.mark.parametrize(("given", "lacking"), [("en", "pt"), ("pt", "en")])
-def test_a_text_without_one_language_fails_the_step_and_names_it(
+@pytest.mark.parametrize(
+    ("texts", "lacking"),
+    [
+        ('["deck.next"]\nen = "Next"\n', ["deck.next lacks pt"]),
+        (
+            FLAT + '["deck.next"]\npt = "Próxima"\n',
+            ["deck.hint lacks en", "deck.hint lacks pt", "deck.next lacks en"],
+        ),
+    ],
+)
+def test_a_text_without_a_language_fails_the_step_and_names_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    given: str,
-    lacking: str,
+    texts: str,
+    lacking: list[str],
 ) -> None:
-    written(tmp_path, f'["deck.next"]\n{given} = "Next"\n')
+    written(tmp_path, texts)
     ran = faked(monkeypatch, NPM, "")
     code = runpy.run_path(str(TOOL))["main"](tmp_path)
-    said = f"{DECK}/texts.toml: deck.next lacks {lacking}\n"
+    said = "".join(f"{DECK}/texts.toml: {each}\n" for each in lacking)
     assert (code, capsys.readouterr().out, ran) == (1, said, [])
 
 
