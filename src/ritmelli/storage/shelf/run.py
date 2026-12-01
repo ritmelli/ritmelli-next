@@ -32,11 +32,8 @@ def _split(
                 kept.append(given)
                 records.append(record)
             case refused:
-                why = (
-                    message("ritmelli.kernel", refused.key, **refused.params).text
-                    if isinstance(row, dict)
-                    else "It is not a JSON object."
-                )
+                said = message("ritmelli.kernel", refused.key, **refused.params)
+                why = said.text if isinstance(row, dict) else "It is not a JSON object."
                 notes.append(
                     f"{where}: record {n} ({given.get('id')}) is kept in the file"
                     f" and not shown. {why}"
