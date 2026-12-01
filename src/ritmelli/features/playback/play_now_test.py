@@ -15,14 +15,15 @@ LINK = "https://example.com/two"
 
 
 def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() -> None:
-    refused = (
-        (PlayNow(), "nothing_to_play"),
-        (PlayNow(youtube_id="bbbbbbbbbbb", duration=-1.0), "bad_duration"),
-        (PlayNow(url=LINK, duration=86400.5), "too_long"),
+    assert run(START, PlayNow()) == Outcome(
+        START, rejected=Rejected("playback.nothing_to_play")
     )
-    assert [run(START, each) for each, _ in refused] == [
-        Outcome(START, rejected=Rejected(f"playback.{key}")) for _, key in refused
-    ]
+    below = PlayNow(youtube_id="bbbbbbbbbbb", duration=-1.0)
+    assert run(START, below) == Outcome(
+        START, rejected=Rejected("playback.bad_duration")
+    )
+    past = PlayNow(url=LINK, duration=86400.5)
+    assert run(START, past) == Outcome(START, rejected=Rejected("playback.too_long"))
     example = PlayNow(**json.loads(json.dumps(PlayNow.EXAMPLE)))
     assert run(START, example) == Outcome(START, reply_on=SearchTracks("one", 1, 0))
 
