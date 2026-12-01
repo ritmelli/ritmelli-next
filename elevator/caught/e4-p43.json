@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/features/request/on_tracks_found_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-01T11:04:51+00:00", "tool": "pyright"}
+  ],
+  "fingerprint": "bee863fa899c371e789d427d5b5f17aabbc49b89489a7e38b4dd8fffda11eff3"
+}
