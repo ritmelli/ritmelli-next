@@ -65,9 +65,9 @@ reply = {ok = true, data = {ref = "mock:one", title = "One"}}
 state = {"queue.items" = [], "playback.status" = "playing"}
 ```
 
-- `[seed.<subject>]` holds fields of that slice at the start. A step takes only `role` (`pc`, `phone` or `remote`),
-  `command`, `args`, `reply` and `state`. The last two check only what they hold: in a table, the keys the script
-  writes; in a list, its length and each item.
+- `[seed.<subject>]` holds fields of that slice at the start. A step takes only `role` (`pc`, `phone`, `public` or
+  `remote`), `command`, `args`, `reply` and `state`. The last two check only what they hold: in a table, the keys the
+  script writes; in a list, its length and each item.
 - `reply` checks `ok`, `data` or `error`, and `status`, the HTTP code, which a refusal writes. `state` checks each
   `<subject>.<field>` that `pc` sees within 2 s after the reply. TOML has no null: check a `None` through another field.
 - The Proof step also sends the `example` of each filled command as each of its roles but `public`, for a 200 or 409.
@@ -88,4 +88,5 @@ with what the verifier runs, from its kind above, and last `Pending: run by a ve
 and `## Review`, with a `Round <n>` line for each review round of `review.toml` and `No open findings.`, which the Body
 step of the Budget check reads. The verifier, who wrote no commit of the PR, puts the card in place of the `Pending`
 line, ending with `Verdict: PASS on <head>`. Until then the Proof step of the Budget check fails.
+The workflow `pr` writes this body, runs the review rounds and the proof.
 No local path or secret in the body. Citations fails a `path:N` that the head lacks: cite `server.py:2136` of `v0.7.0`.

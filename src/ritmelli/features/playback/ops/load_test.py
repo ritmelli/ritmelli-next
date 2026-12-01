@@ -2,6 +2,7 @@ from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Message, State
 from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import FindAudio
 
 
 def test_load_cuts_the_start_keeps_repeat_clears_the_error_and_resolves() -> None:
@@ -13,3 +14,8 @@ def test_load_cuts_the_start_keeps_repeat_clears_the_error_and_resolves() -> Non
         one, "loading", repeat=True, anchor=cut, starting=True
     )
     assert effect == Resolve("mock:one", lane="deck.load")
+
+
+def test_a_record_of_the_shelf_is_found_by_storage_and_never_resolved() -> None:
+    _, effect = load(State(), Track("shelf:r1", "One"), 0.0, False)
+    assert effect == FindAudio("r1", lane="deck.load")

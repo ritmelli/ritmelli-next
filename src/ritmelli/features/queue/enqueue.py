@@ -14,21 +14,10 @@ from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
+from ritmelli.features.queue.ops.too_long import too_long
 from ritmelli.features.queue.state import Entry
-from ritmelli.kernel import (
-    Command,
-    Constant,
-    Outcome,
-    Rejected,
-    Result,
-    Role,
-    State,
-    command,
-)
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
-DAY = Constant(
-    86400.0, "s", why="The longest video v0.7.0 queues: its waveform is sized by it."
-)
 VIDEO = re.compile(r"[A-Za-z0-9_-]{11}")
 LINK = re.compile(r"(?:v=|youtu\.be/|shorts/|embed/)([A-Za-z0-9_-]{11})")
 
@@ -92,7 +81,7 @@ class Enqueue(Command):
             return Rejected("queue.nothing_to_queue")
         if self.duration is not None and self.duration < 0:
             return Rejected("queue.bad_duration")
-        if self.duration is not None and self.duration > DAY:
+        if too_long(self.duration):
             return Rejected("queue.too_long")
         return self._video(state, target)
 
