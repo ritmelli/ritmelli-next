@@ -1,0 +1,82 @@
+name: P34g proof
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: P34g shots before and after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BEFORE: 07b09593381104ad43723f59825baf638a38d20d
+      AFTER: 3ec745d8362cba56fdaccbc1ee2c9523b5891994
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked
+      - name: The trees before, after and planted
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/trees/before" "$BEFORE"
+          git worktree add --detach "$RUNNER_TEMP/trees/after" "$AFTER"
+          git worktree add --detach "$RUNNER_TEMP/trees/planted" "$AFTER"
+          sed -i 's#url(fonts/VT323-latin.woff2)#url(fonts/VT323-latim.woff2)#' "$RUNNER_TEMP/trees/planted/ui/src/base.css"
+          git -C "$RUNNER_TEMP/trees/planted" diff --stat
+          google-chrome --version
+      - name: Shots of the pc and phone pages, before and after, and the fonts in Chrome
+        run: >-
+          uv run python proof/p34g_shots.py "$RUNNER_TEMP/shots"
+          "before=$RUNNER_TEMP/trees/before" "after=$RUNNER_TEMP/trees/after" "planted=$RUNNER_TEMP/trees/planted"
+      - name: Each font file against the file its project publishes
+        if: ${{ !cancelled() }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          fonts="$RUNNER_TEMP/trees/after/ui/src/fonts"
+          mkdir dl && cd dl
+          bad=0
+          same() {
+            got=$(sha256sum "$1" | cut -c1-64); want=$(sha256sum "$fonts/$2" | cut -c1-64)
+            if [ "$got" = "$want" ]; then echo "PASS $2 = $3 ($got)"; else echo "FAIL $2: $3 gives $got, the tree has $want"; bad=1; fi
+          }
+          text() {
+            tr -d '\r' < "$1" > plain.txt
+            if cmp -s plain.txt "$fonts/$2"; then echo "PASS $2 = $3 (line ends aside)"; else echo "FAIL $2 differs from $3"; diff plain.txt "$fonts/$2" | head -20; bad=1; fi
+          }
+          for pair in "pxiKyp0ihIEF2isfFJU VT323-latin" "pxiKyp0ihIEF2isRFJXGdg VT323-latin-ext" "pxiKyp0ihIEF2isQFJXGdg VT323-vietnamese"; do
+            set -- $pair
+            curl -sSfL "https://fonts.gstatic.com/s/vt323/v18/$1.woff2" -o "$2.woff2"
+            same "$2.woff2" "$2.woff2" "fonts.gstatic.com/s/vt323/v18/$1.woff2"
+          done
+          curl -sSfL https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNlaw.woff2 -o Silkscreen.woff2
+          same Silkscreen.woff2 Silkscreen.woff2 fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNlaw.woff2
+          curl -sSfL https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/OFL.txt -o vt323-ofl.txt
+          text vt323-ofl.txt VT323-OFL.txt "google/fonts ofl/vt323/OFL.txt"
+          curl -sSfL https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt -o silkscreen-ofl.txt
+          text silkscreen-ofl.txt Silkscreen-OFL.txt "google/fonts ofl/silkscreen/OFL.txt"
+          curl -sSfL https://github.com/keshikan/DSEG/releases/download/v0.46/fonts-DSEG_v046.zip -o dseg.zip
+          zip=$(sha256sum dseg.zip | cut -c1-64)
+          echo "fonts-DSEG_v046.zip sha256 $zip"
+          [ "$zip" = a6c2f43520971ca8067262e78d49025e605f749bf716ec5394bad9a0ee1c238c ] || { echo "FAIL the zip is not the one the PR names"; bad=1; }
+          woff=$(unzip -Z1 dseg.zip | grep 'DSEG14-Classic/DSEG14Classic-BoldItalic.woff2$')
+          lic=$(unzip -Z1 dseg.zip | grep 'DSEG-LICENSE.txt$' | head -1)
+          echo "in the zip: $woff and $lic"
+          unzip -p dseg.zip "$woff" > dseg.woff2
+          same dseg.woff2 DSEG14Classic-BoldItalic.woff2 "$woff of fonts-DSEG_v046.zip"
+          unzip -p dseg.zip "$lic" > dseg-license.txt
+          text dseg-license.txt DSEG14-OFL.txt "$lic of fonts-DSEG_v046.zip"
+          echo "RESULT $([ $bad = 0 ] && echo PASS || echo FAIL)"
+          exit $bad
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: p34g-shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: error
