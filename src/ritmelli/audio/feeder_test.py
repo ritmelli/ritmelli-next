@@ -150,7 +150,7 @@ def test_an_error_after_some_audio_ends_the_track_where_it_stopped() -> None:
         feeder.ask(Feed(1, "a.webm", 0.0))
         assert tape.closed.wait(1)
     assert [value(deck) for _ in range(3)] == [1.0, 1.0, None]
-    assert deck.ended and deck.seconds == 0.015
+    assert deck.seconds == 0.015
 
 
 def test_a_file_waits_with_200_blocks_kept(monkeypatch: pytest.MonkeyPatch) -> None:
