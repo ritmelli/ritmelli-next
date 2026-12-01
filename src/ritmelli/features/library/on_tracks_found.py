@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
-from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.features.library.ops.download import download
+from ritmelli.kernel import Outcome, Rejected, Result, State, on
 from ritmelli.sources.effects import Hit, TracksFound
 
 
@@ -11,4 +12,9 @@ class Found(Result):
 
 @on(TracksFound)
 def tracks_found(state: State, event: TracksFound, /) -> Outcome[Found]:
-    return Outcome(state, result=Found(event.hits))
+    if event.of.tag != "save":
+        return Outcome(state, result=Found(event.hits))
+    if not event.hits:
+        return Outcome(state, rejected=Rejected("save.not_found"))
+    state, effects = download(state, event.hits[0].ref, event.hits[0].title, False)
+    return Outcome(state, effects=effects)

@@ -27,6 +27,7 @@ if parent is None or _winapi.WaitForSingleObject(parent, 5000) == _winapi.WAIT_O
 """
 
 
+@pytest.mark.timeout(10)
 def test_run_returns_the_exit_code_and_the_output() -> None:
     script = "echo out& echo err>&2& exit 3"
     assert run([os.environ["ComSpec"], "/c", script], 5) == (3, "out\nerr\n")
@@ -37,12 +38,14 @@ def test_run_refuses_a_program_by_bare_name() -> None:
         run(["cmd.exe", "/c", "exit 0"], 5)
 
 
+@pytest.mark.timeout(5)
 def test_run_kills_a_program_past_its_timeout() -> None:
     ping = Path(os.environ["ComSpec"]).with_name("PING.EXE")
     with pytest.raises(TimeoutError):
         run([str(ping), "-n", "5", "127.0.0.1"], 0.3)
 
 
+@pytest.mark.timeout(10)
 def test_a_detached_program_outlives_its_parent(tmp_path: Path) -> None:
     done = tmp_path / "done"
     pythonw = str(Path(sys.executable).with_name("pythonw.exe"))

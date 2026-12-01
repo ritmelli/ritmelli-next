@@ -58,15 +58,16 @@ def fake_enumerator(
 
     class Enumerator(COMObject):
         _com_interfaces_: ClassVar[list[Any]] = both
+        found: tuple[Any, ...] = ()
 
         @classmethod
         def alive(cls) -> int:
             return len(cls._instances_)
 
         def EnumAudioEndpoints(self, flow: int, mask: int) -> Any:
-            self.found = [
+            self.found = tuple(
                 device(e, n) for f, s, e, n in endpoints if f == flow and s & mask
-            ]
+            )
             return self.QueryInterface(audio.IMMDeviceCollection)
 
         def GetCount(self) -> int:

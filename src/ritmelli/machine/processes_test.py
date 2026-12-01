@@ -18,6 +18,7 @@ def test_the_list_finds_this_process() -> None:
 
 
 @windows
+@pytest.mark.timeout(5)
 def test_a_ritmelli_exe_of_the_folder_counts_as_open(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -27,6 +27,6 @@ def test_a_record_toggled_twice_while_it_loads_starts_playing_at_its_second() ->
     assert pause == Outcome(State().put(held), effects=(SilenceQuickSounds(),))
     resume = run(pause.state, Toggle())
     assert resume == Outcome(loading)
-    state, _, effects = started(resume.state, 7, 30.0)
+    done = started(resume.state, 7, 30.0)
     playing = PlaybackState(ONE, "playing", anchor=Anchor(7, 30.0))
-    assert (state[PlaybackState], effects) == (playing, ())
+    assert (done.state[PlaybackState], done.effects) == (playing, ())

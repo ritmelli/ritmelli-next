@@ -142,6 +142,7 @@ def answered(*args: str) -> str:
     return json.dumps(ANSWERS[" ".join(args)])
 
 
+@pytest.mark.timeout(10)
 def test_each_rule_counts_from_its_birth_with_the_history_and_the_issues(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -151,6 +152,7 @@ def test_each_rule_counts_from_its_birth_with_the_history_and_the_issues(
     assert shown == (0, PRINTED.format("0", "1", "1", FOUND_IN))
 
 
+@pytest.mark.timeout(10)
 def test_offline_calls_no_gh_and_shows_a_dash_for_what_escaped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

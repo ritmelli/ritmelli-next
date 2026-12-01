@@ -1,5 +1,6 @@
-"""Shut the app down, as closing its window does: the window closes, and the event streams
-end. Only the pc, since only the pc turns it back on. As `server.py:2360-2372` of v0.7.0."""
+"""Shut the app down, as closing its window does: the window closes, and the event
+streams end. Only the pc, since only the pc turns it back on.
+As `server.py:2360-2372` of v0.7.0."""
 
 from dataclasses import dataclass, replace
 
