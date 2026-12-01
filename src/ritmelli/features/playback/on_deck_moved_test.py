@@ -6,6 +6,7 @@ import pytest
 from ritmelli.audio.effects import DeckMoved, SeekDeck
 from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.on_deck_moved import deck_moved
+from ritmelli.features.playback.ops.ended import ended
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Outcome, State
 
@@ -24,6 +25,14 @@ def test_the_move_anchors_a_deck_that_plays_or_is_paused_and_is_heard_if_it_play
     moved = replace(deck, anchor=Anchor(9, 30.0))
     assert deck_moved(State().put(deck), MOVED) == Outcome(
         State().put(moved), events=heard
+    )
+
+
+def test_a_record_that_ends_between_the_seek_and_its_move_plays_again() -> None:
+    over = ended(State().put(PlaybackState(ONE, "playing")), 4800, 100.0)
+    again = PlaybackState(ONE, "playing", anchor=Anchor(9, 30.0))
+    assert deck_moved(over, MOVED) == Outcome(
+        State().put(again), events=(DeckHeard("mock:one", 30.0, True),)
     )
 
 

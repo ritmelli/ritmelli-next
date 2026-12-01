@@ -10,5 +10,5 @@
     {"file": "src/ritmelli/update/download_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:29:09+00:00", "tool": "pytest"},
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:39:10+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "e43fe16b6ca2493c0ed16abf57dc5f58d074d49410623892bee4e6fb4fb7875f"
+  "fingerprint": "269310552d8a80403ba912017f901a53a3f735dd50b3209222e7ea7f0a466ee3"
 }
