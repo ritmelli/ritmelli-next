@@ -1,9 +1,50 @@
 from ritmelli.kernel import Emit, runs
-from ritmelli.storage.effects import SaveSettings
+from ritmelli.storage.effects import (
+    AudioFound,
+    AudioMissing,
+    AudioReleased,
+    DeleteAudio,
+    FindAudio,
+    SavePhones,
+    SaveSettings,
+    SaveShelf,
+)
 
-saved: dict[str, float] = {}
+saved: dict[str, float | bool | str | None] = {}
+shelves: list[SaveShelf] = []
+deleted: list[DeleteAudio] = []
+released: list[AudioReleased] = []
+phones: list[SavePhones] = []
 
 
 @runs(SaveSettings, rail="storage")
 def save_settings(effect: SaveSettings, _emit: Emit, /) -> None:
     saved[effect.name] = effect.value
+
+
+@runs(SaveShelf, rail="storage")
+def save_shelf(effect: SaveShelf, _emit: Emit, /) -> None:
+    shelves.append(effect)
+
+
+@runs(FindAudio, rail="storage")
+def find_audio(effect: FindAudio, emit: Emit, /) -> None:
+    if effect.record == "mock:missing":
+        emit(AudioMissing(effect))
+    else:
+        emit(AudioFound(effect, f"memory:shelf:{effect.record}"))
+
+
+@runs(DeleteAudio, rail="storage")
+def delete_audio(effect: DeleteAudio, _emit: Emit, /) -> None:
+    deleted.append(effect)
+
+
+@runs(AudioReleased, rail="storage")
+def audio_released(effect: AudioReleased, _emit: Emit, /) -> None:
+    released.append(effect)
+
+
+@runs(SavePhones, rail="storage")
+def save_phones(effect: SavePhones, _emit: Emit, /) -> None:
+    phones.append(effect)

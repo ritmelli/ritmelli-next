@@ -1,9 +1,63 @@
 from dataclasses import dataclass
 
-from ritmelli.kernel import Effect
+from ritmelli.features.library.state import Record
+from ritmelli.features.pairing.state import Phone
+from ritmelli.kernel import Effect, Event
 
 
 @dataclass(frozen=True)
 class SaveSettings(Effect):
+    """name is <feature>.<field> of a slice, as in catalog/; at the next start the slice
+    begins with value."""
+
     name: str
-    value: float
+    value: float | bool | str | None
+
+
+@dataclass(frozen=True)
+class AudioFile:
+    record: str
+    name: str
+
+
+@dataclass(frozen=True)
+class SaveShelf(Effect):
+    shelf: tuple[Record, ...]
+    files: tuple[AudioFile, ...] = ()
+
+
+@dataclass(frozen=True)
+class FindAudio(Effect):
+    record: str
+
+
+@dataclass(frozen=True)
+class AudioFound(Event):
+    of: FindAudio
+    stream: str
+
+
+@dataclass(frozen=True)
+class AudioMissing(Event):
+    of: FindAudio
+
+
+@dataclass(frozen=True)
+class DeleteAudio(Effect):
+    """With in_use, the file waits for the AudioReleased of its stream, and goes then
+    unless the record is back on the shelf."""
+
+    record: str
+    in_use: bool
+
+
+@dataclass(frozen=True)
+class AudioReleased(Effect):
+    """The sound let go of stream; a record deleted in use goes now."""
+
+    stream: str
+
+
+@dataclass(frozen=True)
+class SavePhones(Effect):
+    phones: tuple[Phone, ...]
