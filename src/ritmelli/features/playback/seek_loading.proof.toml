@@ -2,7 +2,6 @@
 track = {ref = "mock:one", title = "One", duration = 100.0}
 status = "paused"
 starting = true
-anchor = {frame = 0, seconds = 42.0}
 
 [[step]]
 role = "phone"
