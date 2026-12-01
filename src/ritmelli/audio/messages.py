@@ -14,6 +14,32 @@
    filter and the ring alive with the game closed; closing it takes the ring down.
 """
 
+from dataclasses import dataclass
+
 RATE = 48000
 BLOCK = 480
 CHANNELS = 2
+
+
+@dataclass(frozen=True)
+class AudioEvent:
+    pass
+
+
+@dataclass(frozen=True)
+class DryOut(AudioEvent):
+    at: float
+    lap_ms: float
+    state: str
+    readers: int
+    level_db: float
+
+
+@dataclass(frozen=True)
+class ReadersChanged(AudioEvent):
+    count: int
+
+
+@dataclass(frozen=True)
+class RingFailed(AudioEvent):
+    reason: str
