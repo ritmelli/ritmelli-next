@@ -14,7 +14,6 @@ VIDEO = "abcdefghijk"
 WATCH = f"https://www.youtube.com/watch?v={VIDEO}"
 PAPER = client.hit(VIDEO, "Paper Moons", 186.0, "Lumen Vale")
 LAZY = ("address", "album", "download", "search", "similar", "songs", "warm")
-HEAD = ["HEAD https://www.youtube.com/robots.txt", "read", "closed"]
 
 
 def asked(op: str, request: dict[str, Any]) -> object:
@@ -69,14 +68,31 @@ def test_the_songs_and_the_similar_answer_and_a_link_reaches_the_radio_as_an_id(
         "videoType": "MUSIC_VIDEO_TYPE_ATV",
     }
     answers: dict[str, dict[str, Any]] = {
-        "suggestions": {text: ([], [PAPER])},
-        "radio": {VIDEO: {"tracks": [track]}},
+        "suggestions": {text: ([], [])},
+        "search": {
+            text: [
+                track | {"resultType": "song", "videoId": video}
+                for video in ("bcdefghijkl", "cdefghijklm", "cdefghijkl0")
+            ]
+        },
+        "radio": {
+            VIDEO: {
+                "tracks": [
+                    track,
+                    track | {"videoId": "cdefghijkl1", "length": "0:30"},
+                    track | {"videoId": "cdefghijkl2", "length": "20:00"},
+                ]
+            }
+        },
     }
     music = FakeMusic("visitor-1", answers)
     plant_music(monkeypatch, music)
     link = f"https://youtu.be/{VIDEO}"
     window = {"shortest": 60.0, "longest": 600.0}
-    assert asked("songs", {"text": text, "count": 3}) == [PAPER]
+    assert asked("songs", {"text": text, "count": 2}) == [
+        client.hit(video, "Glass Tide", None, "Lumen Vale")
+        for video in ("bcdefghijkl", "cdefghijklm")
+    ]
     assert asked("similar", {"target": link, "count": 50, **window}) == [
         {
             "hit": client.hit("bcdefghijkl", "Glass Tide", 186, "Lumen Vale"),
@@ -124,6 +140,7 @@ def test_the_album_track_and_the_download_answer_with_its_progress(
         "hit": PAPER,
     }
     assert done == [0.5]
+    assert [path.name for path in tmp_path.iterdir()] == [f"{VIDEO}.webm"]
 
 
 def test_the_warm_imports_each_module_and_a_failed_warm_keeps_the_child(
@@ -131,10 +148,10 @@ def test_the_warm_imports_each_module_and_a_failed_warm_keeps_the_child(
 ) -> None:
     unload(monkeypatch)
     plant_music(monkeypatch, FakeMusic("visitor-1", {}))
-    made = plant_youtube_dl(monkeypatch, {})
+    plant_youtube_dl(monkeypatch, {})
     warm = {"id": 1, "op": "warm"}
     assert served(warm) == [{"id": 1, "result": None}]
-    assert (loaded(), [fake.opened for fake in made]) == (list(LAZY), [HEAD])
+    assert loaded() == list(LAZY)
     monkeypatch.setattr(client, "Music", offline)
     monkeypatch.setattr(client, "kept_music", None)
     assert served(warm, {"id": 2, "op": "resolve", "target": ""}) == [
@@ -150,11 +167,10 @@ def test_a_refused_target_loads_nothing_and_it_or_a_video_error_keeps_the_child(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     unload(monkeypatch)
-    window = {"count": 50, "shortest": 60.0, "longest": 600.0}
     refused = served(
         {"id": 1, "op": "resolve", "target": "paper moons"},
-        {"id": 2, "op": "similar", "target": "https://example.com/a.mp3", **window},
-        {"id": 3, "op": "download", "target": "", "folder": "."},
+        {"id": 2, "op": "similar", "target": "https://example.com/a.mp3"},
+        {"id": 3, "op": "download", "target": ""},
     )
     assert (refused, loaded()) == (
         [
