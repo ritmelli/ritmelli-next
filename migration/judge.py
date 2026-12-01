@@ -50,10 +50,10 @@ def _shelf(library: Path) -> list[dict[str, object]]:
     return shelf
 
 
-def _asked(base: str, path: str, body: object = None) -> HTTPResponse:
+def _asked(base: str, path: str, body: object = None, verb: str = "") -> HTTPResponse:
     door = HTTPConnection(base, timeout=READ_TIMEOUT)
     sent = None if body is None else json.dumps(body)
-    door.request("GET" if sent is None else "POST", path, sent)
+    door.request(verb or ("GET" if sent is None else "POST"), path, sent)
     return door.getresponse()
 
 
@@ -151,14 +151,21 @@ def _settled(
 
 
 def _stepped(bases: dict[str, str], observe: list[str], step: dict[str, Any]) -> None:
+    observe = step.get("observe", observe)
     seen: dict[str, Any] = {}
     for name, (look, actions) in SIDES.items():
         ask = partial(_asked, bases[name])
+        answered: object = {}
         if "action" in step:
-            status = actions[step["action"]](ask, step.get("args", {}))
-            if status != step.get("reply", {}).get(name, 200):
-                raise RuntimeError(f"{name} replied {status}")
-        seen[name] = _settled(name, partial(look, ask, observe), step)
+            try:
+                reply = actions[step["action"]](ask, step.get("args", {}))
+            except IndexError:
+                at = step["args"]["position"]
+                raise RuntimeError(f"{name} has no entry at position {at}") from None
+            if reply.status != step.get("reply", {}).get(name, 200):
+                raise RuntimeError(f"{name} replied {reply.status}")
+            answered = json.loads(reply.read())
+        seen[name] = _settled(name, partial(look, ask, observe, answered), step)
     for each in observe:
         if seen["old"][each] != seen["new"][each]:
             said = f"old={json.dumps(seen['old'][each])} new={json.dumps(seen['new'][each])}"
