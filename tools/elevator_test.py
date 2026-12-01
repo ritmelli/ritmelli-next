@@ -109,6 +109,7 @@ COMMITS = [
         },
     ),
     (MAIN, "", "feat: without its file (#5)", {"tools/lint/planted_call.py": "x"}),
+    (MAIN, "", "Fix another typo", {"README.md": "x"}),
 ]
 UNMERGED = {
     "elevator/caught/history-2026-11.json": json.dumps(
