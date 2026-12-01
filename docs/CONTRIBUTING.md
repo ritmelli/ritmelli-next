@@ -22,6 +22,10 @@ Before each push, run the Check in one command, from the root of the clone:
 uv run python tools/check.py
 ```
 
+When a step fails, the Check writes nothing under `elevator/caught/`.
+
+When a step fails, the Check writes nothing under `elevator/caught/`.
+
 It runs each step of `.github/workflows/check.yml` that is one `uv` line, in the order of the file, and exits with 1
 when a step fails. Today that is `uv sync --locked`, then these:
 
