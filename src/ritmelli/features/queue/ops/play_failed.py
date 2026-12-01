@@ -4,10 +4,10 @@ from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Outcome, Rejected, State, message
 
 
-def play_failed(state: State, reason: str, /) -> Outcome[NowPlaying]:
+def play_failed(state: State, key: str, /, **params: str) -> Outcome[NowPlaying]:
     track = state[PlaybackState].track
     if track is None:
         return Outcome(state)
-    refused = Rejected("queue.play_failed", title=track.title, detail=reason)
+    refused = Rejected(key, title=track.title, **params)
     said = message(__name__, refused.key, **refused.params)
     return Outcome(failed(state, said), rejected=refused)

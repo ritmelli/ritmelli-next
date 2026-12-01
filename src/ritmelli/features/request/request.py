@@ -1,4 +1,5 @@
-"""Request: search the text, pick one hit, and play it now or put it in the queue.
+"""Request: search songs for the text, and videos when no song comes back; pick one
+hit, and play it now or put it in the queue.
 A hit the deck plays, loads or holds paused stays there, and goes on when paused.
 Otherwise a paused deck makes the mode now. A hit in the queue is never added twice:
 now plays that entry, queue answers with its place. A new hit over a day is refused;
@@ -10,7 +11,7 @@ from typing import Literal
 
 from ritmelli.features.request.on_tracks_found import Requested
 from ritmelli.kernel import Command, Constant, Outcome, Rejected, Role, State, command
-from ritmelli.sources.effects import SearchTracks
+from ritmelli.sources.effects import FindSongs
 
 HITS = Constant(
     3, "hits", why="The remote searched for three hits and took the first one."
@@ -51,5 +52,5 @@ class Request(Command):
             else ("", HITS)
         )
         tag = f"{self.mode} {choice}".rstrip()
-        searched = SearchTracks(text, int(hits), 0, tag=tag)
+        searched = FindSongs(text, int(hits), tag=tag)
         return Outcome(state, reply_on=searched)

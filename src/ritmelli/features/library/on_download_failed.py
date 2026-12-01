@@ -19,7 +19,7 @@ def download_failed(state: State, event: DownloadFailed, /) -> Outcome[Result]:
     state = state.put(replace(library, downloads=downloads))
     match state[PlaybackState]:
         case PlaybackState(track=Track(ref), status="loading") if ref == event.of.ref:
-            stopped = play_failed(state, event.reason).state
+            stopped = play_failed(state, "queue.play_failed", detail=event.reason).state
             return Outcome(stopped, effects=(StopDeck(lane="deck.load"),))
         case _:
             return Outcome(state)

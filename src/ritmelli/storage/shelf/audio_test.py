@@ -101,7 +101,7 @@ def test_the_file_of_an_imported_record_stays_while_the_old_file_lists_it_in_any
     run.save_shelf(SaveShelf(()), events.append)
     run.delete_audio(DeleteAudio("fixture0001", in_use=False), events.append)
 
-    assert (here / "x.WEBM").read_text() == "x.WEBM"
+    assert (here / "x.WEBM").read_text("utf-8") == "x.WEBM"
 
 
 def test_the_file_of_a_record_back_on_the_shelf_stays(tmp_path: Path) -> None:
@@ -114,7 +114,7 @@ def test_the_file_of_a_record_back_on_the_shelf_stays(tmp_path: Path) -> None:
     run.save_shelf(SaveShelf((NEW,)), events.append)
     run.delete_audio(DeleteAudio("fixture0001", in_use=False), events.append)
 
-    assert audio.read_text() == "fixture0001.webm"
+    assert audio.read_text("utf-8") == "fixture0001.webm"
 
 
 def test_nothing_is_deleted_when_the_old_file_or_the_shelf_file_did_not_open(
@@ -141,4 +141,4 @@ def test_nothing_is_deleted_when_the_old_file_or_the_shelf_file_did_not_open(
         "no audio file is deleted in this run: library/library.json does not open: Expecting ',' delimiter: line 1 column 22 (char 21). None of its records come in this run, and it is kept as it is",
         "no audio file is deleted in this run: library/shelf.json does not open: its version 2 is newer than 1. It is kept as it is, and the shelf is not saved in this run",
     ]
-    assert (here / "a.webm").read_text() == "a.webm"
+    assert (here / "a.webm").read_text("utf-8") == "a.webm"

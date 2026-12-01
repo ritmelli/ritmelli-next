@@ -1,5 +1,6 @@
 import sys
 import threading
+import traceback
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future
 from functools import partial
@@ -30,7 +31,10 @@ class Reply(NamedTuple):
 
 def _drain(line: Line) -> None:
     while (job := line.get()) is not None:
-        job()
+        try:
+            job()
+        except Exception:
+            traceback.print_exc()
 
 
 def _said(refused: Rejected, module: str) -> Message:
