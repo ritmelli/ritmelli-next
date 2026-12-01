@@ -52,8 +52,8 @@ def test_a_round_whose_author_returns_nothing_stops_with_its_number() -> None:
     assert result.stdout == "review round 2 of #7: the author returned nothing\n"
 
 
-def test_stage_plan_without_out_stops_before_any_agent() -> None:
-    args = json.dumps({"front": "f", "title": "t", "scope": "s"})
+def test_stage_plan_with_an_empty_or_missing_argument_stops_before_any_agent() -> None:
+    args = json.dumps({"front": ""})
     node = ["node", "-e", RUN, str(WORKFLOWS / "stage-plan.js"), args]
     result = subprocess.run(node, capture_output=True, encoding="utf-8")
-    assert result.stdout == "stage-plan: args lacks out\n"
+    assert result.stdout == "stage-plan: args lacks front, title, scope, out\n"
