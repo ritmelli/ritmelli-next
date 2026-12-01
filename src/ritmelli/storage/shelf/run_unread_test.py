@@ -40,12 +40,13 @@ def test_a_shelf_file_of_a_newer_version_is_marked_and_the_old_records_show(
     assert {path: path.read_bytes() for path in here.iterdir()} == before
 
 
-def test_a_shelf_whose_two_files_open_marks_none(tmp_path: Path) -> None:
+def test_a_shelf_whose_files_open_or_are_missing_marks_none(tmp_path: Path) -> None:
     here = tmp_path / "library"
+    empty, _ = run.opened(tmp_path, State())
     disk.write(here / "library.json", [ONE])
     disk.write(here / "shelf.json", {"version": 1, "records": [TWO], "imported": []})
     before = {path: path.read_bytes() for path in here.iterdir()}
     state, _ = run.opened(tmp_path, State())
 
-    assert state[LibraryState].unread == ()
+    assert (empty[LibraryState].unread, state[LibraryState].unread) == ((), ())
     assert {path: path.read_bytes() for path in here.iterdir()} == before
