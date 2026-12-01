@@ -59,14 +59,16 @@ def first(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     return done
 
 
-def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams(
+def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_threads(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def randbits(bits: int, /) -> int:
         return 2**bits - 1
 
     monkeypatch.setattr(secrets, "randbits", randbits)
+    before = set(threading.enumerate())
     running = run.served(0)
+    ours = set(threading.enumerate()) - before
     try:
         address = f"127.0.0.1:{running.port}"
         contract = asked(address, "GET", "/api/contract")
@@ -79,6 +81,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams(
     assert running.hosts == {address, f"localhost:{running.port}"}
     assert (caps["role"], now["state"]["queue"]["seed"]) == ("pc", 2**63 - 1)
     assert (events.read(), running.loop.is_closed()) == (b"", True)
+    assert {(thread.daemon, thread.is_alive()) for thread in ours} == {(True, False)}
 
 
 def test_the_ports_run_for_real_and_the_other_packages_in_memory() -> None:

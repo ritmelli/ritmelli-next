@@ -69,7 +69,9 @@ def served(port: int, /) -> Served:
     hosts.update({f"{HOST}:{given}", f"localhost:{given}"})
     closing: asyncio.Future[None] = loop.create_future()
     serving = _closed(runner, closing)
-    thread = threading.Thread(target=loop.run_until_complete, args=(serving,))
+    thread = threading.Thread(
+        target=loop.run_until_complete, args=(serving,), daemon=True
+    )
     keeper.start()
     thread.start()
 
