@@ -116,7 +116,7 @@ def test_a_remote_example_sent_twice_with_one_id_applies_once(
     assert keeper.submit("", {}, Role.PC, "").result(1).rev == first[1]["rev"]
 
 
-def test_the_keeper_waits_30_s_for_a_search_and_20_s_for_a_skip(
+def test_the_keeper_waits_30_s_for_a_search_or_a_request_and_20_s_for_a_skip(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     waits: list[float] = []
@@ -130,8 +130,9 @@ def test_the_keeper_waits_30_s_for_a_search_and_20_s_for_a_skip(
     request.addfinalizer(kept.stop)
     kept.start()
     kept.submit("search", {"text": "one"}, Role.PC, "").result(1)
+    kept.submit("request", {"text": "zzz"}, Role.PC, "").result(1)
     kept.submit("skip", {}, Role.PC, "").result(1)
-    assert waits == [30.0, 20.0]
+    assert waits == [30.0, 30.0, 20.0]
 
 
 def test_no_role_but_the_pc_sees_a_local_path() -> None:

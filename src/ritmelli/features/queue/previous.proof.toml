@@ -1,0 +1,15 @@
+[seed.playback]
+track = {ref = "mock:two", title = "Two"}
+status = "playing"
+
+[seed.queue]
+items = [{qid = "q1", ref = "mock:three", title = "Three"}]
+history = [{ref = "mock:one", title = "One"}]
+next_qid = 2
+
+[[step]]
+role = "remote"
+command = "previous"
+args = {}
+reply = {ok = true, data = {did = "previous"}}
+state = {"playback.track" = {title = "One"}, "playback.status" = "playing", "queue.items" = [{qid = "q2", title = "Two"}, {qid = "q1", title = "Three"}], "queue.history" = []}

@@ -1,0 +1,5 @@
+[[step]]
+role = "pc"
+command = "previous"
+args = {}
+reply = {ok = false, status = 409, error = {key = "queue.no_previous"}}

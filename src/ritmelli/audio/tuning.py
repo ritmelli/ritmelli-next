@@ -24,6 +24,33 @@ AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the so
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
+WAVE_STEP_S = Constant(
+    1 / 30,
+    "s",
+    why="One column per pixel cell: at 60 Hz the visor moves every 2 frames.",
+)
+WAVE_LOW_HZ = Constant(30, "Hz", why="The low band starts here: kick and bass.")
+WAVE_MID_HZ = Constant(
+    210,
+    "Hz",
+    why="The mid band, voice and snare, from the first 30 Hz bin past 200 Hz.",
+)
+WAVE_HIGH_HZ = Constant(
+    2010, "Hz", why="The high band from the first 30 Hz bin past 2000 Hz."
+)
+WAVE_TOP_HZ = Constant(
+    6000,
+    "Hz",
+    why="Half of 12 kHz, so a waveform worked out at 12 kHz has each band whole.",
+)
+WAVE_FLOOR_DB = Constant(
+    -60, "dB", why="The quietest band a column shows; 0 dB is the loudest."
+)
+WAVE_CACHE = Constant(
+    8,
+    "waveforms",
+    why="The streams written last; a waveform of 4 min takes about 22 KB.",
+)
 PUMP_HZ = Constant(15.0, "Hz", why="An event of the sound waits 67 ms at most.")
 M1_LOG_BYTES = Constant(
     1048576, "bytes", why="Past this the M1 log starts over and keeps the file before."
