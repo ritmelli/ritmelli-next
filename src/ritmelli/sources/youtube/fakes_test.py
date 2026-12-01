@@ -43,6 +43,9 @@ class FakeYoutubeDL:
         self.opened.append(f"{request.method} {request.url}")
         return FakeResponse(self.opened)
 
+    def prepare_filename(self, info: dict[str, Any]) -> str:
+        return self.options["outtmpl"] % info
+
 
 class FakeMusic:
     def __init__(self, visitor: str, answers: dict[str, dict[str, Any]]) -> None:
