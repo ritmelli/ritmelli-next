@@ -45,7 +45,8 @@ changed since the gate read them, answer "changed during the review: run final-r
 
 - MERGE with `enqueue`: `gh pr view <n> --json id,headRefOid,mergeable` gives the head the gate read and `MERGEABLE`.
   Then run this, with the `id` and the head, and read `gh pr view <n> --json state,mergeCommit` once a minute, up to
-  30 minutes. Out of the queue with no merge: answer HOLD-QUEUE with the reason, with no comment.
+  30 minutes. Out of the queue with no merge: answer HOLD-QUEUE with the reason, with no comment. `CONFLICTING` before
+  the enqueue: answer "conflict with main: run pr-fix with reason main-moved", with no comment.
 
   ```text
   gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enqueuePullRequest(input: {pullRequestId: $id, expectedHeadOid: $oid}) { mergeQueueEntry { position } } }' -f id=<id> -f oid=<head>
@@ -54,7 +55,9 @@ changed since the gate read them, answer "changed during the review: run final-r
 - MERGE without `enqueue`: answer MERGE and stop.
 - HOLD: write a comment in English, in short sentences, that starts with "Pre-merge review: on hold." and gives each
   reason with its file:line and what would change for approval. Post it with `gh pr comment <n> --body-file <file>`.
-  Never close the PR, change code or change labels.
+
+Never close or edit the PR, change code or change labels: the comment of a HOLD, the enqueue and the records below are
+all you change on GitHub.
 
 After the decision, each reason of a HOLD and each small note becomes a finding. Notes on the text of the body stay
 out. Check the name against the titles and reuse the name of the same problem. Write "Note from the final review of
