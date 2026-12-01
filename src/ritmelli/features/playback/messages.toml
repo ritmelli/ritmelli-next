@@ -1,0 +1,7 @@
+["playback.nothing_on_deck"]
+en = "There's no record on the deck."
+pt = "Não há disco no prato."
+
+["playback.loading"]
+en = "The record is still loading."
+pt = "O disco ainda está carregando."
