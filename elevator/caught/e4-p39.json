@@ -1,0 +1,8 @@
+{
+  "caught": [
+    {"file": "", "rule": "kernel, features, audio, storage and update import nothing from Windows", "time": "2026-12-01T08:25:52+00:00", "tool": "lint-imports"},
+    {"file": "src/ritmelli/transports/http_local_test.py", "rule": "local-hides-module-function", "time": "2026-12-01T08:25:58+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/transports/http_local.py", "rule": "parameter-only-tests-pass", "time": "2026-12-01T08:25:58+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "d6d28522bddcd7f13eaf96e39a31c13d84ac95768c4eb0e9d0c67523b566497b"
+}
