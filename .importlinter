@@ -86,6 +86,7 @@ forbidden_modules =
     ritmelli.sources.child
     ritmelli.sources.children
     ritmelli.sources.mock
+    ritmelli.sources.run
     ritmelli.storage.mock
     ritmelli.storage.legacy
     aiohttp
