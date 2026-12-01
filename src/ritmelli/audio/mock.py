@@ -5,6 +5,7 @@ from ritmelli.audio.effects import (
     DeckPaused,
     DeckResumed,
     DeckStarted,
+    DrawWaveform,
     LoadDeck,
     PauseDeck,
     PositionRead,
@@ -12,8 +13,12 @@ from ritmelli.audio.effects import (
     RepeatDeck,
     ResumeDeck,
     SeekDeck,
+    SendVoicePreset,
     SetMusicGain,
     StopDeck,
+    VoicePresetTaken,
+    WaveformDrawn,
+    WaveformFailed,
 )
 from ritmelli.kernel import Emit, runs
 
@@ -65,3 +70,16 @@ def read_position(effect: ReadPosition, emit: Emit, /) -> None:
 @runs(RepeatDeck, rail="sound")
 def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
     repeats.append(effect)
+
+
+@runs(SendVoicePreset, rail="sound")
+def send_voice_preset(effect: SendVoicePreset, emit: Emit, /) -> None:
+    emit(VoicePresetTaken(effect, 0))
+
+
+@runs(DrawWaveform, rail="general")
+def draw_waveform(effect: DrawWaveform, emit: Emit, /) -> None:
+    if effect.stream.endswith(":broken"):
+        emit(WaveformFailed(effect, "mock stream broken"))
+    else:
+        emit(WaveformDrawn(effect, ""))
