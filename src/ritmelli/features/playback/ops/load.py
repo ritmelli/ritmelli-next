@@ -16,5 +16,6 @@ def load(
         error=None,
         repeat=repeat,
         anchor=Anchor(0, clamped(start, track.duration)),
+        starting=True,
     )
     return state.put(deck), Resolve(track.ref, lane="deck.load")

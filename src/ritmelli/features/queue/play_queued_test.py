@@ -18,7 +18,14 @@ def test_the_named_entry_loads_and_the_track_that_left_goes_to_the_history() -> 
     assert run(start, PlayQueued("q2")) == Outcome(
         State()
         .put(QueueState(items=(Q1, Q3), history=(zero,)))
-        .put(PlaybackState(Track("mock:two", "Two"), "loading", anchor=Anchor(0, 0.0))),
+        .put(
+            PlaybackState(
+                Track("mock:two", "Two"),
+                "loading",
+                anchor=Anchor(0, 0.0),
+                starting=True,
+            )
+        ),
         reply_on=Resolve("mock:two", lane="deck.load"),
     )
 

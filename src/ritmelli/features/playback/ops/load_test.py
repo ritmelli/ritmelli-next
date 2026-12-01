@@ -10,6 +10,6 @@ def test_load_cuts_the_start_keeps_repeat_clears_the_error_and_resolves() -> Non
     state, effect = load(State().put(PlaybackState(error=refused)), one, 500.0, True)
     cut = Anchor(0, 199.95)
     assert state[PlaybackState] == PlaybackState(
-        one, "loading", repeat=True, anchor=cut
+        one, "loading", repeat=True, anchor=cut, starting=True
     )
     assert effect == Resolve("mock:one", lane="deck.load")
