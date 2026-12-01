@@ -63,6 +63,7 @@ class Mixer:
         self._inbox = inbox
         self._outbox = outbox
         self._loaded: list[Loaded | None] = [None for _ in decks]
+        self._loop = False
         self._gain = 0.0
         self._music = np.zeros((BLOCK, CHANNELS), np.float32)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)

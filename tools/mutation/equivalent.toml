@@ -37,12 +37,6 @@ why = "The first call sets _last and _phase before any read: _rate starts at Non
 [[mutant]]
 file = "src/ritmelli/audio/feeder.py"
 function = "Feeder.__init__"
-change = "self._wanted: int | None = None -> pass"
-why = "Only _wants reads it, and only run reaches _wants, with a feed that ask put after it set _wanted. The line is there for reportUninitializedInstanceVariable of pyright."
-
-[[mutant]]
-file = "src/ritmelli/audio/feeder.py"
-function = "Feeder.__init__"
 change = "self._running: Callable[[], bool] = lambda: False -> pass"
 why = "Only _wants reads it, and only run reaches _wants, after it set _running. The line is there for reportUninitializedInstanceVariable of pyright."
 
@@ -51,3 +45,15 @@ file = "src/ritmelli/audio/feeder.py"
 function = "Feeder.__init__"
 change = "False -> True"
 why = "Only _wants calls _running, and only run reaches _wants, after it set _running."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/mixer.py"
+function = "Mixer.__init__"
+change = "self._loop = False -> pass"
+why = "Only _play reads it, and only for a deck that Load filled, after Load set it to False. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/mixer.py"
+function = "Mixer.__init__"
+change = "False -> True"
+why = "Only _play reads _loop, and only for a deck that Load filled, after Load set it to False."
