@@ -12,6 +12,7 @@ from ritmelli.audio.effects import (
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
     AudioCommand,
+    Ended,
     Failed,
     Load,
     Loop,
@@ -100,6 +101,7 @@ def test_no_event_comes_back_for_a_token_no_load_holds() -> None:
     run.load_deck(B, posted.append)
     run.on_event(Started(token=1, frame=480, seconds=1.5))
     run.on_event(Failed(token=1, reason="late"))
+    run.on_event(Ended(token=1, frame=480, seconds=1.5))
     run.stop_deck(StopDeck(), posted.append)
     run.on_event(Started(token=2, frame=960, seconds=0.0))
     assert posted == []

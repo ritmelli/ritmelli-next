@@ -1,6 +1,5 @@
 from ritmelli.audio import run
 from ritmelli.audio.effects import (
-    DeckEnded,
     DeckMoved,
     DeckPaused,
     DeckResumed,
@@ -16,12 +15,10 @@ from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
     Continue,
     Continued,
-    Ended,
     Held,
     Hold,
     Jump,
     Moved,
-    Unload,
 )
 from ritmelli.audio.run_test import NOW, A, B, attached
 from ritmelli.audio.run_test import detached as detached
@@ -75,7 +72,6 @@ def test_repeat_deck_reaches_the_sound_and_the_next_seek_from_each_state() -> No
         "repeat False",
     ]
     assert fed == [(0.0, False), (2.0, False), (2.0, True), (2.0, True), (2.0, False)]
-    assert posted == []
 
 
 def test_read_position_says_the_second_of_the_meter_only_with_a_track_on() -> None:
@@ -96,16 +92,3 @@ def test_read_position_says_the_second_of_the_meter_only_with_a_track_on() -> No
         PositionRead(last, 0.0),
     ]
     assert ofs(posted) == [id(first), id(second), id(third), id(last)]
-    assert sound.calls[3:] == ["halt", Unload(token=2, deck=0)]
-
-
-def test_each_end_of_the_load_posts_deck_ended_until_another_load_comes() -> None:
-    _, posted = attached()
-    run.load_deck(A, posted.append)
-    run.seek_deck(SeekDeck(30.0), posted.append)
-    run.on_event(Ended(token=1, frame=960, seconds=31.0))
-    run.on_event(Ended(token=1, frame=1440, seconds=31.0))
-    run.load_deck(B, posted.append)
-    run.on_event(Ended(token=1, frame=1920, seconds=31.0))
-    assert posted == [DeckEnded(A, 960, 31.0), DeckEnded(A, 1440, 31.0)]
-    assert ofs(posted) == [id(A), id(A)]

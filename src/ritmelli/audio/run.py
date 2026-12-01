@@ -106,9 +106,8 @@ def on_event(event: AudioEvent) -> None:
             attached.post(DeckFailed(load, event.reason))
         case Ended() if (load := attached.loads.get(event.token)) is not None:
             attached.post(DeckEnded(load, event.frame, event.seconds))
-        case Held() | Continued() | Moved() if (
-            answer := attached.answers.pop(event.token, None)
-        ) is not None:
+        case Held() | Continued() | Moved():
+            answer = attached.answers.pop(event.token)
             attached.post(answer(event.frame, event.seconds))
         case _:
             pass

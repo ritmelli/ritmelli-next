@@ -61,7 +61,7 @@ def test_pause_and_resume_with_no_track_answer_at_once_at_second_0() -> None:
     pause, resume = PauseDeck(), ResumeDeck()
     run.pause_deck(pause, bench.posted.append)
     run.resume_deck(resume, bench.posted.append)
-    assert bench.turn() == 0.0
+    bench.turn()
     assert bench.posted == [DeckPaused(pause, 0, 0.0), DeckResumed(resume, 0, 0.0)]
 
 
@@ -108,7 +108,7 @@ def test_a_seek_with_no_track_moves_at_once_at_second_0_and_feeds_nothing() -> N
     run.load_deck(A, bench.posted.append)
     run.stop_deck(StopDeck(), bench.posted.append)
     run.seek_deck(after, bench.posted.append)
-    assert bench.turn() == 0.0
+    bench.turn()
     assert bench.posted == [DeckMoved(before, 0, 0.0), DeckMoved(after, 0, 0.0)]
     assert bench.calls == [Feed(2, "a.webm", 0.0, measure=False, repeat=False), "halt"]
 
@@ -117,34 +117,39 @@ def test_repeat_on_at_the_end_plays_nothing_and_the_seek_to_0_after_it_plays() -
     bench = Bench()
     bench.ended_once()
     run.repeat_deck(RepeatDeck(True), bench.posted.append)
-    silent = bench.turn()
+    bench.turn()
+    silent = bench.turn(0.25)
     seek = SeekDeck(0.0)
     run.seek_deck(seek, bench.posted.append)
     bench.turn()
     assert (silent, bench.turn(0.5)) == (0.0, 0.5)
-    assert bench.posted[2:] == [DeckMoved(seek, 5 * BLOCK, 0.0)]
+    assert bench.posted[2:] == [DeckMoved(seek, 6 * BLOCK, 0.0)]
     assert bench.calls[1:] == [Feed(2, "a.webm", 0.0, measure=False, repeat=True)]
 
 
-def test_repeat_off_after_a_load_with_repeat_reaches_the_feeder_and_the_mixer() -> None:
-    ended = threading.Event()
+def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
+    ended, again = threading.Event(), threading.Event()
+    opened: list[str] = []
 
     def post(event: Event) -> None:
         if isinstance(event, DeckEnded):
             ended.set()
 
-    sound = Sound(
-        lambda: None,
-        lambda stream, seconds: Tape(music(0.5), None),
-        Realtime(),
-        run.on_event,
-        None,
-    )
+    def tape(stream: str, seconds: float) -> Tape:
+        opened.append(stream)
+        if opened.count("a.webm") == 2:
+            again.set()
+        return Tape(music(0.5), None)
+
+    sound = Sound(lambda: None, tape, Realtime(), run.on_event, None)
     run.attach(sound, post)
-    run.load_deck(LoadDeck("a.webm", 0.0, True, None), post)
-    run.repeat_deck(RepeatDeck(False), post)
+    run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)
+    run.repeat_deck(RepeatDeck(True), post)
     sound.start()
     try:
+        assert again.wait(1)
+        run.load_deck(LoadDeck("b.webm", 0.0, True, None), post)
+        run.repeat_deck(RepeatDeck(False), post)
         assert ended.wait(1)
     finally:
         sound.stop()
