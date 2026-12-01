@@ -1,0 +1,13 @@
+[[step]]
+role = "phone"
+command = "mute"
+args = {on = true}
+reply = {ok = true}
+state = {"voice.muted" = true}
+
+[[step]]
+role = "pc"
+command = "mute"
+args = {on = false}
+reply = {ok = true}
+state = {"voice.muted" = false}
