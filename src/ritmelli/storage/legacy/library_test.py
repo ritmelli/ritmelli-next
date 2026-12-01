@@ -38,9 +38,9 @@ def test_the_file_and_each_unknown_key_come_back_with_the_type_they_had() -> Non
 
 
 def test_data_that_is_not_a_list_gives_none() -> None:
-    assert rows({"id": "fixture0003", "title": "Three"}) is None
+    assert rows({"id": "fixture0003"}) is None
 
 
 def test_an_item_that_is_not_an_object_is_left_out() -> None:
-    record: dict[str, Json] = {"id": "fixture0004", "title": "Four"}
+    record: dict[str, Json] = {}
     assert rows(["fixture0003", record]) == [record]
