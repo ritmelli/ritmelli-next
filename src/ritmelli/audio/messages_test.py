@@ -5,6 +5,7 @@ import numpy as np
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
+from ritmelli.audio.core.mixer_test import ON_TOP
 from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
@@ -30,7 +31,7 @@ def mixed(
 ) -> tuple[Mixer, deque[AudioCommand], deque[AudioEvent]]:
     inbox: deque[AudioCommand] = deque(commands)
     outbox: deque[AudioEvent] = deque()
-    return Mixer([deck], Levels(0.5), inbox, outbox), inbox, outbox
+    return Mixer([deck], Levels(0.5), inbox, outbox, {}, *ON_TOP), inbox, outbox
 
 
 def test_a_hundred_blocks_of_480_by_2_from_second_0_reach_second_1() -> None:

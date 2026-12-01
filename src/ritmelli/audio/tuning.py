@@ -61,3 +61,8 @@ M1_LOG_BYTES = Constant(
 )
 DECAY = Constant(0.85, "per block", why="A meter keeps this much over a silent block.")
 LAP_BUCKETS = Constant(200, "buckets", why="One per ms: the last holds 199 ms and up.")
+QUICK_SOUND_MAX = Constant(8, "sounds", why="Past this, a new sound stops the oldest.")
+TONE_S = Constant(0.4, "s", why="The test beep of v0.7.0 is short.")
+TONE_HZ = Constant(880.0, "Hz", why="The pitch of the test beep of v0.7.0.")
+TONE_DB = Constant(-18.0, "dBFS", why="The peak of the test beep of v0.7.0.")
+TONE_RAMP_S = Constant(0.02, "s", why="The beep fades in and out with no click.")

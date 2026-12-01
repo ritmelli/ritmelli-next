@@ -9,10 +9,17 @@ from threading import Event, Thread
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
-from ritmelli.audio.core.mixer import Mixer, Out
+from ritmelli.audio.core.mixer import Mixer, Out, Slots
 from ritmelli.audio.device import Device
-from ritmelli.audio.feeder import Feed, Feeder, OpenDecoder
-from ritmelli.audio.messages import RATE, AudioCommand, AudioEvent, DryOut, RingFailed
+from ritmelli.audio.feeder import Feed, Feeder, OpenDecoder, QuickSoundBank
+from ritmelli.audio.messages import (
+    RATE,
+    AudioCommand,
+    AudioEvent,
+    DryOut,
+    QuickSoundDone,
+    RingFailed,
+)
 from ritmelli.audio.ring import Lap, Ring, loop
 from ritmelli.audio.tuning import (
     AHEAD,
@@ -20,14 +27,23 @@ from ritmelli.audio.tuning import (
     LAP_BUCKETS,
     M1_LOG_BYTES,
     PUMP_HZ,
+    QUICK_SOUND_MAX,
     STREAM_AHEAD,
+    TONE_DB,
+    TONE_HZ,
+    TONE_RAMP_S,
+    TONE_S,
 )
 
 
 class Metered(Mixer):
-    def __init__(self, deck: Deck, levels: Levels, publish: Callable[[], None]) -> None:
+    def __init__(
+        self, deck: Deck, levels: Levels, slots: Slots, publish: Callable[[], None]
+    ) -> None:
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
-        super().__init__([deck], levels, self.inbox, self.outbox)
+        tone = (TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
+        most = int(QUICK_SOUND_MAX)
+        super().__init__([deck], levels, self.inbox, self.outbox, slots, most, *tone)
         self._publish = publish
 
     def render(self) -> Out:
@@ -56,7 +72,10 @@ class Sound:
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
-        mixer = self._mixer = Metered(self._deck, levels, self._publish)
+        self.bank = QuickSoundBank(open_decoder)
+        mixer = self._mixer = Metered(
+            self._deck, levels, self.bank.slots, self._publish
+        )
         outbox = self._outbox = mixer.outbox
         self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
         self._meter: Meter | None = None
@@ -118,6 +137,8 @@ class Sound:
         while not self._stopped.wait(1 / PUMP_HZ):
             while self._outbox:
                 event = self._outbox.popleft()
+                if isinstance(event, QuickSoundDone):
+                    self.bank.release(event.slot)
                 if self._m1_log is not None and isinstance(event, DryOut | RingFailed):
                     self._log(self._m1_log, event)
                 self._on_event(event)

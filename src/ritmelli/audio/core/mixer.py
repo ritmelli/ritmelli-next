@@ -1,5 +1,5 @@
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -11,11 +11,13 @@ from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
+    RATE,
     AudioCommand,
     AudioEvent,
     Continue,
     Continued,
     CutVoice,
+    DuckGame,
     Ended,
     Failed,
     Held,
@@ -28,8 +30,12 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    QuickSoundDone,
+    QuickSoundPlay,
+    QuickSoundsQuiet,
     Started,
     Starved,
+    Tone,
     Unload,
 )
 
@@ -50,6 +56,21 @@ class Loaded:
     measure: Measure | None = None
 
 
+@dataclass
+class Decoded:
+    audio: NDArray[np.float32] | None
+
+
+type Slots = Mapping[int, Decoded]
+
+
+@dataclass
+class OnTop:
+    token: int
+    slot: int
+    frame: int
+
+
 class Mixer:
     def __init__(
         self,
@@ -57,6 +78,12 @@ class Mixer:
         levels: Levels,
         inbox: deque[AudioCommand],
         outbox: deque[AudioEvent],
+        slots: Slots,
+        most: int,
+        tone_s: float,
+        tone_hz: float,
+        tone_db: float,
+        tone_ramp_s: float,
     ) -> None:
         self._decks = decks
         self._levels = levels
@@ -73,6 +100,18 @@ class Mixer:
         self._heard: NDArray[np.float32] | None = None
         self._music_level = 0.0
         self._voice_level = 0.0
+        self._slots = slots
+        self._most = most
+        self._on_top: list[OnTop] = []
+        self._ducking: tuple[float, int] | None = None
+        self._ducked = 1.0
+        self._steps = np.linspace(0.0, 1.0, BLOCK, dtype=np.float32)[:, None]
+        self._ramp = np.zeros_like(self._steps)
+        t = np.arange(int(tone_s * RATE)) / RATE
+        edges = np.minimum(1.0, np.minimum(t, tone_s - t) / tone_ramp_s)
+        tone = 10 ** (tone_db / 20) * np.sin(2 * np.pi * tone_hz * t) * edges
+        self._tone = tone.astype(np.float32)
+        self._toned = len(self._tone)
         self.mute = False
         self.frame = 0
 
@@ -88,9 +127,18 @@ class Mixer:
                 self._measured(self._decks[index], loaded)
                 if not loaded.paused:
                     self._play(self._decks[index], loaded)
-        np.multiply(self._music, max(self._gain, self._music_level), out=self._game)
+        self._on_top = [on_top for on_top in self._on_top if self._plays(on_top)]
+        ducking = self._ducking
+        duck = ducking[0] if ducking is not None and self.frame < ducking[1] else 1.0
+        track = max(self._gain * duck, self._music_level)
+        np.multiply(self._music, track, out=self._game)
         self._levels.hear("track", self._game)
         np.multiply(self._music, self._gain, out=self._game)
+        np.multiply(self._steps, duck - self._ducked, out=self._ramp)
+        np.add(self._ramp, self._ducked, out=self._ramp)
+        np.multiply(self._game, self._ramp, out=self._game)
+        self._ducked = duck
+        self._beep()
         np.clip(self._game, -1.0, 1.0, out=self._game)
         self._levels.hear("out", self._game)
         heard = self._heard
@@ -108,6 +156,24 @@ class Mixer:
             np.multiply(heard[:, None], self._voice_level, out=self._voice)
             np.add(self._headphones, self._voice, out=self._headphones)
         return np.clip(self._headphones, -1.0, 1.0, out=self._headphones)
+
+    def _plays(self, on_top: OnTop) -> bool:
+        audio = self._slots[on_top.slot].audio
+        if audio is None:
+            return True
+        start = on_top.frame
+        end = on_top.frame = min(start + BLOCK, len(audio))
+        part = self._music[: end - start]
+        np.add(part, audio[start:end], out=part)
+        if end == len(audio):
+            self._outbox.append(QuickSoundDone(on_top.token, on_top.slot, True))
+        return end < len(audio)
+
+    def _beep(self) -> None:
+        start = self._toned
+        end = self._toned = min(start + BLOCK, len(self._tone))
+        part = self._game[: end - start]
+        np.add(part, self._tone[start:end, None], out=part)
 
     def _apply(self, command: AudioCommand) -> None:
         match command:
@@ -142,8 +208,30 @@ class Mixer:
                 self._voice_level = command.level if command.on else 0.0
             case CutVoice():
                 self.mute = command.on
+                if command.on:
+                    self._toned = len(self._tone)
+            case _:
+                self._apply_top(command)
+
+    def _apply_top(self, command: AudioCommand) -> None:
+        match command:
+            case QuickSoundPlay():
+                self._on_top.append(OnTop(command.token, command.slot, 0))
+                self._stop(len(self._on_top) - self._most)
+            case QuickSoundsQuiet():
+                self._stop(len(self._on_top))
+            case DuckGame():
+                until = self.frame + command.frames
+                self._ducking = (10 ** (-command.db / 20), until)
+            case Tone():
+                self._toned = len(self._tone) if self.mute else 0
             case _:
                 pass
+
+    def _stop(self, count: int) -> None:
+        for _ in range(count):
+            on_top = self._on_top.pop(0)
+            self._outbox.append(QuickSoundDone(on_top.token, on_top.slot, False))
 
     def _pause(self, index: int, paused: bool) -> float:
         loaded = self._loaded[index]
