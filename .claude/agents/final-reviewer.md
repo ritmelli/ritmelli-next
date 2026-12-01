@@ -21,12 +21,13 @@ Judge as a demanding human reviewer, who does not read each line of a test but k
 3. Tests: one that passes with the code broken, a repeated one, one that tests the mock, more than the case needs.
 4. Overall: would you approve it if you were the owner, knowing main is not published and a wrong merge is undone with
    a revert?
-5. `REVIEW.md`, "Findings no lint rule catches", walked as the reviewer walks it: each group whose paths the diff
-   touches, and always "Every PR". For each item, say whether it occurs. One that occurs is a note or a reason to hold.
+5. `REVIEW.md` of main (`git show origin/main:./REVIEW.md`), "Findings no lint rule catches", walked as the reviewer
+   walks it: each group whose paths the diff touches, and always "Every PR". For each item, say whether it occurs. One
+   that occurs is a note or a reason to hold.
 
 The request: a core PR names the owner's request on the line after `Kind: core`, in one of the four forms of "Core" in
-`docs/CONTRIBUTING.md`. Check that the spec falls in that type and that the PR does what it says. None fits: HOLD for
-authorization.
+`docs/CONTRIBUTING.md` of main (`git show origin/main:./docs/CONTRIBUTING.md`). Check that the spec falls in that type
+and that the PR does what it says. None fits: HOLD for authorization.
 
 A PR the gate marked as changing a check (`changes_a_check`): read that change as a change of the gate. HOLD unless the
 spec asks for that change to that file: for a Type 1 request, the section of the plan the spec points to names the
@@ -57,12 +58,11 @@ changed since the gate read them, answer "changed during the review: run final-r
 
 After the decision, each reason of a HOLD and each small note becomes a finding. Notes on the text of the body stay
 out. Check the name against the titles and reuse the name of the same problem. Write "Note from the final review of
-#<n>:" and the reason or the note, in English, in a file of your scratch folder. Write `tools/finding.py` of main
-there too, with `git show origin/main:./tools/finding.py`: the clone may be behind main. Then run, one note at a time,
-with a kind of `bug`, `leftover` or `rule`:
+#<n>:" and the reason or the note, in English, in a file of your scratch folder. Then run, one note at a time, with a
+kind of `bug`, `leftover` or `rule`:
 
 ```text
-uv run python <scratch>/finding.py record --name <name> --kind <kind> --pr <n> --file <file> --line <line> --command "final review of #<n> (read the diff and the code around it)" --output-file <note file> --found-in final-review
+uv run python tools/finding.py record --name <name> --kind <kind> --pr <n> --file <file> --line <line> --command "final review of #<n> (read the diff and the code around it)" --output-file <note file> --found-in final-review
 ```
 
 The answer: the decision, the merged commit or the link of the comment, why in up to five lines, each note with its
