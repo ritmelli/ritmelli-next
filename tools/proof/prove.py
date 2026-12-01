@@ -8,7 +8,7 @@ import tomllib
 import uuid
 from collections.abc import Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 from typing import IO, Any, cast
@@ -39,18 +39,26 @@ def _ports(app: subprocess.Popen[bytes]) -> dict[str, str]:
     return json.loads(line)
 
 
+def _stopped(app: subprocess.Popen[bytes]) -> str:
+    cast(IO[bytes], app.stdin).close()
+    try:
+        code = app.wait(STOP_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        app.kill()
+        app.wait()
+        return f"the app did not exit in {STOP_TIMEOUT} s"
+    return f"the app exited with {code}" if code else ""
+
+
 @contextmanager
-def _running(command: list[str]) -> Generator[dict[str, str]]:
+def _running(
+    command: list[str],
+) -> Generator[tuple[subprocess.Popen[bytes], dict[str, str]]]:
     app = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
-        yield _ports(app)
+        yield app, _ports(app)
     finally:
-        cast(IO[bytes], app.stdin).close()
-        try:
-            app.wait(STOP_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            app.kill()
-            app.wait()
+        _stopped(app)
 
 
 def _sent(ports: dict[str, str], role: str, name: str, args: object) -> tuple[int, Any]:
@@ -113,7 +121,7 @@ def _command(ports: dict[str, str], name: str, about: dict[str, Any]) -> Iterato
 def _every_command(app: list[str]) -> list[str]:
     lines: list[str] = []
     try:
-        with _running(app) as ports:
+        with _running(app) as (_, ports):
             door = _connection(ports["pc"])
             door.request("GET", "/api/contract")
             commands = json.loads(door.getresponse().read())["commands"]
@@ -144,19 +152,32 @@ def _step(ports: dict[str, str], step: dict[str, Any]) -> list[str]:
     return wrong
 
 
+def _restarts(step: dict[str, Any]) -> bool:
+    return step.keys() == {"restart"} and step["restart"] is True
+
+
 def _script(app: list[str], script: Path) -> list[str]:
     lines: list[str] = []
     where = script.name
     try:
         played = tomllib.loads(script.read_text("utf-8"))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as apps:
             seed = Path(folder, "seed.json")
             seed.write_text(json.dumps(played.get("seed", {})), "utf-8")
-            with _running([*app, "--seed", str(seed)]) as ports:
-                for number, step in enumerate(played["step"], 1):
-                    where = f"{script.name} step {number}"
+            restarting = any(map(_restarts, played.get("step", [])))
+            data = ["--data", str(Path(folder, "data"))] if restarting else []
+            first = [*app, "--seed", str(seed), *data]
+            child, ports = apps.enter_context(_running(first))
+            for number, step in enumerate(played["step"], 1):
+                where = f"{script.name} step {number}"
+                if _restarts(step):
+                    wrong = _stopped(child)
+                    child, ports = apps.enter_context(_running([*app, *data]))
+                elif "restart" in step:
+                    wrong = "restart is a step of its own: restart = true"
+                else:
                     wrong = "; ".join(_step(ports, step))
-                    lines.append(f"FAIL {where}: {wrong}" if wrong else f"PASS {where}")
+                lines.append(f"FAIL {where}: {wrong}" if wrong else f"PASS {where}")
     except Exception as error:
         lines.append(f"FAIL {where}: {error}")
     return lines
