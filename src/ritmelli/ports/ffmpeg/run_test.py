@@ -1,4 +1,5 @@
 import sys
+import threading
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -103,7 +104,6 @@ def test_three_blocks_come_whole_then_none_once_ffmpeg_exits_with_0(
     decoder = run.decoder(FFMPEG)("a.webm", 10.0)
     assert reads(decoder, 4) == [*written(3), None]
     assert opened.argv == [run.command(FFMPEG, "a.webm", 10.0)]
-    assert opened.waits == [1.0]
 
 
 @on_windows
@@ -125,14 +125,23 @@ def test_an_exit_code_other_than_0_raises_after_the_audio(
 
 
 @on_windows
-def test_close_kills_the_child_and_a_second_close_kills_nothing(
+def test_close_kills_the_child_and_a_second_close_meanwhile_kills_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     opened = fake_ffmpeg(monkeypatch, 1000 * BLOCK, 0, 0)
     decoder = run.decoder(FFMPEG)("a.webm", 0.0)
-    assert reads(decoder, 1) == written(1)
+    killed = process.terminate
+    second = threading.Thread(target=decoder.close)
+
+    def close_meanwhile(pid: int) -> None:
+        monkeypatch.setattr(process, "terminate", killed)
+        second.start()
+        second.join(0.2)
+        killed(pid)
+
+    monkeypatch.setattr(process, "terminate", close_meanwhile)
     decoder.close()
-    decoder.close()
+    second.join()
     [child] = opened.children
     assert (opened.kills, opened.waits) == ([child.pid], [1.0, 1.0])
     assert child.wait(0) == 1

@@ -1,3 +1,4 @@
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +52,7 @@ def command(ffmpeg: Path, stream: str, seconds: float) -> list[str]:
 class FfmpegDecoder:
     def __init__(self, child: Child) -> None:
         self._child = child
+        self._closing = threading.Lock()
 
     def read(self, frames: int) -> NDArray[np.float32] | None:
         raw = self._child.stdout.read(frames * FRAME_BYTES)
@@ -64,8 +66,9 @@ class FfmpegDecoder:
         raise RuntimeError(f"ffmpeg did not exit with code 0: {code}")
 
     def close(self) -> None:
-        self._child.kill()
-        self._child.wait(EXIT_S)
+        with self._closing:
+            self._child.kill()
+            self._child.wait(EXIT_S)
 
 
 def decoder(ffmpeg: Path) -> OpenDecoder:
