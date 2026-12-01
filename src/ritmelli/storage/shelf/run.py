@@ -42,7 +42,7 @@ def _split(
     return kept, records, aside
 
 
-def _old(here: Path, notes: list[str], /) -> list[dict[str, Json]]:
+def _old(here: Path, notes: list[str], unread: list[str], /) -> list[dict[str, Json]]:
     data = disk.read(here / OLD)
     rows = data if isinstance(data, disk.Unreadable) else library.rows(data)
     if not isinstance(rows, list):
@@ -52,11 +52,14 @@ def _old(here: Path, notes: list[str], /) -> list[dict[str, Json]]:
                 f"library/{OLD} does not open: {reason}. None of its records come"
                 " in this run, and it is kept as it is"
             )
+            unread.append(f"library/{OLD}")
         rows = list[dict[str, Json]]()
     return _split(f"library/{OLD}", [*rows], notes)[0]
 
 
-def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf:
+def _shelf(
+    here: Path, old: list[dict[str, Json]], notes: list[str], unread: list[str], /
+) -> Shelf:
     data = disk.read(here / NAME)
     if data is None or isinstance(data, disk.Unreadable):
         checked = data
@@ -79,16 +82,18 @@ def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf
         " and the shelf is not saved in this run"
     )
     notes.append(blocked)
+    unread.append(f"library/{NAME}")
     return file.blocked(old, blocked)
 
 
 def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / "library"
     notes: list[str] = []
-    shelf = _shelf(here, _old(here, notes), notes)
+    unread: list[str] = []
+    shelf = _shelf(here, _old(here, notes, unread), notes, unread)
     _, records, _ = _split(f"library/{NAME}", [*map(dict, shelf.records)], notes)
     memory[:] = [(folder, shelf)]
-    shown = replace(state[LibraryState], shelf=tuple(records))
+    shown = replace(state[LibraryState], shelf=tuple(records), unread=tuple(unread))
     return state.put(shown), tuple(notes)
 
 
