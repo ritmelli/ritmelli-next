@@ -166,12 +166,18 @@ def copied(root: Path, into: Path) -> Path:
     return into
 
 
+def equivalents(file: Path) -> set[tuple[str, str, str]]:
+    if not file.is_file():
+        return set()
+    mutants = tomllib.loads(file.read_text("utf-8")).get("mutant", [])
+    return {(m["file"], m["function"], m["change"]) for m in mutants}
+
+
 def main(root: Path, base: str) -> int:
-    listed = (root / "tools" / "mutation" / "equivalent.toml").read_text("utf-8")
-    mutants = tomllib.loads(listed).get("mutant", [])
-    equivalent = {(m["file"], m["function"], m["change"]) for m in mutants}
+    central = equivalents(root / "tools" / "mutation" / "equivalent.toml")
     found: list[str] = []
     for path, numbers in changed(root, base).items():
+        equivalent = central | equivalents(root / Path(path).parent / "equivalent.toml")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             found += survivors(copied(root, Path(folder)), path, numbers, equivalent)
     sys.stdout.buffer.write("".join(f"{line}\n" for line in found).encode())

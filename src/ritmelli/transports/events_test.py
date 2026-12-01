@@ -9,6 +9,7 @@ from aiohttp import ClientResponse, ClientSession, web
 from ritmelli.features.mix.state import MixState
 from ritmelli.features.mix.volume import Volume
 from ritmelli.kernel import Role, State
+from ritmelli.kernel.codec import encode
 from ritmelli.kernel.command import Registry
 from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import executors
@@ -44,7 +45,8 @@ async def volume(keeper: Keeper, level: float, /) -> None:
 
 
 def mix(level: float, /) -> dict[str, object]:
-    return visible(State().put(MixState(volume=level)), Role.PHONE)["mix"]
+    shown = visible(State().put(MixState(volume=level)), Role.PHONE)["mix"]
+    return json.loads(encode(shown))
 
 
 def test_a_phone_hears_its_caps_then_its_part_of_the_state_at_each_new_rev(

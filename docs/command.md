@@ -19,8 +19,8 @@ The Budget's Plan step fails each file outside its kind but `elevator/caught/`. 
 - `io-command`, a command whose reply waits for I/O, such as a search: `src/ritmelli/features/*/**`. The verifier
   shows its proof script failing on the base.
 - `sound`, a feature that crosses the sound path, such as a new effect in `audio/effects.py` and its executor in
-  `audio/mock.py`: `src/ritmelli/audio/**`, `src/ritmelli/features/*/**` and
-  `ui/src/pieces/**`. The verifier runs the short sound measures of the Check, and the proof script of the command.
+  `audio/mock.py`: `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `ui/src/pieces/**` and `typings/**`. The
+  verifier runs the short sound measures of the Check, and the proof script of the command.
 
 ## Its rules
 
@@ -39,7 +39,8 @@ The Budget's Plan step fails each file outside its kind but `elevator/caught/`. 
 - The Mutation check changes each changed line of a `.py` that is not a test, one change at a time, and runs the tests
   of its folder and of each folder above it, never below. It prints each change no test caught, as
   `<file>:<line>: <function>: <change>`, and exits with 1. With none, it prints nothing. On your commit:
-  `uv run python tools/mutation/mutate.py $(git merge-base origin/main HEAD)`.
+  `uv run python tools/mutation/mutate.py $(git merge-base origin/main HEAD)`. It skips each change listed in
+  `tools/mutation/equivalent.toml` or in an `equivalent.toml` in the folder of the changed file, with the same keys.
 
 ## Its proof script
 
