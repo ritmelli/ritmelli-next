@@ -69,6 +69,6 @@ def seed(start: dict[str, Any], shelf: list[dict[str, object]], /) -> dict[str, 
     return {
         "library": {"shelf": shelf},
         "playback": {"track": deck, "status": "playing"},
-        "queue": {"items": items},
+        "queue": {"items": items, "next_qid": len(items)},
         "mix": {},
     }

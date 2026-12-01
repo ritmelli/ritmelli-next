@@ -9,3 +9,8 @@ expect = {"deck.title" = "One", "queue.titles" = ["Two"]}
 action = "enqueue_shelf"
 args = {id = "ends", next = true}
 expect = {"deck.title" = "One", "queue.titles" = ["Ends", "Two"]}
+
+[[step]]
+action = "remove"
+args = {position = 0}
+expect = {"deck.title" = "One", "queue.titles" = ["Two"]}
