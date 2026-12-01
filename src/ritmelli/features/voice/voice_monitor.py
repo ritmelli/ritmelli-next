@@ -3,14 +3,22 @@ is muted. Without headphones nothing plays. Not saved: the app starts with it of
 In v0.7.0: voice_monitor in POST /api/settings, server.py:2226-2228 and engine.py:1908-1911.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.audio.effects import SetVoiceMonitor
+from ritmelli.features.voice.state import VoiceState
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"on": True})
 @dataclass(frozen=True)
 class VoiceMonitor(Command):
     """on is true to hear one's own voice in the headphones, and false to stop."""
 
     on: bool
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        return Outcome(
+            state.put(replace(state[VoiceState], monitor=self.on)),
+            effects=(SetVoiceMonitor(self.on),),
+        )
