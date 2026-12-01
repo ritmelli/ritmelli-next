@@ -1,0 +1,13 @@
+[[step]]
+role = "remote"
+command = "duck"
+args = {db = 6, ms = 30000}
+reply = {ok = true, data = {duck = {db = 6.0, ms = 30000}}}
+state = {"mix.ducked" = {db = 6.0, ms = 30000}}
+
+[[step]]
+role = "pc"
+command = "duck"
+args = {db = 50, ms = 1}
+reply = {ok = false, status = 409, error = {key = "session.duck_out_of_range"}}
+state = {"mix.ducked" = {db = 6.0, ms = 30000}}
