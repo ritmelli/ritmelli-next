@@ -13,7 +13,7 @@ URL = "http://192.0.2.1:8799/t/ritmelli/"
 @pytest.mark.parametrize(
     "start",
     [
-        PairingState(code="123456", home_url=URL, misses=2),
+        PairingState(code="123456"),
         PairingState(burned=True, home_url=URL, misses=5),
     ],
 )
