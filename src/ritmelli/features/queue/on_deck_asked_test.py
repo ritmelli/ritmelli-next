@@ -34,7 +34,7 @@ def test_the_song_on_the_deck_asked_again_stays_out_of_the_history(ref: str) -> 
     record = Record("r1", "One", None, "aaaaaaaaaaa", None, None, "")
     fetched = Download(LINK, "download", "One", "done", 1.0, None, "r1", False, 0.0)
     library = LibraryState(shelf=(record,), downloads=(fetched,))
-    start = State().put(library).put(PlaybackState(Track(ref, "One"), "loading"))
+    start = State().put(library).put(PlaybackState(Track(ref, "One")))
     one = Track("shelf:r1", "One")
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 5.0), starting=True)
     asked = deck_asked(start, DeckAsked(one, 5.0, False))
