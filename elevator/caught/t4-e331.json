@@ -1,0 +1,10 @@
+{
+  "caught": [
+    {"file": "tools/mutation/mutate.py", "rule": "local-hides-module-function", "time": "2026-12-01T14:15:15+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:19:43+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:19:43+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:19:43+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:19:43+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "78fae9981425570607485fbc90ca27d392e79380b41e0ad4d7dd377889c3538f"
+}

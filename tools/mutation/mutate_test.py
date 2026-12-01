@@ -81,6 +81,11 @@ function = "Box"
 change = "True -> False"
 why = "listed under the class, not the method"
 """
+NEXT_TO_IT = """[[mutant]]
+file = "src/pkg/mod.py"
+function = "pick"
+change = "items.pop() -> pass"
+"""
 SHOWN = """src/pkg/mod.py:4: <module>: MORE = ['a', 'b'] -> pass
 src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['b']
 src/pkg/mod.py:4: <module>: ['a', 'b'] -> ['a']
@@ -110,7 +115,6 @@ src/pkg/mod.py:37: pick: items or None -> True
 src/pkg/mod.py:37: pick: items or None -> False
 src/pkg/mod.py:37: pick: items or None -> None
 src/pkg/mod.py:37: pick: items or None -> items
-src/pkg/mod.py:38: pick: items.pop() -> pass
 src/pkg/mod.py:39: pick: return [i for i in items if i] if items else None -> pass
 src/pkg/mod.py:39: pick: items -> True
 src/pkg/mod.py:39: pick: items -> False
@@ -163,6 +167,7 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
         "src/t/a_test.py": "def test_x():\n    pass\n",
         "src/gone.py": "X = 1\n",
         "tools/mutation/equivalent.toml": LISTED,
+        "src/pkg/equivalent.toml": NEXT_TO_IT,
     } | dict.fromkeys(others, "X = 1\n")
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
