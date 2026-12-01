@@ -13,8 +13,8 @@ ON_TOP = Played(on_top=True)
 
 def test_a_record_of_15_s_plays_on_top_and_leaves_the_deck_alone() -> None:
     start = State().put(LibraryState(shelf=(R2,)))
-    on_top = Outcome(start, effects=(FindAudio("r2"),), result=ON_TOP)
-    assert run(start, Play("r2")) == on_top
+    find = FindAudio("r2", lane="quick.find")
+    assert run(start, Play("r2")) == Outcome(start, effects=(find,), result=ON_TOP)
 
 
 def test_a_short_record_with_a_start_or_with_resume_plays_on_the_deck() -> None:
@@ -29,5 +29,6 @@ def test_a_short_record_with_a_start_or_with_resume_plays_on_the_deck() -> None:
 
 def test_a_long_record_asked_on_top_plays_on_top() -> None:
     start = State().put(LibraryState(shelf=(R1,)))
-    on_top = Outcome(start, effects=(FindAudio("r1"),), result=ON_TOP)
+    find = FindAudio("r1", lane="quick.find")
+    on_top = Outcome(start, effects=(find,), result=ON_TOP)
     assert run(start, Play("r1", on_top=True)) == on_top

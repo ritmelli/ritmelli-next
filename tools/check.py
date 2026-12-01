@@ -21,6 +21,7 @@ RECORD = "elevator-caught.jsonl"
 GIT_TIMEOUT = 60.0
 STEP_TIMEOUT = 900.0
 KILL_TIMEOUT = 60.0
+FLAGGED = 1
 PATTERNS = {
     "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
     "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
@@ -78,7 +79,8 @@ def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
 
 def report(root: Path, step: str, flags: str) -> Any:
     command = [*shlex.split(step), *flags.split()]
-    return json.loads(ran(root, command, subprocess.DEVNULL).stdout)
+    done = ran(root, command, subprocess.DEVNULL)
+    return json.loads(done.stdout) if done.returncode == FLAGGED else None
 
 
 def relative(root: Path, file: str) -> str:
@@ -91,11 +93,10 @@ def relative(root: Path, file: str) -> str:
 def caught(root: Path, step: str, output: str) -> list[tuple[str, str, str]]:
     name = tool(step)
     found: list[tuple[str, str]] = []
-    if name == "ruff check":
-        rows = report(root, step, "--output-format json")
+    if name == "ruff check" and (rows := report(root, step, "--output-format json")):
         found = [(row["code"], row["filename"]) for row in rows]
-    elif name == "pyright":
-        rows = report(root, step, "--outputjson")["generalDiagnostics"]
+    elif name == "pyright" and (reported := report(root, step, "--outputjson")):
+        rows = reported["generalDiagnostics"]
         errors = [row for row in rows if row["severity"] == "error"]
         found = [(row.get("rule", step), row["file"]) for row in errors]
     elif name in PATTERNS:
