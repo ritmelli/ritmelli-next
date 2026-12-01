@@ -43,23 +43,34 @@ class FakeYoutubeDL:
         self.opened.append(f"{request.method} {request.url}")
         return FakeResponse(self.opened)
 
+    def prepare_filename(self, info: dict[str, Any]) -> str:
+        return self.options["outtmpl"] % info
+
 
 class FakeMusic:
     def __init__(self, visitor: str, answers: dict[str, dict[str, Any]]) -> None:
         self.headers = {"X-Goog-Visitor-Id": visitor}
         self.answers = answers
+        self.radios: list[dict[str, object]] = []
 
     def search(self, query: str, **_: object) -> Any:
         return self.answers["search"][query]
 
-    def get_watch_playlist(self, videoId: str, **_: object) -> Any:
-        return self.answers["radio"][videoId]
+    def get_watch_playlist(self, videoId: str, **asked: object) -> Any:
+        self.radios.append({"videoId": videoId, **asked})
+        radio = self.answers["radio"][videoId]
+        if isinstance(radio, Exception):
+            raise radio
+        return radio
 
     def get_artist(self, channelId: str) -> Any:
         return self.answers["artist"][channelId]
 
     def suggestions(self, text: str) -> Any:
-        return self.answers["suggestions"][text]
+        answer = self.answers["suggestions"][text]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
 
 def plant_youtube_dl(

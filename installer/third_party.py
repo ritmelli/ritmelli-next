@@ -31,7 +31,7 @@ from importlib.metadata import (
 )
 from pathlib import Path, PureWindowsPath
 
-OURS = {"ritmelli", "icone", "microfone"}
+OURS = {"ritmelli", "icone", "microfone", "ui"}
 LICENSES = Path(__file__).parent / "licenses"
 COMPONENTS = (
     (
