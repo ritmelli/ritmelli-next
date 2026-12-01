@@ -165,3 +165,8 @@ def test_a_position_past_the_end_of_a_queue_fails_the_step(replay: Replay) -> No
     step = "args = {position = 2}\nexpect = {shuffle = 0}\n"
     said = "FAIL s step 1: old has no entry at position 2\n"
     assert replay(f"{REMOVE}{step}") == said
+
+
+def test_a_reply_with_no_title_reads_null() -> None:
+    assert old.READERS["reply.title"]({"reply": {"ok": True}}) is None
+    assert new.READERS["reply.title"]({"reply": {"ok": False}}) is None
