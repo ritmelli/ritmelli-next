@@ -87,3 +87,9 @@ def music() -> Music:
             return made
         kept_music = made
     return kept_music
+
+
+def forget() -> None:
+    global kept_music
+    kept_ydls.clear()
+    kept_music = None

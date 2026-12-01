@@ -5,17 +5,41 @@ import pytest
 from ritmelli.sources.youtube import client
 
 
+class FakeResponse:
+    def __init__(self, opened: list[str]) -> None:
+        self.opened = opened
+
+    def read(self) -> bytes:
+        self.opened.append("read")
+        return b""
+
+    def close(self) -> None:
+        self.opened.append("closed")
+
+
 class FakeYoutubeDL:
     def __init__(self, infos: dict[str, Any], options: dict[str, Any]) -> None:
         self.infos = infos
         self.options = options
+        self.asked: list[str] = []
+        self.downloaded: list[str] = []
+        self.opened: list[str] = []
         options["compat_opts"] = set[str]()
 
     def extract_info(self, url: str, download: bool) -> Any:
+        self.asked.append(url)
+        if download:
+            self.downloaded.append(url)
         info = self.infos[url]
+        if callable(info):
+            info = info(self.options)
         if isinstance(info, Exception):
             raise info
         return info
+
+    def urlopen(self, request: Any) -> FakeResponse:
+        self.opened.append(f"{request.method} {request.url}")
+        return FakeResponse(self.opened)
 
 
 class FakeMusic:
