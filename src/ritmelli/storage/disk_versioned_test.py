@@ -6,9 +6,9 @@ from ritmelli.kernel.codec import Json
 from ritmelli.storage import disk
 
 
-def test_version_1_with_its_lists_comes_back_whole() -> None:
-    data: Json = {"version": 1, "records": [], "imported": []}
-    found = disk.versioned(data, 1, {"records": list, "imported": list})
+def test_version_1_with_its_list_comes_back_whole() -> None:
+    data: Json = {"version": 1, "records": []}
+    found = disk.versioned(data, 1, {"records": list})
     assert found == data
 
 
