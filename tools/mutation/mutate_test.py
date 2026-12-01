@@ -183,6 +183,7 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     return root, done.stdout.decode().strip()
 
 
+@pytest.mark.timeout(10)
 def test_tests_ruff_cases_and_removed_files_are_left_out(
     planted: tuple[Path, str],
     monkeypatch: pytest.MonkeyPatch,
@@ -205,6 +206,7 @@ def test_tests_ruff_cases_and_removed_files_are_left_out(
     assert mutate.main(*planted) == 0
 
 
+@pytest.mark.timeout(10)
 def test_each_change_on_a_changed_line_is_shown_unless_listed(
     planted: tuple[Path, str],
     tmp_path: Path,
@@ -228,6 +230,7 @@ def test_each_change_on_a_changed_line_is_shown_unless_listed(
     assert (planted[0] / "src/pkg/mod.py").read_bytes() == AFTER.encode()
 
 
+@pytest.mark.timeout(10)
 def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
     tmp_path: Path,
 ) -> None:
@@ -239,6 +242,7 @@ def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
     assert (tmp_path / "pkg/same.py").read_text("utf-8") == SAME.replace("==", "!=")
 
 
+@pytest.mark.timeout(15)
 def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
     tmp_path: Path,
 ) -> None:
@@ -254,6 +258,7 @@ def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
     assert mutate.survivors(tmp_path, "pkg/demo/same.py", {2}, set()) == []
 
 
+@pytest.mark.timeout(10)
 def test_a_test_slower_than_pytest_ini_passes_and_a_run_past_the_limit_is_caught(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -274,6 +279,7 @@ def test_a_test_slower_than_pytest_ini_passes_and_a_run_past_the_limit_is_caught
     assert caught == b"the tests ran past 120 s\n"
 
 
+@pytest.mark.timeout(10)
 def test_a_base_git_does_not_know_stops_the_step(planted: tuple[Path, str]) -> None:
     tool = [sys.executable, str(TOOL), "no-such-base"]
     done = subprocess.run(tool, cwd=planted[0], capture_output=True, encoding="utf-8")

@@ -95,4 +95,10 @@ ACTIONS: dict[str, Callable[[Ask, dict[str, Any]], Any]] = {
     "voice_monitor": partial(setting, "voice_monitor"),
     "voice_monitor_volume": partial(setting, "voice_mon_vol"),
     "duck": lambda ask, args: ask("/api/abaixa", args),
+    "pause": lambda ask, _: ask("/api/pause", {}),
+    "resume": lambda ask, _: ask("/api/resume", {}),
+    "toggle": lambda ask, _: ask("/api/toggle", {}),
+    "stop": lambda ask, _: ask("/api/stop", {}),
+    "previous": lambda ask, _: ask("/api/prev", {}),
+    "enqueue_shelf": lambda ask, args: ask("/api/queue", args),
 }

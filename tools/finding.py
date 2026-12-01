@@ -19,14 +19,7 @@ EXAMPLE = """examples:
     --pr 123 --file src/ritmelli/ports/process/run.py --line 40 \\
     --command "uv run ruff check" --output-file ruff.txt --found-in round-2 --dry-run
 """
-GUIDE = (
-    "https://github.com/ritmelli/ritmelli-next/blob/main/docs/CONTRIBUTING.md#findings"
-)
-INTRO = f"""A problem that reviews found, recorded by `tools/finding.py`, one PR per \
-occurrence. When a second PR has it, the issue gets the label `promote`. A lint \
-rule comes only when the owner's triage picks one. See [the elevator in Findings]({GUIDE}).
-
-"""
+INTRO = "Recorded by `tools/finding.py`. See Findings in the contributor guide.\n\n"
 LABELS = {
     "finding": ("d93f0b", "A problem a review found"),
     "promote": ("0e8a16", "In two PRs: waits for the owner's triage"),
@@ -44,6 +37,8 @@ OCCURRENCE = re.compile(
 )
 LIMIT = 4000
 GH_TIMEOUT = 60.0
+REVIEW = Path(__file__).parents[1] / "REVIEW.md"
+ITEM = re.compile(rf"^- `({NAME})`:", re.MULTILINE)
 
 Step = tuple[str, list[str]]
 
@@ -93,7 +88,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
     actions.add_parser("list", help="print the findings, promote first, archived last")
     parser = actions.add_parser("record", help="record one occurrence", **text)
     parser.add_argument("--name", type=valid_name, required=True)
-    parser.add_argument("--kind", choices=["bug", "leftover", "rule"], required=True)
+    parser.add_argument(
+        "--kind", choices=["bug", "leftover", "rule", "pattern"], required=True
+    )
     parser.add_argument("--pr", type=int, required=True)
     parser.add_argument("--file", required=True)
     parser.add_argument("--line", type=int, required=True)
@@ -103,7 +100,14 @@ def parse(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument("--found-in", type=valid_found_in)
     parser.add_argument("--dry-run", action="store_true", help="read and print only")
-    return top.parse_args(argv)
+    args = top.parse_args(argv)
+    if args.action == "record" and args.kind == "pattern":
+        if args.name in ITEM.findall(REVIEW.read_text("utf-8")):
+            parser.error(
+                f"--kind pattern: REVIEW.md lists {args.name}, "
+                "and a listed item is a finding of the PR"
+            )
+    return args
 
 
 def note(args: argparse.Namespace) -> str:
