@@ -1,0 +1,121 @@
+from collections.abc import Callable, Mapping
+from dataclasses import asdict
+from datetime import UTC, datetime
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+from ritmelli.kernel import Constant, Emit, Event, runs
+from ritmelli.sources import children
+from ritmelli.sources.children import SourceFailed
+from ritmelli.sources.effects import (
+    AlbumTrack,
+    AlbumTrackFailed,
+    AlbumTrackFound,
+    DownloadAudio,
+    Downloaded,
+    DownloadFailed,
+    DownloadProgressed,
+    FindAlbumTrack,
+    FindSimilar,
+    FindSongs,
+    Similar,
+    SimilarFailed,
+    SimilarFound,
+    SongsFailed,
+    SongsFound,
+)
+
+SONGS_TIMEOUT = Constant(
+    4, "s", why="A request of the remote caller falls back to the search after it."
+)
+FIND_TIMEOUT = Constant(
+    30, "s", why="Nobody waits on similar tracks or an album track: they come later."
+)
+
+downloads: Path | None = None
+
+
+def download_into(folder: Path) -> None:
+    global downloads
+    downloads = folder
+
+
+@runs(FindSongs, rail="sources")
+def find_songs(effect: FindSongs, emit: Emit, /) -> None:
+    request = {"op": "songs", "text": effect.text, "count": effect.count}
+    try:
+        found = children.ask("youtube", request, SONGS_TIMEOUT)
+    except SourceFailed as error:
+        emit(SongsFailed(effect, str(error)))
+    else:
+        emit(SongsFound(effect, tuple(map(children.hit, found))))
+
+
+def _once(
+    ref: str,
+    request: Callable[[str], Mapping[str, Any]],
+    timeout: float | None,
+    progress: Callable[[float], None],
+    emit: Emit,
+    failed: Callable[[str], Event],
+    found: Callable[[Any], Event],
+) -> None:
+    def ended(outcome: Any) -> None:
+        missed = isinstance(outcome, SourceFailed)
+        emit(failed(str(outcome)) if missed else found(outcome))
+
+    try:
+        name, target = children.split(ref)
+    except SourceFailed as error:
+        ended(error)
+    else:
+        children.once(name, request(target), timeout, progress, ended)
+
+
+@runs(FindSimilar, rail="sources")
+def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
+    def found(tracks: list[Mapping[str, Any]]) -> Event:
+        similar = (Similar(children.hit(each["hit"]), each["kind"]) for each in tracks)
+        return SimilarFound(effect, tuple(similar))
+
+    def request(target: str) -> Mapping[str, Any]:
+        window = {"shortest": effect.shortest, "longest": effect.longest}
+        return {"op": "similar", "target": target, "count": effect.count} | window
+
+    failed = partial(SimilarFailed, effect)
+    _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
+
+
+@runs(FindAlbumTrack, rail="sources")
+def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
+    def found(track: Mapping[str, Any] | None) -> Event:
+        return AlbumTrackFound(effect, None if track is None else AlbumTrack(**track))
+
+    def request(_target: str) -> Mapping[str, Any]:
+        return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
+
+    failed = partial(AlbumTrackFailed, effect)
+    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
+
+
+@runs(DownloadAudio, rail="sources")
+def download_audio(effect: DownloadAudio, emit: Emit, /) -> None:
+    if downloads is None:
+        emit(DownloadFailed(effect, "no download folder"))
+        return
+    folder = str(downloads)
+
+    def found(answer: Mapping[str, Any]) -> Event:
+        now = datetime.now(UTC).astimezone().replace(tzinfo=None)
+        added = now.isoformat(timespec="seconds")
+        return Downloaded(effect, answer["file"], children.hit(answer["hit"]), added)
+
+    def request(target: str) -> Mapping[str, Any]:
+        return {"op": "download", "target": target, "folder": folder}
+
+    def progress(part: float) -> None:
+        emit(DownloadProgressed(effect.job, part))
+
+    failed = partial(DownloadFailed, effect)
+    _once(effect.ref, request, None, progress, emit, failed, found)

@@ -1,0 +1,47 @@
+import re
+from pathlib import Path
+
+import pytest
+
+from ritmelli.kernel import Event
+from ritmelli.sources import run
+from ritmelli.sources.effects import (
+    DownloadAudio,
+    Downloaded,
+    DownloadFailed,
+    DownloadProgressed,
+)
+from ritmelli.sources.run_find_test import HIT, SENT, plant_once
+
+
+def test_a_download_sends_progress_then_its_file_and_when_it_came(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    onced = plant_once(monkeypatch)
+    run.download_into(tmp_path)
+    effect = DownloadAudio("j1", "planted:abcdefghijk")
+    events: list[Event] = []
+    run.download_audio(effect, events.append)
+    assert events == []
+    [(name, request, timeout, progress, done)] = onced
+    sent = {"op": "download", "target": "abcdefghijk", "folder": str(tmp_path)}
+    assert (name, request, timeout) == ("planted", sent, None)
+    progress(0.5)
+    done({"file": "abcdefghijk.webm", "hit": SENT})
+    added = vars(events[-1])["added"]
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d", added)
+    assert events == [
+        DownloadProgressed("j1", 0.5),
+        Downloaded(effect, "abcdefghijk.webm", HIT, added),
+    ]
+
+
+def test_a_download_with_no_folder_fails_without_a_child(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    onced = plant_once(monkeypatch)
+    effect = DownloadAudio("j1", "planted:abcdefghijk")
+    events: list[Event] = []
+    run.download_audio(effect, events.append)
+    assert events == [DownloadFailed(effect, "no download folder")]
+    assert onced == []
