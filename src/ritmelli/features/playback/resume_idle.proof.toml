@@ -1,0 +1,9 @@
+[seed.queue]
+history = [{ref = "mock:one", title = "One"}]
+
+[[step]]
+role = "pc"
+command = "resume"
+args = {}
+reply = {ok = true, status = 200}
+state = {"playback.track" = {title = "One"}, "queue.history" = []}

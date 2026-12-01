@@ -84,6 +84,7 @@ forbidden_modules =
     ritmelli.ports.*.mock
     ritmelli.audio
     ritmelli.sources.child
+    ritmelli.sources.children
     ritmelli.sources.mock
     ritmelli.storage.mock
     ritmelli.storage.legacy

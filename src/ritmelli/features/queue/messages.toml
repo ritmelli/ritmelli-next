@@ -9,3 +9,23 @@ pt = "Não foi possível tocar \"{title}\"."
 ["queue.gone"]
 en = "That record has already left the queue."
 pt = "Este disco já saiu da fila."
+
+["queue.not_on_shelf"]
+en = "That record is not on the shelf."
+pt = "Este disco não está na prateleira."
+
+["queue.nothing_to_queue"]
+en = "Send the id of a record on the shelf, a video id or a link."
+pt = "Mande o id de um disco da prateleira, o id de um vídeo ou um link."
+
+["queue.bad_video"]
+en = "Send a YouTube video id, or a link that starts with http:// or https://."
+pt = "Mande o id de um vídeo do YouTube, ou um link que começa com http:// ou https://."
+
+["queue.too_long"]
+en = "Ritmelli can't queue a video longer than a day."
+pt = "O Ritmelli não põe na fila um vídeo de mais de um dia."
+
+["queue.bad_duration"]
+en = "Send the duration in seconds, from 0 up to a day."
+pt = "Mande a duração em segundos, de 0 até um dia."

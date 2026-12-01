@@ -1,0 +1,9 @@
+[seed.queue]
+items = [{qid = "q1", ref = "mock:ends", title = "Ends"}]
+
+[[step]]
+role = "phone"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "mock:ends", title = "Ends"}}
+state = {"playback.track" = {title = "Ends"}, "playback.status" = "ended", "queue.history" = []}

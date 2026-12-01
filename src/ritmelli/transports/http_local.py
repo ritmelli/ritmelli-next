@@ -2,6 +2,7 @@ import asyncio
 import json
 import weakref
 from collections.abc import Callable, Container
+from dataclasses import asdict
 from typing import Any
 
 from aiohttp import web
@@ -9,13 +10,16 @@ from aiohttp.typedefs import Handler, Middleware
 
 from ritmelli.kernel import Role
 from ritmelli.kernel.codec import Json, encode
-from ritmelli.kernel.keeper import Keeper, Snapshot
+from ritmelli.kernel.keeper import Keeper, Reply, Snapshot
 from ritmelli.kernel.message import Message, message
 from ritmelli.kernel.state import State, visible
 from ritmelli.transports.contract import caps
+from ritmelli.transports.screen import routes, unstored
 
 REMOTE = "X-Ritmelli-Remote"
 REQUEST_ID = "X-Ritmelli-Id"
+COOKIE = "ritmelli_celular"
+CHROME_KEEPS_A_COOKIE = 400 * 86400
 READS = ("GET", "HEAD", "OPTIONS")
 STATUS = {
     "kernel.bad_body": 400,
@@ -30,6 +34,7 @@ STATUS = {
 }
 REFUSED = 409
 ROLE = web.RequestKey("role", Role)
+PHONE = web.RequestKey("phone", str)
 
 type RoleOf = Callable[[web.Request], Role]
 
@@ -66,6 +71,27 @@ def _replied(rev: int, result: object, error: Message | None) -> web.Response:
         status = STATUS.get(error.key, REFUSED)
         said = {"ok": False, "rev": rev, "error": error}
     return web.json_response(said, status=status, dumps=encode)
+
+
+def _keyed(response: web.StreamResponse, key: str, /) -> None:
+    response.set_cookie(
+        COOKIE,
+        key,
+        max_age=CHROME_KEEPS_A_COOKIE,
+        path="/",
+        httponly=True,
+        samesite="Strict",
+    )
+
+
+def _paired(reply: Reply, /) -> web.Response:
+    if reply.result is None:
+        return _replied(*reply)
+    said = asdict(reply.result)
+    key = said.pop("key")
+    response = _replied(reply.rev, said, None)
+    _keyed(response, key)
+    return response
 
 
 def _refused(keeper: Keeper, key: str, /) -> web.Response:
@@ -108,7 +134,8 @@ def app(
             return _refused(keeper, "kernel.bad_body")
         name, role = request.match_info["name"], request[ROLE]
         asked = keeper.submit(name, args, role, request.headers.get(REQUEST_ID, ""))
-        return _replied(*await asyncio.wrap_future(asked))
+        reply = await asyncio.wrap_future(asked)
+        return _paired(reply) if name == "pair" else _replied(*reply)
 
     async def served(_: web.Request) -> web.Response:
         return web.json_response(contract)
@@ -119,9 +146,12 @@ def app(
         cancel = keeper.subscribe(newest.put)
         newest.put(keeper.snapshot())
         response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+        if PHONE in request:
+            _keyed(response, request.cookies[COOKIE])
         try:
             await response.prepare(request)
-            await response.write(_event("caps", caps(contract, role)))
+            can = {"role": role.value, "commands": caps(contract, role)}
+            await response.write(_event("caps", can))
             while now := await newest.take():
                 seen = {"rev": now.rev, "state": visible(now.state, role)}
                 await response.write(_event("state", seen))
@@ -140,5 +170,7 @@ def app(
     made.router.add_post("/api/command/{name}", command)
     made.router.add_get("/api/contract", served)
     made.router.add_get("/api/events", events)
+    made.add_routes(routes(contract))
+    made.on_response_prepare.append(unstored)
     made.on_shutdown.append(stopped)
     return made

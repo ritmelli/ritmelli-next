@@ -1,0 +1,10 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One"}
+status = "ended"
+
+[[step]]
+role = "phone"
+command = "resume"
+args = {}
+reply = {ok = true, status = 200}
+state = {"playback.status" = "playing"}

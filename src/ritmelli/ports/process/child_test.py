@@ -114,6 +114,7 @@ def test_the_flags_and_the_kill_of_each_platform(
 
     def kill(pid: int, sig: int) -> None:
         calls.append(("kill", pid, sig))
+        raise ProcessLookupError
 
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(subprocess, "Popen", Popen)
