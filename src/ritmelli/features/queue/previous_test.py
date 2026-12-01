@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from ritmelli.audio.effects import ReadPosition
+from ritmelli.audio.effects import ReadPosition, SeekDeck
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.went_back import WentBack
 from ritmelli.features.queue.previous import Previous
@@ -22,7 +22,11 @@ def test_the_example_with_nothing_played_refuses_and_an_empty_deck_plays_the_las
     assert run(State(), example) == Outcome(
         State(), rejected=Rejected("queue.no_previous")
     )
-    stopped = State().put(QueueState(history=(ONE,)))
+    stopped = (
+        State()
+        .put(QueueState(history=(ONE,)))
+        .put(PlaybackState(anchor=Anchor(0, 60.0)))
+    )
     assert run(stopped, Previous()) == Outcome(
         State().put(QueueState()).put(LOADING),
         effects=(RESOLVE,),
@@ -30,10 +34,16 @@ def test_the_example_with_nothing_played_refuses_and_an_empty_deck_plays_the_las
     )
 
 
-def test_a_record_on_the_deck_reads_its_second_before_it_goes_back() -> None:
+def test_a_record_on_the_deck_reads_its_second_or_with_no_history_starts_over() -> None:
     playing = State().put(QueueState(history=(ONE,))).put(PlaybackState(TWO, "playing"))
     assert run(playing, Previous()) == Outcome(
         playing, reply_on=ReadPosition("mock:two")
+    )
+    ended = State().put(PlaybackState(TWO, "ended"))
+    assert run(ended, Previous()) == Outcome(
+        State().put(PlaybackState(TWO, "playing")),
+        effects=(SeekDeck(0.0),),
+        result=WentBack("start"),
     )
 
 

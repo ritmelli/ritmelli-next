@@ -21,7 +21,7 @@ class Previous(Command):
     def apply(self, state: State, /) -> Outcome[WentBack]:
         history = state[QueueState].history
         match state[PlaybackState]:
-            case PlaybackState(track=Track(ref=ref), starting=False):
+            case PlaybackState(track=Track(ref=ref), starting=False) if history:
                 return Outcome(state, reply_on=ReadPosition(ref))
             case PlaybackState(track=None) if not history:
                 return Outcome(state, rejected=Rejected("queue.no_previous"))
