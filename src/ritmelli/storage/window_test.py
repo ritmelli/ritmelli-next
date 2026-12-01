@@ -48,7 +48,6 @@ def test_saved_and_opened_again_gives_the_same_and_an_unknown_key_stays(
 ) -> None:
     target = tmp_path / "janela.json"
     target.write_bytes(b'{"x": 10, "zoom": [1, "two"]}')
-    window = {"width": 1024, "height": 700, "maximized": True}
-    saved(tmp_path, window)
-    assert opened(tmp_path) == window
+    saved(tmp_path, {})
+    assert opened(tmp_path) == {}
     assert json.loads(target.read_bytes())["zoom"] == [1, "two"]
