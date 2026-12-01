@@ -1,7 +1,7 @@
 import numpy as np
 
 from ritmelli.audio.core.mixer_test import Parts
-from ritmelli.audio.messages import BLOCK, CutVoice, Load, MonitorMusic, MonitorVoice
+from ritmelli.audio.messages import BLOCK, Load, MonitorMusic, MonitorVoice
 
 
 def test_the_music_reaches_the_headphones_at_its_level_with_the_game_at_0() -> None:
@@ -18,8 +18,8 @@ def test_the_music_reaches_the_headphones_at_its_level_with_the_game_at_0() -> N
     assert parts.mixer.render().headphones is None
 
 
-def test_one_s_own_voice_reaches_the_headphones_with_the_voice_cut() -> None:
-    parts = Parts(CutVoice(True), MonitorVoice(True, 0.5))
+def test_one_s_own_voice_reaches_the_headphones_at_its_level() -> None:
+    parts = Parts(MonitorVoice(True, 0.5))
     parts.mixer.voice(np.full(BLOCK, 0.5, np.float32))
     headphones = parts.mixer.render().headphones
     assert headphones is not None
