@@ -1,0 +1,71 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+from ritmelli.storage.legacy import folder
+
+pytest_plugins = ("pytester",)
+
+
+def test_a_path_through_dot_dot_or_inside_a_real_folder_is_real(
+    tmp_path: Path,
+) -> None:
+    assert folder.is_real(tmp_path / "draft" / ".." / "Ritmelli", tmp_path) is True
+    assert folder.is_real(tmp_path / "Vitrola" / "library" / "x", tmp_path) is True
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows ignores the case")
+def test_a_real_folder_in_another_case_is_real(tmp_path: Path) -> None:
+    assert folder.is_real(tmp_path / "RITMELLI", tmp_path) is True
+
+
+def test_a_draft_folder_whose_library_resolves_where_the_real_library_does_is_real(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    local, draft = tmp_path / "local", tmp_path / "draft"
+    resolve = Path.resolve
+
+    def through_junctions(path: Path) -> Path:
+        if path in (draft / "library", local / "Ritmelli" / "library"):
+            return tmp_path / "music"
+        return resolve(path)
+
+    monkeypatch.setattr(Path, "resolve", through_junctions)
+    assert folder.is_real(draft, local) is True
+
+
+def test_the_data_folder_of_a_draft_base_is_not_real(tmp_path: Path) -> None:
+    local, draft = tmp_path / "local", tmp_path / "draft"
+    (local / "Ritmelli" / "library").mkdir(parents=True)
+    (draft / "Ritmelli" / "library").mkdir(parents=True)
+    assert folder.is_real(folder.found(draft), local) is False
+
+
+def test_the_base_is_localappdata_or_else_the_home_folder(
+    real_data_base: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    assert folder.base() == tmp_path / "local"
+    monkeypatch.delenv("LOCALAPPDATA")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    assert folder.base() == tmp_path / "home"
+
+
+def test_a_test_that_reaches_the_base_with_no_fixture_fails(
+    pytester: pytest.Pytester, request: pytest.FixtureRequest
+) -> None:
+    root = request.config.rootpath / "conftest.py"
+    pytester.makeconftest(root.read_text(encoding="utf-8"))
+    pytester.makepyfile(
+        "import pytest\n"
+        "from ritmelli.storage.legacy import folder\n"
+        "def test_caught():\n"
+        "    with pytest.raises(RuntimeError):\n"
+        "        folder.base()\n"
+    )
+    result = pytester.runpytest_inprocess()
+    result.assert_outcomes(passed=1, errors=1)
+    result.stdout.fnmatch_lines(
+        ["*Failed: ritmelli.storage.legacy.folder.base acts on this PC*"]
+    )
