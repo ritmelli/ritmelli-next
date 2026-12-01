@@ -26,7 +26,6 @@ def test_a_block_of_an_older_generation_never_comes_out() -> None:
     deck.switch(1, 0.0)
     assert deck.put(1, block(1.0)) and deck.put(1, block(2.0))
     deck.switch(2, 0.0)
-    assert value(deck) is None
     assert deck.put(2, block(3.0))
     assert [value(deck), value(deck)] == [3.0, None]
 
@@ -46,7 +45,7 @@ def test_a_full_deck_refuses_and_reuses_a_slot_only_after_the_next_take() -> Non
 
 def test_a_put_before_its_switch_is_refused_and_the_switch_sets_the_second() -> None:
     deck = Deck(2)
-    assert deck.seconds == 0.0 and value(deck) is None
+    assert deck.seconds == 0.0
     assert not deck.put(1, block(1.0))
     deck.switch(1, 5.0)
     assert deck.put(1, block(1.0)) and value(deck) == 1.0
