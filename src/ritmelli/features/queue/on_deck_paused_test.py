@@ -1,6 +1,7 @@
 import pytest
 
 from ritmelli.audio.effects import DeckPaused, PauseDeck
+from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_paused import deck_paused
 from ritmelli.kernel import Outcome, State
@@ -12,7 +13,8 @@ PAUSED = DeckPaused(PauseDeck(), 9, 12.5)
 def test_the_record_paused_as_it_started_takes_the_anchor_of_the_event() -> None:
     held = State().put(PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0)))
     after = State().put(PlaybackState(ONE, "paused", anchor=Anchor(9, 12.5)))
-    assert deck_paused(held, PAUSED) == Outcome(after)
+    heard = DeckHeard("mock:one", 12.5, False)
+    assert deck_paused(held, PAUSED) == Outcome(after, events=(heard,))
 
 
 @pytest.mark.parametrize(

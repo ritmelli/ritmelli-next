@@ -4,6 +4,7 @@ from typing import Literal
 import pytest
 
 from ritmelli.audio.effects import DeckMoved, SeekDeck
+from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.on_deck_moved import deck_moved
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Outcome, State
@@ -12,13 +13,18 @@ ONE = Track("mock:one", "One", 100.0)
 MOVED = DeckMoved(SeekDeck(30.0), 9, 30.0)
 
 
-@pytest.mark.parametrize("status", ["playing", "paused"])
-def test_a_deck_that_plays_or_is_paused_takes_the_anchor_of_the_move(
-    status: Literal["playing", "paused"],
+@pytest.mark.parametrize(
+    ("status", "heard"),
+    [("playing", (DeckHeard("mock:one", 30.0, True),)), ("paused", ())],
+)
+def test_the_move_anchors_a_deck_that_plays_or_is_paused_and_is_heard_if_it_plays(
+    status: Literal["playing", "paused"], heard: tuple[DeckHeard, ...]
 ) -> None:
     deck = PlaybackState(ONE, status, anchor=Anchor(0, 12.0))
     moved = replace(deck, anchor=Anchor(9, 30.0))
-    assert deck_moved(State().put(deck), MOVED) == Outcome(State().put(moved))
+    assert deck_moved(State().put(deck), MOVED) == Outcome(
+        State().put(moved), events=heard
+    )
 
 
 @pytest.mark.parametrize(

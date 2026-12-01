@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from ritmelli.kernel import Message, Role, shown, slice_
+from ritmelli.kernel import Event, Message, Role, shown, slice_
 
 
 @dataclass(frozen=True)
@@ -46,3 +46,10 @@ class LibraryState:
     listen_ref: str | None = None
     listen_from: float = 0.0
     listen_left: float = 0.0
+
+
+@dataclass(frozen=True)
+class DeckHeard(Event, feature="library"):
+    ref: str
+    seconds: float
+    playing: bool
