@@ -43,7 +43,7 @@ follow its kind, files, lines, cuts and proof card.
   - ``Round <n> on `<sha7>`: one reviewer. No findings.``, when the round found nothing.
 - Never write a `Round <n>` line for a review round that did not run. Write `No open findings.` only when the workflow
   asks for it.
-- A `path:N` of another tree takes `of <ref>` after it.
+- A `path:N` of another tree takes `of <ref>` after it, then for and code in backticks that the cited lines hold.
 - Never write close, fix or resolve, in any form, right before `#N` anywhere in the body, unless the merge closes that
   issue. That goes only in its `Closes #N` line.
 - Never merge or enqueue.

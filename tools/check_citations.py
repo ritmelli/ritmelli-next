@@ -25,11 +25,12 @@ def citations(body: str) -> Iterator[Citation]:
             cited = CITATION.fullmatch(span[1])
             reported = REPORTED.search(line, 0, span.start())
             named = None if reported else FOR.match(line, span.end())
-            if cited and (named or not OTHER_TREE.match(line, span.end())):
+            other = OTHER_TREE.match(line, span.end())
+            if cited and not (reported and other):
                 path, first, last = cited.groups()
                 cell = line.startswith("|")
                 code = named and named[3].replace("\\|", "|" if cell else "\\|")
-                tree = named and (named[1] or named[2])
+                tree = other and (other[1] or other[2])
                 yield number, span[1], path, int(first), int(last or first), tree, code
 
 
@@ -42,6 +43,11 @@ def wrong(
     found: list[str] = []
     for number, text, path, first, last, tree, code in citations(body):
         if PurePosixPath(path).suffix not in suffixes:
+            continue
+        if tree and not code:
+            found.append(
+                f"line {number}: {text}: a citation of {tree} needs for and code"
+            )
             continue
         files = [n for n in names(tree) if n == path or n.endswith(f"/{path}")]
         contents = [read(tree, name) for name in files]
