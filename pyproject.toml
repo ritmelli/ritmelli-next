@@ -10,6 +10,8 @@ dependencies = [
     "comtypes>=1.4",
     "numpy>=2.0",
     "pycryptodomex==3.24.2",
+    "pywebview==6.2.1",
+    "segno==1.6.6",
     "sounddevice>=0.5",
     "yt-dlp[default]==2026.11.23",
     "ytmusicapi==1.12.4",
