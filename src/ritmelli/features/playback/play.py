@@ -24,7 +24,7 @@ QUICK = Constant(
     15.0,
     "s",
     why="A record up to this long plays on top of the music, and a record on top"
-    " plays up to this long, as in v0.7.0.",
+    " that is not in the quick sounds by hand plays up to this long, as in v0.7.0.",
 )
 
 

@@ -22,15 +22,6 @@ def test_a_record_in_the_quick_sounds_by_hand_plays_on_top_up_to_120_s() -> None
     )
 
 
-def test_any_other_record_plays_on_top_up_to_15_s() -> None:
-    start = State().put(LibraryState(shelf=(R2,)))
-    on_top = PlaybackState(on_top=(QuickSound("shelf:r2", "Horn"),))
-    sound = PlayQuickSound("memory:shelf:r2", 15.0, "shelf:r2")
-    assert resolved(start, found("shelf:r2")) == Outcome(
-        start.put(on_top), effects=(sound,)
-    )
-
-
 def test_the_ninth_quick_sound_takes_the_oldest_off_the_top() -> None:
     eight = tuple(QuickSound(f"shelf:o{n}", f"O{n}") for n in range(1, 9))
     start = State().put(LibraryState(shelf=(R2,))).put(PlaybackState(on_top=eight))

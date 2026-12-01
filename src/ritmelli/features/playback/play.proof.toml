@@ -7,7 +7,6 @@ shelf = [
 
 [seed.playback]
 track = {ref = "mock:one", title = "Mock one"}
-status = "playing"
 
 [[step]]
 role = "remote"
