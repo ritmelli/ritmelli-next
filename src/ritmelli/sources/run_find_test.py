@@ -1,7 +1,4 @@
-import sys
 from dataclasses import asdict
-from importlib.machinery import ModuleSpec
-from types import ModuleType
 from typing import Any
 
 import pytest
@@ -22,15 +19,14 @@ from ritmelli.sources.effects import (
     SongsFailed,
     SongsFound,
 )
+from ritmelli.sources.run_test import plant_source
 
 HIT = Hit("planted:abcdefghijk", "Paper Moons", 186.0, "Lumen Vale", None)
 SENT = asdict(HIT)
 
 
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
-    source = ModuleType("ritmelli.sources.planted.source")
-    source.__spec__ = ModuleSpec(source.__name__, None)
-    monkeypatch.setitem(sys.modules, source.__name__, source)
+    plant_source(monkeypatch)
     monkeypatch.setattr(run, "downloads", None)
     calls: list[tuple[Any, ...]] = []
 
