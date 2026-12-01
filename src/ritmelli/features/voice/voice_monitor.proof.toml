@@ -1,0 +1,13 @@
+[[step]]
+role = "phone"
+command = "voice_monitor"
+args = {on = true}
+reply = {ok = true}
+state = {"voice.monitor" = true}
+
+[[step]]
+role = "pc"
+command = "voice_monitor"
+args = {on = false}
+reply = {ok = true}
+state = {"voice.monitor" = false}

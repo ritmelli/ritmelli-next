@@ -4,14 +4,22 @@ with the voice on.
 In v0.7.0: mic_mute in POST /api/settings, server.py:2226-2228 and engine.py:1904-1908.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.audio.effects import MuteVoice
+from ritmelli.features.voice.state import VoiceState
+from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"on": True})
 @dataclass(frozen=True)
 class Mute(Command):
     """on is true to mute the voice, and false to send it to the game again."""
 
     on: bool
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        return Outcome(
+            state.put(replace(state[VoiceState], muted=self.on)),
+            effects=(MuteVoice(self.on),),
+        )

@@ -30,6 +30,8 @@ monitor_volume = {type = "float", default = "0.8", shown = ["phone"]}
 effect = {type = "str", default = "'none'", shown = ["phone"]}
 effects = {type = "tuple[VoiceEffectOption, ...]", default = "()", shown = ["phone"]}
 pedal = {type = "Pedal | None", default = "None", shown = ["phone"]}
+rate = {type = "int", default = "48000"}
+asked = {type = "str | None", default = "None"}
 
 [type.Pedal]
 voice = {type = "str"}

@@ -1,0 +1,11 @@
+["pairing.already_disconnected"]
+en = "That phone was already disconnected."
+pt = "Este celular já estava desconectado."
+
+["pairing.blocked"]
+en = "Code blocked after too many incorrect attempts. On the computer, generate a new code."
+pt = "Código bloqueado após várias tentativas incorretas. No computador, gere um novo código."
+
+["pairing.invalid"]
+en = "Invalid or expired code. Each code is valid for 5 minutes and can only be used once. Check the code shown on the computer."
+pt = "Código inválido ou expirado. Cada código vale por 5 minutos e pode ser usado uma única vez. Confira o código exibido no computador."

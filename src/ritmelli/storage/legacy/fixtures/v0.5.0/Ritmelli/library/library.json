@@ -1,0 +1,31 @@
+[
+ {
+  "id": "fixture0003",
+  "title": "Coração de mentira (Vídeo Oficial)",
+  "file": "fixture0003.webm",
+  "duration": 198.4,
+  "youtube_id": "fixture0003",
+  "thumb": "https://lh3.googleusercontent.com/fixture0003=w544-h544",
+  "channel": "Canal Inventado",
+  "added": "2026-11-21T18:12:40",
+  "last_pos": 145.7,
+  "lufs": -11.8,
+  "capa_procurada": true,
+  "ytm_titulo": "Coração de mentira",
+  "ytm_artista": "Trio Inventado",
+  "thumb_video": "https://i.ytimg.com/vi/fixture0003/mqdefault.jpg",
+  "plays": 3,
+  "rapido": false
+ },
+ {
+  "id": "fixture0004",
+  "title": "Balada número quatro",
+  "file": "fixture0004.webm",
+  "duration": 241,
+  "youtube_id": "fixture0004",
+  "thumb": "https://i.ytimg.com/vi/fixture0004/mqdefault.jpg",
+  "channel": "Outro Canal Inventado",
+  "added": "2026-11-21T19:30:55",
+  "last_pos": 0
+ }
+]

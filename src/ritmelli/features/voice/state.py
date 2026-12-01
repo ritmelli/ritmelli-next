@@ -26,3 +26,5 @@ class VoiceState:
     effect: str = shown("none", to={Role.PHONE})
     effects: tuple[VoiceEffectOption, ...] = shown((), to={Role.PHONE})
     pedal: Pedal | None = shown(None, to={Role.PHONE})
+    rate: int = 48000
+    asked: str | None = None

@@ -68,6 +68,21 @@ def test_a_package_without_a_license_file_stops_the_build(
         third_party.package_sections(NO_PACKAGE | {"bare"})
 
 
+def test_a_package_without_a_license_file_takes_the_text_the_repo_keeps_for_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    venv(tmp_path, {"pyinstaller": "COPYING.txt", "proxy_tools": None}, monkeypatch)
+    metadata = tmp_path / "proxy_tools-1.0.dist-info" / "METADATA"
+    metadata.write_text("Name: Proxy-Tools\nVersion: 1.0\n")
+    sections = third_party.package_sections(NO_PACKAGE | {"proxy_tools"})
+    _, _, text = sections[0]
+    start = (
+        "--- installer/licenses/proxy_tools-LICENSE.txt\n\nproxy_tools 0.1.0 declares"
+    )
+    assert text.startswith(start)
+    assert text.endswith("OTHER DEALINGS IN THE\nSOFTWARE.")
+
+
 def test_a_library_of_python_whose_text_the_license_lacks_stops_the_build(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

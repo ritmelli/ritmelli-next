@@ -1,0 +1,23 @@
+[seed.queue]
+items = [
+    {qid = "q4", ref = "mock:four", title = "Four"},
+    {qid = "q3", ref = "mock:three", title = "Three"},
+    {qid = "q1", ref = "mock:one", title = "One"},
+    {qid = "q5", ref = "mock:five", title = "Five", similar = true},
+]
+shuffle = true
+built_order = ["q1", "q2", "q3"]
+
+[[step]]
+role = "pc"
+command = "shuffle"
+args = {on = false}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q1"}, {qid = "q3"}, {qid = "q4"}, {qid = "q5"}], "queue.built_order" = [], "queue.shuffle" = false}
+
+[[step]]
+role = "phone"
+command = "shuffle"
+args = {on = true}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q4"}, {qid = "q1"}, {qid = "q5"}], "queue.built_order" = ["q1", "q3", "q4", "q5"], "queue.seed" = 6083784362008662038}

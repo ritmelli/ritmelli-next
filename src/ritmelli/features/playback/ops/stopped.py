@@ -1,10 +1,8 @@
-from dataclasses import replace
-
-from ritmelli.audio.effects import StopDeck
+from ritmelli.audio.effects import SilenceQuickSounds, StopDeck
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import State
 
 
-def stopped(state: State, /) -> tuple[State, StopDeck]:
-    deck = replace(state[PlaybackState], track=None, status="idle")
-    return state.put(deck), StopDeck(lane="deck.load")
+def stopped(state: State, /) -> tuple[State, tuple[StopDeck, SilenceQuickSounds]]:
+    effects = (StopDeck(lane="deck.load"), SilenceQuickSounds())
+    return state.put(PlaybackState()), effects
