@@ -7,10 +7,10 @@ Read `AGENTS.md` and `.claude/rules.md` first, with the Read tool, and follow th
 
 Read the spec (and the top of its plan when it names one), the whole diff (`gh pr diff <n>`), the body
 (`gh pr view <n>`), the titles of the finding issues
-(`gh issue list --label finding --state all --limit 1000 --json title --jq '.[].title'`; without `--limit`, it stops
-at 30), and the code around when you need it. Do not run the app. Change nothing on this machine. The gate already
-checked the author, the required checks, the conflicts, the body with the tools of main and the merge with main: read
-its result in the request, and do not run it again.
+(`gh api --paginate 'repos/{owner}/{repo}/issues?labels=finding&state=all&per_page=100' --jq '.[].title'`, which
+reads every page: `gh issue list` stops at its `--limit`), and the code around when you need it. Do not run the
+app. Change nothing on this machine. The gate already checked the author, the required checks, the conflicts, the
+body with the tools of main and the merge with main: read its result in the request, and do not run it again.
 
 Judge as a demanding human reviewer, who does not read each line of a test but knows bad code:
 

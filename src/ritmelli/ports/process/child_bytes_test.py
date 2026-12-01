@@ -14,12 +14,14 @@ OPENED = {"win32": (0x08000000, 0x80), "linux": (0, None)}
 on_windows = pytest.mark.skipif(sys.platform != "win32", reason="Windows flags")
 
 
+@pytest.mark.timeout(5)
 def test_the_output_comes_whole_as_the_bytes_the_child_wrote() -> None:
     child = spawn([sys.executable, "-c", EVERY_BYTE])
     assert child.stdout.read() == bytes(range(256))
     assert child.wait(1.0) == 0
 
 
+@pytest.mark.timeout(5)
 def test_kill_during_a_read_makes_the_read_return() -> None:
     child = spawn([sys.executable, "-c", HOLD])
     threading.Timer(0.1, child.kill).start()
