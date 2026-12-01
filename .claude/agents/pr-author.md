@@ -17,10 +17,10 @@ follow its kind, files, lines, cuts and proof card.
 - Run the command of a finding again before you touch anything. It does not reproduce: turn it down with "does not
   reproduce". It has no command: turn it down. It reproduces: make the smallest fix.
 - Record each finding that reproduced. Check the names first, with
-  `gh issue list --label finding --state all --limit 1000 --json title --jq '.[].title'`, because `tools/finding.py
-  list` reads every issue and takes minutes. Reuse the name of the same problem. Then run `tools/finding.py record`
-  with the `--found-in` the workflow names: `round-<n>`, or `proof` for a failed card item that a fix spec gives as a
-  defect of the code.
+  `gh api --paginate 'repos/{owner}/{repo}/issues?labels=finding&state=all&per_page=100' --jq '.[].title'`, because
+  `tools/finding.py list` reads every issue and takes minutes, and `gh issue list` stops at its `--limit`. Reuse the
+  name of the same problem. Then run `tools/finding.py record` with the `--found-in` the workflow names: `round-<n>`,
+  or `proof` for a failed card item that a fix spec gives as a defect of the code.
 - When `tools/finding.py record` fails because your account cannot write to the repository, go on. The `Round <n>`
   line names each finding with its `--found-in` and "not recorded: no write access". The maintainer records them, with
   that `--found-in`, when the owner adopts the PR.
