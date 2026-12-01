@@ -67,6 +67,7 @@ def test_scripts_in_a_row_keep_apart_and_a_step_with_no_expect_is_refused(
     run: Run,
 ) -> None:
     step = '[[step]]\naction = "skip"\n'
-    bare = f"{SKIP}{step}expect = {{}}\n{step}"
-    said = "PASS a\nPASS b\nFAIL c step 4: no expect\n"
-    assert run(OLD, NEW, {"a": SKIP, "b": SKIP, "c": bare})[:2] == (1, said)
+    empty, bare = f"{SKIP}{step}expect = {{}}\n", f"{SKIP}{step}"
+    said = "PASS a\nPASS b\nFAIL c step 4: no expect\nFAIL d step 4: no expect\n"
+    scripts = {"a": SKIP, "b": SKIP, "c": empty, "d": bare}
+    assert run(OLD, NEW, scripts)[:2] == (1, said)
