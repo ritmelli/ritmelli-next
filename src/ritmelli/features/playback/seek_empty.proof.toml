@@ -1,0 +1,5 @@
+[[step]]
+role = "pc"
+command = "seek"
+args = {seconds = 30.0}
+reply = {ok = false, status = 409, error = {key = "playback.nothing_on_deck"}}
