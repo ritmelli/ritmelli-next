@@ -204,7 +204,7 @@ def test_verify_fails_after_a_change_to_a_file_of_the_pr_and_without_the_file(
     missing = check.MISSING.format("elevator/caught/x.json")
     printed = f"{check.LEFT}\n{check.STALE}\n{missing}\n"
     said = (verdicts, capsys.readouterr().out, limits)
-    assert said == ([1, 1], printed, {60.0, 900.0})
+    assert said == ([1, 1], printed, {60.0})
 
 
 @pytest.mark.timeout(10)

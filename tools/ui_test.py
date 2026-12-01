@@ -41,7 +41,7 @@ def test_the_step_writes_the_types_then_runs_ci_types_and_lint_in_ui(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     steps = [[NPM, "ci"], [NPM, "run", "types"], [NPM, "run", "lint"]]
-    assert (done.value.code, ran) == (0, [(s, tmp_path / "ui", 300.0) for s in steps])
+    assert (done.value.code, ran) == (0, [(s, tmp_path / "ui", 120.0) for s in steps])
     written = (tmp_path / "ui" / "src" / "contract.d.ts").read_text("utf-8")
     assert written == mode.typescript(contract(discover(ritmelli.features)))
 

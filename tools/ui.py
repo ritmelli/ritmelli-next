@@ -8,7 +8,7 @@ from ritmelli.transports import contract
 
 STEPS = (("ci",), ("run", "types"), ("run", "lint"))
 LANGS = ("en", "pt")
-NPM_TIMEOUT = 300.0
+NPM_TIMEOUT = 120.0
 NO_NPM = "the ui step needs Node with npm on the PATH: see docs/CONTRIBUTING.md"
 
 

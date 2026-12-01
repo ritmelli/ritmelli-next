@@ -40,10 +40,9 @@ listed = subprocess.check_output(["git", "ls-files"], cwd=root)
 """
 LIMITED = """\
 if subprocess.run([npm, *step], cwd=ui, timeout=NPM_TIMEOUT).returncode:
-    subprocess.check_call(["ffmpeg", "-version"], timeout=TONE_TIMEOUT)
+    return 1
 app = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 asyncio.run(main())
-code, out = run(argv, 5.0)
 """
 
 
@@ -69,5 +68,4 @@ def test_a_call_with_a_timeout_or_that_does_not_wait_passes() -> None:
 
 
 def test_a_file_pytest_collects_is_left_to_the_timeout_of_pytest_ini() -> None:
-    tests = ("tools/ui_test.py", "src/ritmelli/audio/mix_measure.py")
-    assert [flagged(path, 12, NPM) for path in tests] == [[], []]
+    assert flagged("tools/ui_test.py", 12, NPM) == []

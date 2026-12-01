@@ -20,6 +20,7 @@ DELETED = "0" * 40
 RECORD = "elevator-caught.jsonl"
 GIT_TIMEOUT = 60.0
 STEP_TIMEOUT = 900.0
+KILL_TIMEOUT = 60.0
 PATTERNS = {
     "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
     "python tools/check_layout.py": re.compile(r"(?P<file>src/[^\s:]+):"),
@@ -62,9 +63,17 @@ def tool(step: str) -> str:
 
 
 def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
-    return subprocess.run(
-        command, cwd=root, stdout=subprocess.PIPE, stderr=stderr, timeout=STEP_TIMEOUT
-    )
+    child = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+    try:
+        out = child.communicate(timeout=STEP_TIMEOUT)[0]
+    except subprocess.TimeoutExpired:
+        if sys.platform == "win32":
+            tree = ["taskkill", "/T", "/F", "/PID", str(child.pid)]
+            subprocess.run(tree, capture_output=True, timeout=KILL_TIMEOUT)
+        child.kill()
+        child.wait()
+        raise
+    return CompletedProcess(command, child.returncode, out)
 
 
 def report(root: Path, step: str, flags: str) -> Any:
