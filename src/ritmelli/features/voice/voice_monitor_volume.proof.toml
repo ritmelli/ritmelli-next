@@ -1,0 +1,16 @@
+[seed.voice]
+monitor_volume = 0.3
+
+[[step]]
+role = "phone"
+command = "voice_monitor_volume"
+args = {level = 2.0}
+reply = {ok = true, data = {level = 1.0}}
+state = {"voice.monitor_volume" = 1.0}
+
+[[step]]
+role = "pc"
+command = "voice_monitor_volume"
+args = {level = -0.5}
+reply = {ok = true, data = {level = 0.0}}
+state = {"voice.monitor_volume" = 0.0}
