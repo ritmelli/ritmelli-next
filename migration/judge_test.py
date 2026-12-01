@@ -48,7 +48,7 @@ class Door(BaseHTTPRequestHandler):
             QUEUE.remove(queued[0])
             DECK[:] = [queued[0]["title"], "playing"]
         elif self.path == "/api/volume" and "vol" in body:
-            VOLUME[0] = max(0.0, min(1.0, body["vol"]))
+            VOLUME[0] = min(1.0, body["vol"])
         elif self.path == "/api/stop":
             DECK[:] = [None, "idle"]
         elif self.path == "/api/next" and QUEUE:
@@ -108,7 +108,7 @@ class Door(BaseHTTPRequestHandler):
             QUEUE.remove(queued[0])
             DECK[:] = [queued[0]["title"], "playing"]
         elif volume:
-            VOLUME[0] = min(1.0, max(0.0, body["level"]))
+            VOLUME[0] = min(1.0, body["level"])
 
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), Door)
