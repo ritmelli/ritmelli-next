@@ -1,7 +1,7 @@
 [seed.queue]
 items = [
     {qid = "q1", ref = "mock:refuse", title = "Refused"},
-    {qid = "q2", ref = "mock:one", title = "One"},
+    {qid = "q2", ref = "mock:one", title = "One", duration = 200.0},
     {qid = "q3", ref = "mock:two", title = "Two"},
 ]
 
@@ -17,7 +17,7 @@ role = "remote"
 command = "skip"
 args = {}
 reply = {ok = true, data = {ref = "mock:one", title = "One"}}
-state = {"playback.status" = "playing"}
+state = {"playback.status" = "playing", "playback.track" = {duration = 200.0}, "playback.anchor" = {frame = 0, seconds = 0.0}}
 
 [[step]]
 role = "pc"
