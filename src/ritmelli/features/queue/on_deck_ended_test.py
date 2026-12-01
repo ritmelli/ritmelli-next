@@ -23,15 +23,11 @@ def test_the_first_entry_loads_the_track_goes_to_history_and_the_error_stays() -
     )
 
 
-def test_with_no_queue_the_deck_ends_with_its_track_where_it_ended() -> None:
-    start = State().put(PlaybackState(ENDS))
-    deck = PlaybackState(ENDS, "ended", anchor=Anchor(9, 180.0))
-    assert deck_ended(start, DeckEnded(LOAD, 9, 180.0)) == Outcome(State().put(deck))
-
-
 def test_the_same_load_ends_twice_when_a_seek_plays_it_again() -> None:
     end, again = DeckEnded(LOAD, 9, 180.0), DeckEnded(LOAD, 15, 180.0)
-    first = deck_ended(State().put(PlaybackState(ENDS)), end).state
-    sought = first.put(replace(first[PlaybackState], status="playing"))
+    start = State().put(PlaybackState(ENDS))
+    first = PlaybackState(ENDS, "ended", anchor=Anchor(9, 180.0))
+    assert deck_ended(start, end) == Outcome(State().put(first))
+    sought = State().put(replace(first, status="playing"))
     deck = PlaybackState(ENDS, "ended", anchor=Anchor(15, 180.0))
     assert deck_ended(sought, again) == Outcome(State().put(deck))
