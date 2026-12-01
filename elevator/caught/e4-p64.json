@@ -1,0 +1,13 @@
+{
+  "caught": [
+    {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-01T14:36:28+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:40:19+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:40:19+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:40:19+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:40:19+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:40:19+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:42:24+00:00", "tool": "pytest"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:42:24+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "fd56c1c7010e29efe9bcced810d6772d4738d008babcf6634b217cf6923a1675"
+}
