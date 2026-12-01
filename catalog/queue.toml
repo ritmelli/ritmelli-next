@@ -2,7 +2,7 @@
 roles = ["pc", "phone"]
 
 [command.enqueue]
-roles = ["pc", "phone", "remote"]
+roles = ["pc", "phone"]
 args.id = {type = "str | None", default = "None"}
 args.youtube_id = {type = "str | None", default = "None"}
 args.url = {type = "str | None", default = "None"}
@@ -43,6 +43,7 @@ built_order = {type = "tuple[str, ...]", default = "()"}
 played = {type = "tuple[str, ...]", default = "()"}
 stopped_empty = {type = "bool", default = "False"}
 next_qid = {type = "int", default = "0"}
+seed = {type = "int", default = "0"}
 
 [type.Entry]
 qid = {type = "str"}

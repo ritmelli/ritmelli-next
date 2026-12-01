@@ -24,6 +24,7 @@ args.start = {type = "int", default = "0"}
 [slice]
 shelf = {type = "tuple[Record, ...]", default = "()", shown = ["phone"]}
 downloads = {type = "tuple[Download, ...]", default = "()", shown = ["phone"]}
+unread = {type = "tuple[str, ...]", default = "()", shown = ["phone"]}
 
 [type.Download]
 id = {type = "str"}
