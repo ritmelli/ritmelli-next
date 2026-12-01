@@ -2,18 +2,30 @@ from ritmelli.audio.effects import (
     DeckFailed,
     DeckStarted,
     DrawWaveform,
+    DuckMusic,
     LoadDeck,
+    MuteVoice,
+    PlayQuickSound,
+    QuickSoundEnded,
+    SendTestTone,
     SendVoicePreset,
+    SetAutoLevel,
+    SetMonitor,
+    SetMonitorGain,
     SetMusicGain,
+    SetVoiceMonitor,
+    SetVoiceMonitorGain,
+    SilenceQuickSounds,
     StopDeck,
     VoicePresetTaken,
     WaveformDrawn,
     WaveformFailed,
 )
-from ritmelli.kernel import Emit, runs
+from ritmelli.kernel import Effect, Emit, runs
 
 gains: dict[str, float] = {}
 stops: list[StopDeck] = []
+sent: list[Effect] = []
 
 
 @runs(SetMusicGain, rail="sound")
@@ -45,3 +57,55 @@ def draw_waveform(effect: DrawWaveform, emit: Emit, /) -> None:
         emit(WaveformFailed(effect, "mock stream broken"))
     else:
         emit(WaveformDrawn(effect, ""))
+
+
+@runs(PlayQuickSound, rail="sound")
+def play_quick_sound(effect: PlayQuickSound, emit: Emit, /) -> None:
+    sent.append(effect)
+    if effect.stream.endswith(":ends"):
+        emit(QuickSoundEnded(effect))
+
+
+@runs(SilenceQuickSounds, rail="sound")
+def silence_quick_sounds(effect: SilenceQuickSounds, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(DuckMusic, rail="sound")
+def duck_music(effect: DuckMusic, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SendTestTone, rail="sound")
+def send_test_tone(effect: SendTestTone, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SetMonitor, rail="sound")
+def set_monitor(effect: SetMonitor, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SetMonitorGain, rail="sound")
+def set_monitor_gain(effect: SetMonitorGain, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SetAutoLevel, rail="sound")
+def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(MuteVoice, rail="sound")
+def mute_voice(effect: MuteVoice, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SetVoiceMonitor, rail="sound")
+def set_voice_monitor(effect: SetVoiceMonitor, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(SetVoiceMonitorGain, rail="sound")
+def set_voice_monitor_gain(effect: SetVoiceMonitorGain, _emit: Emit, /) -> None:
+    sent.append(effect)
