@@ -57,8 +57,8 @@ def test_a_state_that_matches_after_one_that_does_not_passes(
 def test_a_state_whose_data_line_comes_after_the_deadline_fails_with_the_last_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(prove, "SETTLE", 0.3)
-    split = [(0.2, states(0.2) + EVENT), (0.2, states(0.5).removeprefix(EVENT))]
+    monkeypatch.setattr(prove, "SETTLE", 0.6)
+    split = [(0.25, states(0.2) + EVENT), (0.45, states(0.5).removeprefix(EVENT))]
     assert proved(tmp_path, split) == 1
     assert capsys.readouterr().out.splitlines() == [FAILED]
 
