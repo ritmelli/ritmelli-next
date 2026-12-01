@@ -14,11 +14,10 @@ TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].
     ),
     "#351": (
         """\
-ROOT = Path(__file__).resolve().parents[2]
 TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
 NAMES = names((ROOT / INSTALLED).read_text("utf-8"))
 """,
-        [2],
+        [1],
     ),
 }
 GIVEN = """\
