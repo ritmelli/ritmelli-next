@@ -30,12 +30,6 @@ from ritmelli.storage.mock import (
 )
 
 
-@pytest.fixture(autouse=True)
-def empty_memory() -> None:
-    for kept in (saved, shelves, deleted, released, phones):
-        kept.clear()
-
-
 def test_the_mock_keeps_the_value_by_its_name_and_emits_nothing() -> None:
     events: list[Event] = []
     save_settings(SaveSettings("mix.volume", 0.7), events.append)

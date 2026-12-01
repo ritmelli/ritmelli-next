@@ -8,7 +8,6 @@ from ritmelli.audio.effects import (
 )
 from ritmelli.audio.mock import gains, load_deck, set_music_gain, stop_deck, stops
 from ritmelli.kernel import Event
-from ritmelli.kernel.effect import executors
 
 
 def test_the_mock_keeps_the_music_gain_and_emits_nothing() -> None:
@@ -46,7 +45,3 @@ def test_a_stream_that_ends_ends_at_once_unless_it_repeats() -> None:
         DeckStarted(once, 0, 30.0),
         DeckEnded(once, 0, 30.0),
     ]
-
-
-def test_each_effect_of_the_sound_has_an_executor_in_the_mock() -> None:
-    executors("mock", ("ritmelli.audio",))

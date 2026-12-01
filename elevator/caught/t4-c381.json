@@ -1,0 +1,25 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:24:21+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:39:18+00:00", "tool": "python tools/proof/prove.py"},
+    {"file": "src/ritmelli/update/download_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:13:00+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:25:05+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/process/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:25:05+00:00", "tool": "pytest"},
+    {"file": "tools/mutation/mutate_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/proof/prove_restart_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/proof/prove_state_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/proof/prove_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/python_files_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/shot_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "tools/workflows_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "migration/actions_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "migration/judge_expect_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:29:49+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run python tools/ui.py", "time": "2026-12-01T17:29:49+00:00", "tool": "python tools/ui.py"}
+  ],
+  "fingerprint": "e86654649054d4a2ae5e3cbddcd81fa6677207b92a1682004d41457d99b429d2"
+}

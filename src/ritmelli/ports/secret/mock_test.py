@@ -14,3 +14,10 @@ def test_the_mock_draws_the_code_123456_and_counts_the_keys_from_1() -> None:
         Drawn(first, "mock-key-1", at),
         Drawn(second, "mock-key-2", at),
     ]
+
+
+def test_the_next_test_counts_the_keys_from_1_again() -> None:
+    key = Draw("key", "c")
+    events: list[Event] = []
+    draw(key, events.append)
+    assert events == [Drawn(key, "mock-key-1", "2026-01-01T00:00:00+00:00")]
