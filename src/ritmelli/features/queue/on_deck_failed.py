@@ -6,4 +6,4 @@ from ritmelli.kernel import Outcome, State, on
 
 @on(DeckFailed)
 def deck_failed(state: State, event: DeckFailed, /) -> Outcome[NowPlaying]:
-    return play_failed(state, event.reason)
+    return play_failed(state, "queue.play_failed", detail=event.reason)

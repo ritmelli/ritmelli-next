@@ -2,9 +2,9 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+PYTEST_INI = (ROOT := Path(__file__).resolve().parents[2]) / "pytest.ini"
 RULES = Path("tools/lint")
-TESTS = re.findall("python_files = (.+)", (ROOT / "pytest.ini").read_text())[0].split()
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 MESSAGE = (
     "reads ast.Assign but not ast.AnnAssign, so it misses X: str = 'a'."
     " Read both, or say why in a test with 'annotated' in its name."

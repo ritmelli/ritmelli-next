@@ -11,11 +11,12 @@ from ritmelli.kernel import (
     Command,
     LocalPath,
     Message,
+    Rejected,
     Role,
     command,
     slice_,
 )
-from ritmelli.kernel.codec import bad_argument, decode, encode, refuse_unknown
+from ritmelli.kernel.codec import decode, encode, refuse_unknown
 from ritmelli.kernel.command import discover
 
 UNKNOWN = (
@@ -97,17 +98,26 @@ def test_each_wrong_argument_is_refused_by_name_and_the_text_says_why() -> None:
     )
     got = [decode(Volume, json.loads(each)) for each in volumes]
     got += [decode(ShelfState, json.loads(each)) for each in shelves]
+    cannot_be = "kernel.bad_argument.reason.cannot_be"
+    unknown = Message("kernel.bad_argument.reason.is_unknown", {}, "is unknown")
+    missing = Message("kernel.bad_argument.reason.is_missing", {}, "is missing")
     assert got == [
-        bad_argument("step", "cannot_be", given='"sideways"'),
-        bad_argument("level", "cannot_be", given='"x"'),
-        bad_argument("level", "cannot_be", given="true"),
-        bad_argument("level", "cannot_be", given="NaN"),
-        bad_argument("level", "cannot_be", given="Infinity"),
-        bad_argument("extra", "is_unknown"),
-        bad_argument("count", "cannot_be", given="true"),
-        bad_argument("count", "cannot_be", given="5.0"),
-        bad_argument("tracks.path", "is_missing"),
-        bad_argument("tracks.size", "is_unknown"),
+        Rejected("kernel.bad_argument", name=name, reason=reason)
+        for name, reason in (
+            (
+                "step",
+                Message(cannot_be, {"given": '"sideways"'}, 'cannot be "sideways"'),
+            ),
+            ("level", Message(cannot_be, {"given": '"x"'}, 'cannot be "x"')),
+            ("level", Message(cannot_be, {"given": "true"}, "cannot be true")),
+            ("level", Message(cannot_be, {"given": "NaN"}, "cannot be NaN")),
+            ("level", Message(cannot_be, {"given": "Infinity"}, "cannot be Infinity")),
+            ("extra", unknown),
+            ("count", Message(cannot_be, {"given": "true"}, "cannot be true")),
+            ("count", Message(cannot_be, {"given": "5.0"}, "cannot be 5.0")),
+            ("tracks.path", missing),
+            ("tracks.size", unknown),
+        )
     ]
 
 

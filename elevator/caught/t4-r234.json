@@ -1,0 +1,20 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:03:00+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run pytest", "time": "2026-12-01T14:11:43+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:18:07+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:18:07+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:18:07+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:18:07+00:00", "tool": "pytest"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:18:07+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:32:52+00:00", "tool": "python tools/proof/prove.py"},
+    {"file": "src/ritmelli/update/download_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:49:27+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:16:29+00:00", "tool": "pytest"},
+    {"file": "migration/judge_expect_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:21:07+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run lint-imports", "time": "2026-12-01T17:42:15+00:00", "tool": "lint-imports"},
+    {"file": "", "rule": "uv run python tools/check_layout.py", "time": "2026-12-01T17:42:15+00:00", "tool": "python tools/check_layout.py"},
+    {"file": "", "rule": "uv run python tools/lint/run.py", "time": "2026-12-01T17:42:15+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "", "rule": "uv run python tools/ui.py", "time": "2026-12-01T17:42:15+00:00", "tool": "python tools/ui.py"}
+  ],
+  "fingerprint": "bcb3bacd09bcd5070169e5b95a371e6bae9e42c5d018e2c1cfa31afebc40c146"
+}
