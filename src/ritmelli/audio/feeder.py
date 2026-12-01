@@ -1,5 +1,6 @@
 import contextlib
 import threading
+from collections import OrderedDict
 from collections.abc import Callable
 from functools import partial
 from queue import Empty, SimpleQueue
@@ -11,6 +12,8 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.tuning import WAVE_CACHE
+from ritmelli.audio.waveform import Accumulator
 
 
 class Decoder(Protocol):
@@ -39,6 +42,7 @@ class Feeder:
         self._capacity = deck.space()
         self._asked: SimpleQueue[Feed] = SimpleQueue()
         self._decoder: Decoder | None = None
+        self._waves: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
 
     def ask(self, feed: Feed) -> None:
         self._wanted: int | None = feed.generation
@@ -53,6 +57,9 @@ class Feeder:
         decoder = self._decoder
         if decoder is not None:
             threading.Thread(target=decoder.close).start()
+
+    def waveform(self, stream: str) -> NDArray[np.uint8] | None:
+        return self._waves.get(stream)
 
     def run(self, running: Callable[[], bool]) -> None:
         self._running = running
@@ -75,15 +82,34 @@ class Feeder:
             decoder.close()
 
     def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
-        limit = self._stream_ahead if feed.stream.startswith("http") else self._ahead
+        http = feed.stream.startswith("http")
+        limit = self._stream_ahead if http else self._ahead
+        write = partial(self._write, feed.stream)
+        accumulator = Accumulator(feed.seconds, write) if http else None
         frames = 0
         try:
             while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
+                if accumulator is not None:
+                    accumulator.add(block)
                 self._until(feed, partial(self._put, feed.generation, block, limit))
                 frames += len(block)
         except Exception as error:
             return frames, str(error)
+        finally:
+            if accumulator is not None:
+                accumulator.flush()
         return frames, "the decoder gave no audio"
+
+    def _write(self, stream: str, first: int, found: NDArray[np.uint8]) -> None:
+        kept = self._waves.get(stream, np.zeros((first, 3), np.uint8))
+        end = first + len(found)
+        wave = np.zeros((max(end, len(kept)), 3), np.uint8)
+        wave[: len(kept)] = kept
+        wave[first:end] = found
+        self._waves[stream] = wave
+        self._waves.move_to_end(stream)
+        if len(self._waves) > WAVE_CACHE:
+            self._waves.popitem(last=False)
 
     def _put(self, generation: int, block: NDArray[np.float32], limit: int) -> bool:
         kept = self._capacity - self._deck.space()
