@@ -18,8 +18,6 @@ uv sync --locked
 
 `uv sync --locked` stops with an error when `uv.lock` does not match `pyproject.toml`.
 
-`uv sync --locked` stops with an error when `uv.lock` does not match `pyproject.toml`.
-
 Before each push, run the Check in one command, from the root of the clone:
 
 ```sh
