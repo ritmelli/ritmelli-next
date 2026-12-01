@@ -42,3 +42,4 @@ class Download:
 class LibraryState:
     shelf: tuple[Record, ...] = shown((), to={Role.PHONE})
     downloads: tuple[Download, ...] = shown((), to={Role.PHONE})
+    unread: tuple[str, ...] = shown((), to={Role.PHONE})

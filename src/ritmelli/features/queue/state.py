@@ -29,3 +29,4 @@ class QueueState:
     played: tuple[str, ...] = ()
     stopped_empty: bool = False
     next_qid: int = 0
+    seed: int = 0

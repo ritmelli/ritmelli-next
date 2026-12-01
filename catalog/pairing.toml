@@ -8,6 +8,7 @@ roles = ["pc"]
 [command.pair]
 roles = ["pc", "phone", "public"]
 args.code = {type = "str"}
+args.device = {type = "str", default = "''"}
 
 [command.show_pairing]
 roles = ["pc"]
@@ -18,9 +19,11 @@ phones = {type = "tuple[Phone, ...]", default = "()"}
 code = {type = "str | None", default = "None"}
 burned = {type = "bool", default = "False"}
 home_url = {type = "str | None", default = "None"}
+misses = {type = "int", default = "0"}
 
 [type.Phone]
 id = {type = "str"}
 name = {type = "str"}
 since = {type = "str"}
 seen = {type = "str"}
+key_hash = {type = "str"}
