@@ -33,7 +33,9 @@ def test_an_id_imported_or_saved_stays_out_and_a_new_old_one_comes_last() -> Non
 
     shelf = file.opened(new, old)
 
-    assert shelf == Shelf((saved, added), ("fixture0001", "fixture0003"), {}, (), None)
+    assert shelf == Shelf(
+        (saved, added), ("fixture0001", "fixture0002", "fixture0003"), {}, (), None
+    )
 
 
 def test_a_row_with_no_text_id_goes_aside_and_comes_back_as_it_was() -> None:
@@ -57,7 +59,6 @@ def test_written_keeps_the_order_and_every_key_it_does_not_know() -> None:
     second: dict[str, Json] = {"id": "fixture0002", "title": "Two"}
     third: dict[str, Json] = {"id": "fixture0003", "title": "Three"}
     new: dict[str, Json] = {
-        "version": 1,
         "records": [{**first, "file": "fixture0001.webm"}, second, third],
         "imported": ["fixture0001", "fixture0002"],
         "theme": {"dark": True},

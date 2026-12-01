@@ -35,10 +35,13 @@ def opened(
             case _:
                 aside.append(row)
     entered: list[Json] = []
+    listed = set(imported)
     for row in old or ():
         if row["id"] not in taken:
             taken.add(row["id"])
             records.append(row)
+        if row["id"] not in listed:
+            listed.add(row["id"])
             entered.append(row["id"])
     return Shelf(tuple(records), (*imported, *entered), unknown, tuple(aside), None)
 
