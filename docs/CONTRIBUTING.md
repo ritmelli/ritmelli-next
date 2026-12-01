@@ -58,6 +58,7 @@ since its merge base with `origin/main`, committed or not, new files too. Commit
 The `Caught` step of the Budget check fails when the PR lacks that file, or when a file of the PR changed after the last
 run. Merging `main` into the branch keeps the step green, unless `main` changed a file of the PR too.
 A PR whose merge base has no `tools/check.py` yet passes the step with a notice.
+The step reads that file at the head of the PR, and takes the merge base with the base branch of the PR.
 
 ## A PR
 
