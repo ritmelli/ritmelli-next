@@ -13,9 +13,12 @@ from ritmelli.audio.messages import (
     CHANNELS,
     AudioCommand,
     AudioEvent,
+    CutVoice,
     Ended,
     Failed,
     Load,
+    MonitorMusic,
+    MonitorVoice,
     MusicGain,
     Started,
     Unload,
@@ -50,7 +53,17 @@ class Mixer:
         self._gain = 0.0
         self._music = np.zeros((BLOCK, CHANNELS), np.float32)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._headphones = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._voice = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._silence = np.zeros(BLOCK, np.float32)
+        self._heard: NDArray[np.float32] | None = None
+        self._music_level = 0.0
+        self._voice_level = 0.0
+        self.mute = False
         self.frame = 0
+
+    def voice(self, block: NDArray[np.float32] | None) -> None:
+        self._heard = block
 
     def render(self) -> Out:
         while self._inbox:
@@ -59,12 +72,26 @@ class Mixer:
         for index, loaded in enumerate(self._loaded):
             if loaded is not None and not loaded.over:
                 self._play(self._decks[index], loaded)
-        np.multiply(self._music, self._gain, out=self._music)
-        self._levels.hear("track", self._music)
-        np.clip(self._music, -1.0, 1.0, out=self._game)
+        np.multiply(self._music, max(self._gain, self._music_level), out=self._game)
+        self._levels.hear("track", self._game)
+        np.multiply(self._music, self._gain, out=self._game)
+        np.clip(self._game, -1.0, 1.0, out=self._game)
         self._levels.hear("out", self._game)
+        heard = self._heard
+        self._levels.hear("mic", self._silence if heard is None else heard)
         self.frame += BLOCK
-        return Out(self._game, None)
+        return Out(self._game, self._headphones_of(heard))
+
+    def _headphones_of(
+        self, heard: NDArray[np.float32] | None
+    ) -> NDArray[np.float32] | None:
+        if not (self._music_level or self._voice_level):
+            return None
+        np.multiply(self._music, self._music_level, out=self._headphones)
+        if heard is not None:
+            np.multiply(heard[:, None], self._voice_level, out=self._voice)
+            np.add(self._headphones, self._voice, out=self._headphones)
+        return np.clip(self._headphones, -1.0, 1.0, out=self._headphones)
 
     def _apply(self, command: AudioCommand) -> None:
         match command:
@@ -75,6 +102,12 @@ class Mixer:
                 self._loaded[command.deck] = None
             case MusicGain():
                 self._gain = command.level
+            case MonitorMusic():
+                self._music_level = command.level if command.on else 0.0
+            case MonitorVoice():
+                self._voice_level = command.level if command.on else 0.0
+            case CutVoice():
+                self.mute = command.on
             case _:
                 pass
 

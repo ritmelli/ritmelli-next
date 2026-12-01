@@ -62,23 +62,28 @@ def _split(
     return kept, records, aside
 
 
-def _old(here: Path, notes: list[str], /) -> tuple[list[dict[str, Json]], str | None]:
+def _old(
+    here: Path, notes: list[str], unread: list[str], /
+) -> tuple[list[dict[str, Json]], str | None]:
     data = disk.read(here / OLD)
     rows = data if isinstance(data, disk.Unreadable) else library.rows(data)
-    unread = None
+    note = None
     if not isinstance(rows, list):
         if data is not None:
             reason = rows.reason if rows else "it is not a list"
-            unread = (
+            note = (
                 f"library/{OLD} does not open: {reason}. None of its records come"
                 " in this run, and it is kept as it is"
             )
-            notes.append(unread)
+            notes.append(note)
+            unread.append(f"library/{OLD}")
         rows = list[dict[str, Json]]()
-    return rows, unread
+    return rows, note
 
 
-def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf:
+def _shelf(
+    here: Path, old: list[dict[str, Json]], notes: list[str], unread: list[str], /
+) -> Shelf:
     data = disk.read(here / NAME)
     if data is None or isinstance(data, disk.Unreadable):
         checked = data
@@ -101,6 +106,7 @@ def _shelf(here: Path, old: list[dict[str, Json]], notes: list[str], /) -> Shelf
         " and the shelf is not saved in this run"
     )
     notes.append(blocked)
+    unread.append(f"library/{NAME}")
     return file.blocked(old, blocked)
 
 
@@ -132,12 +138,13 @@ def _audio(here: Path, name: str | None, /) -> Path | None:
 def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / "library"
     notes: list[str] = []
-    old, unread = _old(here, notes)
-    shelf = _shelf(here, _split(f"library/{OLD}", [*old], notes)[0], notes)
+    unread: list[str] = []
+    old, note = _old(here, notes, unread)
+    shelf = _shelf(here, _split(f"library/{OLD}", [*old], notes)[0], notes, unread)
     _, records, _ = _split(f"library/{NAME}", [*map(dict, shelf.records)], notes)
     files, cited = _files(shelf.records), _names(old)
-    memory[:] = [Opened(here, shelf, files, cited, shelf.blocked or unread, {})]
-    shown = replace(state[LibraryState], shelf=tuple(records))
+    memory[:] = [Opened(here, shelf, files, cited, shelf.blocked or note, {})]
+    shown = replace(state[LibraryState], shelf=tuple(records), unread=tuple(unread))
     return state.put(shown), tuple(notes)
 
 

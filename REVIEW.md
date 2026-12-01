@@ -82,6 +82,6 @@ Every PR: its body, its proof and every file of its diff.
 
 ## What does not count
 
-- No score from 0 to 10.
+- No score from 0 to 10 in the review of a PR: only the council of a stage plan gives one (docs/process.md).
 - No new verification tool in a PR.
 - More test lines than product lines is a note for the reviewer, not a block.
