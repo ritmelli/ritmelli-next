@@ -61,9 +61,9 @@ def test_a_load_feeds_its_new_generation_then_loads_it_from_the_same_second() ->
     run.load_deck(B, posted.append)
     assert sound.calls == [
         MusicGain(level=0.4),
-        Feed(generation=1, stream="a.webm", seconds=1.5),
+        Feed(generation=1, stream="a.webm", seconds=1.5, measure=False),
         Load(token=1, deck=0, generation=1, seconds=1.5),
-        Feed(generation=2, stream="b.webm", seconds=0.0),
+        Feed(generation=2, stream="b.webm", seconds=0.0, measure=False),
         Load(token=2, deck=0, generation=2, seconds=0.0),
     ]
 
