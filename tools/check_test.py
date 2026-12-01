@@ -137,6 +137,13 @@ def test_a_red_run_notes_what_each_tool_caught_and_writes_no_file(
     assert [(r["tool"], r["rule"], r["file"]) for r in rows] == NOTED
 
 
+def test_a_pytest_timeout_notes_the_file_on_the_line_of_its_banner() -> None:
+    banner = f"{'+' * 35} Timeout {'+' * 35}"
+    output = f"pkg\\slow_test.py .{banner}\r\n{banner}\r\n"
+    found = check.caught(Path(), "uv run pytest", output)
+    assert found == [("pytest", "uv run pytest", "pkg/slow_test.py")]
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="msvcrt is only on Windows")
 def test_a_note_takes_the_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(check.msvcrt, "LK_LOCK", check.msvcrt.LK_NBLCK)
