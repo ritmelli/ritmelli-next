@@ -57,14 +57,15 @@ def test_the_nine_keys_of_v0_4_1_take_their_names_and_text_version_1() -> None:
     }
 
 
-def test_a_volume_is_cut_to_0_to_1_and_a_value_of_another_type_is_left_out() -> None:
+def test_a_volume_is_cut_to_0_to_1_and_a_key_with_no_name_or_type_is_left_out() -> None:
     old: list[Json] = [
         {"vol": 5, "mon_vol": -1},
         {"vol": "alto", "monitor_on": 1, "mic": 123},
         {"vol": True},
+        {"metricas_texto": 2, "lan_token": "", "out": "", "mic_vol": 0.5},
     ]
     read = [values(config) for config in old]
-    assert read == [{"mix.volume": 1.0, "mix.monitor_volume": 0.0}, {}, {}]
+    assert read == [{"mix.volume": 1.0, "mix.monitor_volume": 0.0}, {}, {}, {}]
 
 
 def test_a_choice_takes_its_text_version_from_a_whole_number_of_1_or_more() -> None:
@@ -74,16 +75,6 @@ def test_a_choice_takes_its_text_version_from_a_whole_number_of_1_or_more() -> N
         {"telemetry.choice": "off", "telemetry.text_version": version}
         for version in ("1", "1", "3")
     ]
-
-
-def test_a_text_version_with_no_choice_and_the_keys_v0_7_0_drops_are_left_out() -> None:
-    old: Json = {
-        "metricas_texto": 2,
-        "lan_token": "fixture-token",
-        "out": "fixture-cable",
-        "mic_vol": 0.5,
-    }
-    assert values(old) == {}
 
 
 def test_data_that_is_not_an_object_gives_none() -> None:

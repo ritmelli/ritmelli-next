@@ -2,7 +2,7 @@ from ritmelli.kernel.codec import Json
 from ritmelli.storage.legacy.phones import rows
 
 
-def test_two_phones_take_the_names_of_the_new_line_and_keep_their_hash() -> None:
+def test_two_phones_take_the_names_of_the_new_line_and_keep_the_rest() -> None:
     old: Json = [
         {
             "id": "fixture0001",
@@ -17,6 +17,7 @@ def test_two_phones_take_the_names_of_the_new_line_and_keep_their_hash() -> None
             "nome": "Fixture phone two",
             "desde": "2026-02-03T04:05:06",
             "visto": "2026-02-04T05:06:07",
+            "unknown": [1, "two"],
         },
     ]
     assert rows(old) == [
@@ -33,28 +34,8 @@ def test_two_phones_take_the_names_of_the_new_line_and_keep_their_hash() -> None
             "name": "Fixture phone two",
             "since": "2026-02-03T04:05:06",
             "seen": "2026-02-04T05:06:07",
-        },
-    ]
-
-
-def test_an_unknown_key_of_a_phone_comes_back_as_it_was() -> None:
-    old: Json = {
-        "id": "fixture0003",
-        "hash": "3" * 64,
-        "nome": "Fixture phone three",
-        "desde": "2026-03-04T05:06:07",
-        "visto": "2026-03-05T06:07:08",
-        "unknown": [1, "two"],
-    }
-    assert rows([old]) == [
-        {
-            "id": "fixture0003",
-            "key_hash": "3" * 64,
-            "name": "Fixture phone three",
-            "since": "2026-03-04T05:06:07",
-            "seen": "2026-03-05T06:07:08",
             "unknown": [1, "two"],
-        }
+        },
     ]
 
 
