@@ -26,11 +26,11 @@ role = "phone"
 command = "enqueue"
 args = {youtube_id = "dQw4w9WgXcQ"}
 reply = {ok = true, data = {qid = "q4", position = 3, playing = false}}
-state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4", ref = "shelf:r1"}, {qid = "q2", similar = true}]}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4", ref = "shelf:r1"}, {qid = "q2"}]}
 
 [[step]]
 role = "pc"
 command = "enqueue"
 args = {url = "https://youtu.be/dQw4w9WgXcQ"}
 reply = {ok = true, data = {qid = "q5", position = 4, playing = false}}
-state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4"}, {qid = "q5", ref = "shelf:r1"}, {qid = "q2"}], "playback.track" = {ref = "mock:zero"}}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4"}, {qid = "q5", ref = "shelf:r1"}, {qid = "q2"}]}

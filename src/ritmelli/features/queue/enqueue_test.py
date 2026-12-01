@@ -46,12 +46,16 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
     )
     asked = (
         Enqueue(youtube_id="dQw4w9WgXcQ"),
+        Enqueue(url="https://youtube.com/shorts/dQw4w9WgXcQ"),
+        Enqueue(url="https://www.youtube.com/embed/dQw4w9WgXcQ"),
         Enqueue(url=WATCH),
         Enqueue(youtube_id="abcdefghijk", title="X", channel="C", thumb="T"),
         Enqueue(url=HTTP, duration=0.0),
         Enqueue(url=HTTPS, duration=86400.0),
     )
     assert [run(start, each).state[QueueState].items for each in asked] == [
+        (replace(SHELVED, **ALBUM),),
+        (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
         (Entry("q0", "youtube:abcdefghijk", WATCH),),
         (Entry("q0", "youtube:abcdefghijk", "X", None, "C", "T"),),
@@ -64,7 +68,7 @@ def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -
     queue = QueueState((Q1, S2), shuffle=True, built_order=("q1", "q2"), next_qid=3)
     video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
     track = Track("youtube:abcdefghijk", "X", 200.0)
-    loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0))
+    loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = replace(queue, next_qid=4, seed=6912158355717386040)
     assert run(queue, video) == Outcome(
         State().put(left).put(loading),

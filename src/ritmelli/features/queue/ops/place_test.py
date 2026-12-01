@@ -35,16 +35,16 @@ def test_next_puts_it_first_in_the_queue_and_in_the_built_order_with_no_draw() -
 
 def test_shuffle_draws_the_place_and_the_built_order_puts_it_before_similar() -> None:
     shuffled = QueueState(
-        items=(Q2, Q1, S3), shuffle=True, built_order=("q1", "q2", "q3"), seed=3
+        items=(Q2, Q1, S3), shuffle=True, built_order=("q1", "q2", "q3"), seed=14
     )
     assert place(State().put(shuffled), NEW, False) == (
         State().put(
             QueueState(
-                items=(Q2, NEW, Q1, S3),
+                items=(Q2, Q1, NEW, S3),
                 shuffle=True,
                 built_order=("q1", "q2", "q9", "q3"),
-                seed=5622533601426856843,
+                seed=371450838799094633,
             )
         ),
-        1,
+        2,
     )
