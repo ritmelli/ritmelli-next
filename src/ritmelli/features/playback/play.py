@@ -18,7 +18,7 @@ from ritmelli.kernel import (
     State,
     command,
 )
-from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import FindAudio
 
 QUICK = Constant(
     15.0,
@@ -62,7 +62,8 @@ class Play(Command):
         if self.on_top is not None:
             on_top = self.on_top
         if on_top:
-            return Outcome(state, effects=(Resolve(ref),), result=Played(on_top=True))
+            find = FindAudio(record.id)
+            return Outcome(state, effects=(find,), result=Played(on_top=True))
         deck = state[PlaybackState]
         same = deck.track is not None and deck.track.ref == ref
         kept = deck.repeat if same else False
