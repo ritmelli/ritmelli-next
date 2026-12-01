@@ -74,5 +74,6 @@ const done = await agent(`${BRIEF}
 ${TASK}${PATTERNS}
 Return the head after this review round, the pushes after opening, counted as \`.claude/rules.md\` says, the findings you turned down and the ones that stay open, each with why, and the issues you recorded for the patterns of the reviewer, none when it gave none.`,
   { label: `round-${N}:#${PR}:author`, phase: 'Round', agentType: 'pr-author', schema: DONE, model: MODEL, ...(!FOUND && { effort: 'low' }) })
+if (!done) throw new Error(`review round ${N} of #${PR}: the author returned nothing`)
 
 return { read: review.head, findings: review.findings, ...done }
