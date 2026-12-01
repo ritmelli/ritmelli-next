@@ -68,3 +68,22 @@ class Ended(AudioEvent):
 class Failed(AudioEvent):
     token: int
     reason: str
+
+
+@dataclass(frozen=True)
+class DryOut(AudioEvent):
+    at: float
+    lap_ms: float
+    state: str
+    readers: int
+    level_db: float
+
+
+@dataclass(frozen=True)
+class ReadersChanged(AudioEvent):
+    count: int
+
+
+@dataclass(frozen=True)
+class RingFailed(AudioEvent):
+    reason: str
