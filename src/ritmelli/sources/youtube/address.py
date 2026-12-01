@@ -1,0 +1,91 @@
+import time
+from collections.abc import Mapping
+from typing import Any
+
+from ritmelli.kernel import Constant
+from ritmelli.sources.youtube import client, errors, ids
+
+AUDIO = "bestaudio[protocol^=http]/bestaudio/best"
+ANY_AUDIO = "bestaudio/best"
+ATTEMPTS = (AUDIO, AUDIO, ANY_AUDIO)
+FAST_STREAM = {
+    "player_client": ["visionos"],
+    "player_skip": ["webpage", "configs", "initial_data", "js"],
+    "skip": ["hls"],
+}
+TRIP = Constant(
+    2,
+    "failures",
+    why="Fast failures in a row that stop the fast stream, so the home IP is not asked twice.",
+)
+PAUSE = Constant(
+    1.0, "s", why="YouTube sometimes refuses a stream and gives it on the next try."
+)
+
+sleep = time.sleep
+breaker = 0
+
+
+def stream_options(fast: bool) -> dict[str, Any]:
+    chosen = client.options() | {
+        "noplaylist": True,
+        "skip_download": True,
+        "format": AUDIO,
+    }
+    if fast:
+        visitor = client.music().headers.get("X-Goog-Visitor-Id")
+        if not visitor:
+            raise RuntimeError("no YouTube Music visitor id")
+        chosen["extractor_args"] = {
+            "youtube": FAST_STREAM | {"visitor_data": [visitor]}
+        }
+    return chosen
+
+
+def _stream(target: str, chosen: Mapping[str, Any]) -> str:
+    return _url(client.ydl(chosen).extract_info(target, download=False))
+
+
+def _url(info: Mapping[str, Any]) -> str:
+    if info.get("entries"):
+        info = info["entries"][0]
+    if not info.get("url"):
+        raise RuntimeError("YouTube didn't give an audio address")
+    return info["url"]
+
+
+def _attempt(target: str, audio: str) -> str:
+    global breaker
+    before = breaker
+    fast = ""
+    if breaker < TRIP:
+        try:
+            found = _stream(target, stream_options(True))
+        except Exception as error:
+            fast = str(error)
+            breaker = int(TRIP) if "not a bot" in fast else breaker + 1
+        else:
+            breaker = 0
+            return found
+    try:
+        return _stream(target, stream_options(False) | {"format": audio})
+    except Exception as error:
+        if errors.video_error(fast) and errors.video_error(str(error)):
+            breaker = before
+        raise
+
+
+def resolve(text: str) -> str:
+    target = ids.target(text)
+    failed: list[Exception] = []
+    for audio in ATTEMPTS:
+        if failed:
+            sleep(PAUSE)
+        try:
+            return _attempt(target, audio)
+        except Exception as error:
+            if errors.video_error(str(error)):
+                raise
+            client.forget()
+            failed.append(error)
+    raise failed[-1]
