@@ -8,5 +8,5 @@
     {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:29:50+00:00", "tool": "pytest"},
     {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:43:13+00:00", "tool": "python tools/proof/prove.py"}
   ],
-  "fingerprint": "eeccefe31d7846d30e7965c9e27978218b0585dfaf9f344db772142c0f2cc355"
+  "fingerprint": "63327d23f922c04398ca849f7a7c7bab9288307dd2dc884dd3978fc58278ad5f"
 }
