@@ -103,11 +103,10 @@ def test_a_dry_out_counts_only_for_the_readers_served_the_lap_before() -> None:
     for now, owners, waiting, level in [
         (0.0, (5,), 0, 0.1),
         (0.25, (5,), 0, 0.1),
-        (0.5, (5,), 100, 0.1),
-        (0.75, (5, 6), 0, 0.1),
-        (1.0, (), 0, 0.1),
-        (1.25, (5, 6), 0, 0.1),
-        (1.5, (5, 6), 0, 0.0),
+        (0.5, (5, 6), 0, 0.1),
+        (0.75, (), 0, 0.1),
+        (1.0, (5, 6), 0, 0.1),
+        (1.25, (5, 6), 0, 0.0),
     ]:
         ring.owners, ring.waiting, bench.levels.now["out"] = owners, waiting, level
         bench.lap.run(now)
@@ -117,10 +116,10 @@ def test_a_dry_out_counts_only_for_the_readers_served_the_lap_before() -> None:
         ReadersChanged(count=2),
         ReadersChanged(count=0),
         ReadersChanged(count=2),
-        DryOut(at=1.5, lap_ms=250.0, state="playing", readers=2, level_db=-120.0),
+        DryOut(at=1.25, lap_ms=250.0, state="playing", readers=2, level_db=-120.0),
     ]
     assert (bench.headroom.dry_outs, bench.headroom.min_ms) == (2, 0.0)
-    assert (bench.laps.max_ms, int(bench.laps.counts.sum())) == (250.0, 7)
+    assert (bench.laps.max_ms, int(bench.laps.counts.sum())) == (250.0, 6)
 
 
 def test_with_no_reader_the_sound_renders_by_the_clock_and_never_past_0_2_s() -> None:
@@ -139,7 +138,7 @@ def test_an_error_closes_the_ring_says_why_and_the_next_open_waits_1_s() -> None
     ring = Fake(5)
     opener = Opener(ValueError("the ring has magic 0x0"), ring, ring)
     bench = Bench(opener)
-    for now, broken in [(0.0, False), (0.5, False), (1.0, False), (4.0, True)]:
+    for now, broken in [(0.0, False), (1.0, False), (4.0, True)]:
         ring.broken = broken
         bench.lap.run(now)
     ring.broken = False

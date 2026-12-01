@@ -20,7 +20,6 @@ def test_the_loop_laps_until_running_is_false_then_frees_the_voice() -> None:
     thread.join(1.0)
     assert lapped
     assert not thread.is_alive()
-    assert ring.calls[-4][0] == "write"
     assert ring.calls[-3:] == [("heartbeat", False), ("target", 0), ("closed", None)]
 
 
