@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr-fix',
   description: 'One fix push to a PR that was held or that fails with the main of now, then one review round with no push and the proof again',
-  whenToUse: 'dir is the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
   phases: [
     { title: 'Fix', detail: 'the base merged in, the smallest fix, one push' },
   ],
@@ -36,7 +36,7 @@ Return in_dir, the head before, the head after your push, main_before, the next 
   { label: `fix:#${PR}`, phase: 'Fix', agentType: 'pr-author', schema: FIXED, model: MODEL })
 
 if (!fix) throw new Error(`fix of #${PR}: the author returned nothing`)
-if (!fix.in_dir) throw new Error(`fix of #${PR}: dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`)
+if (!fix.in_dir) throw new Error(`fix of #${PR}: dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`)
 if (fix.head === fix.prev_head) {
   return { fix }
 }

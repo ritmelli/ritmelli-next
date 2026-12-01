@@ -94,8 +94,9 @@ git worktree add ../my-change -b my-change origin/main
 claude --add-dir ../my-change
 ```
 
-There, run the workflow `pr` with `id` (a short name), `spec` (a file or `#<issue>`), `dir` (the worktree) and
-`branch`. A core PR adds `request`, its Type line. Each agent of a workflow runs every command in `dir`.
+There, run the workflow `pr` with `id` (a short name), `spec` (a file or `#<issue>`), `dir` (the absolute path of the
+worktree, which `git -C ../my-change rev-parse --show-toplevel` prints) and `branch`. A core PR adds `request`, its
+Type line. Each agent of a workflow runs every command in `dir`.
 
 An account that cannot write to the repository records no finding: the round line names each one with its
 `--found-in` and "not recorded: no write access", and the maintainer records them when the owner adopts the PR.

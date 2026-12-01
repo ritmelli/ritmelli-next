@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr-round',
   description: 'One review round of an open PR: one reviewer, then the author records, fixes and writes the line of the round',
-  whenToUse: 'dir is the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
   phases: [
     { title: 'Round', detail: 'one reviewer on what changed since the review round before, then the author' },
   ],
@@ -58,7 +58,7 @@ Read also the code around it that you need, and \`## Review\` of the body (\`gh 
 Return the base, the full sha of the head you read, the findings, the patterns and your walk of \`REVIEW.md\`.`,
   { label: `round-${N}:#${PR}`, phase: 'Round', agentType: 'reviewer', schema: REVIEWED, model: MODEL })
 if (!review) throw new Error(`review round ${N} of #${PR}: the reviewer returned nothing`)
-if (!review.in_dir) throw new Error(`review round ${N} of #${PR}: dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`)
+if (!review.in_dir) throw new Error(`review round ${N} of #${PR}: dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`)
 
 const LINE = `Round ${N} on \`${review.head.slice(0, 7)}\``
 const FOUND = review.findings.length > 0

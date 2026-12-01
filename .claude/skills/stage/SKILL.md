@@ -9,7 +9,8 @@ Read `AGENTS.md` and `.claude/rules.md` first, and follow them. `docs/process.md
 file has only the steps.
 
 Run each command as written, in a Bash call of its own. A command for a worktree runs in it, as the workflows do: the
-call starts with `cd "<the worktree>" &&`, or uses `git -C "<the worktree>"`.
+call starts with `cd "<the worktree>" &&`, or uses `git -C "<the worktree>"`. In quotes, bash expands no `~`: give the
+worktree by its absolute path, here and as `dir`.
 
 ## 1. Where you are
 
@@ -57,8 +58,8 @@ The session of the stage runs the whole wave. For each PR of the plan whose wait
 
 1. `git worktree add <the folder of the plan>/<stage>-<id> -b <stage>-<id> origin/main`, such as the branch `e4-w7`
    for the PR W7 of stage 4. The worktree goes in the folder of the plan: a session can `cd` only into its own folders.
-2. Run the workflow `pr` by name with `id`, `spec`, `section`, `context`, `request`, `dir` (the worktree itself) and
-   `branch`. Each agent of a workflow runs every command in `dir`.
+2. Run the workflow `pr` by name with `id`, `spec`, `section`, `context`, `request`, `dir` (the absolute path of
+   the worktree) and `branch`. Each agent of a workflow runs every command in `dir`.
 
 A PR whose spec changes `.claude/`: whoever runs the stage approves the write to `.claude/` when the session asks.
 

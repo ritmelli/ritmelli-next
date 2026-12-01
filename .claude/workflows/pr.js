@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr',
   description: 'A PR from its spec to its proof: the author writes it, three reviewers read it, the author opens it, then the other review rounds and the proof',
-  whenToUse: 'dir is the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there, so one session runs a whole wave. With pr, it skips Write and takes a PR that exists',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there, so one session runs a whole wave. With pr, it skips Write and takes a PR that exists',
   phases: [
     { title: 'Write', detail: 'the author writes the PR in one commit, with no push' },
     { title: 'Round 1', detail: 'three reviewers, one lens each' },
@@ -21,7 +21,7 @@ In a core PR, the line right after \`Kind: core\` is the owner's request${args.r
 ${args.request}` : ', as the spec gives it.'}`
 
 const HERE = `First run \`cd "${args.dir}" && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.`
-const AWAY = `dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`
+const AWAY = `dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`
 
 const LENSES = [
   { id: 'faithful', text: 'The PR does exactly what its spec says. Each claim about code it ports matches the original at file:line, and each decision the spec or its plan took holds. Look for what the spec asks for and the PR lacks, and for a cut that removes what protects a case that happened.' },

@@ -1,7 +1,7 @@
 export const meta = {
   name: 'pr-proof',
   description: 'The proof of an open PR: a verifier that wrote no commit runs its card, then the author closes the review section and waits for the Budget',
-  whenToUse: 'dir is the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
+  whenToUse: 'dir is the absolute path of the top of the worktree of the PR, in a folder the session can reach: each agent runs every command there',
   phases: [
     { title: 'Prove', detail: 'the verifier runs the proof card on the head of now and writes the verdict' },
     { title: 'Close', detail: 'one No open findings line, one line of the pushes, the citations, the Budget green' },
@@ -43,7 +43,7 @@ Run the corrected card.` : ''}
 Return the verdict, the full sha of the head, each item, and whether you updated the body.`,
   { label: `prove:#${PR}`, phase: 'Prove', agentType: 'verifier', schema: PROVED, model: MODEL })
 
-if (proof && !proof.in_dir) throw new Error(`proof of #${PR}: dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`)
+if (proof && !proof.in_dir) throw new Error(`proof of #${PR}: dir ${args.dir} is not the absolute path of the top of a worktree, or not a folder this session can reach`)
 
 phase('Close')
 const close = proof && await agent(`${BRIEF}
