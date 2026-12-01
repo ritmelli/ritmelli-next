@@ -10,11 +10,10 @@ from ritmelli.testing import run
 ENDED = PlaybackState(status="ended")
 
 
-def test_the_example_turns_repeat_on_and_a_playing_deck_goes_on() -> None:
-    playing = PlaybackState(status="playing")
+def test_the_example_turns_repeat_on_and_an_idle_deck_stays_idle() -> None:
     example = Repeat(**json.loads(json.dumps(Repeat.EXAMPLE)))
-    assert run(playing, example) == Outcome(
-        State().put(replace(playing, repeat=True)), effects=(RepeatDeck(True),)
+    assert run(PlaybackState(), example) == Outcome(
+        State().put(PlaybackState(repeat=True)), effects=(RepeatDeck(True),)
     )
 
 
