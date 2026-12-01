@@ -2,7 +2,9 @@
 
 One English name per concept. The Portuguese term is on the left. Use the English name in code and docs.
 
+- abaixar = duck (lowering the music the game hears for a while; it comes back by itself, and a new duck replaces the one before)
 - achado = finding (a problem a review reproduced, kept as the GitHub issue `finding: <name>`)
+- aleatório = shuffle (the entries a person put in the queue, in an order drawn from its seed; the similar entries stay at the end)
 - alimentador = feeder (the thread of one deck that reads the decoder and puts blocks in the deck)
 - alvo = target (the hash of the microphone the filter acts on; 0 is none)
 - âncora = anchor (the frame of the sound and the second of the track at that frame; the position now comes from it and the meter)
@@ -10,11 +12,16 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - aparelho mudo = silent device (one that opens with no error and gives no frame, until its cable is pulled)
 - aquecer = warm (making a source child ready before a request: its libraries imported and its connections fresh)
 - arquivado = archived (a finding whose issue is closed other than as completed, as the owner's triage closes it as not planned: it stays closed when it comes back)
+- arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
+- automático = autoplay (while it is on, the similar tracks of the last record a person chose sit at the end of the queue, so it never runs out)
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox
 - casca = shell (a command of the catalog with no `apply` yet)
 - catálogo = catalog (the frozen names of commands and fields, in `catalog/`)
+- celular = phone (a phone that paired with the pc, and the role of what it sends from the home network)
+- chave do celular = phone key (the secret a phone gets when it pairs and sends back in its cookie; the state keeps only its sha256)
+- código de pareamento = pairing code (the six digits the pc shows; typed on a phone, it pairs it, once, within 5 minutes)
 - decodificador = decoder (what gives the audio of a stream in blocks of 48 kHz)
 - disjuntor = breaker (the count that turns the fast stream off in a child: two failures in a row, or one that says "not a bot")
 - dono do estado = keeper (the one thread that changes the state)
@@ -22,6 +29,8 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure, or archived)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - endereço rápido = fast stream (the stream asked only of the `visionos` client of YouTube, with no page of the video)
+- espelho = mirror (the copy of the state on the page, which only the connection to `/api/events` writes)
+- espera = wait (the effect of `ports/clock/` that comes back after some seconds to the feature that asked)
 - evento = event
 - executor = executor
 - faixa de álbum = album track (the YouTube Music track that is the same song as a video, with its square cover)
@@ -30,21 +39,29 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - filho = child (the same exe in a process of its own, running the code of one source, so the app never imports it)
 - filho vivo = live child (a child that answers many requests with its libraries already loaded)
 - filtro = filter (the audio effect DLL, an APO, that the microphone passes through)
+- fim do disco = deck end (the track on the deck ended with repeat off: the `DeckEnded` event, which the queue takes)
 - folga = headroom
 - fone = headphones (the device a person hears the app in)
 - fonte = source (what finds tracks and turns one into a stream, such as YouTube)
 - gancho = hook (the Manifesto, Chave and SoHttps values in HKLM\SOFTWARE\Ritmelli\Atualizador)
 - geração = generation (the number of each load of a deck: a block of an older one never plays)
 - hospedeiro = host (our APO that takes a vendor MFX slot and runs the vendor APO inside it)
+- juiz = judge (the replay of judge scripts against v0.7.0 in --mock, in `migration/`)
 - leitor = reader (an instance of the filter that reads the ring)
 - medidor = meter (the levels and the health of the ring, as a last value that is not state)
+- mesa = desk (the layout of the pc)
+- modo real = run mode (the --run: the app as it opens on the PC of a person, on port 8799 and the home network, with its window)
 - montagem de teste = test build (a setup built from main for the crossing, never published)
 - montagem do som = sound start (the function outside audio/ that joins the Windows parts to the sound and starts it)
+- observação = observation (what a judge script compares, read on each side in its own way, such as the title on the deck)
 - onda = waveform (the energy of the low, mid and high bands of a track, 30 columns a second)
 - ouvir no fone = monitor (hearing a sound in the headphones: the music, in mix, or one's own voice, in voice)
 - papel = role
+- parecida = similar (a track the source finds for the autoplay; in the queue, a similar entry)
 - passagem = transition
 - pasta protegida = protected folder
+- peça = piece (a part of the page, in `ui/src/pieces/<piece>/`, with its piece.js, piece.css and texts.toml)
+- pedido = request (a text to play now or put in the queue: the app searches it and picks one hit)
 - porta do aparelho = device port (where the sound meets a device: WASAPI, memory or none)
 - portão do som = sound gate (the bench that compares the laps of the sound thread with v0.7.0 on the owner's PC)
 - prateleira = shelf
@@ -59,8 +76,11 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - resumo dos fontes = sources digest (a sha256 that changes only when a filter source changes)
 - rodada = round (one run of the update task)
 - roteiro de prova = proof script
+- roteiro do juiz = judge script (the steps the judge runs on both sides, each with the observations both must reach)
 - seca = dry-out
+- semente = seed (the number in the queue state that its shuffle draws from, with no effect; --mock starts at 0)
 - som rápido = quick sound (a short record of the shelf that plays on top of the music)
+- sorteio = draw (a value taken at random: a code or a key by the `Draw` effect of `ports/secret/`, or a place in the queue from its seed)
 - thread do som = sound thread (the one thread that mixes and writes the ring)
 - tique = pump (the thread that brings the events of the sound thread to the keeper 15 times a second)
 - token = token (the number that ties a message of the sound to its effect)
