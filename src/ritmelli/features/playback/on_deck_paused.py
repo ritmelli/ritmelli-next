@@ -7,9 +7,10 @@ from ritmelli.kernel import Outcome, Result, State, on
 
 @on(DeckPaused)
 def deck_paused(state: State, event: DeckPaused, /) -> Outcome[Result]:
+    paused = held(state, event)
     match state[PlaybackState]:
         case PlaybackState(track=Track(ref=ref), status="paused", starting=False):
-            paused, heard = held(state, event), DeckHeard(ref, event.seconds, False)
+            heard = DeckHeard(ref, event.seconds, False)
             return Outcome(paused.state, effects=paused.effects, events=(heard,))
         case _:
-            return Outcome(state)
+            return paused

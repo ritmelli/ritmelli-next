@@ -16,8 +16,7 @@ from ritmelli.ports.window.effects import CloseWindow
 @dataclass(frozen=True)
 class Shutdown(Command):
     def apply(self, state: State, /) -> Outcome[Result]:
-        track = positioned(state)
         closing = state.put(replace(state[WindowState], closing=True))
-        if track is None:
+        if (track := positioned(state)) is None:
             return Outcome(closing, effects=(CloseWindow(),))
         return Outcome(closing, reply_on=ReadPosition(track.ref))
