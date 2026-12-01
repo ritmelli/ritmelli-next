@@ -96,8 +96,8 @@ The `Title` step of the Budget check enforces these rules. It runs again when th
 | `revert` | Undoes a merged PR. The title the Revert button of GitHub writes, `Revert "<title>"`, passes as it is. |
 
 The scope is the folder the PR is about: `machine`, `update`, `audio`, `features`, `kernel`, `storage`, `sources`,
-`ports` or `transports` in `src/ritmelli/`, or `installer`, `filter`, `ui` or `tools` at the root. Use `lint` for
-`tools/lint/`, and the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
+`ports` or `transports` in `src/ritmelli/`, or `installer`, `filter`, `migration`, `ui` or `tools` at the root. Use
+`lint` for `tools/lint/`, and the name of the workflow for `ci`. Leave the scope out when the PR spans the repo.
 
 Write the description in plain words, in the imperative (`port the silent device check`). In a `fix`, say what is true
 after the fix (`the build stops when ...`). No PR number.
@@ -157,8 +157,8 @@ After the first line, up to 15 lines say what changes for the person using the a
 | `theme` | A visual tweak to a screen piece | `ui/src/pieces/**`, `ui/src/pixel/**` |
 | `piece` | A new screen piece and its place | `ui/src/pieces/**`, `ui/src/layouts/**`, `ui/src/pixel/**` |
 | `tuning` | A tuned number | `src/ritmelli/features/**/tuning.py`, `src/ritmelli/audio/**/tuning.py` |
-| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py`, `src/ritmelli/storage/settings.py` |
-| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py`, `ui/src/pieces/**` |
+| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py` |
+| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `ui/src/pieces/**` |
 | `core` | A core change the owner asked for | everything |
 
 A new command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is declared:

@@ -44,6 +44,8 @@ played = {type = "tuple[str, ...]", default = "()"}
 stopped_empty = {type = "bool", default = "False"}
 next_qid = {type = "int", default = "0"}
 seed = {type = "int", default = "0"}
+retrying = {type = "str | None", default = "None"}
+retries = {type = "int", default = "0"}
 
 [type.Entry]
 qid = {type = "str"}

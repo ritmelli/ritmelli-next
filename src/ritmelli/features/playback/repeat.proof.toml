@@ -1,0 +1,10 @@
+[seed.playback]
+status = "ended"
+anchor = {frame = 9, seconds = 180.0}
+
+[[step]]
+role = "phone"
+command = "repeat"
+args = {on = true}
+reply = {ok = true}
+state = {"playback.repeat" = true, "playback.status" = "playing", "playback.anchor" = {seconds = 0.0}}

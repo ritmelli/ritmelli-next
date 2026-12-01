@@ -4,7 +4,16 @@ from pathlib import Path
 import pytest
 import third_party
 
-NO_PACKAGE = {"pyimod01_archive", "_pyi_rth_utils", "json", "_ssl", "ritmelli", "icone"}
+NO_PACKAGE = {
+    "pyimod01_archive",
+    "_pyi_rth_utils",
+    "json",
+    "_ssl",
+    "ritmelli",
+    "icone",
+    "microfone",
+    "ui",
+}
 
 
 def venv(
