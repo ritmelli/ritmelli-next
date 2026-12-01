@@ -57,8 +57,8 @@ def test_an_empty_radio_goes_to_the_mix_and_a_seed_with_no_mix_gives_none(
     plant_radio(monkeypatch, {"tracks": []})
     seed_alone = mix_entry(SEED, 200.0)
     made = plant_youtube_dl(monkeypatch, {MIX: seed_alone})
-    assert similar.find(SEED, 50, 60.0, 600.0) == []
-    flat = {"extract_flat": "in_playlist", "playlistend": 50}
+    assert similar.find(SEED, 7, 60.0, 600.0) == []
+    flat = {"extract_flat": "in_playlist", "playlistend": 7}
     chosen = client.options() | flat | {"compat_opts": set[str]()}
     assert [(fake.options, fake.downloads) for fake in made] == [(chosen, [False])]
 
