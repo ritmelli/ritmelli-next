@@ -14,7 +14,7 @@ def read(reads: list[tuple[str, float, Tape]], blocks: int) -> Feeder:
     with feeding(feeder):
         for generation, (stream, seconds, tape) in enumerate(reads, 1):
             deck.switch(generation, seconds)
-            feeder.ask(Feed(generation, stream, seconds))
+            feeder.ask(Feed(generation, stream, seconds, False))
             assert tape.closed.wait(1)
     return feeder
 

@@ -3,3 +3,15 @@ file = "src/ritmelli/kernel/reaction.py"
 function = "<module>"
 change = "from ritmelli.kernel.command import Outcome -> pass"
 why = "Only the type checker reads it, as the bound of R in on. kernel/command.py imports this module, so the same import at run time is circular."
+
+[[mutant]]
+file = "src/ritmelli/audio/loudness/meter.py"
+function = "Loudness.lufs"
+change = "blocks > GATE -> blocks >= GATE"
+why = "Only a 400 ms block exactly on the -70 LUFS gate tells them apart, and no audio through the K filter lands on that float."
+
+[[mutant]]
+file = "src/ritmelli/audio/loudness/meter.py"
+function = "Loudness.lufs"
+change = "heard > np.mean(heard) / 10 -> heard >= np.mean(heard) / 10"
+why = "Only a block exactly 10 LU under the mean of the blocks heard tells them apart, and no audio through the K filter lands on that float."

@@ -4,7 +4,7 @@ import http.server
 import secrets
 import sys
 import threading
-from typing import ClassVar, cast
+from typing import ClassVar
 from unittest import mock
 
 import pytest
@@ -15,6 +15,7 @@ HANDLE = 500
 NAME = r"Local\ritmelli-test"
 FOCUS = ("/api/command/focus_window", b"{}")
 DROP = 0
+UPTIME = 124.002
 
 
 class Opening(http.server.BaseHTTPRequestHandler):
@@ -103,22 +104,26 @@ def test_an_app_still_opening_is_asked_again_until_its_window_comes(
     dll: mock.Mock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     made: list[http.client.HTTPConnection] = []
+    clock = [UPTIME]
 
     class Watched(http.client.HTTPConnection):
         def __init__(self, host: str, port: int, timeout: float) -> None:
             super().__init__(host, port, timeout=timeout)
             made.append(self)
 
+    def slept(seconds: float) -> None:
+        clock.append(clock[-1] + seconds)
+
     monkeypatch.setattr(http.client, "HTTPConnection", Watched)
+    monkeypatch.setattr(single_instance.time, "monotonic", lambda: clock[-1])
+    monkeypatch.setattr(single_instance.time, "sleep", slept)
     Opening.answers[:] = [DROP, 503, 200]
     Opening.asked.clear()
     assert single_instance.bring_forward(SERVER.server_port) is True
     assert dll.call_args_list == [mock.call("user32")]
     assert dll.return_value.AllowSetForegroundWindow.call_args_list == [mock.call(-1)]
     assert Opening.asked == [FOCUS] * 3
-    first, second, third = (cast(float, each.timeout) for each in made)
-    assert 3.5 < first <= 4.0
-    assert 0.4 < first - second < 1 and 0.4 < second - third < 1
+    assert [each.timeout for each in made] == pytest.approx([4.0, 3.5, 3.0])
     assert [each.sock for each in made] == [None] * 3
 
 

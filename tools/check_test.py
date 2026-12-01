@@ -39,7 +39,7 @@ OUTPUTS = {
     "uv run lint-imports": "Contracts\r\nSubprocess BROKEN\r\nWindows KEPT\r\n",
     "uv run python tools/check_layout.py": "src/f.py: 301 lines.\nSyntaxError: x\n",
     "uv run python tools/lint/run.py": "src/g.py:5: no-comments: a.\n",
-    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\n",
+    "uv run pytest": "FAILED tools/h_test.py::test_h - assert\npkg\\slow_test.py .+ Timeout +\n+ Timeout +\n",
 }
 NOTED = [
     ("uv sync --locked", "uv sync --locked", ""),
@@ -51,6 +51,7 @@ NOTED = [
     ("python tools/check_layout.py", "uv run python tools/check_layout.py", "src/f.py"),
     ("python tools/lint/run.py", "no-comments", "src/g.py"),
     ("pytest", "uv run pytest", "tools/h_test.py"),
+    ("pytest", "uv run pytest", "pkg/slow_test.py"),
 ]
 RECORD = [
     ("feature/x", "ruff check", "F401", "src/a.py", "t1"),
