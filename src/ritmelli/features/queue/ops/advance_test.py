@@ -6,7 +6,9 @@ from ritmelli.sources.effects import Resolve
 
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
-LOADING = PlaybackState(Track("mock:one", "One"), "loading", anchor=Anchor(0, 0.0))
+LOADING = PlaybackState(
+    Track("mock:one", "One"), "loading", anchor=Anchor(0, 0.0), starting=True
+)
 RESOLVE = Resolve("mock:one", lane="deck.load")
 
 
@@ -30,5 +32,5 @@ def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> 
     shuffled = QueueState(items=(q1, q2), shuffle=True, built_order=("q2", "q1"))
     left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
     one = Track("mock:one", "One", 200.0, "Channel", "mock:cover")
-    deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0))
+    deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), RESOLVE)

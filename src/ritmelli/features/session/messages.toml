@@ -1,3 +1,7 @@
 ["session.duck_out_of_range"]
 en = "Send db from 0 to 40 and ms from 0 to 30000. Zero in either one ends the duck."
 pt = "Mande db de 0 a 40 e ms de 0 a 30000. Zero em qualquer um dos dois acaba o abaixamento."
+
+["session.voice_muted"]
+en = "The voice is muted: the test beep did not play."
+pt = "A voz está cortada: o bipe de teste não tocou."
