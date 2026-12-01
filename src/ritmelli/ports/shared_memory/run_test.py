@@ -26,7 +26,6 @@ class MemoryBasicInformation(ctypes.Structure):
         ("Protect", ctypes.c_uint32),
         ("Type", ctypes.c_uint32),
     ]
-    Type: int
 
 
 def unique() -> str:

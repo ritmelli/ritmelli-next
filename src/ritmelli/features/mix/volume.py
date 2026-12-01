@@ -1,4 +1,5 @@
-"""Music volume: an absolute level, or one step up or down. One rule for every caller."""
+"""Music volume: an absolute level, or one step up or down.
+One rule for every caller."""
 
 from dataclasses import dataclass, replace
 from typing import Literal
