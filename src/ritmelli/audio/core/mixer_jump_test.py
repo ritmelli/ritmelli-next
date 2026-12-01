@@ -48,11 +48,12 @@ def test_after_a_jump_the_end_is_the_load_s_and_a_jump_at_the_end_plays() -> Non
     assert parts.play(0.5) == [0.5]
     parts.deck.end(2, BLOCK)
     parts.mixer.render()
-    parts.inbox.append(Jump(3, 0, 3, 10.0))
+    parts.inbox.extend([Hold(3, 0), Jump(4, 0, 3, 10.0)])
     parts.mixer.render()
     assert parts.play(0.75) == [0.75]
     ended = Ended(1, 4 * BLOCK, 30.0 + BLOCK / RATE)
-    moves = [Moved(2, 3 * BLOCK, 30.0), ended, Moved(3, 6 * BLOCK, 10.0)]
+    held = Held(3, 5 * BLOCK, 30.0 + BLOCK / RATE)
+    moves = [Moved(2, 3 * BLOCK, 30.0), ended, held, Moved(4, 6 * BLOCK, 10.0)]
     assert list(parts.outbox)[1:] == moves
 
 

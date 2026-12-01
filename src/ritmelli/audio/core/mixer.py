@@ -135,7 +135,7 @@ class Mixer:
         loaded = self._loaded[index]
         if loaded is None:
             return 0.0
-        loaded.paused = paused
+        loaded.paused = paused and not loaded.over
         return self._decks[index].seconds
 
     def _jump(self, jump: Jump) -> None:
