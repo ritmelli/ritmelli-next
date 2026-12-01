@@ -8,7 +8,7 @@ DENO = ("bin", "deno.exe", "Deno", "MIT", ("proxy_tools-LICENSE.txt",))
 
 
 def frozen(_app: Path) -> set[str]:
-    return {"ritmelli", "bin"}
+    return {"bin"}
 
 
 def test_a_part_of_components_gets_its_section_only_when_its_marker_is_in_the_app(
