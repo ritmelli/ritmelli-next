@@ -14,6 +14,5 @@ def check(path: Path, tree: ast.Module, _source: str) -> list[tuple[int, str]]:
     if not path.is_relative_to(FEATURES) or "v0.7.0" not in docstring:
         return []
     left = THE_FORM.sub("", docstring)
-    first = tree.body[0].lineno
-    lines = {first + left[: c.start()].count("\n") for c in LEFT_OVER.finditer(left)}
+    lines = {1 + left[: c.start()].count("\n") for c in LEFT_OVER.finditer(left)}
     return [(line, MESSAGE) for line in sorted(lines)]
