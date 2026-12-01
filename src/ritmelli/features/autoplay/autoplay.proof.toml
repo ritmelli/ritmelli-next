@@ -1,0 +1,25 @@
+[seed.autoplay]
+on = false
+
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One", similar = true},
+    {qid = "q2", ref = "mock:two", title = "Two"},
+    {qid = "q3", ref = "mock:three", title = "Three", similar = true},
+]
+shuffle = true
+built_order = ["q3", "q2", "q1"]
+
+[[step]]
+role = "phone"
+command = "autoplay"
+args = {on = true}
+reply = {ok = true}
+state = {"autoplay.on" = true, "queue.items" = [{qid = "q1"}, {qid = "q2"}, {qid = "q3"}]}
+
+[[step]]
+role = "pc"
+command = "autoplay"
+args = {on = false}
+reply = {ok = true}
+state = {"autoplay.on" = false, "queue.items" = [{qid = "q2", title = "Two"}], "queue.built_order" = ["q2"]}
