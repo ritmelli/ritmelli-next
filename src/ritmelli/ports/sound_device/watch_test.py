@@ -1,6 +1,6 @@
 import threading
 import time
-from collections.abc import Callable
+from unittest import mock
 
 import pytest
 
@@ -9,18 +9,6 @@ from ritmelli.ports.win_volume.run import Devices
 
 FIRST = Devices(("IN 1",), ("Speakers",), "IN 1", "Speakers")
 PLUGGED = Devices(("IN 1", "Headset"), ("Speakers", "Headset"), "IN 1", "Headset")
-
-
-def scripted(laps: list[Devices | OSError]) -> Callable[[], Devices]:
-    pending = iter(laps)
-
-    def read() -> Devices:
-        lap = next(pending)
-        if isinstance(lap, OSError):
-            raise lap
-        return lap
-
-    return read
 
 
 def test_each_lap_waits_2_s_and_tells_the_first_list_and_each_change_only(
@@ -36,7 +24,7 @@ def test_each_lap_waits_2_s_and_tells_the_first_list_and_each_change_only(
 
     monkeypatch.setattr(watch, "Event", Paced)
     told: list[Devices] = []
-    watch.watch(scripted(laps), told.append)()
+    watch.watch(mock.Mock(side_effect=laps), told.append)()
     assert (told, waits) == ([FIRST, PLUGGED], [2.0] * 5)
 
 
