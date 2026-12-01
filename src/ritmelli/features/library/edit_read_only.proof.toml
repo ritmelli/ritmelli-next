@@ -1,0 +1,12 @@
+[seed.library]
+shelf = [
+    {id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00"},
+]
+unread = ["library/library.json", "library/shelf.json"]
+
+[[step]]
+role = "phone"
+command = "edit"
+args = {id = "r1", title = "Uno", quick = true}
+reply = {ok = false, status = 409, error = {key = "library.read_only"}}
+state = {"library.shelf" = [{id = "r1", title = "One", quick = false}]}
