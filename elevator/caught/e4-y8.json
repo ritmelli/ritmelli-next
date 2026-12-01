@@ -2,5 +2,5 @@
   "caught": [
     {"file": "src/ritmelli/sources/youtube/client.py", "rule": "local-hides-module-function", "time": "2026-12-01T07:20:56+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "80adb0774d08728c8899f5ba2504e5974c874540ddc5e38251781879815483ec"
+  "fingerprint": "cca176615c17dfd264038f5a679366f49b51c7062afed626838ece17ec6e9ccb"
 }

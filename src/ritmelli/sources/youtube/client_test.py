@@ -131,7 +131,6 @@ def test_the_suggestions_give_each_artist_once_and_only_the_songs_if_any() -> No
         ],
     }
     video: dict[str, Any] = {
-        "playlistItemData": {"videoId": "bcdefghijkl"},
         "flexColumns": [
             column({"text": "Glass Tide"}),
             column({"text": "Video"}),
