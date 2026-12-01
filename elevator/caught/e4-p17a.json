@@ -4,5 +4,5 @@
     {"file": "installer/third_party.py", "rule": "reportArgumentType", "time": "2026-12-01T01:23:19+00:00", "tool": "pyright"},
     {"file": "", "rule": "uv run pytest", "time": "2026-12-01T01:23:35+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "5d54c002d839fb1328b5a0d2a9c3b4ee9a0b24860eec0e388fc52405cb470a06"
+  "fingerprint": "729db998e24d951bacbac4d6279f98c818e74a84a3c2e3030b543e005e9efa98"
 }

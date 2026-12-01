@@ -10,14 +10,13 @@ freezes the exe, with the python of the build venv:
   installer/licenses/<name>-LICENSE*, with <name> its Name in lower case and _ for -;
 - Python, by the LICENSE.txt of its install, and PyInstaller, whose bootloader is the
   start of ritmelli.exe;
-- each part of COMPONENTS whose marking file is in its folder of _internal\\, with the
-  texts it names in installer/licenses/: a part that no package of the venv ships with
-  its license, such as the WebView2 SDK inside pywebview.
+- each part of COMPONENTS, such as the WebView2 SDK inside pywebview, whose marking
+  file is in its folder of _internal\\, with the texts it names in installer/licenses/.
 
-A name of no package in the venv, a package with no license text, or a library of
-Python in _internal\\ whose text that LICENSE.txt lacks, stops the build rather than
-ship a setup that lacks a notice. The repo keeps a third-party license text only for a
-part that ships without one.
+A name of no package in the venv and of no folder of COMPONENTS, a package with no
+license text, or a library of Python in _internal\\ whose text that LICENSE.txt lacks,
+stops the build rather than ship a setup that lacks a notice. The repo keeps a
+third-party license text only for a part that ships without one.
 """
 
 import csv
@@ -217,7 +216,7 @@ def main(args: list[str]) -> None:
     app, out = Path(args[0]), Path(args[1])
     sections = [
         python_section(app),
-        *package_sections(frozen_names(app)),
+        *package_sections(frozen_names(app) - {folder for folder, *_ in COMPONENTS}),
         *component_sections(app),
     ]
     version = (app / "_internal" / "version.txt").read_text(encoding="ascii")
