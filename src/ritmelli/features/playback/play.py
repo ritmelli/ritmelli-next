@@ -3,11 +3,37 @@ the deck goes to the history. A record the shelf lacks is refused. As
 `server.py:2159-2166` of v0.7.0."""
 
 from dataclasses import dataclass
+from math import inf
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.library.state import LibraryState
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import DeckAsked
+from ritmelli.kernel import (
+    Command,
+    Constant,
+    Outcome,
+    Rejected,
+    Result,
+    Role,
+    State,
+    command,
+)
+from ritmelli.sources.effects import Resolve
+
+QUICK = Constant(
+    15.0,
+    "s",
+    why="A record up to this long plays on top of the music, and a record on top"
+    " that is not in the quick sounds by hand plays up to this long, as in v0.7.0.",
+)
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@dataclass(frozen=True)
+class Played(Result):
+    on_top: bool
+
+
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"id": "r1"})
 @dataclass(frozen=True)
 class Play(Command):
     """id is the record of the shelf.
@@ -24,3 +50,25 @@ class Play(Command):
     resume: bool = False
     repeat: bool | None = None
     on_top: bool | None = None
+
+    def apply(self, state: State, /) -> Outcome[Played]:
+        shelf = state[LibraryState].shelf
+        record = next((each for each in shelf if each.id == self.id), None)
+        if record is None:
+            return Outcome(state, rejected=Rejected("playback.missing"))
+        ref = f"shelf:{record.id}"
+        short = (record.duration or inf) <= QUICK
+        on_top = short and self.start is None and not self.resume
+        if self.on_top is not None:
+            on_top = self.on_top
+        if on_top:
+            return Outcome(state, effects=(Resolve(ref),), result=Played(on_top=True))
+        deck = state[PlaybackState]
+        same = deck.track is not None and deck.track.ref == ref
+        kept = deck.repeat if same else False
+        repeat = kept if self.repeat is None else self.repeat
+        resumed = record.last_position if self.resume else 0.0
+        start = resumed if self.start is None else self.start
+        track = Track(ref, record.title, record.duration, record.channel, record.thumb)
+        asked = DeckAsked(track, start, repeat)
+        return Outcome(state, events=(asked,), result=Played(on_top=False))
