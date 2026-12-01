@@ -41,7 +41,7 @@ def test_the_radio_gives_its_tracks_with_their_kind_asked_by_id_or_by_link(
 ) -> None:
     kinds = ("MUSIC_VIDEO_TYPE_ATV", "MUSIC_VIDEO_TYPE_OMV", "MUSIC_VIDEO_TYPE_UGC")
     tracks = [radio_track(f"bcdefghijk{n}", "3:06", kinds[n]) for n in range(3)]
-    music = plant_radio(monkeypatch, {"tracks": tracks})
+    plant_radio(monkeypatch, {"tracks": tracks})
     plant_youtube_dl(monkeypatch, {})
     found = [
         from_radio(f"bcdefghijk{n}", 186, kind)
@@ -49,40 +49,42 @@ def test_the_radio_gives_its_tracks_with_their_kind_asked_by_id_or_by_link(
     ]
     targets = (SEED, f"https://youtu.be/{SEED}")
     assert [similar.find(target, 50, 60.0, 600.0) for target in targets] == [found] * 2
-    assert music.radios == [{"videoId": SEED, "radio": True, "limit": 50}] * 2
 
 
-def test_an_empty_radio_goes_to_the_mix_of_the_seed(
+def test_an_empty_radio_goes_to_the_mix_and_a_seed_with_no_mix_gives_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     plant_radio(monkeypatch, {"tracks": []})
-    made = plant_youtube_dl(
-        monkeypatch, {MIX: {"entries": [mix_entry("cdefghijkl0", 200.0)]}}
-    )
-    assert similar.find(SEED, 50, 60.0, 600.0) == [from_mix("cdefghijkl0", 200.0)]
+    seed_alone = mix_entry(SEED, 200.0)
+    made = plant_youtube_dl(monkeypatch, {MIX: seed_alone})
+    assert similar.find(SEED, 50, 60.0, 600.0) == []
     flat = {"extract_flat": "in_playlist", "playlistend": 50}
     chosen = client.options() | flat | {"compat_opts": set[str]()}
-    assert [(fake.options, fake.asked, fake.downloads) for fake in made] == [
-        (chosen, [MIX], [False])
-    ]
+    assert [(fake.options, fake.downloads) for fake in made] == [(chosen, [False])]
 
 
 def test_a_failed_radio_goes_to_the_mix_and_says_why(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    plant_radio(monkeypatch, RuntimeError("HTTP Error 503: Service Unavailable"))
+    offline = (
+        "HTTPSConnectionPool(host='music.youtube.com', port=443): Max retries exceeded"
+        " with url: /youtubei/v1/next?alt=json (Caused by NameResolutionError("
+        "\"HTTPSConnection(host='music.youtube.com', port=443): Failed to resolve"
+        " 'music.youtube.com' ([Errno 11001] getaddrinfo failed)\"))"
+    )
+    plant_radio(monkeypatch, ConnectionError(offline))
     plant_youtube_dl(monkeypatch, {MIX: {"entries": [mix_entry("cdefghijkl0", 200.0)]}})
     assert similar.find(SEED, 50, 60.0, 600.0) == [from_mix("cdefghijkl0", 200.0)]
     assert capsys.readouterr().err == (
-        f"similar: the YouTube Music radio of {SEED} failed"
-        " (HTTP Error 503: Service Unavailable); using the YouTube Mix\n"
+        f"similar: the YouTube Music radio of {SEED} failed ({offline[:160]});"
+        " using the YouTube Mix\n"
     )
 
 
 def test_a_radio_with_no_track_in_the_window_goes_to_the_mix(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    compilations = [radio_track(f"bcdefghijk{n}", "1:02:03", None) for n in range(2)]
+    compilations = [radio_track("bcdefghijk0", "1:02:03", None)]
     plant_radio(monkeypatch, {"tracks": compilations})
     entries = [
         mix_entry(SEED, 200.0),

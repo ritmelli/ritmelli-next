@@ -53,7 +53,7 @@ def _mix(seed: str, count: int) -> list[Track]:
     info = client.trimmed(client.ydl(chosen).extract_info(url, download=False))
     return [
         (entry["id"], entry["title"], entry["duration"], entry["channel"], None)
-        for entry in info["entries"]
+        for entry in info.get("entries", [])
     ]
 
 
