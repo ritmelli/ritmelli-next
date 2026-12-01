@@ -1,0 +1,73 @@
+name: Proof shots
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: Proof shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked
+      - name: Browser
+        run: command -v google-chrome && google-chrome --version
+      - name: Six shots
+        run: |
+          mkdir -p shots
+          status=0
+          for layout in desk phone; do
+            role=pc
+            [ "$layout" = phone ] && role=phone
+            for size in 1366x768 1920x1080 390x844; do
+              echo "== $layout $role $size"
+              uv run python tools/shot.py --seed "ui/shots/$layout.json" --role "$role" --size "$size" --out "shots/$layout-$size.png" --expect "body[data-role=$role]" || status=1
+            done
+          done
+          ls -la shots
+          exit $status
+      - name: Planted min-width fails the fit
+        if: ${{ !cancelled() }}
+        run: |
+          printf 'body{min-width:3000px}\n' >> ui/src/base.css
+          set +e
+          uv run python tools/shot.py --seed ui/shots/desk.json --role pc --size 1366x768 --out planted.png | tee planted.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          git checkout -- ui/src/base.css
+          echo "exit=$code"
+          [ "$code" = 1 ] && grep -qx 'FAIL fits 1366x768: body goes past the screen' planted.txt
+      - name: A page that never gets ready gives no shot
+        if: ${{ !cancelled() }}
+        run: |
+          sed -i '1i throw new Error("planted");' ui/src/main.js
+          set +e
+          uv run python tools/shot.py --seed ui/shots/desk.json --role pc --size 1366x768 --out notready.png | tee notready.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          git checkout -- ui/src/main.js
+          echo "exit=$code"
+          [ "$code" = 1 ] && [ ! -e notready.png ] && grep -qx 'FAIL ready' notready.txt
+      - name: A wrong expect fails
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          uv run python tools/shot.py --seed ui/shots/desk.json --role pc --size 1366x768 --out wrong.png --expect "body[data-role=phone]" --expect "#app=Three" | tee wrong.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "exit=$code"
+          [ "$code" = 1 ] && grep -qx 'FAIL --expect body\[data-role=phone\]' wrong.txt && grep -qx 'FAIL --expect #app=Three' wrong.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots/
