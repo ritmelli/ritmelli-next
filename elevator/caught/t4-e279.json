@@ -7,7 +7,8 @@
     {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:13:25+00:00", "tool": "pytest"},
     {"file": "tools/proof/prove_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:13:25+00:00", "tool": "pytest"},
     {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:15:24+00:00", "tool": "python tools/proof/prove.py"},
-    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:29+00:00", "tool": "pytest"}
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:29+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/process/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:17:34+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "173a23a91f7c4511a4c4672da21efcd12d5bb702a597f60f799db46dd3ae332b"
+  "fingerprint": "9b0e1a4f16afdd55eb8958d9b5f902b810b6d09e12b4c503b29e0059077a86f1"
 }
