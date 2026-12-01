@@ -157,8 +157,8 @@ After the first line, up to 15 lines say what changes for the person using the a
 | `theme` | A visual tweak to a screen piece | `ui/src/pieces/**`, `ui/src/pixel/**` |
 | `piece` | A new screen piece and its place | `ui/src/pieces/**`, `ui/src/layouts/**`, `ui/src/pixel/**` |
 | `tuning` | A tuned number | `src/ritmelli/features/**/tuning.py`, `src/ritmelli/audio/**/tuning.py` |
-| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py`, `src/ritmelli/storage/settings.py` |
-| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `src/ritmelli/storage/settings.py`, `ui/src/pieces/**` |
+| `setting` | A new preference that is saved | `src/ritmelli/features/**/state.py` |
+| `sound` | A feature that crosses the sound path | `src/ritmelli/audio/**`, `src/ritmelli/features/*/**`, `ui/src/pieces/**` |
 | `core` | A core change the owner asked for | everything |
 
 A new command or field goes first in `catalog/`, in a PR of `Kind: catalog`. That PR changes only what is declared:

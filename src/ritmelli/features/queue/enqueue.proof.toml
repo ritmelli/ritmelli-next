@@ -1,0 +1,36 @@
+[seed.playback]
+status = "playing"
+track = {ref = "mock:zero", title = "Zero"}
+
+[seed.library]
+shelf = [
+    {id = "r1", title = "Shelf One", duration = 180.0, youtube_id = "dQw4w9WgXcQ", thumb = "mock:cover", channel = "Channel", added = "2026-01-01T00:00:00+00:00"},
+]
+
+[seed.queue]
+next_qid = 3
+items = [
+    {qid = "q1", ref = "mock:one", title = "One"},
+    {qid = "q2", ref = "mock:two", title = "Two", similar = true},
+]
+
+[[step]]
+role = "pc"
+command = "enqueue"
+args = {id = "r1", next = true}
+reply = {ok = true, data = {qid = "q3", position = 1, playing = false}}
+state = {"queue.items" = [{qid = "q3", ref = "shelf:r1", title = "Shelf One", duration = 180.0}, {qid = "q1"}, {qid = "q2"}]}
+
+[[step]]
+role = "phone"
+command = "enqueue"
+args = {youtube_id = "dQw4w9WgXcQ"}
+reply = {ok = true, data = {qid = "q4", position = 3, playing = false}}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4", ref = "shelf:r1"}, {qid = "q2"}]}
+
+[[step]]
+role = "pc"
+command = "enqueue"
+args = {url = "https://youtu.be/dQw4w9WgXcQ"}
+reply = {ok = true, data = {qid = "q5", position = 4, playing = false}}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}, {qid = "q4"}, {qid = "q5", ref = "shelf:r1"}, {qid = "q2"}]}
