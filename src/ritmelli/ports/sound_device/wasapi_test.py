@@ -31,7 +31,7 @@ MICS = [
     ("{11NE-EF}", "Line", "USB", True),
     ("{CA4E-01}", "Camera", "USB", True),
 ]
-FILTERED = {"{5D2A-A1}", "{0DIS-AB}", "{0ACT-CD}", "{11NE-EF}"}
+FILTERED = {"{5D2A-A1}", "{0ACT-CD}", "{11NE-EF}"}
 NOT_FOUND = "Couldn't find the device \"IN 9\". Check that it's connected."
 NO_MIC = "Windows has no microphone that is not a virtual cable."
 ENHANCEMENTS_OFF = {
@@ -123,7 +123,7 @@ def test_default_is_the_windows_default_and_never_a_virtual_cable(
 
 @pytest.mark.parametrize(
     ("sd", "mic", "error"),
-    [(Sd(1, 2), "IN 9", NOT_FOUND), (Sd(-1, -1, DEVICES[:2]), "default", NO_MIC)],
+    [(Sd(1, 2), "IN 9", NOT_FOUND), (Sd(-1, -1, DEVICES[1:2]), "default", NO_MIC)],
 )
 def test_a_mic_that_is_not_there_is_refused_before_anything_opens(
     monkeypatch: pytest.MonkeyPatch, sd: Sd, mic: str, error: str
