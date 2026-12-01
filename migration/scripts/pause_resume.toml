@@ -1,0 +1,22 @@
+observe = ["deck.title", "deck.status"]
+
+[setup]
+deck = "r1"
+queue = []
+expect = {"deck.title" = "One", "deck.status" = "playing"}
+
+[[step]]
+action = "pause"
+expect = {"deck.title" = "One", "deck.status" = "paused"}
+
+[[step]]
+action = "resume"
+expect = {"deck.title" = "One", "deck.status" = "playing"}
+
+[[step]]
+action = "toggle"
+expect = {"deck.title" = "One", "deck.status" = "paused"}
+
+[[step]]
+action = "toggle"
+expect = {"deck.title" = "One", "deck.status" = "playing"}
