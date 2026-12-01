@@ -51,13 +51,14 @@ def test_lines_come_in_order_without_the_break_and_the_end_as_none() -> None:
 
 
 @pytest.mark.timeout(5)
-def test_send_to_a_child_that_quit_raises() -> None:
+def test_send_to_a_child_that_quit_raises_and_close_still_passes() -> None:
     child = open_child(
         [sys.executable, "-c", "pass"], lambda _: None, lambda _: None, None
     )
     assert child.wait(1.0) == 0
     with pytest.raises(OSError):
         child.send("late")
+    child.close()
 
 
 @pytest.mark.timeout(5)

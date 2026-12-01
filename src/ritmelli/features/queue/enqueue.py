@@ -43,8 +43,8 @@ def _entry_of(record: Record, /) -> Entry:
 @dataclass(frozen=True)
 class Enqueue(Command):
     """id is a record of the shelf. youtube_id is a YouTube video, and url a link, in
-    place of an id. title, channel, thumb and duration, in seconds up to a day, tell of a
-    video off the shelf. next puts the entry right after the deck."""
+    place of an id. title, channel, thumb and duration, in seconds up to a day, tell of
+    a video off the shelf. next puts the entry right after the deck."""
 
     id: str | None = None
     youtube_id: str | None = None
