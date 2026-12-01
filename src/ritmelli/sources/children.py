@@ -5,7 +5,7 @@ import json
 import queue
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,13 +59,18 @@ def hit(data: Mapping[str, Any]) -> Hit:
     return Hit(**data)
 
 
-def _opened(name: str, now: float) -> LiveChild:
-    lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
-
+def _child(
+    name: str, heard: Callable[[str | None], None], timeout: float | None
+) -> Child:
     def told(line: str) -> None:
         print(f"{name}: {line}", file=sys.stderr)
 
-    return LiveChild(open_child(argv(name), lines.put, told, None), lines, now, now)
+    return open_child(argv(name), heard, told, timeout)
+
+
+def _opened(name: str, now: float) -> LiveChild:
+    lines: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+    return LiveChild(_child(name, lines.put, None), lines, now, now)
 
 
 def _kept(place: Place, name: str, now: float, life: float) -> LiveChild | None:
@@ -121,6 +126,30 @@ def ask(name: str, request: Mapping[str, Any], timeout: float) -> Any:
         return _asked(place, name, request, timeout)
     finally:
         places.put(place)
+
+
+def once(
+    name: str,
+    request: Mapping[str, Any],
+    timeout: float | None,
+    progress: Callable[[float], None],
+    done: Callable[[Any], None],
+) -> None:
+    answered: list[dict[str, Any]] = []
+
+    def heard(line: str | None) -> None:
+        gone = {"error": f"the {name} source quit without an answer"}
+        answer: dict[str, Any] = gone if line is None else json.loads(line)
+        if "progress" in answer:
+            progress(answer["progress"])
+        elif not answered:
+            answered.append(answer)
+            failed = "error" in answer
+            done(SourceFailed(answer["error"]) if failed else answer["result"])
+
+    child = _child(name, heard, timeout)
+    child.send(json.dumps({"id": next(numbers), **request}))
+    child.close()
 
 
 def _free() -> list[Place]:

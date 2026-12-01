@@ -1,0 +1,17 @@
+[seed.pairing]
+home_url = "http://192.0.2.1:8799/t/ritmelli/"
+burned = true
+misses = 5
+
+[[step]]
+role = "pc"
+command = "show_pairing"
+args = {path = "/"}
+reply = {ok = true, data = {burned = true, qr = []}}
+
+[[step]]
+role = "pc"
+command = "new_code"
+args = {}
+reply = {ok = true, data = {code = "123456", burned = false}}
+state = {"pairing.code" = "123456", "pairing.burned" = false, "pairing.misses" = 0}
