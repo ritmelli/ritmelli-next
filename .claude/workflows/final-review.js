@@ -1,0 +1,56 @@
+export const meta = {
+  name: 'final-review',
+  description: 'The final review of a PR: a mechanical gate, then MERGE or HOLD by the final reviewer, and its notes as findings',
+  phases: [
+    { title: 'Gate', detail: 'the author, the required checks, the conflicts, the body with the tools of main, the merge with main' },
+    { title: 'Decide', detail: 'MERGE or HOLD, the merge queue when enqueue is true, each note as a finding' },
+  ],
+}
+
+const PR = args.pr
+const SPEC = args.section ? `${args.spec}, the section "${args.section}"` : args.spec
+const ENQUEUE = args.enqueue === true
+
+const LIST = { type: 'array', items: { type: 'string' } }
+const GATE = {
+  type: 'object',
+  properties: { ok: { type: 'boolean' }, head: { type: 'string' }, body: { type: 'string' }, reasons: LIST, changes_a_check: LIST, combined: LIST },
+  required: ['ok', 'head', 'body', 'reasons', 'changes_a_check', 'combined'],
+}
+
+phase('Gate')
+const gate = await agent(`Read \`AGENTS.md\` first and follow it.
+
+You are the gate of the final review of PR #${PR}. You are mechanical: you judge no code, and you write nothing on GitHub. Run each command in a Bash call of its own. Make a scratch folder outside the clone, under the scratchpad of your session or the temp folder of the system, named final-review-${PR}-gate-<four random digits>, and write in no other.
+
+First run \`git fetch origin main pull/${PR}/head\`. Then run the steps in order and stop at the first that fails, with its reason. Step 5 runs always, also after a step that failed.
+1. \`gh api repos/{owner}/{repo}/pulls/${PR}\` gives \`author_association\`, the head sha and the body; write the body to a file of your scratch folder. An \`author_association\` other than OWNER, MEMBER or COLLABORATOR fails with "outside author: the owner's triage".
+2. \`gh pr checks ${PR} --required --json name,bucket,event\`: \`Check\`, \`Budget\`, \`Windows pytest\`, \`Windows filter\` and \`Mutation\` are each there, in the bucket \`pass\` and the event \`pull_request\`. One missing, pending, skipped or failed fails the step, with its name.
+3. \`gh pr view ${PR} --json mergeable\` gives \`MERGEABLE\`. \`CONFLICTING\` fails with "conflict with main: run pr-fix with reason main-moved".
+4. Write \`tools/pr_body.py\`, \`tools/check_citations.py\`, \`review.toml\` and \`.github/uncounted-paths.txt\` of main to your scratch folder with \`git show origin/main:./<path>\`, from the root of the clone: the \`./\` keeps Git Bash from rewriting a path that starts with a dot. Then check the body with them:
+   - \`uv run python <scratch>/pr_body.py <scratch>/review.toml\`, with the body on its input, prints nothing and exits with 0;
+   - \`uv run python <scratch>/check_citations.py <head>\`, with the body on its input, prints nothing and exits with 0;
+   - \`git diff --numstat origin/main...<head> -- . ':(exclude)<path>'\`, with one exclude per line of the uncounted paths, adds up to at most 400 lines, added plus removed;
+   - the last line under \`## Proof\` that is not empty and not a whole-line \`<!-- -->\` comment is \`Verdict: PASS on\` and 7 to 40 characters that start the head.
+5. \`changes_a_check\`: each file of \`git diff --name-only origin/main...<head>\` that matches a path of the group "Checks" of \`REVIEW.md\` of main (\`git show origin/main:./REVIEW.md\`).
+6. The merge with main, built from the root of the clone: \`git merge-tree --write-tree origin/main <head>\` gives the tree, and an exit of 1 fails with "conflict with main: run pr-fix with reason main-moved". Then \`git commit-tree <the tree> -p origin/main -p <head> -m "final review of #${PR}: main and the head"\` gives the merge. Then \`git worktree add --detach <scratch>/merged <the merge>\`. Run no git command inside it: \`cd\` before git, or \`git -C\`, asks for an approval this session cannot give. Run each \`run: uv ...\` line of its \`.github/workflows/check.yml\`, in order, as \`cd <scratch>/merged && <the line>\`, with the settings of the repository and no timeout of your own. A test that failed only on its time runs once more, alone. Any other failure fails the step, with the command and the last lines of its output. At the end, also after a failure, \`git worktree remove --force <scratch>/merged\`; when that fails, \`rm -rf <scratch>/merged\` and \`git worktree prune\`. Then \`ls <scratch>/merged\` fails, and \`git worktree list\` no longer shows it.
+
+Return ok, true only when the six steps passed; the head and the body of step 1, word for word; the reasons; changes_a_check; and combined, each command of step 6 with its exit code, or why it did not run.`,
+  { label: `gate:${PR}`, phase: 'Gate', schema: GATE, effort: 'medium' })
+
+if (!gate || !gate.ok) {
+  log(`PR #${PR} stopped at the gate: ${gate ? gate.reasons.join('; ') : 'the gate did not answer'}`)
+  return { pr: PR, gate }
+}
+
+phase('Decide')
+const decision = await agent(`PR #${PR}, head ${gate.head}. Its spec: ${SPEC}. enqueue: ${ENQUEUE}.
+
+The gate passed. The files of the diff that change a check (changes_a_check): ${gate.changes_a_check.join(', ') || 'none'}.
+The merge with main ran: ${gate.combined.join('; ')}.
+
+The body the gate read:
+${gate.body}`,
+  { label: `decide:${PR}`, phase: 'Decide', agentType: 'final-reviewer', model: args.model || 'fable', effort: args.effort || 'xhigh' })
+
+return { pr: PR, gate, decision }

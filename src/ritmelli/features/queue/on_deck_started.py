@@ -4,6 +4,6 @@ from ritmelli.kernel import Outcome, State, on
 
 
 @on(DeckStarted)
-def deck_started(state: State, _event: DeckStarted, /) -> Outcome[NowPlaying]:
-    state, now = started(state)
-    return Outcome(state, result=now)
+def deck_started(state: State, event: DeckStarted, /) -> Outcome[NowPlaying]:
+    state, now, pause = started(state, event.frame, event.seconds)
+    return Outcome(state, effects=pause, result=now)

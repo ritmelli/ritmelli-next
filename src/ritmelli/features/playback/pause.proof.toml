@@ -1,0 +1,11 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One"}
+status = "playing"
+on_top = [{ref = "shelf:r2", title = "Two"}]
+
+[[step]]
+role = "remote"
+command = "pause"
+args = {}
+reply = {ok = true}
+state = {"playback.status" = "paused", "playback.on_top" = []}

@@ -36,6 +36,10 @@ roles = ["pc", "phone"]
 [command.toggle]
 roles = ["pc", "phone"]
 
+[command.waveform]
+roles = ["pc"]
+args.ref = {type = "str"}
+
 [slice]
 track = {type = "Track | None", default = "None", shown = ["phone", "remote"]}
 status = {type = "Literal['idle', 'loading', 'playing', 'paused', 'ended']", default = "'idle'", shown = ["phone", "remote"]}

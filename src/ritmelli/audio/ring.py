@@ -1,10 +1,25 @@
 import json
+import math
+import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Self
 
 import numpy as np
 from numpy.typing import DTypeLike, NDArray
+
+from ritmelli.audio.core.meters import Headroom, Laps, Levels
+from ritmelli.audio.device import Device, Nothing
+from ritmelli.audio.messages import (
+    BLOCK,
+    RATE,
+    AudioEvent,
+    DryOut,
+    ReadersChanged,
+    RingFailed,
+)
+from ritmelli.audio.tuning import CATCH_UP_S, HEADROOM_BLOCKS, LAP_SLEEP_S, RING_RETRY_S
 
 RING: dict[str, DTypeLike] = {
     "magia": "<u4",
@@ -13,6 +28,12 @@ RING: dict[str, DTypeLike] = {
     "sem_voz": "<u4",
     "batida_app": "<i8",
     "alvo": "<u4",
+    "voz_taxa": "<u4",
+    "voz_escrito": "<i8",
+    "preset_seq": "<u4",
+    "preset_n": "<u4",
+    "preset_feito": "<u4",
+    "preset_erro": "<u4",
 }
 READER: dict[str, DTypeLike] = {
     "lido": "<i8",
@@ -62,6 +83,8 @@ class Layout:
         vectors: dict[str, DTypeLike] = {
             "leitor": (reader, numbers["MICFX_LEITORES"]),
             "dados": ("<f4", frames),
+            "voz": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
+            "preset": ("u1", numbers["MICFX_PRESET_BYTES"]),
         }
         ring = laid_out(data["MicFxAnel"], RING | vectors)
         return cls(
@@ -87,6 +110,15 @@ class Ring:
         self._target: NDArray[np.uint32] = record["alvo"]
         self._data: NDArray[np.float32] = record["dados"][0]
         self._slots: NDArray[np.void] = record["leitor"][0]
+        self._voice: NDArray[np.float32] = record["voz"][0]
+        self._voice_written: NDArray[np.int64] = record["voz_escrito"]
+        self._voice_rate: NDArray[np.uint32] = record["voz_taxa"]
+        self._voice_at = int(self._voice_written[0])
+        self._seq: NDArray[np.uint32] = record["preset_seq"]
+        self._preset: NDArray[np.uint8] = record["preset"][0]
+        self._preset_size: NDArray[np.uint32] = record["preset_n"]
+        self._preset_done: NDArray[np.uint32] = record["preset_feito"]
+        self._preset_error: NDArray[np.uint32] = record["preset_erro"]
         self._beat_ms = layout.constants["MICFX_BATIDA_MS"]
         self._now_ms = now_ms
 
@@ -116,6 +148,36 @@ class Ring:
     def target(self, value: int) -> None:
         self._target[0] = value
 
+    def voice(self) -> tuple[tuple[NDArray[np.float32], ...], int]:
+        start, end = self._voice_at, int(self._voice_written[0])
+        self._voice_at = end
+        frames = len(self._voice)
+        if end <= start or end - start > frames:
+            return (), self.voice_rate()
+        first = start % frames
+        head = self._voice[first : first + end - start]
+        tail = self._voice[: end - start - len(head)]
+        return ((head, tail) if len(tail) else (head,)), self.voice_rate()
+
+    def voice_rate(self) -> int:
+        return int(self._voice_rate[0])
+
+    def preset(self, data: bytes) -> int:
+        if len(data) > len(self._preset):
+            raise ValueError(
+                f"a preset of {len(data)} bytes, the ring takes {len(self._preset)}"
+            )
+        seq = int(self._seq[0])
+        seq += seq & 1
+        self._seq[0] = (seq + 1) & 0xFFFFFFFF
+        self._preset[: len(data)] = np.frombuffer(data, np.uint8)
+        self._preset_size[0] = len(data)
+        self._seq[0] = seq = (seq + 2) & 0xFFFFFFFF or 2
+        return seq
+
+    def preset_state(self) -> tuple[int, int]:
+        return int(self._preset_done[0]), int(self._preset_error[0])
+
     def _alive(self) -> list[np.void]:
         now, target = self._now_ms(), self._target[0]
         return [
@@ -132,3 +194,109 @@ def target_of(guid: str) -> int:
     for char in guid.lower():
         value = ((value ^ ord(char)) * 16777619) & 0xFFFFFFFF
     return value or 1
+
+
+class Lap:
+    def __init__(
+        self,
+        open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
+        render: Callable[[], tuple[NDArray[np.float32], NDArray[np.float32] | None]],
+        levels: Levels,
+        laps: Laps,
+        headroom: Headroom,
+        outbox: deque[AudioEvent],
+        state: Callable[[], str],
+    ) -> None:
+        self.port: tuple[Device, int] = (Nothing(), 0)
+        self._open_ring = open_ring
+        self._render = render
+        self._levels = levels
+        self._laps = laps
+        self._headroom = headroom
+        self._outbox = outbox
+        self._state = state
+        self._opened: tuple[Ring, Callable[[], None]] | None = None
+        self._retry_at = -math.inf
+        self._top: float | None = None
+        self._due = 0.0
+        self._readers = 0
+        self._served: tuple[int, ...] = ()
+
+    def run(self, now: float) -> None:
+        lap = 0.0 if self._top is None else now - self._top
+        self._top = now
+        self._laps.add(lap)
+        device, target = self.port
+        try:
+            ring = self._ring(now)
+            if ring is None:
+                self._by_clock(now, device)
+                return
+            ring.target(target)
+            ring.heartbeat(False)
+            readers = ring.readers()
+            if not readers:
+                self._by_clock(now, device)
+                return
+            count = len(readers)
+            self._recount(count)
+            queued = ring.queued()
+            if readers == self._served and self._headroom.seen(queued):
+                db = 20 * math.log10(max(self._levels.now["out"], 1e-6))
+                self._outbox.append(DryOut(now, lap * 1000, self._state(), count, db))
+            for _ in range(int(HEADROOM_BLOCKS)):
+                if queued > (HEADROOM_BLOCKS - 1) * BLOCK:
+                    break
+                ring.write(self._block(device))
+                queued = ring.queued()
+            self._served = readers
+            self._due = now + BLOCK / RATE
+        except Exception as error:
+            self._fail(now, error)
+
+    def close(self) -> None:
+        if self._opened is not None:
+            ring, close_ring = self._opened
+            ring.heartbeat(False)
+            ring.target(0)
+            close_ring()
+
+    def _ring(self, now: float) -> Ring | None:
+        if self._opened is None and now >= self._retry_at:
+            self._retry_at = now + RING_RETRY_S
+            self._opened = self._open_ring()
+        return None if self._opened is None else self._opened[0]
+
+    def _by_clock(self, now: float, device: Device) -> None:
+        self._recount(0)
+        self._served = ()
+        if now - self._due > CATCH_UP_S:
+            self._due = now
+        while now >= self._due:
+            self._block(device)
+            self._due += BLOCK / RATE
+
+    def _block(self, device: Device) -> NDArray[np.float32]:
+        game, headphones = self._render()
+        if headphones is not None:
+            device.headphones(headphones)
+        return game
+
+    def _recount(self, count: int) -> None:
+        if count != self._readers:
+            self._readers = count
+            self._outbox.append(ReadersChanged(count))
+
+    def _fail(self, now: float, error: Exception) -> None:
+        opened, self._opened = self._opened, None
+        if opened is not None:
+            opened[1]()
+        self._retry_at = now + RING_RETRY_S
+        self._outbox.append(RingFailed(str(error)))
+
+
+def loop(lap: Lap, running: Callable[[], bool]) -> None:
+    while running():
+        lap.run(time.perf_counter())
+        time.sleep(LAP_SLEEP_S)
+    lap.close()

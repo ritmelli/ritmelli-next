@@ -1,4 +1,4 @@
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.play_queued import PlayQueued
 from ritmelli.features.queue.skip import Skip
 from ritmelli.features.queue.state import Entry, QueueState
@@ -18,7 +18,14 @@ def test_the_named_entry_loads_and_the_track_that_left_goes_to_the_history() -> 
     assert run(start, PlayQueued("q2")) == Outcome(
         State()
         .put(QueueState(items=(Q1, Q3), history=(zero,)))
-        .put(PlaybackState(track=Track("mock:two", "Two"), status="loading")),
+        .put(
+            PlaybackState(
+                Track("mock:two", "Two"),
+                "loading",
+                anchor=Anchor(0, 0.0),
+                starting=True,
+            )
+        ),
         reply_on=Resolve("mock:two", lane="deck.load"),
     )
 

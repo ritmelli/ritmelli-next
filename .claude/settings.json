@@ -17,6 +17,8 @@
       "Bash(git fetch:*)",
       "Bash(git merge:*)",
       "Bash(git merge-base:*)",
+      "Bash(git merge-tree:*)",
+      "Bash(git commit-tree:*)",
       "Bash(git branch:*)",
       "Bash(git switch:*)",
       "Bash(git checkout:*)",

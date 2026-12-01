@@ -118,12 +118,14 @@ def mutant(source: bytes, node: ast.stmt | ast.expr, new: str) -> bytes:
     return source[:start] + new.encode() + source[end:]
 
 
-def passes(root: Path, tests: list[Path]) -> bool:
-    pytest = [sys.executable, "-B", "-m", "pytest", "-x", *tests]
-    return (
-        not tests
-        or subprocess.run(pytest, cwd=root, capture_output=True).returncode == 0
+def failure(root: Path, tests: list[Path]) -> bytes | None:
+    if not tests:
+        return None
+    pytest = [sys.executable, "-B", "-m", "pytest", "-x", "--timeout=10", *tests]
+    done = subprocess.run(
+        pytest, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
     )
+    return done.stdout if done.returncode else None
 
 
 def survivors(
@@ -138,7 +140,8 @@ def survivors(
         for folder in folders
         for test in sorted({p for name in names for p in folder.glob(name)})
     ]
-    if not passes(root, tests):
+    if (output := failure(root, tests)) is not None:
+        sys.stderr.buffer.write(output)
         return [f"{path}: the tests of its folder and those above fail with no change"]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
@@ -148,7 +151,7 @@ def survivors(
             touched = lines & set(range(node.lineno, cast(int, node.end_lineno) + 1))
             if touched and (path, function, change) not in equivalent:
                 file.write_bytes(mutant(source, node, new))
-                if passes(root, tests):
+                if failure(root, tests) is None:
                     found.append(f"{path}:{node.lineno}: {function}: {change}")
     return found
 
@@ -169,7 +172,7 @@ def main(root: Path, base: str) -> int:
     equivalent = {(m["file"], m["function"], m["change"]) for m in mutants}
     found: list[str] = []
     for path, numbers in changed(root, base).items():
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             found += survivors(copied(root, Path(folder)), path, numbers, equivalent)
     sys.stdout.buffer.write("".join(f"{line}\n" for line in found).encode())
     return 1 if found else 0

@@ -4,9 +4,15 @@ As the POST /api/sinal of v0.7.0, server.py:2267-2271."""
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.audio.effects import SendTestTone
+from ritmelli.features.voice.state import VoiceState
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.REMOTE}, example={})
 @dataclass(frozen=True)
-class PlayTestTone(Command): ...
+class PlayTestTone(Command):
+    def apply(self, state: State, /) -> Outcome[Result]:
+        if state[VoiceState].muted:
+            return Outcome(state, rejected=Rejected("session.voice_muted"))
+        return Outcome(state, effects=(SendTestTone(),))

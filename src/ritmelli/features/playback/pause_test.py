@@ -1,0 +1,14 @@
+from ritmelli.audio.effects import PauseDeck, SilenceQuickSounds
+from ritmelli.features.playback.pause import Pause
+from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
+from ritmelli.kernel import Outcome, State
+from ritmelli.testing import run
+
+
+def test_pause_stops_the_playing_deck_and_the_quick_sounds_with_no_result() -> None:
+    one, two = Track("mock:one", "One"), QuickSound("shelf:r2", "Two")
+    playing = PlaybackState(one, "playing", on_top=(two,))
+    assert run(playing, Pause()) == Outcome(
+        State().put(PlaybackState(one, "paused")),
+        effects=(PauseDeck(), SilenceQuickSounds()),
+    )

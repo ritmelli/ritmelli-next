@@ -8,3 +8,4 @@ installer/*.txt text eol=crlf
 *.png binary
 src/ritmelli/update/fixtures/** -text
 src/ritmelli/machine/fixtures/** -text
+src/ritmelli/storage/legacy/fixtures/** -text

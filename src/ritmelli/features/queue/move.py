@@ -4,12 +4,13 @@ leaves it where it was put. An entry that already left refuses.
 In v0.7.0: server.py:1408-1426, server.py:2125-2134.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"qid": "q1", "to": 0})
 @dataclass(frozen=True)
 class Move(Command):
     """qid is the entry of the queue. to is its new place, from 0, and past either end it
@@ -17,3 +18,15 @@ class Move(Command):
 
     qid: str
     to: int
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        queue = state[QueueState]
+        found = [item for item in queue.items if item.qid == self.qid]
+        if not found:
+            return Outcome(state, rejected=Rejected("queue.gone"))
+        entry = found[0]
+        if entry.similar:
+            entry = replace(entry, pinned=True)
+        items = [item for item in queue.items if item.qid != self.qid]
+        items.insert(max(0, min(self.to, len(items))), entry)
+        return Outcome(state.put(replace(queue, items=tuple(items))))

@@ -1,4 +1,4 @@
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
@@ -6,7 +6,9 @@ from ritmelli.sources.effects import Resolve
 
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
-LOADING = PlaybackState(track=Track("mock:one", "One"), status="loading")
+LOADING = PlaybackState(
+    Track("mock:one", "One"), "loading", anchor=Anchor(0, 0.0), starting=True
+)
 RESOLVE = Resolve("mock:one", lane="deck.load")
 
 
@@ -22,3 +24,13 @@ def test_with_no_track_on_the_deck_the_history_stays() -> None:
     state = State().put(QueueState(items=(Q1,), history=(ZERO,)))
     left = QueueState(history=(ZERO,))
     assert advance(state) == (State().put(left).put(LOADING), RESOLVE)
+
+
+def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> None:
+    q1 = Entry("q1", "mock:one", "One", 200.0, "Channel", "mock:cover")
+    q2 = Entry("q2", "mock:two", "Two")
+    shuffled = QueueState(items=(q1, q2), shuffle=True, built_order=("q2", "q1"))
+    left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
+    one = Track("mock:one", "One", 200.0, "Channel", "mock:cover")
+    deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
+    assert advance(State().put(shuffled)) == (State().put(left).put(deck), RESOLVE)

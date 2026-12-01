@@ -1,0 +1,12 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One"}
+status = "loading"
+anchor = {frame = 0, seconds = 42.0}
+starting = true
+
+[[step]]
+role = "phone"
+command = "pause"
+args = {}
+reply = {ok = true}
+state = {"playback.status" = "paused", "playback.anchor" = {seconds = 42.0}}

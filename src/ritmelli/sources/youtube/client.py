@@ -14,7 +14,52 @@ FIELDS = ("id", "title", "duration", "channel", "uploader")
 
 
 class Music(YTMusic):
-    pass
+    def suggestions(
+        self, text: str
+    ) -> tuple[list[tuple[str, str]], list[dict[str, str | float | None]]]:
+        answer = self._send_request("music/get_search_suggestions", {"input": text})
+        rows = [
+            item["musicResponsiveListItemRenderer"]
+            for section in answer.get("contents", [])
+            for item in section["searchSuggestionsSectionRenderer"]["contents"]
+            if "musicResponsiveListItemRenderer" in item
+        ]
+        names: dict[str, str] = {}
+        songs: list[dict[str, str | float | None]] = []
+        for row in rows:
+            columns = [_runs(column) for column in row["flexColumns"]]
+            texts = ["".join(run["text"] for run in runs) for runs in columns]
+            linked = [
+                (texts[0], row),
+                *((run["text"], run) for runs in columns for run in runs),
+            ]
+            for name, link in linked:
+                match link:
+                    case {
+                        "navigationEndpoint": {
+                            "browseEndpoint": {
+                                "browseId": channel,
+                                "browseEndpointContextSupportedConfigs": {
+                                    "browseEndpointContextMusicConfig": {
+                                        "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                    }
+                                },
+                            }
+                        }
+                    }:
+                        names.setdefault(channel, name)
+                    case _:
+                        pass
+            kind = texts[1].split(" • ")
+            if kind[0] == "Song":
+                video = row["playlistItemData"]["videoId"]
+                songs.append(hit(video, texts[0], None, kind[1]))
+        return [(name, channel) for channel, name in names.items()], songs
+
+
+def _runs(column: Mapping[str, Any]) -> list[dict[str, Any]]:
+    text = column["musicResponsiveListItemFlexColumnRenderer"].get("text", {})
+    return text.get("runs", [])
 
 
 kept_ydls: dict[str, YoutubeDL] = {}
@@ -87,3 +132,9 @@ def music() -> Music:
             return made
         kept_music = made
     return kept_music
+
+
+def forget() -> None:
+    global kept_music
+    kept_ydls.clear()
+    kept_music = None
