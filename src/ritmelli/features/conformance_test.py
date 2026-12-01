@@ -116,7 +116,7 @@ def test_a_remote_example_sent_twice_with_one_id_applies_once(
     assert keeper.submit("", {}, Role.PC, "").result(1).rev == first[1]["rev"]
 
 
-def test_the_keeper_waits_the_timeout_of_a_search_a_request_and_a_skip(
+def test_the_keeper_waits_the_timeout_of_a_search_a_request_and_a_stream(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     waits: list[float] = []
@@ -125,11 +125,17 @@ def test_the_keeper_waits_the_timeout_of_a_search_a_request_and_a_skip(
         waits.append(seconds)
 
     monkeypatch.setattr("ritmelli.kernel.keeper.expire", arm)
-    queue = QueueState(items=(Entry("q1", "mock:one", "One"),))
+    entries = (Entry("q1", "mock:one", "One"), Entry("q2", "mock:two", "Two"))
+    queue = QueueState(items=entries)
     kept = Keeper(REGISTRY, executors("mock", EFFECT_PACKAGES), State().put(queue))
     request.addfinalizer(kept.stop)
     kept.start()
-    asked = {"search": {"text": "one"}, "request": {"text": "zzz"}, "skip": {}}
+    asked = {
+        "search": {"text": "one"},
+        "request": {"text": "zzz"},
+        "skip": {},
+        "play_queued": {"qid": "q2"},
+    }
     for name, args in asked.items():
         kept.submit(name, args, Role.PC, "").result(1)
     assert waits == [REGISTRY.commands[name].TIMEOUT for name in asked]
