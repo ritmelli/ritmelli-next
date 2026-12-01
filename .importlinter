@@ -86,8 +86,15 @@ forbidden_modules =
     ritmelli.sources.child
     ritmelli.sources.children
     ritmelli.sources.mock
+    ritmelli.sources.run
     ritmelli.storage.mock
     ritmelli.storage.legacy
+    ritmelli.storage.disk
+    ritmelli.storage.phones
+    ritmelli.storage.settings
+    ritmelli.storage.shelf
+    ritmelli.storage.start
+    ritmelli.storage.window
     aiohttp
     sounddevice
 ignore_imports =

@@ -4,7 +4,7 @@ This file says when a review stops. Where another review rule disagrees, this fi
 
 ## Rounds
 
-- Every PR has the number of review rounds that `rounds` in `review.toml` sets. The first round has three reviewers, one per lens; each other round has one.
+- Every PR has the number of review rounds that `rounds` in `review.toml` sets. The first round has three reviewers, one per lens; each other round has one. `.claude/workflows/pr.js` runs them.
 - A round reads what changed since the round before; when nothing changed, it reads the whole PR.
 - `## Review` in the PR body has a `Round <n>` line for each round and the line `No open findings.` once none is open. The Body step of the Budget check requires them, with the `review.toml` of the base branch.
 

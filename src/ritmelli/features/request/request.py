@@ -1,24 +1,55 @@
 """Request: search the text, pick one hit, and play it now or put it in the queue.
 A hit the deck plays, loads or holds paused stays there, and goes on when paused.
 Otherwise a paused deck makes the mode now. A hit in the queue is never added twice:
-now plays that entry, queue answers with its place. A new hit plays now when the deck
-is idle or ended. The reply says what happened, with the title and the place."""
+now plays that entry, queue answers with its place. A new hit over a day is refused;
+any other plays now when the deck is idle or ended. The reply says what happened, with
+the title and the place."""
 
 from dataclasses import dataclass
 from typing import Literal
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.request.on_tracks_found import Requested
+from ritmelli.kernel import Command, Constant, Outcome, Rejected, Role, State, command
+from ritmelli.sources.effects import SearchTracks
+
+HITS = Constant(
+    3, "hits", why="The remote searched for three hits and took the first one."
+)
+OTHER_HITS = Constant(
+    8, "hits", why="The remote searched for eight hits to pass over those heard."
+)
+EXACT_HITS = Constant(
+    5, "hits", why="The remote searched for five hits to pass over the versions."
+)
 
 
-@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example=None)
+@command(roles={Role.PC, Role.PHONE, Role.REMOTE}, example={"text": "zzz"})
 @dataclass(frozen=True)
 class Request(Command):
-    """mode now plays the hit in place of the deck. another skips the track on the deck,
-    the queue, the tracks played and other versions of the one on the deck. exact_title
-    prefers a hit that is not a version the text did not ask for, such as live or a
-    remix, unless another is on."""
+    """text is what to search for, and the spaces at its ends do not count.
+    mode now plays the hit in place of the deck.
+    another picks a hit that is not on the deck, in the queue or played, nor another
+    version of the song on the deck. Without another, exact_title prefers a hit that
+    is not a live, remix or other version the text does not name."""
+
+    TIMEOUT = Constant(30.0, "s", why="A request waits on a search, as a search does.")
 
     text: str
     mode: Literal["now", "queue"] = "now"
     another: bool = False
     exact_title: bool = False
+
+    def apply(self, state: State, /) -> Outcome[Requested]:
+        text = self.text.strip()
+        if not text:
+            return Outcome(state, rejected=Rejected("request.empty"))
+        choice, hits = (
+            ("another", OTHER_HITS)
+            if self.another
+            else ("exact", EXACT_HITS)
+            if self.exact_title
+            else ("", HITS)
+        )
+        tag = f"{self.mode} {choice}".rstrip()
+        searched = SearchTracks(text, int(hits), 0, tag=tag)
+        return Outcome(state, reply_on=searched)
