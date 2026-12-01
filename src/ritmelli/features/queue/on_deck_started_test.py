@@ -7,7 +7,9 @@ from ritmelli.kernel import Outcome, State
 
 def test_the_started_deck_plays_and_gives_the_track_that_plays() -> None:
     one = Track("mock:one", "One")
-    event = DeckStarted(LoadDeck("memory:mock:one", lane="deck.load"), 0)
+    event = DeckStarted(
+        LoadDeck("memory:mock:one", 0.0, False, None, lane="deck.load"), 0, 0.0
+    )
     loading = State().put(PlaybackState(one, "loading"))
     assert deck_started(loading, event) == Outcome(
         State().put(PlaybackState(one, "playing")), result=NowPlaying("mock:one", "One")

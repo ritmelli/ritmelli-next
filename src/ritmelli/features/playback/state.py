@@ -37,3 +37,4 @@ class PlaybackState:
     anchor: Anchor | None = shown(None, to={Role.PHONE, Role.REMOTE})
     on_top: tuple[QuickSound, ...] = shown((), to={Role.PHONE})
     gain_db: float | None = shown(None, to={Role.PHONE})
+    starting: bool = False

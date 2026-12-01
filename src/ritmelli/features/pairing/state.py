@@ -9,6 +9,7 @@ class Phone:
     name: str
     since: str
     seen: str
+    key_hash: str
 
 
 @slice_
@@ -18,3 +19,4 @@ class PairingState:
     code: str | None = None
     burned: bool = False
     home_url: str | None = None
+    misses: int = 0

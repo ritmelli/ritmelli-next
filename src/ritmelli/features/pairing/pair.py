@@ -11,6 +11,8 @@ from ritmelli.kernel import Command, Role, command
 @dataclass(frozen=True)
 class Pair(Command):
     """code is the six digits the pc shows.
-    A character other than 0 to 9 does not count, so 482 913 is good."""
+    A character other than 0 to 9 does not count, so 482 913 is good.
+    device is the User-Agent of the phone's browser, which names the phone on the pc."""
 
     code: str
+    device: str = ""
