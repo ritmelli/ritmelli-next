@@ -55,6 +55,9 @@ CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.jso
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps the session open until its workflow ends: without it, `claude -p` stops
 a workflow 10 minutes after its last turn.
 
+In this form, the session cannot write to `.claude/`, not even with an `Edit(.claude/**)` rule: a PR whose spec
+changes `.claude/` needs a session in which the owner approves that write.
+
 ## Resume a stage
 
 Open Claude Code in the clone with `--add-dir <the folder of the plan>`, and ask it to resume stage `<n>` from the plan
