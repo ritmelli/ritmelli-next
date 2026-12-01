@@ -14,7 +14,9 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.kernel.keeper_test import Boom, PlayQueued, Set, kept, started
 from ritmelli.testing_test import NEEDS, VOLUME, volume
+from ritmelli.transports import screen
 from ritmelli.transports.http_local import RoleOf, app
+from ritmelli.transports.screen import texts, ui_folder
 
 type Client = TestClient[web.Request, web.Application]
 type Talk[T] = Callable[[Client], Awaitable[T]]
@@ -52,6 +54,10 @@ async def said(
 
 def pc(_: web.Request, /) -> Role:
     return Role.PC
+
+
+def public(_: web.Request, /) -> Role:
+    return Role.PUBLIC
 
 
 def test_a_command_replies_with_its_rev_and_its_result_through_the_codec(
@@ -125,3 +131,48 @@ def test_the_contract_is_served_from_memory(
 
     status, text = served(given, pc, talk)
     assert (status, json.loads(text)) == (200, given[1])
+
+
+def test_the_root_sends_to_the_page_which_comes_unstored_and_then_as_304(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def talk(client: Client) -> list[object]:
+        async with client.get("/", allow_redirects=False) as root:
+            seen: list[object] = [root.status, root.headers.get("Cache-Control")]
+            seen.append(root.headers["Location"])
+        async with client.get("/t/ritmelli/") as page:
+            tag = page.headers["ETag"]
+            seen += [page.status, page.headers["Cache-Control"], await page.text()]
+        async with client.get("/t/ritmelli/", headers={"If-None-Match": tag}) as again:
+            seen += [again.status]
+        return seen
+
+    html = (ui_folder() / "index.html").read_text("utf-8")
+    replies = served(planted(request, tmp_path, monkeypatch), pc, talk)
+    assert replies[:3] == [302, None, "/t/ritmelli/"]
+    assert replies[3:] == [200, "no-cache", html, 304]
+
+
+def test_the_public_reads_the_page_src_and_texts_once_and_no_other_file_of_ui(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = ("", "src/main.js", "package.json", "src/..%5Cpackage.json")
+    read: list[str] = []
+
+    def counted(contract: dict[str, Any], ui: Path, lang: str, /) -> dict[str, str]:
+        read.append(lang)
+        return texts(contract, ui, lang)
+
+    async def talk(client: Client) -> tuple[list[int], list[str]]:
+        got = [(await said(client, "GET", f"/t/ritmelli/{each}"))[0] for each in paths]
+        words: list[str] = []
+        for lang in ("en", "pt", "pt"):
+            async with client.get(f"/t/ritmelli/texts/{lang}.json") as replied:
+                words.append((await replied.json())["volume.needs_level_or_step"])
+        return got, words
+
+    monkeypatch.setattr(screen, "texts", counted)
+    got, words = served(planted(request, tmp_path, monkeypatch), public, talk)
+    assert got == [200, 200, 404, 404]
+    assert words == ["Send a level or a step.", *["Mande um nível ou um passo."] * 2]
+    assert read == ["en", "pt"]
