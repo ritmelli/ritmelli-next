@@ -1,0 +1,13 @@
+[[step]]
+role = "pc"
+command = "monitor"
+args = {on = false}
+reply = {ok = true}
+state = {"mix.monitor" = false}
+
+[[step]]
+role = "phone"
+command = "monitor"
+args = {on = true}
+reply = {ok = true}
+state = {"mix.monitor" = true}
