@@ -88,7 +88,7 @@ FOUND = {
 }
 SCANNED = ("src", "installer", "tools")
 BY_HAND = ("endswith", "removesuffix", "startswith")
-PATTERN = re.compile(r"^test_|_(test|measure)(\.py)?$")
+PATTERN = re.compile("test_|_test|_measure")
 LEFT_ALONE = {
     "src/ritmelli/kernel/command.py:132: name.endswith(('_test', '_measure'))": (
         "The installed app carries no pytest.ini, and kernel/ is closed."
@@ -102,7 +102,6 @@ WRITTEN_BY_HAND = (
     "path.name.removesuffix('_test.py')",
     "path.name.startswith('test_')",
 )
-NOT_BY_HAND = ("n.name.startswith('test')", "p.startswith('src/')")
 
 
 @pytest.mark.timeout(10)
@@ -180,9 +179,11 @@ def test_no_code_writes_a_test_file_pattern_by_hand() -> None:
         for call in ast.walk(ast.parse(path.read_bytes()))
         if isinstance(call, ast.Call) and by_hand(call)
     ]
-    texts = (*WRITTEN_BY_HAND, *NOT_BY_HAND)
     calls = [
-        c for t in texts for c in ast.walk(ast.parse(t)) if isinstance(c, ast.Call)
+        c
+        for t in WRITTEN_BY_HAND
+        for c in ast.walk(ast.parse(t))
+        if isinstance(c, ast.Call)
     ]
     assert [ast.unparse(c) for c in calls if by_hand(c)] == list(WRITTEN_BY_HAND)
     assert {

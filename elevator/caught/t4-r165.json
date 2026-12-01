@@ -9,5 +9,5 @@
     {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:47:24+00:00", "tool": "pytest"},
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:01:39+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "ca15649e97fd1b141077759c40ad7f0e522e674ae3cd25beb690ec546fa60a8e"
+  "fingerprint": "f9ba9a66b391c31248eab341f2d1292698d216f40e9320b07ca28a8eb5308e31"
 }
