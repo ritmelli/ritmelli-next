@@ -20,3 +20,7 @@ VOICE_ALIVE_S = Constant(
     "s",
     why="The microphone the app opens already carries the music while the filter runs.",
 )
+AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the sound.")
+STREAM_AHEAD = Constant(
+    3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
+)
