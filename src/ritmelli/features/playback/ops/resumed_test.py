@@ -17,7 +17,7 @@ def test_a_deck_paused_while_it_loads_loads_on_and_starts_at_its_second() -> Non
     late = deck_paused(held, DeckPaused(PauseDeck(), 5, 12.0)).state
     assert resumed(late) == Outcome(loading)
     deck = LoadDeck("memory:shelf:r1", 30.0, False, None, lane="deck.load")
-    found = AudioFound(FindAudio("r1", lane="deck.load"), "memory:shelf:r1")
+    found = AudioFound(FindAudio("r1"), "memory:shelf:r1")
     assert play_stream(loading, found) == Outcome(loading, reply_on=deck)
 
 
