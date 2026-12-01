@@ -76,6 +76,7 @@ def cleaned(started: list[subprocess.Popen[Any]]) -> bool:
     return data.parent == seed.parent and not seed.parent.exists()
 
 
+@pytest.mark.timeout(10)
 def test_a_restart_brings_the_app_back_with_no_seed_on_the_same_data_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -85,6 +86,7 @@ def test_a_restart_brings_the_app_back_with_no_seed_on_the_same_data_folder(
     assert cleaned(started)
 
 
+@pytest.mark.timeout(10)
 def test_an_app_that_leaves_the_data_folder_unread_fails_the_step_after_the_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -99,6 +101,7 @@ def test_an_app_that_leaves_the_data_folder_unread_fails_the_step_after_the_rest
     assert cleaned(started)
 
 
+@pytest.mark.timeout(10)
 @pytest.mark.parametrize(
     ("failing", "stop", "after"),
     [
@@ -133,6 +136,7 @@ def test_an_app_that_exits_with_1_or_stays_open_fails_the_restart(
     assert capsys.readouterr().out.splitlines() == [f"{PASSED} 1", *after]
 
 
+@pytest.mark.timeout(5)
 def test_a_restart_of_another_value_or_with_another_key_fails_and_adds_no_data_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

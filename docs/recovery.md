@@ -45,30 +45,8 @@ On Windows, a worktree of the clone in a deep folder, such as the scratch folder
 passes 260 characters, and git writes them only with `core.longpaths` on. Elsewhere the setting does nothing.
 
 Then open Claude Code in the clone once, interactively, and accept its trust dialog: until then, it ignores the
-permissions of `.claude/settings.json`. In a clone nobody trusted, `claude -p` loads no instruction file of the
-repository either, so a `claude -p` session in the clone takes the permissions with `--settings .claude/settings.json`
-and the house rules with `--append-system-prompt-file AGENTS.md`:
-
-```sh
-CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json \
-  --append-system-prompt-file AGENTS.md --permission-mode acceptEdits "<the request>" < /dev/null
-```
-
-`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` keeps the session open until its workflow ends: without it, `claude -p` stops
-a workflow 10 minutes after its last turn.
-
-In this form, the session cannot write to `.claude/`, not even with an `Edit(.claude/**)` rule: a PR whose spec
-changes `.claude/` needs a session in which the owner approves that write.
-
-The `claude -p` that step 4 of the `stage` skill opens asks for an approval that a `claude -p` session cannot give,
-and `.claude/settings.json` has no rule for it. Whoever runs the stage gives the rule in their own session: a copy of
-`.claude/settings.json` in a folder of theirs, with the allow rule below added, taken by `--settings` in place of
-`.claude/settings.json`. It is the narrowest rule that serves, and it still takes any option after its prefix,
-`--permission-mode bypassPermissions` included (#573).
-
-```json
-"Bash(CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --settings .claude/settings.json --append-system-prompt-file AGENTS.md:*)"
-```
+permissions of `.claude/settings.json`. A stage runs whole in one session, every PR of it included: that Claude Code
+session, or one T3 Code thread on the clone.
 
 ## Resume a stage
 
