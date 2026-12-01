@@ -152,6 +152,7 @@ def ended(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
     return end
 
 
+@pytest.mark.timeout(5)
 def test_once_gives_each_progress_and_after_the_output_ends_one_answer(
     ended: threading.Event,
 ) -> None:
@@ -162,6 +163,7 @@ def test_once_gives_each_progress_and_after_the_output_ends_one_answer(
     assert (progress, op, seen) == (0.5, "fetch", ["fetch"])
 
 
+@pytest.mark.timeout(5)
 def test_once_whose_timeout_ends_kills_its_child(ended: threading.Event) -> None:
     told: list[Any] = []
     children.once("fake", {"op": "hang"}, 0.3, told.append, told.append)
