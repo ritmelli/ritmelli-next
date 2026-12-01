@@ -1,7 +1,16 @@
+from typing import NamedTuple
+
 import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
+
+
+class Measure(NamedTuple):
+    generation: int
+    lufs: float
+    gain_db: float
+    whole: bool
 
 
 class Deck:
@@ -9,12 +18,16 @@ class Deck:
         self._capacity = capacity
         self._blocks = np.zeros((capacity + 1, BLOCK, CHANNELS), np.float32)
         self._tags = np.zeros(len(self._blocks), np.int64)
+        self._from_zero = np.zeros(len(self._blocks), np.bool_)
         self._head = 0
         self._tail = 0
         self._played = 0
         self._start = 0.0
         self._end: tuple[int, int] | None = None
         self._fail: tuple[int, str] | None = None
+        self._rewind: tuple[int, int] | None = None
+        self._again: int | None = None
+        self._measure: Measure | None = None
         self.generation = 0
 
     def space(self) -> int:
@@ -28,6 +41,8 @@ class Deck:
         self._blocks[slot, :frames] = block
         self._blocks[slot, frames:] = 0.0
         self._tags[slot] = generation
+        self._from_zero[slot] = self._again == generation
+        self._again = None
         self._head += 1
         return True
 
@@ -37,11 +52,28 @@ class Deck:
     def fail(self, generation: int, reason: str) -> None:
         self._fail = (generation, reason)
 
+    def again(self, generation: int) -> None:
+        self._again = generation
+
+    def clear_end(self) -> bool:
+        if self._end is not self._rewind:
+            return False
+        self._end = None
+        return True
+
+    def measured(
+        self, generation: int, lufs: float, gain_db: float, whole: bool
+    ) -> None:
+        self._measure = Measure(generation, lufs, gain_db, whole)
+
     def switch(self, generation: int, seconds: float) -> None:
         self._tail = self._head
         self._played = 0
         self._start = seconds
         self.generation = generation
+
+    def rewind(self) -> None:
+        self._rewind = self._end
 
     def take(self) -> NDArray[np.float32] | None:
         slots = len(self._tags)
@@ -52,10 +84,13 @@ class Deck:
             self._tail += 1
         if self._tail == self._head:
             return None
-        block = self._blocks[self._tail % slots]
+        slot = self._tail % slots
+        if self._from_zero[slot]:
+            self._start = 0.0
+            self._played = 0
         self._tail += 1
         self._played += BLOCK
-        return block
+        return self._blocks[slot]
 
     @property
     def seconds(self) -> float:
@@ -71,6 +106,11 @@ class Deck:
     def failed(self) -> str | None:
         fail = self._fail
         return fail[1] if fail is not None and fail[0] == self.generation else None
+
+    @property
+    def measure(self) -> Measure | None:
+        measure = self._measure
+        return measure if measure and measure.generation == self.generation else None
 
     def _end_frames(self) -> int | None:
         end = self._end

@@ -26,3 +26,8 @@ class PairingState:
 class PhoneSeen(Event, feature="pairing"):
     id: str
     at: str
+
+
+@dataclass(frozen=True)
+class HomeUrlChanged(Event, feature="pairing"):
+    url: str | None
