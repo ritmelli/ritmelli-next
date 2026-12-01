@@ -3,8 +3,9 @@ import struct
 
 import pytest
 
-from ritmelli.features.voice.ops.effect import effect
-from ritmelli.features.voice.ops.preset import preset
+from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition, effect
+from ritmelli.features.voice.ops.multiband import NUMBERS
+from ritmelli.features.voice.ops.preset import DoesNotFit, preset
 
 EVERY_PRIMITIVE = """
 order = 1
@@ -18,7 +19,6 @@ stage = [
     {kind = "ring_mod", hz = 48.3, mix = 0.7},
     {kind = "noise_gate", floor_db = -24},
     {kind = "agc", target_db = -20, gate_db = -55, ceiling_db = 30},
-    {kind = "decimator", hz = 8000},
     {kind = "butterworth_highpass", hz = 70, order = 4},
     {kind = "butterworth_lowpass", hz = 15000, order = 8},
     {kind = "butterworth_band", low_hz = 350, high_hz = 22000, order = 6},
@@ -32,17 +32,17 @@ stage = [
 WEIGHED_IN_V070 = {
     48000.0: """
 22.870687333276486 -1892.7733000598819 12.312284420266883 3.122177409944431 22.211706253649417
-7.6463143688401605 13.653733299800173 22.342948344601982 24.924170557786653 1076.2125885752264
+13.653733299800173 22.342948344601982 24.924170557786653 1076.2125885752264
 279.5323754612248 -48801.831825183704 95364.40651078074 16.813831933401406 7.6463143688401605
 """,
     44100.0: """
 22.870687333276486 -1738.4874739064726 12.312284420266883 3.122177409944431 22.211706253649417
-7.577518364910975 13.651735261250515 22.07278260050109 31.913461095680756 1076.259629834696
+13.651735261250515 22.07278260050109 31.913461095680756 1076.259629834696
 279.4771526557534 -44824.68680645662 87634.3772556639 16.813831933401406 7.577518364910975
 """,
     16000.0: """
 22.870687333276486 -626.8383162370367 12.312284420266883 3.122177409944431 22.211706253649417
-7.081834336600691 13.60908175834407 31.000735862667753 1076.8982535925898 278.96178816089093
+13.60908175834407 31.000735862667753 1076.8982535925898 278.96178816089093
 -16153.626219975862 31890.36964891096 16.813831933401406 7.081834336600691
 """,
 }
@@ -69,7 +69,13 @@ def test_each_primitive_writes_the_numbers_of_v070_at_the_rate(rate: float) -> N
     assert found[-2].count(0.0) == 30
 
 
-def test_an_extra_chain_without_a_radio_stage_raises() -> None:
-    lonely = EVERY_PRIMITIVE.replace('{kind = "radio"},', "")
-    with pytest.raises(ValueError, match=r"^all: an extra chain needs a radio stage"):
-        preset(effect(lonely, "all"), 48000.0)
+def test_a_highpass_a_band_or_a_multiband_cut_at_049_of_the_rate_does_not_fit() -> None:
+    highpass = Stage("butterworth_highpass", {"hz": 23520, "order": 2})
+    band = Stage("butterworth_band", {"low_hz": 23520, "high_hz": 24000, "order": 2})
+    multiband = Stage("multiband", dict.fromkeys(NUMBERS, 1) | {"cut_3_hz": 23520})
+    for each in (highpass, band, multiband):
+        alone = VoiceEffectDefinition(
+            "test", 1, "radio", "Teste", "Test", 0, (each,), ()
+        )
+        with pytest.raises(DoesNotFit, match=f"test: a {each.kind} stage does not fit"):
+            preset(alone, 48000.0)

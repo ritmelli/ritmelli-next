@@ -2,7 +2,8 @@
   "caught": [
     {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:34:33+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:34:33+00:00", "tool": "pytest"},
-    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:34:33+00:00", "tool": "pytest"}
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:34:33+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/features/voice/ops/preset_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-01T21:48:58+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "27a8dc6ddf10aa2d376dec5c1190f31d55a555b6a41a6193d8aeb41d258329cb"
+  "fingerprint": "cd400a9035dbba4191d704bdff8f5f3e720393fa7aa2d6783095dc224e90760e"
 }

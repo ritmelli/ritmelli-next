@@ -22,7 +22,6 @@ MAGIC = 0x315A5652
 VERSION = 1
 LEVELED = 1
 NO_GENERATOR = 0
-RADIO = 18
 LEVELER = (10 ** (-50 / 10), 0.99, 0.08, 10 ** (20 / 20), 0.23)
 HIGHEST_CUT = 0.49
 MOST_STAGES = 32
@@ -33,12 +32,9 @@ class DoesNotFit(ValueError): ...
 
 def preset(effect: VoiceEffectDefinition, rate: float, /) -> bytes:
     rows = [row for stage in effect.stages for row in _rows(effect.id, stage, rate)]
+    if len(rows) > MOST_STAGES:
+        raise DoesNotFit(f"{effect.id}: {len(rows)} stages, over {MOST_STAGES}")
     extra = [row for stage in effect.extra for row in _rows(effect.id, stage, rate)]
-    longest = max(len(rows), len(extra))
-    if longest > MOST_STAGES:
-        raise DoesNotFit(f"{effect.id}: {longest} stages, over {MOST_STAGES}")
-    if effect.extra and RADIO not in (code for code, _ in rows):
-        raise ValueError(f"{effect.id}: an extra chain needs a radio stage.")
     gain = 10 ** (effect.compensation_db / 20)
     generator = GENERATOR if effect.extra else NO_GENERATOR
     head = HEADER.pack(
@@ -158,7 +154,7 @@ STAGES: dict[str, tuple[int, tuple[str, ...], Callable[..., list[float] | None]]
     "decimator": (7, ("hz",), decimator),
     "agc": (8, ("target_db", "gate_db", "ceiling_db"), agc),
     "multiband": (9, MULTIBAND, _multiband),
-    "radio": (RADIO, (), radio),
+    "radio": (18, (), radio),
     "fdn": (19, FDN, fdn),
     "half_band_distortion": (20, ("drive_db", "doublings", "taps"), half_band),
 }

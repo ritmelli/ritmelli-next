@@ -3,7 +3,6 @@ import struct
 import pytest
 
 from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition, effect
-from ritmelli.features.voice.ops.multiband import NUMBERS
 from ritmelli.features.voice.ops.preset import DoesNotFit, preset
 
 EVERY_STAGE = """
@@ -79,15 +78,6 @@ def test_a_filter_cut_at_049_of_the_rate_or_above_leaves_the_chain() -> None:
     high = Stage("peak", {"hz": 23520, "gain_db": 6, "q": 1})
     steep = Stage("butterworth_lowpass", {"hz": 23520, "order": 2})
     assert preset(chain(high, steep), 48000.0) == preset(chain(), 48000.0)
-
-
-def test_a_highpass_a_band_or_a_multiband_cut_at_049_of_the_rate_does_not_fit() -> None:
-    highpass = Stage("butterworth_highpass", {"hz": 23520, "order": 2})
-    band = Stage("butterworth_band", {"low_hz": 23520, "high_hz": 24000, "order": 2})
-    multiband = Stage("multiband", dict.fromkeys(NUMBERS, 1) | {"cut_3_hz": 23520})
-    for each in (highpass, band, multiband):
-        with pytest.raises(DoesNotFit, match=f"test: a {each.kind} stage does not fit"):
-            preset(chain(each), 48000.0)
 
 
 def test_a_chain_of_32_stages_fits_and_one_of_33_does_not() -> None:

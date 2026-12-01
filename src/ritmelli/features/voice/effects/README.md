@@ -50,7 +50,7 @@ The kinds from `peak` to `phaser` do what a plugin of pedalboard did in v0.7.0, 
 each of their numbers is rounded to a 32-bit float, as pedalboard kept it. The others do what a stage of `fx.py` did in
 v0.7.0, with their numbers as written. A peak, a shelf or a lowpass at 0.49 of the rate or above leaves the chain. A
 Butterworth highpass or a multiband cut there does not fit. A band ends there, and does not fit when it starts there. A
-chain, or an extra, of more than 32 stages does not fit in the filter.
+chain of more than 32 stages does not fit in the filter.
 
 A new effect is one file here, in a PR of `Kind: voice-effect`, with no test: `effects_test.py`, one folder up, loads
 each effect and writes its preset.
