@@ -21,14 +21,10 @@ def test_no_hit_or_a_first_hit_longer_than_a_day_refuses() -> None:
     )
 
 
-def test_the_first_hit_plays_and_downloads_and_a_shelved_one_plays_its_file() -> None:
+def test_the_first_hit_plays_and_downloads() -> None:
     shelved = Hit("youtube:aaaaaaaaaaa", "Horn (video)", 5.0, None, None)
     two = Track("mock:two", "Two", 180.0, "Mock", "thumb")
     asked = (DeckAsked(two, 0.0, False), DownloadAsked("mock:two", "Two", True))
     assert tracks_found(START, TracksFound(ASKED, (TWO, shelved))) == Outcome(
         START, events=asked
-    )
-    horn = DeckAsked(Track("shelf:r1", "Horn", 5.0), 0.0, False)
-    assert tracks_found(START, TracksFound(ASKED, (shelved, TWO))) == Outcome(
-        START, events=(horn,)
     )

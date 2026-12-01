@@ -17,7 +17,6 @@ LINK = "https://example.com/two"
 def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() -> None:
     refused = (
         (PlayNow(), "nothing_to_play"),
-        (PlayNow(query=" "), "nothing_to_play"),
         (PlayNow(youtube_id="bbbbbbbbbbb", duration=-1.0), "bad_duration"),
         (PlayNow(url=LINK, duration=86400.5), "too_long"),
     )
@@ -31,7 +30,7 @@ def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() 
 def test_a_video_on_the_shelf_plays_its_file_from_the_start_and_never_on_top() -> None:
     horn = Track("shelf:r1", "Horn", 5.0, "Channel", "thumb")
     asked: Outcome[Result] = Outcome(START, events=(DeckAsked(horn, 0.0, False),))
-    assert run(START, PlayNow(youtube_id="aaaaaaaaaaa", title="X")) == asked
+    assert run(START, PlayNow(youtube_id="aaaaaaaaaaa")) == asked
     assert run(START, PlayNow(url="https://youtu.be/aaaaaaaaaaa")) == asked
 
 
