@@ -41,8 +41,8 @@ def _plain(text: str, dropped: re.Pattern[str], /) -> str:
 
 def _unasked(text: str, hit: Hit, /) -> bool:
     asked = f" {_plain(text, NOT_A_LETTER_OR_DIGIT)} "
-    versions = VERSION.findall(_plain(hit.title, NOT_A_LETTER_OR_DIGIT))
-    return any(f" {word} " not in asked for word in versions)
+    version = VERSION.search(_plain(hit.title, NOT_A_LETTER_OR_DIGIT))
+    return version is not None and f" {version[0]} " not in asked
 
 
 def _same_song(song: str, hit: Hit, /) -> bool:
@@ -54,11 +54,7 @@ def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
     refs = (deck.ref, *queue.played, *(each.ref for each in queue.items))
     seen = {video_of(state, ref) for ref in refs}
     song = _plain(BRACKETS.sub(" ", deck.title.split(" - ")[-1]), NOT_A_LETTER)
-    fits = (
-        hit
-        for hit in hits
-        if video_of(state, hit.ref) not in seen and not _same_song(song, hit)
-    )
+    fits = (hit for hit in hits if hit.ref not in seen and not _same_song(song, hit))
     return next(fits, None)
 
 

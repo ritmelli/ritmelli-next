@@ -29,8 +29,8 @@ class Request(Command):
     """text is what to search for, and the spaces at its ends do not count.
     mode now plays the hit in place of the deck.
     another picks a hit that is not on the deck, in the queue or played, nor another
-    version of the song on the deck. Without another, exact_title passes over a live,
-    remix or other version that the text does not name."""
+    version of the song on the deck. Without another, exact_title prefers a hit that
+    is not a live, remix or other version the text does not name."""
 
     TIMEOUT = Constant(30.0, "s", why="A request waits on a search, as a search does.")
 

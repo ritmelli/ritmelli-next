@@ -11,11 +11,14 @@ ONE = Track("shelf:r1", "One", 180.0)
 VIDEO = "youtube:abcdefghijk"
 
 
-def test_a_loading_record_counts_as_its_video_and_a_mock_ref_does_not() -> None:
+def test_a_loading_record_counts_as_its_video_and_a_mock_or_a_link_does_not() -> None:
     loading = SHELF.put(PlaybackState(ONE, "loading", starting=True))
     assert retire(loading)[QueueState].played == (VIDEO,)
     mock = State().put(PlaybackState(Track("mock:one", "One"), "playing"))
     assert retire(mock)[QueueState].played == ()
+    pasted = Track("youtube:https://example.com/song", "Song")
+    link = State().put(PlaybackState(pasted, "playing"))
+    assert retire(link)[QueueState].played == ()
 
 
 def test_the_same_video_twice_in_a_row_is_played_once() -> None:

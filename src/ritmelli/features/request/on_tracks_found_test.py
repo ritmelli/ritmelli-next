@@ -21,7 +21,7 @@ ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
 HEARD = Hit("youtube:heard123456", "Heard", 100.0, None, None)
 LIVE = Hit("youtube:livelive123", "Tide (Ao Vivo)", 100.0, None, None)
-LIVE_REMIX = Hit("youtube:liveremix12", "Tide (Ao Vivo) [Remix]", 100.0, None, None)
+REMIX = Hit("youtube:remix123456", "Tide (Remix)", 100.0, None, None)
 SPED = Hit("youtube:spedup12345", "Tide (Speed Up)", 100.0, None, None)
 EIGHT_D = Hit("youtube:eightd12345", "Tide 8D", 100.0, None, None)
 ACOUSTIC = Hit("youtube:acoustic123", "Tide (Acústico)", 100.0, None, None)
@@ -94,7 +94,7 @@ def test_an_idle_deck_plays_a_new_hit_now_even_for_the_queue() -> None:
 
 
 def test_another_skips_the_deck_the_queue_the_played_and_the_song_on_deck() -> None:
-    deck = replace(SHELF_ONE, title="Band - Tide (Official Video)")
+    deck = replace(SHELF_ONE, title="Band - Tide 2 (Official Video)")
     queue = QueueState((Entry("q2", "shelf:r2", "Two"),), played=(HEARD.ref,))
     start = SHELF.put(queue).put(PlaybackState(deck, "playing"))
     taken = (ONE, TWO, HEARD, LIVE)
@@ -108,5 +108,5 @@ def test_exact_title_passes_over_a_version_unless_the_text_names_it() -> None:
     versions = (LIVE, SPED, EIGHT_D, ACOUSTIC)
     assert exact("tide", (*versions, NEW)) == plays(NEW)
     assert exact("tide", versions) == plays(LIVE)
-    assert exact("Tide ao vivo", (LIVE_REMIX, LIVE)) == plays(LIVE)
+    assert exact("Tide ao vivo remixed", (REMIX, LIVE)) == plays(LIVE)
     assert found(State(), (LIVE, NEW), "now") == plays(LIVE)
