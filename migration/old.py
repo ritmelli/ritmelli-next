@@ -20,7 +20,7 @@ READERS: dict[str, Callable[[Any], object]] = {
     "voice.muted": lambda seen: seen["mic_mute"],
     "voice.monitor": lambda seen: seen["voice_monitor"],
     "voice.monitor_volume": lambda seen: seen["voice_mon_vol"],
-    "reply.title": lambda seen: seen["reply"] and seen["reply"]["entry"]["title"],
+    "reply.title": lambda seen: seen["reply"].get("entry", {}).get("title"),
 }
 PLAYED = {"repeat": "loop", "on_top": "por_cima"}
 

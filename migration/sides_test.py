@@ -29,7 +29,7 @@ OLD_STATE = {
 }
 NEW_STATE = {
     "queue": {
-        "items": [{"qid": "q0", "title": "One"}, {"qid": "q1", "title": "Two"}],
+        "items": [{"qid": "q0", "title": "Two"}, {"qid": "q1", "title": "One"}],
         "shuffle": 0,
     },
     "playback": {"repeat": 1},

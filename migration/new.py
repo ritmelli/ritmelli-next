@@ -5,6 +5,7 @@ from typing import Any
 
 type Ask = Callable[[str, object], Any]
 
+NO_DATA: dict[str, object] = {}
 READERS: dict[str, Callable[[Any], object]] = {
     "deck.title": lambda seen: (
         seen["playback"]["track"] and seen["playback"]["track"]["title"]
@@ -24,7 +25,7 @@ READERS: dict[str, Callable[[Any], object]] = {
     "voice.muted": lambda seen: seen["voice"]["muted"],
     "voice.monitor": lambda seen: seen["voice"]["monitor"],
     "voice.monitor_volume": lambda seen: seen["voice"]["monitor_volume"],
-    "reply.title": lambda seen: seen["reply"] and seen["reply"]["data"]["title"],
+    "reply.title": lambda seen: (seen["reply"].get("data") or NO_DATA).get("title"),
 }
 COMMANDS = (
     "skip play_queued volume move remove clear shuffle play monitor monitor_volume"

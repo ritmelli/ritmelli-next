@@ -155,7 +155,7 @@ def _stepped(bases: dict[str, str], observe: list[str], step: dict[str, Any]) ->
     seen: dict[str, Any] = {}
     for name, (look, actions) in SIDES.items():
         ask = partial(_asked, bases[name])
-        answered = None
+        answered: object = {}
         if "action" in step:
             try:
                 reply = actions[step["action"]](ask, step.get("args", {}))
