@@ -1,0 +1,99 @@
+import ast
+from pathlib import Path
+
+import command_cases_packed as rule
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNNER = "from ritmelli.testing import run\n"
+REFUSED = """\
+def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> None:
+    example = Enqueue(**json.loads(json.dumps(Enqueue.EXAMPLE)))
+    refused = (
+        (example, "not_on_shelf"),
+        (Enqueue(), "nothing_to_queue"),
+        (Enqueue(url="file:///x"), "bad_video"),
+        (Enqueue(youtube_id="dQw4w9WgXcQ", duration=-1.0), "bad_duration"),
+        (Enqueue(youtube_id="dQw4w9WgXcQ", duration=86400.5), "too_long"),
+    )
+    assert [run(State(), each) for each, _ in refused] == [
+        Outcome(State(), rejected=Rejected(f"queue.{key}")) for _, key in refused
+    ]
+"""
+STARTS = """\
+def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past() -> (
+    None
+):
+    history = QueueState(history=(ONE,))
+    two = PlaybackState(TWO, "loading", anchor=Anchor(0, 3.0), starting=True)
+    queue = QueueState(items=(Entry("q0", "mock:two", "Two"),), next_qid=1)
+    assert run(State().put(history).put(two), Previous()) == Outcome(
+        State().put(queue).put(LOADING),
+        effects=(RESOLVE,),
+        result=WentBack("previous"),
+    )
+    held = replace(two, status="paused", anchor=Anchor(0, 30.0))
+    for start in (State().put(history).put(held), State().put(two)):
+        assert run(start, Previous()) == Outcome(
+            start, rejected=Rejected("queue.loading")
+        )
+"""
+BOTH_VALUES = """\
+def test_the_same_value_as_before_changes_nothing() -> None:
+    on = QueueState(items=(Q2, Q1), shuffle=True, built_order=("q1", "q2"))
+    off = QueueState(items=(Q2, Q1))
+    assert [run(on, Shuffle(on=True)), run(off, Shuffle(on=False))] == [
+        Outcome(State().put(on)),
+        Outcome(State().put(off)),
+    ]
+"""
+SPANS = """\
+def copies(texts: dict[str, list[str]]) -> abc.Iterator[str]:
+    places: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    for path, n in [(p, n) for p in texts for n, t in enumerate(texts[p]) if t]:
+        places[texts[path][n]].append((path, n))
+    pairs = [(x, y) for s in places.values() for x in s for y in s if x[0] < y[0]]
+    for (a, i), (b, j) in pairs:
+        counted = [n for n in run(texts[a], texts[b], i, j) if texts[a][n]]
+"""
+ONE_MORE = """
+
+def test_one_more_packed_case() -> None:
+    for start in (ONE, TWO):
+        assert run(start, Previous())
+"""
+CASES = {
+    "#586": ("queue/enqueue_test.py", 24, REFUSED, 33),
+    "#623": ("queue/previous_test.py", 50, STARTS, 62),
+    "#498": ("queue/shuffle_test.py", 40, BOTH_VALUES, 43),
+}
+each = pytest.mark.parametrize(
+    ("path", "start", "source", "line"), CASES.values(), ids=CASES
+)
+
+
+def hits(path: str, source: str) -> list[tuple[int, str]]:
+    return rule.check(Path(path), ast.parse(source), source)
+
+
+@each
+def test_each_occurrence_fails_at_its_line(
+    path: str, start: int, source: str, line: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rule, "HELD", {})
+    above = RUNNER + "\n" * (start - 2)
+    assert hits(f"src/ritmelli/features/{path}", above + source) == [
+        (line, rule.MESSAGE)
+    ]
+
+
+def test_a_file_with_no_runner_passes() -> None:
+    assert hits("tools/lint/line_copied_between_scripts.py", SPANS) == []
+
+
+def test_the_features_pass_and_a_held_file_fails_with_one_more_packed_case() -> None:
+    files = sorted((ROOT / "src/ritmelli/features").rglob("*.py"))
+    sources = {p.relative_to(ROOT).as_posix(): p.read_text("utf-8") for p in files}
+    assert [path for path, source in sources.items() if hits(path, source)] == []
+    more = {path: len(hits(path, sources[path] + ONE_MORE)) for path in rule.HELD}
+    assert more == {path: held + 1 for path, held in rule.HELD.items()}

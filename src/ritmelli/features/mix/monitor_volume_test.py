@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from ritmelli.audio.effects import SetMonitorGain
 from ritmelli.features.mix.monitor_volume import MonitorVolume, MonitorVolumeSet
 from ritmelli.features.mix.state import MixState
@@ -17,12 +19,10 @@ def test_the_example_goes_to_the_headphones_and_the_settings() -> None:
     )
 
 
-def test_a_level_past_either_end_is_that_end() -> None:
-    assert [run(MixState(), MonitorVolume(level)) for level in (1.5, -0.5)] == [
-        Outcome(
-            State().put(MixState(monitor_volume=end)),
-            effects=(SetMonitorGain(end), SaveSettings("mix.monitor_volume", end)),
-            result=MonitorVolumeSet(end),
-        )
-        for end in (1.0, 0.0)
-    ]
+@pytest.mark.parametrize(("level", "end"), [(1.5, 1.0), (-0.5, 0.0)])
+def test_a_level_past_either_end_is_that_end(level: float, end: float) -> None:
+    assert run(MixState(), MonitorVolume(level)) == Outcome(
+        State().put(MixState(monitor_volume=end)),
+        effects=(SetMonitorGain(end), SaveSettings("mix.monitor_volume", end)),
+        result=MonitorVolumeSet(end),
+    )
