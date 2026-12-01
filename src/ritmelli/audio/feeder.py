@@ -10,7 +10,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.loudness.meter import Loudness, gain_db
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S
 
 
 class Decoder(Protocol):
@@ -26,6 +28,32 @@ class Feed(NamedTuple):
     generation: int
     stream: str
     seconds: float
+    measure: bool
+
+
+class Measuring:
+    def __init__(self, deck: Deck, feed: Feed) -> None:
+        self._deck = deck
+        self._feed = feed
+        self._loudness = Loudness()
+        self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
+
+    def hear(self, block: NDArray[np.float32]) -> None:
+        if not self._feed.measure:
+            return
+        self._loudness.hear(block)
+        if self._guesses and self._loudness.seconds >= self._guesses[0]:
+            del self._guesses[0]
+            self._mark(False)
+
+    def stop(self, whole: bool) -> None:
+        if whole or self._guesses:
+            self._mark(whole)
+
+    def _mark(self, whole: bool) -> None:
+        lufs = self._loudness.lufs()
+        if lufs is not None:
+            self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
 
 
 class Feeder:
@@ -76,14 +104,21 @@ class Feeder:
 
     def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
         limit = self._stream_ahead if feed.stream.startswith("http") else self._ahead
+        measuring = Measuring(self._deck, feed)
         frames = 0
+        reason = "the decoder gave no audio"
+        whole = feed.seconds == 0
         try:
             while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
                 self._until(feed, partial(self._put, feed.generation, block, limit))
                 frames += len(block)
+                measuring.hear(block)
         except Exception as error:
-            return frames, str(error)
-        return frames, "the decoder gave no audio"
+            reason = str(error)
+            whole = False
+        if self._wants(feed):
+            measuring.stop(whole)
+        return frames, reason
 
     def _put(self, generation: int, block: NDArray[np.float32], limit: int) -> bool:
         kept = self._capacity - self._deck.space()

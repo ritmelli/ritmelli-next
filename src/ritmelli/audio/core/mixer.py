@@ -6,7 +6,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import NDArray
 
-from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.deck import Deck, Measure
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.messages import (
     BLOCK,
@@ -17,6 +17,7 @@ from ritmelli.audio.messages import (
     Ended,
     Failed,
     Load,
+    Measured,
     MonitorMusic,
     MonitorVoice,
     MusicGain,
@@ -35,6 +36,7 @@ class Loaded:
     token: int
     started: bool
     over: bool
+    measure: Measure | None
 
 
 class Mixer:
@@ -70,6 +72,8 @@ class Mixer:
             self._apply(self._inbox.popleft())
         self._music.fill(0.0)
         for index, loaded in enumerate(self._loaded):
+            if loaded is not None:
+                self._measured(self._decks[index], loaded)
             if loaded is not None and not loaded.over:
                 self._play(self._decks[index], loaded)
         np.multiply(self._music, max(self._gain, self._music_level), out=self._game)
@@ -97,7 +101,7 @@ class Mixer:
         match command:
             case Load():
                 self._decks[command.deck].switch(command.generation, command.seconds)
-                self._loaded[command.deck] = Loaded(command.token, False, False)
+                self._loaded[command.deck] = Loaded(command.token, False, False, None)
             case Unload():
                 self._loaded[command.deck] = None
             case MusicGain():
@@ -110,6 +114,12 @@ class Mixer:
                 self.mute = command.on
             case _:
                 pass
+
+    def _measured(self, deck: Deck, loaded: Loaded) -> None:
+        measure = deck.measure
+        if measure is not None and measure is not loaded.measure:
+            loaded.measure = measure
+            self._outbox.append(Measured(loaded.token, measure.lufs, measure.whole))
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:
         seconds = deck.seconds

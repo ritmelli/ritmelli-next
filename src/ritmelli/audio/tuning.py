@@ -24,3 +24,7 @@ AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the so
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
+LOUDNESS_GUESS_S = Constant(8.0, "s", why="A stream with no measure gets a gain early.")
+LOUDNESS_LATE_GUESS_S = Constant(30.0, "s", why="A second guess, from more audio.")
+LOUDNESS_TARGET = Constant(-11.0, "LUFS", why="The level of Spotify's loud mode.")
+LOUDNESS_CEILING_DB = Constant(9.0, "dB", why="Lifts songs down to -20 LUFS; not hiss.")
