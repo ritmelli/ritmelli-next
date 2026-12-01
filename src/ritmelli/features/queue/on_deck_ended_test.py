@@ -16,7 +16,9 @@ def test_the_first_entry_loads_the_track_goes_to_history_and_the_error_stays() -
     queue = QueueState(items=(Entry("q1", "mock:one", "One"),))
     start = State().put(queue).put(PlaybackState(ENDS, error=refused))
     one = Track("mock:one", "One")
-    deck = PlaybackState(one, "loading", error=refused, anchor=Anchor(0, 0.0))
+    deck = PlaybackState(
+        one, "loading", error=refused, anchor=Anchor(0, 0.0), starting=True
+    )
     after = State().put(QueueState(history=(ENDS,))).put(deck)
     assert deck_ended(start, DeckEnded(LOAD, 9, 180.0)) == Outcome(
         after, effects=(Resolve("mock:one", lane="deck.load"),)
