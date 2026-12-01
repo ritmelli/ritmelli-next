@@ -13,7 +13,15 @@ from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.device import Memory
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
-from ritmelli.audio.messages import BLOCK, AudioEvent, DryOut, Load, MusicGain, Started
+from ritmelli.audio.messages import (
+    BLOCK,
+    AudioEvent,
+    DryOut,
+    Load,
+    MonitorMusic,
+    MusicGain,
+    Started,
+)
 from ritmelli.audio.ring import Layout, Ring
 from ritmelli.audio.ring_test import NOW, opened
 from ritmelli.audio.ring_test import text as text
@@ -66,19 +74,20 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
     assert sound.meter() is None
     sound.use(Memory(), 123)
     sound.start()
-    sound.send(MusicGain(1.0))
+    sound.send(MusicGain(0.5))
+    sound.send(MonitorMusic(True, 1.0))
     sound.feed(Feed(1, "a.webm", 0.0))
     sound.send(Load(7, 0, 1, 0.0))
     assert heard.wait(Started, 1)
     meter, target = sound.meter(), int(record["alvo"][0])
-    played = bool((record["dados"][0] == 0.5).any())
+    played = bool((record["dados"][0] == 0.25).any())
     sound.stop()
     [started] = [event for event, _ in heard if isinstance(event, Started)]
     assert (started.token, started.seconds, target) == (7, 0.0, 123)
     assert {name for _, name in heard} == {"ritmelli-pump"}
     assert meter is not None and meter.frame > started.frame
     assert (meter.ring, meter.readers, played) == (True, 1, True)
-    assert (meter.track, meter.out) == (0.5, 0.5)
+    assert (meter.track, meter.out) == (0.5, 0.25)
 
 
 def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -> None:
