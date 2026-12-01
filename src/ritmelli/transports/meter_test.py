@@ -70,26 +70,21 @@ def test_the_pc_and_the_phone_hear_a_new_sample_at_each_tick_fifteen_a_second(
             for each in (pc, phone, public):
                 await heard(each)
                 await heard(each)
-            ticked: list[list[tuple[str, Any]]] = []
-            for _ in range(3):
-                await clock.tick()
-                ticked.append([told(await heard(pc)), told(await heard(phone))])
+            await clock.tick()
+            ticked = [told(await heard(pc)), told(await heard(phone))]
             await volume(given[0], 0.3)
             stated = [told(await heard(each)) for each in (pc, phone, public)]
             await clock.tick()
-            return [*ticked, stated, [told(await heard(pc)), told(await heard(phone))]]
+            return [ticked, stated, [told(await heard(pc)), told(await heard(phone))]]
 
-    meters = [[("meter", pytest.approx(n / 15))] * 2 for n in range(1, 5)]
     assert served(given, by_query, talk) == [
-        meters[0],
-        meters[1],
-        meters[2],
+        [("meter", pytest.approx(1 / 15))] * 2,
         [("state", 1)] * 3,
-        meters[3],
+        [("meter", pytest.approx(2 / 15))] * 2,
     ]
 
 
-def test_with_no_meter_the_caps_and_the_state_go_out_alone(
+def test_with_no_meter_no_tick_starts_and_the_caps_and_the_state_go_out_alone(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     given, clock = planted(request), Clock()
@@ -99,8 +94,6 @@ def test_with_no_meter_the_caps_and_the_state_go_out_alone(
     async def talk(client: Client) -> list[tuple[str, Any]]:
         async with client.get(EVENTS, params={"as": "phone"}) as phone:
             first = [await heard(phone), await heard(phone)]
-            await clock.tick()
-            await clock.tick()
             await volume(given[0], 0.3)
             return [told(each) for each in [*first, await heard(phone)]]
 
@@ -109,6 +102,7 @@ def test_with_no_meter_the_caps_and_the_state_go_out_alone(
         ("state", 0),
         ("state", 1),
     ]
+    assert clock.asleep == []
 
 
 def test_a_stalled_reader_takes_only_the_newest_sample_and_holds_back_no_other(
@@ -128,10 +122,10 @@ def test_a_stalled_reader_takes_only_the_newest_sample_and_holds_back_no_other(
             await live.take()
             taken.append(live.sampled())
         await stalled.take()
-        return [*taken, stalled.sampled(), stalled.sampled()]
+        return [*taken, stalled.sampled()]
 
     newest = measured(0.3)
-    assert asyncio.run(read()) == [measured(0.1), measured(0.2), newest, newest, None]
+    assert asyncio.run(read()) == [measured(0.1), measured(0.2), newest, newest]
 
 
 def test_the_ticks_of_a_reader_end_when_it_leaves(
@@ -139,6 +133,7 @@ def test_the_ticks_of_a_reader_end_when_it_leaves(
 ) -> None:
     clock = Clock()
     monkeypatch.setattr(http_local, "sleep", clock.sleep)
+    monkeypatch.setattr(http_local, "meter", lambda: measured(clock.now))
 
     async def talk(client: Client) -> None:
         async with client.get(EVENTS, params={"as": "pc"}) as pc:

@@ -198,7 +198,8 @@ def app(
             can = {"role": role.value, "commands": caps(contract, role)}
             await response.write(_event("caps", can))
             streamed = _stream(request, response, newest, role_of)
-            await (_metered(newest, streamed) if role in METERED else streamed)
+            metered = role in METERED and meter() is not None
+            await (_metered(newest, streamed) if metered else streamed)
         finally:
             cancel()
         return response
