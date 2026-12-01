@@ -71,7 +71,11 @@ def test_a_phone_is_seen_at_its_first_api_request_and_again_only_300_s_later(
         role_of(request)
         counts.append(len(posted))
     assert counts == [1, 1, 2, 2, 2, 3, 3]
-    assert [each.id for each in posted] == ["p1", "p2", "p1"]
+    assert [(each.id, each.at[19:]) for each in posted] == [
+        ("p1", "+00:00"),
+        ("p2", "+00:00"),
+        ("p1", "+00:00"),
+    ]
 
 
 def test_the_events_of_a_disconnected_phone_say_so_and_end_and_another_phones_go_on(
