@@ -123,18 +123,22 @@ def test_nothing_is_deleted_when_the_old_file_or_the_shelf_file_did_not_open(
     here = tmp_path / "library"
     saved: Json = {"id": "fixture0001", "title": "S", "added": "2000", "file": "a.webm"}
     here.mkdir()
-    reasons: list[str] = []
+    (here / "a.webm").write_text("a.webm")
     events: list[Event] = []
-    for old, version in {b'[{"id": "fixture0002"': 1, b"[]": 2}.items():
-        (here / "library.json").write_bytes(old)
-        shelf_file: Json = {"version": version, "records": [saved], "imported": []}
-        disk.write(here / "shelf.json", shelf_file)
-        run.opened(tmp_path, State())
-        with pytest.raises(RuntimeError) as refused:
-            run.delete_audio(DeleteAudio("fixture0001", in_use=False), events.append)
-        reasons.append(str(refused.value))
+    (here / "library.json").write_bytes(b'[{"id": "fixture0002"')
+    disk.write(here / "shelf.json", {"version": 1, "records": [saved], "imported": []})
+    run.opened(tmp_path, State())
+    run.save_shelf(SaveShelf(()), events.append)
+    with pytest.raises(RuntimeError) as cut:
+        run.delete_audio(DeleteAudio("fixture0001", in_use=False), events.append)
+    (here / "library.json").write_bytes(b"[]")
+    disk.write(here / "shelf.json", {"version": 2, "records": [saved], "imported": []})
+    run.opened(tmp_path, State())
+    with pytest.raises(RuntimeError) as newer:
+        run.delete_audio(DeleteAudio("fixture0001", in_use=False), events.append)
 
-    assert reasons == [
+    assert [str(cut.value), str(newer.value)] == [
         "no audio file is deleted in this run: library/library.json does not open: Expecting ',' delimiter: line 1 column 22 (char 21). None of its records come in this run, and it is kept as it is",
         "no audio file is deleted in this run: library/shelf.json does not open: its version 2 is newer than 1. It is kept as it is, and the shelf is not saved in this run",
     ]
+    assert (here / "a.webm").read_text() == "a.webm"
