@@ -62,7 +62,7 @@ class Play(Command):
         if self.on_top is not None:
             on_top = self.on_top
         if on_top:
-            find = FindAudio(record.id)
+            find = FindAudio(record.id, lane="quick.find")
             return Outcome(state, effects=(find,), result=Played(on_top=True))
         deck = state[PlaybackState]
         same = deck.track is not None and deck.track.ref == ref
