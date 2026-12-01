@@ -1,6 +1,7 @@
 import re
 import secrets
 from datetime import UTC, datetime
+from typing import Literal
 
 import pytest
 
@@ -9,7 +10,7 @@ from ritmelli.ports.secret import run
 from ritmelli.ports.secret.effects import Draw, Drawn
 
 
-def drawn(kind: str) -> Drawn:
+def drawn(kind: Literal["code", "key"]) -> Drawn:
     sent = Draw(kind, "Android · Chrome")
     events: list[Event] = []
     run.draw(sent, events.append)

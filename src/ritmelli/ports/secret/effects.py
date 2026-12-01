@@ -1,11 +1,12 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from ritmelli.kernel import Effect, Event
 
 
 @dataclass(frozen=True)
 class Draw(Effect):
-    kind: str
+    kind: Literal["code", "key"]
     tag: str
 
 
