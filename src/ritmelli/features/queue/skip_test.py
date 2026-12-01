@@ -1,4 +1,4 @@
-from ritmelli.audio.effects import SilenceQuickSounds, StopDeck
+from ritmelli.audio.effects import ReadPosition, SilenceQuickSounds, StopDeck
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.skip import Skip, Stopped
 from ritmelli.features.queue.state import Entry, QueueState
@@ -23,6 +23,7 @@ def test_the_first_entry_loads_with_repeat_off_and_the_track_goes_to_history() -
                 starting=True,
             )
         ),
+        effects=(ReadPosition("save:mock:zero"),),
         reply_on=Resolve("mock:one", lane="deck.load"),
     )
 
@@ -38,3 +39,5 @@ def test_an_empty_queue_stops_the_deck_and_a_second_skip_refuses() -> None:
     assert run(stop.state, Skip()) == Outcome(
         stop.state, rejected=Rejected("queue.empty")
     )
+    playing = run(PlaybackState(zero, "playing"), Skip())
+    assert playing.effects[0] == ReadPosition("save:mock:zero")
