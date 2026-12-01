@@ -10,5 +10,5 @@
     {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:39:47+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:46:12+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "0c69b3953d54c5662e78b3a84eb1c4b49d051cd949691a251311e2c752cc969b"
+  "fingerprint": "1daad5f4b42d61d5506dd1daed55a39c665f317027c99308dfb7ac92f6b04078"
 }

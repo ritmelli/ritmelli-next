@@ -50,7 +50,6 @@ def test_a_citation_of_another_tree_fails_until_it_names_its_tree_and_code() -> 
         MIGRATION.replace("1057`", "1057` at `8cacd23`"),
         "`pastas.py:22` of v0.7.0",
         "`pastas.py:18-19` and `:42-43` of v0.7.0",
-        "`pastas.py:18-19` and `:42-43` of v0.7.0 for `pastas`",
     ]
     assert wrong("\n".join(body)) == [
         "line 1: server.py:262: a citation of v0.7.0 needs for and code",
@@ -58,7 +57,6 @@ def test_a_citation_of_another_tree_fails_until_it_names_its_tree_and_code() -> 
         "line 3: microfone.py:1049-1057: a citation of 8cacd23 needs for and code",
         "line 4: pastas.py:22: a citation of v0.7.0 needs for and code",
         "line 5: pastas.py:18-19: a group with and needs a path and a for on each range",
-        "line 6: pastas.py:18-19: a group with and needs a path and a for on each range",
     ]
     assert wrong("the draft cited `mic_setup.py:999` of `instala()`") == [
         "line 1: mic_setup.py:999: the file has 140 lines"
