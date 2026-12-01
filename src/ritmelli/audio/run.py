@@ -89,7 +89,9 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token, generation = next(attached.tokens), next(attached.generations)
     attached.loads = {token: effect}
-    attached.sound.feed(Feed(generation, effect.stream, effect.start, measure=False))
+    attached.sound.feed(
+        Feed(generation, effect.stream, effect.start, measure=False, repeat=False)
+    )
     attached.sound.send(Load(token, 0, generation, effect.start))
 
 

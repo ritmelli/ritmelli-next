@@ -172,6 +172,15 @@ def test_a_green_run_writes_each_catch_of_the_branch_once_and_verify_passes_on_i
     assert check.verify(tmp_path, "origin/main", "HEAD", "feature/x") == 0
 
 
+def test_a_detached_head_stops_the_run_with_a_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    forked(tmp_path, "      - run: |\n          uv run pytest\n")
+    git(tmp_path, "checkout", "-q", "--detach")
+    shown = (check.main(tmp_path), capsys.readouterr().out)
+    assert shown == (1, f"{check.DETACHED}\n")
+
+
 @pytest.mark.timeout(25)
 def test_verify_fails_after_a_change_to_a_file_of_the_pr_and_without_the_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
