@@ -3,8 +3,9 @@ import re
 from collections import abc, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+PYTEST_INI = (ROOT := Path(__file__).resolve().parents[2]) / "pytest.ini"
 HERE = Path(__file__).resolve().relative_to(ROOT)
+TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 FOLDERS = (".github", "filter", "installer", "src", "tools")
 SUFFIXES = (".ps1", ".yml", ".sh", ".bat", ".iss")
 TRIVIAL = r".{0,25}$|#Requires |\$\w+Preference = "
@@ -16,7 +17,7 @@ MESSAGE = "{} repeats {}. Keep one copy, in a place both files use."
 
 def script(path: Path) -> list[str]:
     lines = list(map(str.strip, (source := path.read_text("utf-8-sig")).splitlines()))
-    kept = [not path.name.endswith("_test.py")] * len(lines)
+    kept = [not any(map(path.match, TESTS))] * len(lines)
     for node in () if all(kept) else ast.walk(ast.parse(source)):
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             for n in range(node.lineno - 1, node.end_lineno or 0):
@@ -34,8 +35,7 @@ def scripts(root: Path) -> dict[str, list[str]]:
 def run(one: list[str], two: list[str], i: int, j: int) -> range:
     while i and j and one[i - 1] == two[j - 1]:
         i, j = i - 1, j - 1
-    same = [x == y for x, y in zip(one[i:], two[j:], strict=False)] + [False]
-    return range(i, i + same.index(False))
+    return range(i, i + [*map(str.__eq__, one[i:], two[j:]), False].index(False))
 
 
 def span(path: str, at: list[int], by: int) -> str:
