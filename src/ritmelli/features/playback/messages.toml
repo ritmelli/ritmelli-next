@@ -1,3 +1,11 @@
+["playback.nothing_on_deck"]
+en = "There's no record on the deck."
+pt = "Não há disco no prato."
+
+["playback.loading"]
+en = "The record is still loading."
+pt = "O disco ainda está carregando."
+
 ["playback.missing"]
 en = "That record is no longer on the shelf."
 pt = "Este disco não está mais na prateleira."
