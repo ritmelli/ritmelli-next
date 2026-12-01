@@ -1,6 +1,8 @@
 import sys
 import types
 from collections.abc import Callable, Iterator
+from fnmatch import fnmatchcase
+from itertools import count
 from typing import NoReturn
 
 import pytest
@@ -62,3 +64,15 @@ def no_real_effect(
     yield
     if reached:
         pytest.fail(reached[0])
+
+
+@pytest.fixture(autouse=True)
+def fresh_mocks() -> None:
+    for each, mock in list(sys.modules.items()):
+        if not fnmatchcase(each, "ritmelli.*.mock"):
+            continue
+        for name, kept in vars(mock).items():
+            if isinstance(kept, list | dict) and not name.startswith("__"):
+                kept.clear()
+            elif isinstance(kept, count):
+                setattr(mock, name, count(1))
