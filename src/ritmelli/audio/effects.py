@@ -5,6 +5,8 @@ from ritmelli.kernel import Effect, Event
 
 @dataclass(frozen=True)
 class SetMusicGain(Effect):
+    """The music plays at gain `level`, from 0 to 1."""
+
     level: float
 
 
@@ -32,6 +34,8 @@ class DeckStarted(Event):
 
 @dataclass(frozen=True)
 class DeckFailed(Event):
+    """The LoadDeck in `of` played nothing, and `reason` says why."""
+
     of: LoadDeck
     reason: str
 
@@ -95,9 +99,8 @@ class DeckMoved(Event):
 
 @dataclass(frozen=True)
 class ReadPosition(Effect):
-    """Reads the second of the track on the deck now. `tag` belongs to whoever asks,
-    the ref of the track it means to measure: it comes back in `of`, and the sound
-    does not read it."""
+    """`tag` belongs to whoever asks, the ref of the track it means to measure: it
+    comes back in `of`, and the sound does not read it."""
 
     tag: str
 
