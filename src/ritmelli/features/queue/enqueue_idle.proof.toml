@@ -1,0 +1,10 @@
+[seed.queue]
+next_qid = 2
+items = [{qid = "q1", ref = "mock:one", title = "One"}]
+
+[[step]]
+role = "phone"
+command = "enqueue"
+args = {youtube_id = "dQw4w9WgXcQ", title = "X", duration = 200.0}
+reply = {ok = true, data = {qid = "q2", position = 2, playing = true}}
+state = {"playback.status" = "playing", "playback.track" = {ref = "youtube:dQw4w9WgXcQ", title = "X", duration = 200.0}, "queue.items" = [{qid = "q1"}]}
