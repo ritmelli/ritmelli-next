@@ -14,9 +14,11 @@ from judge_test import NEW, OLD, SKIP, Run
 
 run = judge_test.run
 
-type Side = tuple[Callable[..., object], dict[str, Callable[[Any, Any], int]]]
+type Side = tuple[Callable[..., object], dict[str, Callable[[Any, Any], object]]]
 
-IGNORED: dict[str, Callable[[Any, Any], int]] = {"skip": lambda _, __: 200}
+IGNORED: dict[str, Callable[[Any, Any], object]] = {
+    "skip": lambda _, __: SimpleNamespace(status=200, read=lambda: b"{}")
+}
 START = {"deck.title": "One", "deck.status": "playing", "queue.titles": ["Two"]}
 STILL = 'deck.title="One" expected "Two" in 1 s'
 CASES: dict[str, tuple[dict[str, Side], str]] = {
@@ -33,7 +35,7 @@ CASES: dict[str, tuple[dict[str, Side], str]] = {
         f"old {STILL}",
     ),
     "the old side answers 500": (
-        {"old": (old.look, {"skip": lambda _, __: 500})},
+        {"old": (old.look, {"skip": lambda _, __: SimpleNamespace(status=500)})},
         "old replied 500",
     ),
 }

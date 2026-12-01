@@ -1,0 +1,126 @@
+import re
+import unicodedata
+from dataclasses import dataclass
+
+from ritmelli.features.playback.ops.resumed import resumed
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.numbered import numbered
+from ritmelli.features.queue.ops.place import place
+from ritmelli.features.queue.ops.shelved import shelved
+from ritmelli.features.queue.ops.take import take
+from ritmelli.features.queue.ops.too_long import too_long
+from ritmelli.features.queue.ops.video_of import video_of
+from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
+from ritmelli.kernel import Constant, Outcome, Rejected, Result, State, on
+from ritmelli.sources.effects import Hit, TracksFound
+
+SHORTEST_SONG = Constant(
+    4, "characters", why="A shorter name sits in too many titles to mark a version."
+)
+BRACKETS = re.compile(r"[(\[].*?[)\]]")
+NOT_A_LETTER = re.compile(r"[^a-z ]")
+NOT_A_LETTER_OR_DIGIT = re.compile(r"[^a-z0-9 ]")
+VERSION = re.compile(
+    r"\b(?:ao vivo|live|remix|slowed|sped up|speed up|acustic[oa]|acoustic|cover"
+    r"|karaoke|instrumental|reverb|8d|versao)\b"
+)
+
+
+@dataclass(frozen=True)
+class Requested(Result):
+    outcome: str
+    title: str | None
+    position: int | None
+
+
+def _plain(text: str, dropped: re.Pattern[str], /) -> str:
+    folded = unicodedata.normalize("NFKD", text.lower())
+    bare = "".join(each for each in folded if not unicodedata.combining(each))
+    return " ".join(dropped.sub(" ", bare).split())
+
+
+def _unasked(text: str, hit: Hit, /) -> bool:
+    asked = f" {_plain(text, NOT_A_LETTER_OR_DIGIT)} "
+    version = VERSION.search(_plain(hit.title, NOT_A_LETTER_OR_DIGIT))
+    return version is not None and f" {version[0]} " not in asked
+
+
+def _same_song(song: str, hit: Hit, /) -> bool:
+    return len(song) >= SHORTEST_SONG and song in _plain(hit.title, NOT_A_LETTER)
+
+
+def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
+    queue, deck = state[QueueState], state[PlaybackState].track or Track("", "")
+    refs = (deck.ref, *queue.played, *(each.ref for each in queue.items))
+    seen = {video_of(state, ref) for ref in refs}
+    song = _plain(BRACKETS.sub(" ", deck.title.split(" - ")[-1]), NOT_A_LETTER)
+    fits = (hit for hit in hits if hit.ref not in seen and not _same_song(song, hit))
+    return next(fits, None)
+
+
+def _chosen(state: State, event: TracksFound, choice: str, /) -> Hit | None:
+    if choice == "another":
+        return _other(state, event.hits)
+    if choice == "exact":
+        fits = (hit for hit in event.hits if not _unasked(event.of.text, hit))
+        return next(fits, event.hits[0])
+    return event.hits[0]
+
+
+def _picked(state: State, hit: Hit, /) -> Track:
+    record = shelved(state, hit.ref.removeprefix("youtube:"))
+    if record is None:
+        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
+    ref = f"shelf:{record.id}"
+    return Track(ref, record.title, record.duration, record.channel, record.thumb)
+
+
+def _asked(state: State, track: Track, title: str, /) -> Outcome[Requested]:
+    asked = DeckAsked(track, 0.0, False)
+    said = Requested("playing_now", title, None)
+    return Outcome(state, events=(asked,), result=said)
+
+
+def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
+    if too_long(track.duration):
+        return Outcome(state, rejected=Rejected("request.too_long"))
+    if now or state[PlaybackState].status in ("idle", "ended"):
+        return _asked(state, track, track.title)
+    entry = Entry(
+        "", track.ref, track.title, track.duration, track.channel, track.thumb
+    )
+    state, entry = numbered(state, entry)
+    state, at = place(state, entry, False)
+    return Outcome(state, result=Requested("queued", track.title, at + 1))
+
+
+def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
+    items, video = state[QueueState].items, video_of(state, track.ref)
+    same = [at for at, each in enumerate(items) if video_of(state, each.ref) == video]
+    if not same:
+        return _added(state, track, now)
+    taken = take(state, items[same[0]].qid) if now else None
+    if taken is None:
+        said = Requested("already_queued", track.title, same[0] + 1)
+        return Outcome(state, result=said)
+    return _asked(*taken, track.title)
+
+
+@on(TracksFound)
+def tracks_found(state: State, event: TracksFound, /) -> Outcome[Requested]:
+    if not event.hits:
+        return Outcome(state, result=Requested("not_found", None, None))
+    mode, _, choice = event.of.tag.partition(" ")
+    hit = _chosen(state, event, choice)
+    if hit is None:
+        return Outcome(state, result=Requested("no_other_found", None, None))
+    track = _picked(state, hit)
+    deck = state[PlaybackState]
+    deck_video = video_of(state, deck.track.ref) if deck.track else None
+    on_deck = deck_video == video_of(state, track.ref)
+    if on_deck and deck.status in ("loading", "playing", "paused"):
+        going = resumed(state)
+        said = Requested("already_playing", track.title, None)
+        return Outcome(going.state, effects=going.effects, result=said)
+    now = mode == "now" or deck.status == "paused"
+    return _queued(state, track, now)

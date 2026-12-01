@@ -100,6 +100,7 @@ class Door(BaseHTTPRequestHandler):
         volume = self.path == "/api/command/volume" and "level" in body
         self.send_response(200 if skip or play or volume else 409)
         self.end_headers()
+        self.wfile.write(b"{}")
         if skip and QUEUE:
             DECK[:] = [QUEUE.pop(0)["title"], "playing"]
         elif skip:
