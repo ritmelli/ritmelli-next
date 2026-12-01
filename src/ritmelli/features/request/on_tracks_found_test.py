@@ -5,7 +5,7 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
 from ritmelli.features.request.on_tracks_found import Requested, tracks_found
-from ritmelli.kernel import Outcome, State
+from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Hit, SearchTracks, TracksFound
 
 ADDED = "2026-01-01T00:00:00+00:00"
@@ -42,6 +42,8 @@ def test_no_hit_is_not_found_and_a_new_hit_plays_now_or_goes_before_similar() ->
     left = QueueState(items=(Q1, entry, similar), next_qid=6)
     queued = Requested("queued", "New", 2)
     assert found(start, (NEW,), "queue") == Outcome(start.put(left), result=queued)
+    over_a_day, refused = replace(NEW, duration=90000.0), Rejected("request.too_long")
+    assert found(start, (over_a_day,), "queue") == Outcome(start, rejected=refused)
 
 
 def test_the_video_on_the_deck_stays_and_goes_on_but_once_ended_plays_again() -> None:
@@ -59,14 +61,14 @@ def test_the_video_on_the_deck_stays_and_goes_on_but_once_ended_plays_again() ->
 
 
 def test_a_queued_video_is_never_added_twice_and_a_paused_deck_takes_it_now() -> None:
-    two = Entry("q2", "shelf:r2", "Two", 200.0)
-    queue = QueueState((Q1, two), shuffle=True, built_order=("q2", "q1"), next_qid=3)
+    two = Entry("q2", TWO.ref, "Two", 200.0)
+    queue = QueueState((Q1, two), shuffle=True, built_order=("q2", "q1"))
     playing = SHELF.put(queue).put(PlaybackState(ZERO, "playing"))
     paused = SHELF.put(queue).put(PlaybackState(ZERO, "paused"))
     already = Requested("already_queued", "Two", 2)
     assert found(playing, (TWO,), "queue") == Outcome(playing, result=already)
     left = paused.put(replace(queue, items=(Q1,), built_order=("q1",)))
-    taken = Track("shelf:r2", "Two", 200.0)
+    taken = Track(TWO.ref, "Two", 200.0)
     assert found(paused, (TWO,), "queue") == asked(left, taken, "Two")
 
 

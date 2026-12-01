@@ -6,9 +6,10 @@ from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
 from ritmelli.features.queue.ops.take import take
+from ritmelli.features.queue.ops.too_long import too_long
 from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
-from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.kernel import Outcome, Rejected, Result, State, on
 from ritmelli.sources.effects import Hit, TracksFound
 
 
@@ -34,6 +35,8 @@ def _asked(state: State, track: Track, title: str, /) -> Outcome[Requested]:
 
 
 def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
+    if too_long(track.duration):
+        return Outcome(state, rejected=Rejected("request.too_long"))
     if now or state[PlaybackState].status in ("idle", "ended"):
         return _asked(state, track, track.title)
     entry = Entry(

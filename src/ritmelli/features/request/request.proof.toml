@@ -3,7 +3,6 @@ status = "playing"
 track = {ref = "mock:three", title = "Three"}
 
 [seed.queue]
-next_qid = 2
 items = [{qid = "q1", ref = "mock:two", title = "Two"}]
 
 [[step]]
