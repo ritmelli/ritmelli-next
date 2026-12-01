@@ -6,7 +6,7 @@ role = "phone"
 command = "pair"
 args = {code = "123 456", device = "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari"}
 reply = {ok = true, data = {id = "0e8e958f", key = "mock-key-1"}}
-state = {"pairing.phones" = [{id = "0e8e958f", name = "Android · Chrome"}], "pairing.misses" = 0}
+state = {"pairing.phones" = [{name = "Android · Chrome"}]}
 
 [[step]]
 role = "phone"

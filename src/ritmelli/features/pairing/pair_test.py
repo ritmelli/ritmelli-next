@@ -6,7 +6,12 @@ from ritmelli.testing import run
 
 ANDROID = "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari"
 DEVICES = {
-    "": "",
+    "(iPad; CPU OS 17 like Mac OS X) CriOS/120 Safari": "iPad · Chrome",
+    "(Windows NT 10.0) Chrome/120 Safari Edg/120": "Windows · Edge",
+    "(Macintosh; Mac OS X 10_15) Firefox/120": "Mac · Firefox",
+    "(X11; Linux x86_64) Chrome/120 Safari OPR/106": "Linux · Opera",
+    "(Android 14) SamsungBrowser/23 Chrome/115 Safari": "Android · Samsung Internet",
+    "(iPhone; CPU iPhone OS 17 like Mac OS X) FxiOS/120 Safari": "iPhone · Firefox",
     "(iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604": "iPhone · Safari",
     "(Linux; Android 14) Chrome/120 Mobile Safari EdgA/120": "Android · Edge",
     "Dalvik/2.1.0 (Linux; U; Android 14)": "Android",
