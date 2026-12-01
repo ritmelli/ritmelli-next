@@ -124,7 +124,7 @@ import sys
 
 def test_run():
     sleep = [sys.executable, "-c", "import time; time.sleep(3)"]
-    subprocess.Popen(sleep, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(sleep)
     assert False
 """
 SLOW = "import time\n\n\ndef test_slow():\n    time.sleep(0.3)\n"
