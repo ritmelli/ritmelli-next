@@ -1,0 +1,38 @@
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One"},
+    {qid = "q2", ref = "mock:two", title = "Two", similar = true},
+    {qid = "q3", ref = "mock:three", title = "Three", similar = true},
+]
+shuffle = true
+built_order = ["q1", "q2", "q3"]
+
+[seed.autoplay]
+refused = ["mock:three"]
+
+[[step]]
+role = "remote"
+command = "remove"
+args = {qid = "q2"}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q1"}, {qid = "q3"}], "queue.built_order" = ["q1", "q3"], "autoplay.refused" = ["mock:three", "mock:two"]}
+
+[[step]]
+role = "phone"
+command = "remove"
+args = {qid = "q3"}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q1"}], "queue.built_order" = ["q1"], "autoplay.refused" = ["mock:three", "mock:two"]}
+
+[[step]]
+role = "pc"
+command = "remove"
+args = {qid = "q1"}
+reply = {ok = true}
+state = {"queue.items" = [], "queue.built_order" = [], "autoplay.refused" = ["mock:three", "mock:two"]}
+
+[[step]]
+role = "remote"
+command = "remove"
+args = {qid = "q1"}
+reply = {ok = false, status = 409, error = {key = "queue.gone"}}
