@@ -15,12 +15,12 @@ const PR = args.pr
 const BASE = args.base || 'main'
 
 const BRIEF = `The PR "${ID}", in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.
-Run every command in ${args.dir}: each Bash call starts with \`cd ${args.dir} &&\`, since the folder of a call does not carry to the next one, or uses \`git -C ${args.dir}\`; read and write each file of the clone by its path under ${args.dir}.${args.context ? `
+Run every command in ${args.dir}: each Bash call starts with \`cd "${args.dir}" &&\`, since the folder of a call does not carry to the next one, or uses \`git -C "${args.dir}"\`; read and write each file of the clone by its path under ${args.dir}.${args.context ? `
 Read also, before you start: ${args.context}` : ''}
 In a core PR, the line right after \`Kind: core\` is the owner's request${args.request ? `, exactly:
 ${args.request}` : ', as the spec gives it.'}`
 
-const HERE = `First run \`cd ${args.dir} && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.`
+const HERE = `First run \`cd "${args.dir}" && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false with the other fields empty.`
 const AWAY = `dir ${args.dir} is not the top of a worktree, or not a folder this session can reach`
 
 const LENSES = [

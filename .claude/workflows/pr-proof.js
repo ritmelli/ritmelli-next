@@ -12,7 +12,7 @@ const MODEL = args.model || 'opus'
 const PR = args.pr
 
 const BRIEF = `PR #${PR}, in the clone ${args.dir}, on the branch ${args.branch}. Its spec: ${args.spec}${args.section ? `, the section "${args.section}"` : ''}. A spec that starts with # is an issue of this repository: read it with \`gh issue view\`.
-Run every command in ${args.dir}: each Bash call starts with \`cd ${args.dir} &&\`, since the folder of a call does not carry to the next one, or uses \`git -C ${args.dir}\`; read and write each file of the clone by its path under ${args.dir}.${args.fix ? `
+Run every command in ${args.dir}: each Bash call starts with \`cd "${args.dir}" &&\`, since the folder of a call does not carry to the next one, or uses \`git -C "${args.dir}"\`; read and write each file of the clone by its path under ${args.dir}.${args.fix ? `
 After an earlier proof, a fix push came to this PR. The spec of that push: ${args.fix}.` : ''}`
 
 const TEXT = { type: 'string' }
@@ -36,7 +36,7 @@ const CLOSED = {
 phase('Prove')
 const proof = await agent(`${BRIEF}
 
-First run \`cd ${args.dir} && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false, the verdict FAIL and the other fields empty.
+First run \`cd "${args.dir}" && git rev-parse --show-toplevel\`. When it fails, or does not print the folder ${args.dir}, however either path is spelled, stop there and return \`in_dir\` false, the verdict FAIL and the other fields empty.
 Otherwise run the proof card of the spec on the head of now of the PR. Read the base and the head once, with \`gh pr view ${PR} --json baseRefName,headRefOid\`, and use \`origin/<base>\`.${args.note ? `
 The card was corrected after an earlier proof: ${args.note}
 Run the corrected card.` : ''}

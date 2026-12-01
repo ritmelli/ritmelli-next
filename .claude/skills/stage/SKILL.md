@@ -9,7 +9,7 @@ Read `AGENTS.md` and `.claude/rules.md` first, and follow them. `docs/process.md
 file has only the steps.
 
 Run each command as written, in a Bash call of its own. A command for a worktree runs in it, as the workflows do: the
-call starts with `cd <the worktree> &&`, or uses `git -C <the worktree>`.
+call starts with `cd "<the worktree>" &&`, or uses `git -C "<the worktree>"`.
 
 ## 1. Where you are
 
