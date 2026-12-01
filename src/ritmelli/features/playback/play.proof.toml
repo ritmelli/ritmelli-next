@@ -1,0 +1,37 @@
+[seed.library]
+shelf = [
+    {id = "r1", title = "One", duration = 200.0, youtube_id = "mockvideo01", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00"},
+    {id = "r2", title = "Horn", duration = 5.0, youtube_id = "mockvideo02", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00"},
+    {id = "r3", title = "Siren", duration = 200.0, youtube_id = "mockvideo03", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00", quick = true},
+]
+
+[seed.playback]
+track = {ref = "mock:one", title = "Mock one"}
+status = "playing"
+
+[[step]]
+role = "remote"
+command = "play"
+args = {id = "r1"}
+reply = {ok = true, data = {on_top = false}}
+state = {"playback.track" = {ref = "shelf:r1"}, "playback.status" = "playing", "queue.history" = [{ref = "mock:one"}]}
+
+[[step]]
+role = "phone"
+command = "play"
+args = {id = "r2"}
+reply = {ok = true, data = {on_top = true}}
+state = {"playback.on_top" = [{ref = "shelf:r2"}], "playback.track" = {ref = "shelf:r1"}}
+
+[[step]]
+role = "pc"
+command = "play"
+args = {id = "r3", on_top = true}
+reply = {ok = true, data = {on_top = true}}
+state = {"playback.on_top" = [{ref = "shelf:r2"}, {ref = "shelf:r3"}]}
+
+[[step]]
+role = "remote"
+command = "play"
+args = {id = "x"}
+reply = {ok = false, status = 409, error = {key = "playback.missing"}}
