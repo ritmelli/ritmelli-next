@@ -54,6 +54,7 @@ def test_the_thread_runs_as_pro_audio_with_a_1_ms_timer_until_undone(
     assert asked == ["begin 1", "end 1"]
 
 
+@pytest.mark.timeout(10)
 @pytest.mark.parametrize(("born", "left"), [(0x20, 0x8000), (0x4000, 0x4000)])
 def test_above_normal_raises_only_a_normal_process(
     monkeypatch: pytest.MonkeyPatch, born: int, left: int

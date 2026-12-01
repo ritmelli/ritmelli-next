@@ -27,8 +27,6 @@ class _Entry(ctypes.Structure):
         ("dwFlags", ctypes.c_uint32),
         ("szExeFile", ctypes.c_wchar * 260),
     ]
-    th32ProcessID: int
-    szExeFile: str
 
 
 def _processes() -> list[tuple[int, str]]:

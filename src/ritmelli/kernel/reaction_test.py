@@ -45,7 +45,7 @@ class Ticked(Event):
 
 
 class Loaded(Event):
-    of: Resolve
+    of: Resolve = Resolve("")
 
 
 def reaction(event: str, returns: str = "") -> str:

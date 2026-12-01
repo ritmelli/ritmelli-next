@@ -14,6 +14,7 @@ def now(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[float]]:
     children.close()
 
 
+@pytest.mark.timeout(10)
 def test_a_child_answers_40_requests_and_the_41st_goes_to_a_new_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -25,6 +26,7 @@ def test_a_child_answers_40_requests_and_the_41st_goes_to_a_new_one(
     assert first.wait(1.0) == 0
 
 
+@pytest.mark.timeout(5)
 def test_a_child_3600_s_old_answers_and_one_3601_s_old_is_replaced(
     now: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -36,6 +38,7 @@ def test_a_child_3600_s_old_answers_and_one_3601_s_old_is_replaced(
     assert asked("echo")[0] != pid
 
 
+@pytest.mark.timeout(5)
 def test_warm_reaches_a_child_idle_for_more_than_180_s(
     now: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -51,6 +54,7 @@ def test_warm_reaches_a_child_idle_for_more_than_180_s(
     assert asked("echo")[2] == ["echo", "echo", "echo", "warm", "echo"]
 
 
+@pytest.mark.timeout(10)
 def test_warm_swaps_a_child_59_s_from_its_end_and_not_one_60_s_from_it(
     now: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -1,0 +1,14 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/features/queue/on_deck_paused_test.py", "rule": "uv run ruff format --check", "time": "2026-12-01T15:08:59+00:00", "tool": "ruff format"},
+    {"file": "src/ritmelli/features/library/on_deck_heard_test.py", "rule": "local-hides-module-function", "time": "2026-12-01T15:09:29+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:12:56+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:12:56+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:12:56+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:12:56+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:29:09+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/update/download_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:29:09+00:00", "tool": "pytest"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:39:10+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "269310552d8a80403ba912017f901a53a3f735dd50b3209222e7ea7f0a466ee3"
+}

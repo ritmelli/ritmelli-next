@@ -1,0 +1,5 @@
+[[step]]
+role = "pc"
+command = "focus_window"
+args = {}
+reply = {ok = true}
