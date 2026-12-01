@@ -17,7 +17,7 @@ look = {color = "red"}
 
 
 def test_an_effect_with_no_stage_has_an_empty_chain() -> None:
-    echo = VoiceEffectDefinition("eco", 4, "ambiente", "Eco", "Echo", 2.7, ())
+    echo = VoiceEffectDefinition("eco", 4, "ambiente", "Eco", "Echo", 2.7, (), ())
     assert effect(ECHO, "eco") == echo
 
 
@@ -48,6 +48,7 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
         ECHO + "[[stage]]\nkind = 1\ndb = -4",
         ECHO.replace('"Echo"', '"Echo", es = "Eco"'),
         ECHO + "stage = 1",
+        ECHO + "extra = 1",
     )
     for text in broken:
         with pytest.raises(ValueError, match=r"^eco: "):
