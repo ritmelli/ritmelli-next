@@ -36,7 +36,7 @@ Where a piece sits on the screen ........... ui/src/layouts/
 A tuned number ............................. the tuning.py next to the code that uses it
 What is saved to disk ...................... src/ritmelli/storage/
 CORE, owner only: kernel/, update/, machine/, storage/legacy/, filter/, installer/, .github/, tools/,
-                  .claude/, sources/conformance.py, transports/, features/*_test.py, and every file at
+                  .claude/, sources/conformance_test.py, transports/, features/*_test.py, and every file at
                   the root but pyproject.toml and uv.lock
 ```
 
