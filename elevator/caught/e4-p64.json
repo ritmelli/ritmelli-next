@@ -9,5 +9,5 @@
     {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:42:24+00:00", "tool": "pytest"},
     {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:42:24+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "ad527a4ab65ca88e3f2ff46d988fa2c22f39351e70d79f9dbabbdb15263043c0"
+  "fingerprint": "8097073e9ef3c85d19a6e39dc9268d7037b7cbc916e3a2fe1e9efb66002b59c9"
 }
