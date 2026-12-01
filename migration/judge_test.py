@@ -17,9 +17,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SHELF = Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json")
-TITLES = {disc["id"]: disc["title"] for disc in json.loads(SHELF.read_text())}
+TITLES = {disc["id"]: disc["title"] for disc in json.loads(SHELF.read_text("utf-8"))}
 SAVED = Path(sys.argv[-1], "queue.json")
-DECK, QUEUE = [None, "idle"], json.loads(SAVED.read_text()) if SAVED.exists() else []
+DECK, QUEUE = [None, "idle"], json.loads(SAVED.read_text("utf-8")) if SAVED.exists() else []
 VOLUME = [0.6]
 SAID = []
 
@@ -73,8 +73,8 @@ import json, os, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text()
-SEED = json.loads(Path(sys.argv[-1]).read_text())
+Path(os.environ["LOCALAPPDATA"], "Ritmelli", "library", "library.json").read_text("utf-8")
+SEED = json.loads(Path(sys.argv[-1]).read_text("utf-8"))
 DECK = [SEED["playback"]["track"]["title"], "playing"]
 QUEUE = SEED["queue"]["items"]
 VOLUME = [0.6]
