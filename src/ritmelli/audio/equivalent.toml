@@ -1,0 +1,17 @@
+[[mutant]]
+file = "src/ritmelli/audio/ring.py"
+function = "Lap.__init__"
+change = "self._asked: tuple[Preset, int] | None = None -> pass"
+why = "The first lap with a ring sets it before any read: _aimed starts at None, so target != self._aimed holds. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/ring.py"
+function = "Lap.__init__"
+change = "self._fx_on = False -> pass"
+why = "The first lap with a ring sets it before _listen reads it: _aimed starts at None, so target != self._aimed holds. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/ring.py"
+function = "Lap.__init__"
+change = "False -> True"
+why = "The first lap with a ring sets _fx_on to False before _listen reads it: _aimed starts at None, so target != self._aimed holds."
