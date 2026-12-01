@@ -5,3 +5,7 @@ pt = "Não há disco no prato."
 ["playback.loading"]
 en = "The record is still loading."
 pt = "O disco ainda está carregando."
+
+["playback.nothing_to_resume"]
+en = "There's no record to resume."
+pt = "Não há disco para retomar."
