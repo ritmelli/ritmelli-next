@@ -18,5 +18,11 @@ def test_the_example_goes_to_the_headphones_and_the_settings() -> None:
 
 
 def test_a_level_past_either_end_is_that_end() -> None:
-    ends = [run(MixState(), MonitorVolume(level)).result for level in (1.5, -0.5)]
-    assert ends == [MonitorVolumeSet(1.0), MonitorVolumeSet(0.0)]
+    assert [run(MixState(), MonitorVolume(level)) for level in (1.5, -0.5)] == [
+        Outcome(
+            State().put(MixState(monitor_volume=end)),
+            effects=(SetMonitorGain(end), SaveSettings("mix.monitor_volume", end)),
+            result=MonitorVolumeSet(end),
+        )
+        for end in (1.0, 0.0)
+    ]
