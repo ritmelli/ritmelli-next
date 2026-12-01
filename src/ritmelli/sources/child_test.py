@@ -20,8 +20,8 @@ def gone(request: Mapping[str, Any], _: Callable[[float], None]) -> object:
     raise LookupError(f"{request['text']} is gone")
 
 
-def blocked(request: Mapping[str, Any], _: Callable[[float], None]) -> object:
-    raise RuntimeError(f"{request['text']} is blocked")
+def tags(request: Mapping[str, Any], _: Callable[[float], None]) -> object:
+    return {request["text"]}
 
 
 def said(error: Exception) -> tuple[str, bool]:
@@ -30,7 +30,7 @@ def said(error: Exception) -> tuple[str, bool]:
 
 def served(*requests: dict[str, Any]) -> list[dict[str, Any]]:
     out = io.StringIO()
-    answers = {"echo": echo, "gone": gone, "blocked": blocked}
+    answers = {"echo": echo, "gone": gone, "tags": tags}
     child.serve(answers, said, [f"{json.dumps(each)}\n" for each in requests], out)
     return [json.loads(line) for line in out.getvalue().splitlines()]
 
@@ -51,12 +51,16 @@ def test_an_unknown_op_keeps_the_child_and_said_picks_the_keep() -> None:
     assert served(
         {"id": 1, "op": "nope"},
         {"id": 2, "op": "gone", "text": "abcdefghijk"},
-        {"id": 3, "op": "blocked", "text": "abcdefghijk"},
+        {"id": 3, "op": "tags", "text": "abcdefghijk"},
         {"id": 4, "op": "echo", "text": "late"},
     ) == [
         {"id": 1, "error": "unknown request: nope", "keep": True},
         {"id": 2, "error": "said abcdefghijk is gone", "keep": True},
-        {"id": 3, "error": "said abcdefghijk is blocked", "keep": False},
+        {
+            "id": 3,
+            "error": "said Object of type set is not JSON serializable",
+            "keep": False,
+        },
     ]
 
 

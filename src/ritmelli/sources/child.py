@@ -3,10 +3,10 @@ libraries. The app writes one request per line, in UTF-8: {"id": n, "op": name, 
 The child answers each with one last line of the same id, {"id": n, "result": value} or
 {"id": n, "error": text, "keep": bool}, and an op may write {"id": n, "progress": f}
 lines before it, f from 0 to 1. An op the source lacks keeps the child. For an exception
-of an op, the said of the source gives the text and the keep, and "keep": false ends the
-child after that line. Each line is json.dumps, in ASCII, and only this module writes to
-stdout: a print of the source goes to stderr. The child exits with 0 when its input
-closes or after "keep": false."""
+of an op, or a result json.dumps refuses, the said of the source gives the text and the
+keep. Each line is json.dumps, in ASCII, and only this module writes to stdout: a print
+of the source goes to stderr. The child exits with 0 when its input closes, or right
+after a "keep": false line."""
 
 import contextlib
 import importlib
@@ -33,29 +33,31 @@ def _write(out: TextIO, line: dict[str, Any]) -> None:
 
 def _answer(
     answers: Mapping[str, Answer], said: Said, request: dict[str, Any], out: TextIO
-) -> dict[str, Any]:
+) -> bool:
     op = request["op"]
     if op not in answers:
-        return {"error": f"unknown request: {op}", "keep": True}
+        _write(
+            out, {"id": request["id"], "error": f"unknown request: {op}", "keep": True}
+        )
+        return True
 
     def progress(done: float) -> None:
         _write(out, {"id": request["id"], "progress": done})
 
     try:
-        return {"result": answers[op](request, progress)}
+        _write(out, {"id": request["id"], "result": answers[op](request, progress)})
     except Exception as error:
         text, keep = said(error)
-        return {"error": text, "keep": keep}
+        _write(out, {"id": request["id"], "error": text, "keep": keep})
+        return keep
+    return True
 
 
 def serve(
     answers: Mapping[str, Answer], said: Said, lines: Iterable[str], out: TextIO
 ) -> None:
     for line in lines:
-        request = json.loads(line)
-        reply = {"id": request["id"], **_answer(answers, said, request, out)}
-        _write(out, reply)
-        if reply.get("keep") is False:
+        if not _answer(answers, said, json.loads(line), out):
             return
 
 
