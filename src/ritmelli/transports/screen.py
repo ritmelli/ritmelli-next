@@ -47,6 +47,6 @@ def routes(contract: dict[str, Any], /) -> list[web.AbstractRouteDef]:
     return [
         web.get("/", _home),
         web.get(PAGE, page),
-        web.get(PAGE + "texts/{lang:en|pt}.json", wording),
+        web.get(PAGE + "texts/{lang}.json", wording),
         web.static(PAGE + "src", ui / "src"),
     ]

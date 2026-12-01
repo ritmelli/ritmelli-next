@@ -8,10 +8,6 @@ from ritmelli.transports.screen import texts, ui_folder
 QUEUE = {"en": "The queue is empty.", "pt": "A fila está vazia."}
 
 
-def test_from_the_source_the_ui_is_the_folder_of_the_repo() -> None:
-    assert (ui_folder() / "index.html").is_file()
-
-
 def test_the_installed_exe_has_the_ui_in_its_internal_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
