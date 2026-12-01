@@ -13,7 +13,6 @@ def test_repeat_on_asks_for_second_0_while_blocks_remain_and_never_ends() -> Non
     parts.deck.end(1, 2 * BLOCK)
     assert heard(parts, 1) == [0.25]
     assert parts.deck.clear_end()
-    parts.deck.again(1)
     parts.put(0.75)
     assert heard(parts, 3) == [0.5, 0.75, 0.0]
     assert list(parts.outbox) == [Started(1, BLOCK, 0.0)]
@@ -28,7 +27,6 @@ def test_repeat_on_after_the_end_was_marked_plays_the_track_again() -> None:
     parts.inbox.append(Loop(True))
     assert heard(parts, 1) == [0.0]
     assert parts.deck.clear_end() and not parts.deck.ended
-    parts.deck.again(1)
     parts.put(0.25)
     assert heard(parts, 1) == [0.25]
     assert list(parts.outbox) == [Started(2, BLOCK, 0.0)]
@@ -41,7 +39,6 @@ def test_repeat_off_after_the_pass_from_0_says_ended_once_at_its_end() -> None:
     parts.deck.end(1, BLOCK)
     assert heard(parts, 1) == [0.5]
     assert parts.deck.clear_end()
-    parts.deck.again(1)
     parts.put(0.25)
     parts.deck.end(1, BLOCK)
     parts.inbox.append(Loop(False))

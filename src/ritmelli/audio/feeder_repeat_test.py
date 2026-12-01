@@ -53,13 +53,9 @@ def test_a_marked_end_waits_for_the_rewind_and_a_silent_pass_ends_the_track() ->
     deck = Polled(4)
     deck.switch(1, 0.0)
     last = Tape(music(), None)
-    decoders = [Tape(music(1.0), None), Tape(music(2.0), None), last]
-
-    def open_decoder(stream: str, seconds: float) -> Decoder:
-        deck.rewind()
-        return decoders.pop(0)
-
-    feeder = Feeder(deck, open_decoder, 4, 4)
+    feeder = Feeder(
+        deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), last), 4, 4
+    )
     feeder.set_repeat(True)
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False))
