@@ -9,6 +9,9 @@ export const meta = {
   ],
 }
 
+const MISSING = ['front', 'title', 'scope', 'out'].filter(name => !args[name])
+if (MISSING.length) throw new Error(`stage-plan: args lacks ${MISSING.join(', ')}`)
+
 const MODEL = args.model || 'opus'
 const MAP = `${args.out}/map.md`
 const PLAN = `${args.out}/PLAN.md`

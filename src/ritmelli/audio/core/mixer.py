@@ -22,6 +22,7 @@ from ritmelli.audio.messages import (
     Hold,
     Jump,
     Load,
+    Loop,
     Measured,
     MonitorMusic,
     MonitorVoice,
@@ -62,6 +63,7 @@ class Mixer:
         self._inbox = inbox
         self._outbox = outbox
         self._loaded: list[Loaded | None] = [None for _ in decks]
+        self._loop = False
         self._gain = 0.0
         self._music = np.zeros((BLOCK, CHANNELS), np.float32)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)
@@ -113,6 +115,7 @@ class Mixer:
                 self._settle(self._loaded[command.deck])
                 self._decks[command.deck].switch(command.generation, command.seconds)
                 self._loaded[command.deck] = Loaded(command.token)
+                self._loop = False
             case Unload():
                 self._settle(self._loaded[command.deck])
                 self._loaded[command.deck] = None
@@ -124,6 +127,13 @@ class Mixer:
                 self._outbox.append(Continued(command.token, self.frame, seconds))
             case Jump():
                 self._jump(command)
+            case Loop():
+                self._loop = command.on
+            case _:
+                self._apply_mix(command)
+
+    def _apply_mix(self, command: AudioCommand) -> None:
+        match command:
             case MusicGain():
                 self._gain = command.level
             case MonitorMusic():
@@ -168,6 +178,8 @@ class Mixer:
             self._outbox.append(Measured(loaded.token, measure.lufs, measure.whole))
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:
+        if self._loop:
+            deck.rewind()
         seconds = deck.seconds
         block = deck.take()
         failed = deck.failed
@@ -181,11 +193,13 @@ class Mixer:
         elif failed is not None and not loaded.started:
             loaded.over = True
             self._outbox.append(Failed(loaded.token, failed))
-        elif deck.ended or failed is not None:
+        elif failed is not None or (deck.ended and not self._loop):
             self._measured(deck, loaded)
             self._settle(loaded)
             loaded.over = True
             self._outbox.append(Ended(loaded.token, self.frame, deck.seconds))
+        elif deck.ended:
+            loaded.fed = False
         elif loaded.fed:
             loaded.fed = False
             self._outbox.append(Starved(loaded.token, self.frame))

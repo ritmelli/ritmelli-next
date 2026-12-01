@@ -96,6 +96,7 @@ def test_a_stream_reconnects_once_and_a_file_takes_no_network_option() -> None:
     ]
 
 
+@pytest.mark.timeout(10)
 @on_windows
 def test_three_blocks_come_whole_then_none_once_ffmpeg_exits_with_0(
     monkeypatch: pytest.MonkeyPatch,
@@ -106,6 +107,7 @@ def test_three_blocks_come_whole_then_none_once_ffmpeg_exits_with_0(
     assert opened.argv == [run.command(FFMPEG, "a.webm", 10.0)]
 
 
+@pytest.mark.timeout(5)
 @on_windows
 def test_a_tail_short_of_a_frame_is_cut(monkeypatch: pytest.MonkeyPatch) -> None:
     fake_ffmpeg(monkeypatch, 2 * BLOCK, 5, 0)
@@ -113,6 +115,7 @@ def test_a_tail_short_of_a_frame_is_cut(monkeypatch: pytest.MonkeyPatch) -> None
     assert reads(decoder, 3) == [*written(2), None]
 
 
+@pytest.mark.timeout(10)
 @on_windows
 def test_an_exit_code_other_than_0_raises_after_the_audio(
     monkeypatch: pytest.MonkeyPatch,
@@ -124,6 +127,7 @@ def test_an_exit_code_other_than_0_raises_after_the_audio(
         decoder.read(BLOCK)
 
 
+@pytest.mark.timeout(5)
 @on_windows
 def test_close_kills_the_child_and_a_second_close_meanwhile_kills_nothing(
     monkeypatch: pytest.MonkeyPatch,

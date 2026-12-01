@@ -56,7 +56,7 @@ def fed(deck: Marks, decoder: Tape, feed: Feed) -> None:
 
 def test_a_read_from_second_0_guesses_at_8_and_30_s_and_is_whole_at_its_end() -> None:
     deck = Marks(3100)
-    fed(deck, Tape(tone(31.0, 0.5), None), Feed(1, "https://a", 0.0, True))
+    fed(deck, Tape(tone(31.0, 0.5), None), Feed(1, "https://a", 0.0, True, False))
     marks = [(n, round(gain + lufs, 9), whole) for n, lufs, gain, whole in deck.marks]
     assert marks == [(800, -11.0, False), (3000, -11.0, False), (3100, -11.0, True)]
 
@@ -69,7 +69,9 @@ def test_a_read_from_another_second_or_one_that_fails_only_guesses(
     seconds: float, audio: float, error: Exception | None, kept: list[int]
 ) -> None:
     deck = Marks(3100)
-    fed(deck, Tape(tone(audio, 0.01), error), Feed(1, "https://a", seconds, True))
+    fed(
+        deck, Tape(tone(audio, 0.01), error), Feed(1, "https://a", seconds, True, False)
+    )
     assert [(n, gain, whole) for n, _, gain, whole in deck.marks] == [
         (n, 9.0, False) for n in kept
     ]
@@ -77,12 +79,12 @@ def test_a_read_from_another_second_or_one_that_fails_only_guesses(
 
 def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
     deck = Marks(3100)
-    fed(deck, Tape(tone(1.0, 0.5), None), Feed(1, "https://a", 0.0, False))
+    fed(deck, Tape(tone(1.0, 0.5), None), Feed(1, "https://a", 0.0, False, False))
     deck.switch(2, 0.0)
     stalls = Stalls(tone(1.0, 0.5))
     feeder = Feeder(deck, opener(stalls), 3100, 3100)
     with feeding(feeder):
-        feeder.ask(Feed(2, "https://b", 0.0, True))
+        feeder.ask(Feed(2, "https://b", 0.0, True, False))
         assert stalls.reading.wait(1)
         feeder.halt()
         assert stalls.closed.wait(1)
