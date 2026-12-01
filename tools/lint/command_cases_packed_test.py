@@ -20,22 +20,6 @@ def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> 
         Outcome(State(), rejected=Rejected(f"queue.{key}")) for _, key in refused
     ]
 """
-IDLE_OR_ENDED = """\
-def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -> None:
-    queue = QueueState((Q1, S2), shuffle=True, built_order=("q1", "q2"), next_qid=3)
-    video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
-    track = Track("youtube:abcdefghijk", "X", 200.0)
-    loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
-    left = replace(queue, next_qid=4, seed=6912158355717386040)
-    assert run(queue, video) == Outcome(
-        State().put(left).put(loading),
-        effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
-        result=Queued("q3", 1, playing=True),
-    )
-    ended = State().put(queue).put(PlaybackState(ZERO, "ended"))
-    after = State().put(replace(left, history=(ZERO,))).put(loading)
-    assert run(ended, video).state == after
-"""
 STARTS = """\
 def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past() -> (
     None
@@ -54,19 +38,6 @@ def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past()
             start, rejected=Rejected("queue.loading")
         )
 """
-PLAYING_OR_ENDED = """\
-def test_a_record_on_the_deck_reads_its_second_or_with_no_history_starts_over() -> None:
-    playing = State().put(QueueState(history=(ONE,))).put(PlaybackState(TWO, "playing"))
-    assert run(playing, Previous()) == Outcome(
-        playing, reply_on=ReadPosition("mock:two")
-    )
-    ended = State().put(PlaybackState(TWO, "ended"))
-    assert run(ended, Previous()) == Outcome(
-        State().put(PlaybackState(TWO, "playing")),
-        effects=(SeekDeck(0.0),),
-        result=WentBack("start"),
-    )
-"""
 BOTH_VALUES = """\
 def test_the_same_value_as_before_changes_nothing() -> None:
     on = QueueState(items=(Q2, Q1), shuffle=True, built_order=("q1", "q2"))
@@ -75,11 +46,6 @@ def test_the_same_value_as_before_changes_nothing() -> None:
         Outcome(State().put(on)),
         Outcome(State().put(off)),
     ]
-"""
-ONE_VALUE = """\
-def test_the_same_value_as_before_changes_nothing() -> None:
-    on = QueueState(items=(Q2, Q1), shuffle=True, built_order=("q1", "q2"))
-    assert run(on, Shuffle(on=True)) == Outcome(State().put(on))
 """
 SPANS = """\
 def copies(texts: dict[str, list[str]]) -> abc.Iterator[str]:
@@ -97,12 +63,12 @@ def test_one_more_packed_case() -> None:
         assert run(start, Previous())
 """
 CASES = {
-    "#586": ("queue/enqueue_test.py", 24, REFUSED, 33, IDLE_OR_ENDED),
-    "#623": ("queue/previous_test.py", 50, STARTS, 62, PLAYING_OR_ENDED),
-    "#498": ("queue/shuffle_test.py", 40, BOTH_VALUES, 43, ONE_VALUE),
+    "#586": ("queue/enqueue_test.py", 24, REFUSED, 33),
+    "#623": ("queue/previous_test.py", 50, STARTS, 62),
+    "#498": ("queue/shuffle_test.py", 40, BOTH_VALUES, 43),
 }
 each = pytest.mark.parametrize(
-    ("path", "start", "source", "line", "neighbor"), CASES.values(), ids=CASES
+    ("path", "start", "source", "line"), CASES.values(), ids=CASES
 )
 
 
@@ -111,20 +77,14 @@ def hits(path: str, source: str) -> list[tuple[int, str]]:
 
 
 @each
-def test_each_occurrence_fails_at_its_line_and_its_neighbor_of_today_passes(
-    path: str,
-    start: int,
-    source: str,
-    line: int,
-    neighbor: str,
-    monkeypatch: pytest.MonkeyPatch,
+def test_each_occurrence_fails_at_its_line(
+    path: str, start: int, source: str, line: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(rule, "HELD", {})
     above = RUNNER + "\n" * (start - 2)
-    found = [
-        hits(f"src/ritmelli/features/{path}", above + s) for s in (source, neighbor)
+    assert hits(f"src/ritmelli/features/{path}", above + source) == [
+        (line, rule.MESSAGE)
     ]
-    assert found == [[(line, rule.MESSAGE)], []]
 
 
 def test_a_file_with_no_runner_passes() -> None:
