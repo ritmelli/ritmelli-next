@@ -24,6 +24,12 @@ STEP_KEYS = {"role", "command", "args", "reply", "state"}
 AT_ONCE = 8
 
 
+def _shown(line: str) -> str:
+    sys.stdout.write(f"{line}\n")
+    sys.stdout.flush()
+    return line
+
+
 def _connection(url: str) -> HTTPConnection:
     return HTTPConnection(url.removeprefix("http://"), timeout=READ_TIMEOUT)
 
@@ -147,9 +153,9 @@ def _every_command(app: list[str]) -> list[str]:
             door.request("GET", "/api/contract")
             commands = json.loads(door.getresponse().read())["commands"]
             for name, about in commands.items():
-                lines += _command(ports, name, about)
+                lines += map(_shown, _command(ports, name, about))
     except Exception as error:
-        lines.append(f"FAIL every command: {error}")
+        lines.append(_shown(f"FAIL every command: {error}"))
     return lines
 
 
@@ -191,9 +197,11 @@ def _script(app: list[str], script: Path) -> list[str]:
                     wrong = "restart is a step of its own: restart = true"
                 else:
                     wrong = "; ".join(_step(ports, step))
-                lines.append(f"FAIL {where}: {wrong}" if wrong else f"PASS {where}")
+                lines.append(
+                    _shown(f"FAIL {where}: {wrong}" if wrong else f"PASS {where}")
+                )
     except Exception as error:
-        lines.append(f"FAIL {where}: {error}")
+        lines.append(_shown(f"FAIL {where}: {error}"))
     return lines
 
 
@@ -203,13 +211,11 @@ def main(argv: list[str]) -> int:
         folder, argv = argv[1], argv[2:]
     app = argv or [sys.executable, "-m", "ritmelli.app", "--mock"]
     scripts = sorted(Path(folder).glob("*/*.proof.toml"))
-    missing = [] if Path(folder).is_dir() else [f"FAIL {folder}: not a folder"]
+    missing = [] if Path(folder).is_dir() else [_shown(f"FAIL {folder}: not a folder")]
     with ThreadPoolExecutor(AT_ONCE) as pool:
         checks = [pool.submit(_every_command, app)]
         checks += [pool.submit(_script, app, script) for script in scripts]
         lines = missing + [line for check in checks for line in check.result()]
-    for line in lines:
-        print(line)
     return 1 if any(line.startswith("FAIL") for line in lines) else 0
 
 

@@ -1,0 +1,14 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:41:41+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:41:41+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:41:41+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:41:41+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-01T14:43:31+00:00", "tool": "python tools/proof/prove.py"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T14:51:03+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run pytest", "time": "2026-12-01T15:05:56+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/ffmpeg/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T16:22:16+00:00", "tool": "pytest"},
+    {"file": "tools/check_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-01T21:00:41+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "38fe587c389bf28ed12a9a128d5017a807d451bda145a87e30efd5d6aeac776d"
+}
