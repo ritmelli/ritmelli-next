@@ -66,6 +66,7 @@ def test_a_state_that_does_not_hold_fails(run: Run) -> None:
 def test_scripts_in_a_row_keep_apart_and_a_step_with_no_expect_is_refused(
     run: Run,
 ) -> None:
-    bare = f'{SKIP}[[step]]\naction = "skip"\n'
+    step = '[[step]]\naction = "skip"\n'
+    bare = f"{SKIP}{step}expect = {{}}\n{step}"
     said = "PASS a\nPASS b\nFAIL c step 4: no expect\n"
     assert run(OLD, NEW, {"a": SKIP, "b": SKIP, "c": bare})[:2] == (1, said)

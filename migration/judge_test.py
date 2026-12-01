@@ -60,7 +60,6 @@ server = ThreadingHTTPServer(("127.0.0.1", port), Door)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 print("listening", flush=True)
 sys.stdin.read()
-sys.exit(0 if 2 in SAID else 4)
 """
 NEW = """
 import json, os, sys, threading
@@ -197,10 +196,13 @@ def test_a_difference_fails_with_both_values(run: Run) -> None:
     assert run(OLD, kept, {"skip": SKIP})[:2] == (1, said)
 
 
-def test_a_start_the_old_app_plays_on_top_fails_at_step_0(run: Run) -> None:
-    on_top = OLD.replace('if body["por_cima"] else {}', "")
-    said = "the old app answered /api/play with 200 {'por_cima': True}"
-    assert run(on_top, NEW, {"skip": SKIP})[:2] == (1, f"FAIL skip step 0: {said}\n")
+def test_a_start_the_old_app_plays_on_top_or_refuses_fails_at_step_0(run: Run) -> None:
+    played = 'said = {"por_cima": True} if body["por_cima"] else {}'
+    by_folder = 'said, status = ({"por_cima": True}, 200) if sys.argv[-1].endswith("top") else ({}, 404)'
+    said = "the old app answered /api/play with"
+    out = f"FAIL top step 0: {said} 200 {{'por_cima': True}}\nFAIL refused step 0: {said} 404 {{}}\n"
+    scripts = {"top": SKIP, "refused": SKIP}
+    assert run(OLD.replace(played, by_folder), NEW, scripts)[:2] == (1, out)
 
 
 def test_a_side_that_exits_fails(run: Run) -> None:

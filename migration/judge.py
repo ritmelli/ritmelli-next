@@ -170,7 +170,7 @@ def _played(
 ) -> str:
     played = tomllib.loads(script.read_text("utf-8"))
     steps = [played["setup"], *played["step"]]
-    if bare := [n for n, step in enumerate(steps) if "expect" not in step]:
+    if bare := [n for n, step in enumerate(steps) if not step.get("expect")]:
         return f"FAIL {script.stem} step {bare[0]}: no expect"
     where = script.stem
     try:
@@ -180,7 +180,7 @@ def _played(
             for number, step in enumerate(steps):
                 where = f"{script.stem} step {number}"
                 _stepped(bases, played["observe"], step)
-    except Exception as error:
+    except RuntimeError as error:
         return f"FAIL {where}: {error}"
     return f"PASS {script.stem}"
 
