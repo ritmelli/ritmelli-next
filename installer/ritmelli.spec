@@ -14,13 +14,15 @@ icon = os.path.join(SPECPATH, "ritmelli.ico")
 filter_build = os.path.join(SPECPATH, os.pardir, "filter", "apo", "saida")
 filter_files = [(os.path.join(filter_build, name), "microfone") for name in ("micfx.dll", "voz.dll", "micfx.sources")]
 data = collect_data_files("ritmelli", includes=["**/messages.toml", "features/voice/effects/*.toml"])
+ui = os.path.join(SPECPATH, os.pardir, "ui")
+page = Tree(os.path.join(ui, "src"), prefix=os.path.join("ui", "src"), excludes=["contract.d.ts"])
 pytest_ini = configparser.ConfigParser()
 pytest_ini.read(os.path.join(SPECPATH, os.pardir, "pytest.ini"), encoding="utf-8")
 tests = pytest_ini["pytest"]["python_files"].split()
 
 a = Analysis(
     [os.path.join(SPECPATH, os.pardir, "src", "ritmelli", "app.py")],
-    datas=[(version_file, "."), (icon, "icone"), *filter_files, *data],
+    datas=[(version_file, "."), (icon, "icone"), (os.path.join(ui, "index.html"), "ui"), *filter_files, *data],
     hiddenimports=collect_submodules(
         "ritmelli", filter=lambda name: not any(fnmatchcase(f"{name.split('.')[-1]}.py", t) for t in tests)
     ),
@@ -44,4 +46,4 @@ version = VSVersionInfo(
 
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="ritmelli", console=False, version=version, icon=icon)
-coll = COLLECT(exe, a.binaries, a.datas, name="ritmelli")
+coll = COLLECT(exe, a.binaries, a.datas, page, name="ritmelli")
