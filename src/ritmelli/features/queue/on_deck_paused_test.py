@@ -9,7 +9,7 @@ ONE = Track("mock:one", "One")
 PAUSED = DeckPaused(PauseDeck(), 9, 12.5)
 
 
-def test_the_record_paused_as_it_started_takes_the_anchor_of_the_event() -> None:
+def test_a_record_paused_as_it_started_takes_the_anchor_and_reports_no_pause() -> None:
     held = State().put(PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0)))
     after = State().put(PlaybackState(ONE, "paused", anchor=Anchor(9, 12.5)))
     assert deck_paused(held, PAUSED) == Outcome(after)
