@@ -11,7 +11,7 @@ After the first line, the body has up to 15 lines on what changes for the person
 ## House rules
 
 - A PR changes at most 400 lines. The paths in .github/uncounted-paths.txt, such as uv.lock, the fixtures and the seven filter sources kept as in v0.7.0, do not count. Bigger: split it.
-- At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan.
+- At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan. A push that only merges the base and changes no line of the PR does not count, keeps the proof and needs no review round; the required checks and the final review still apply.
 - A PR is written, reviewed in the rounds of review.toml and proved by the workflow `pr` of .claude/workflows/; docs/process.md has the whole cycle.
 - A fix brings the input that failed, as a scenario next to the code.
 - A new command or field goes first in catalog/, in a PR of Kind: catalog.
@@ -58,4 +58,4 @@ If this file and the code disagree, the code wins.
 ## Proof
 
 The proof of a PR is what its kind says in `proof`, run by a verifier that did not write the code. The merge queue takes only PASS.
-The proof card sits under `## Proof` in the PR body and ends with `Verdict: PASS on <head>`. The Budget check reads it on the current head: a push after the proof asks for it again.
+The proof card sits under `## Proof` in the PR body and ends with `Verdict: PASS on <head>`. The Budget check reads it on the current head: a push after the proof asks for it again, unless that push only merged the base and changed no line of the PR.
