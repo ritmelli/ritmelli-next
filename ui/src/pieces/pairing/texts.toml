@@ -78,6 +78,10 @@ pt = "Código de conexão"
 en = "Connecting to Ritmelli."
 pt = "Conectando ao Ritmelli."
 
+["pairing.no_response"]
+en = "Ritmelli didn't respond. Make sure it's open."
+pt = "O Ritmelli não respondeu. Verifique se ele está aberto."
+
 ["pairing.need_code"]
 en = "Enter the 6-digit code."
 pt = "Informe o código de 6 dígitos."

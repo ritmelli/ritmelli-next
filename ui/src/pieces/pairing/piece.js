@@ -38,6 +38,8 @@ const PANEL = `<button id="pairing-open" type="button" data-text="pairing.open">
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
 sheet.href = new URL("piece.css", import.meta.url).href;
 document.head.append(sheet);
+const given = new URLSearchParams(location.search).get("pair");
+if (given) history.replaceState(null, "", location.pathname + location.hash);
 
 /**
  * @param {HTMLElement} root
@@ -85,10 +87,10 @@ function screen(root, { send, t }) {
   async function pair(code) {
     button.disabled = true;
     say(message, t("pairing.connecting"));
-    const reply = await send("pair", { code, device: navigator.userAgent });
-    if (reply.ok) return location.reload();
+    const reply = await send("pair", { code, device: navigator.userAgent }).catch(() => null);
+    if (reply?.ok) return location.reload();
     button.disabled = false;
-    say(message, said(reply.error), true);
+    say(message, reply ? said(reply.error) : t("pairing.no_response"), true);
   }
 
   pick("form").addEventListener("submit", (event) => {
@@ -98,9 +100,7 @@ function screen(root, { send, t }) {
     input.blur();
     pair(code);
   });
-  const given = new URLSearchParams(location.search).get("pair");
   if (given) {
-    history.replaceState(null, "", location.pathname + location.hash);
     input.value = given;
     pair(given);
   }
@@ -188,6 +188,7 @@ function panel(root, { send, mirror, t }) {
   function draw() {
     const pairing = mirror.state.pairing;
     const phones = pairing?.phones ?? [];
+    if (dialog.open && view && mirror.rev >= viewRev && (pairing?.home_url ?? null) !== view.url) showPairing();
     if (dialog.open && view?.code && mirror.rev >= viewRev && !pairing?.code) {
       paint({ ...view, code: null, qr: [], burned: Boolean(pairing?.burned) });
       if (!pairing?.burned) showPairing();
