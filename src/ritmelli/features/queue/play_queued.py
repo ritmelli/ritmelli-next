@@ -7,7 +7,7 @@ See `comandos.py:195-207` of `v0.7.0` and `server.py:2136-2141` of `v0.7.0`.
 from dataclasses import dataclass
 
 from ritmelli.features.playback.ops.started import NowPlaying
-from ritmelli.features.queue.ops.advance import advance
+from ritmelli.features.queue.ops.went_ahead import went_ahead
 from ritmelli.features.queue.skip import Skip
 from ritmelli.kernel import Command, Outcome, Rejected, Role, State, command
 
@@ -22,8 +22,7 @@ class PlayQueued(Command):
     qid: str
 
     def apply(self, state: State, /) -> Outcome[NowPlaying]:
-        advanced = advance(state, qid=self.qid)
-        if advanced is None:
+        played = went_ahead(state, qid=self.qid)
+        if played is None:
             return Outcome(state, rejected=Rejected("queue.gone"))
-        state, resolve = advanced
-        return Outcome(state, reply_on=resolve)
+        return played

@@ -1,0 +1,5 @@
+order = 4
+group = "ambiente"
+compensation_db = 2.7
+name = {pt = "Eco", en = "Echo"}
+stage = [{kind = "delay", seconds = 0.28, feedback = 0.45, mix = 0.4}]

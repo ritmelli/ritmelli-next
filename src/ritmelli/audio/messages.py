@@ -171,6 +171,11 @@ class Loop(AudioCommand):
 
 
 @dataclass(frozen=True)
+class Released(AudioEvent):
+    stream: str
+
+
+@dataclass(frozen=True)
 class QuickSoundPlay(AudioCommand):
     token: int
     slot: int

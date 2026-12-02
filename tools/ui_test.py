@@ -12,14 +12,16 @@ from ritmelli.transports import contract as mode
 
 TOOL = Path(__file__).with_name("ui.py")
 NPM = "npm-on-the-path"
-Ran = list[tuple[list[str], Path]]
+Ran = list[tuple[list[str], Path, float]]
 
 
 def faked(monkeypatch: pytest.MonkeyPatch, npm: str | None, failing: str) -> Ran:
     ran: Ran = []
 
-    def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[bytes]:
-        ran.append((command, cwd))
+    def run(
+        command: list[str], cwd: Path, timeout: float
+    ) -> subprocess.CompletedProcess[bytes]:
+        ran.append((command, cwd, timeout))
         return subprocess.CompletedProcess(command, int(command[-1] == failing))
 
     def which(_: str) -> str | None:
@@ -39,7 +41,7 @@ def test_the_step_writes_the_types_then_runs_ci_types_and_lint_in_ui(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     steps = [[NPM, "ci"], [NPM, "run", "types"], [NPM, "run", "lint"]]
-    assert (done.value.code, ran) == (0, [(step, tmp_path / "ui") for step in steps])
+    assert (done.value.code, ran) == (0, [(s, tmp_path / "ui", 120.0) for s in steps])
     written = (tmp_path / "ui" / "src" / "contract.d.ts").read_text("utf-8")
     assert written == mode.typescript(contract(discover(ritmelli.features)))
 
@@ -50,7 +52,7 @@ def test_the_first_step_that_fails_stops_the_others(
     (tmp_path / "ui" / "src").mkdir(parents=True)
     ran = faked(monkeypatch, NPM, "types")
     assert runpy.run_path(str(TOOL))["main"](tmp_path) == 1
-    assert [command for command, _ in ran] == [[NPM, "ci"], [NPM, "run", "types"]]
+    assert [command for command, _, _ in ran] == [[NPM, "ci"], [NPM, "run", "types"]]
 
 
 def test_without_npm_the_step_fails_and_says_so(

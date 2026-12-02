@@ -109,11 +109,15 @@ def replay(
 
     def replayed(script: str) -> str:
         tones: list[object] = []
+
+        def tone(command: list[object], timeout: float) -> None:
+            tones.append(command)
+
         (tmp_path / "s.toml").write_text(script, "utf-8")
         monkeypatch.setattr(judge, "_apps", apps)
         monkeypatch.setattr(judge, "HTTPConnection", Door)
         monkeypatch.setattr(Door, "asked", [])
-        monkeypatch.setattr(subprocess, "check_call", tones.append)
+        monkeypatch.setattr(subprocess, "check_call", tone)
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
         flags = ["--old", "o", "--python", "p", "--scratch", str(tmp_path / "s")]
         judge.main([*flags, str(tmp_path / "s.toml")])
