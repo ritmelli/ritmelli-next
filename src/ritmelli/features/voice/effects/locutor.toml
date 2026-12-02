@@ -1,0 +1,19 @@
+order = 3
+group = "radio"
+compensation_db = -10.0
+name = {pt = "Locutor FM", en = "FM voice"}
+stage = [
+    {kind = "sm58", taps = 1023},
+    {kind = "noise_gate", floor_db = -24},
+    {kind = "butterworth_highpass", hz = 70, order = 4},
+    {kind = "agc", target_db = -20, gate_db = -55, ceiling_db = 30},
+    {kind = "peak", hz = 350, gain_db = -3, q = 1.0},
+    {kind = "peak", hz = 3000, gain_db = 3, q = 0.8},
+    {kind = "high_shelf", hz = 8000, gain_db = -1, q = 0.7},
+    {kind = "multiband", cut_1_hz = 200, cut_2_hz = 1200, cut_3_hz = 5000, band_1_threshold_db = -30, band_1_ratio = 4, band_1_attack_ms = 30, band_1_release_ms = 300, band_1_gain_db = 9, band_2_threshold_db = -35, band_2_ratio = 4, band_2_attack_ms = 15, band_2_release_ms = 250, band_2_gain_db = 6, band_3_threshold_db = -45, band_3_ratio = 4, band_3_attack_ms = 8, band_3_release_ms = 200, band_3_gain_db = 8.5, band_4_threshold_db = -46, band_4_ratio = 2, band_4_attack_ms = 5, band_4_release_ms = 150, band_4_gain_db = 8},
+    {kind = "compressor", threshold_db = -24, ratio = 6, attack_ms = 3, release_ms = 80},
+    {kind = "gain", db = 7},
+    {kind = "limiter", threshold_db = -1.0, release_ms = 60},
+    {kind = "peak", hz = 6000, gain_db = -2.5, q = 1.4},
+    {kind = "butterworth_lowpass", hz = 15000, order = 8},
+]

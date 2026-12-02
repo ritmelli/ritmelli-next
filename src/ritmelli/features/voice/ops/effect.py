@@ -20,11 +20,12 @@ class VoiceEffectDefinition:
     name_en: str
     compensation_db: float
     stages: tuple[Stage, ...]
+    extra: tuple[Stage, ...]
 
 
 def effect(text: str, name: str, /) -> VoiceEffectDefinition:
     try:
-        table: dict[str, Any] = {"stage": [], **tomllib.loads(text)}
+        table: dict[str, Any] = {"stage": [], "extra": [], **tomllib.loads(text)}
     except tomllib.TOMLDecodeError as error:
         raise ValueError(f"{name}: {error}") from error
     match table:
@@ -34,10 +35,12 @@ def effect(text: str, name: str, /) -> VoiceEffectDefinition:
             "compensation_db": int() | float() as db,
             "name": {"pt": str(pt), "en": str(en), **names},
             "stage": [*stages],
+            "extra": [*extra],
             **rest,
         } if not names and {*rest} <= {"look"} and bool not in {type(order), type(db)}:
             chain = tuple(_stage(each, name) for each in stages)
-            return VoiceEffectDefinition(name, order, group, pt, en, db, chain)
+            after = tuple(_stage(each, name) for each in extra)
+            return VoiceEffectDefinition(name, order, group, pt, en, db, chain, after)
         case _:
             raise ValueError(f"{name}: out of the shape that effects/README.md gives")
 

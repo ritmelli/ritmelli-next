@@ -69,7 +69,7 @@ class Enqueue(Command):
         if played is None:
             queued = Queued(entry.qid, at + 1, playing=False)
             return Outcome(state, events=asked, result=queued)
-        state, resolve = played
+        state, _, resolve = played
         queued = Queued(entry.qid, at + 1, playing=True)
         return Outcome(state, effects=(resolve,), events=asked, result=queued)
 

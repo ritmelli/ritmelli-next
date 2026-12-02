@@ -180,3 +180,8 @@ class Preset(AudioCommand):
 class PresetTaken(AudioEvent):
     token: int
     error: int
+
+
+@dataclass(frozen=True)
+class Released(AudioEvent):
+    stream: str

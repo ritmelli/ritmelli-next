@@ -1,0 +1,12 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/ports/process/child_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:23+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_life_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:23+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/children_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:23+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-01T15:54:23+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/realtime/run_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:14:57+00:00", "tool": "pytest"},
+    {"file": "migration/judge_test.py", "rule": "uv run pytest", "time": "2026-12-01T17:22:01+00:00", "tool": "pytest"},
+    {"file": "", "rule": "uv run pytest", "time": "2026-12-01T17:42:14+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "b5a4f4a9a946a49d2db69ea57265a84789c91cfd82ea1c1b386744ae93f1a4b3"
+}
