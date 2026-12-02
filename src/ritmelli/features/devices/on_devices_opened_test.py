@@ -12,11 +12,24 @@ from ritmelli.testing import run
 
 GONE = DevicesState("Gone", "Phones", inputs=("Mic", "Usb"), outputs=("Buds",))
 OPEN = replace(GONE, active_mic="Mic", active_headphones="Buds")
+LOST = replace(GONE, reader_lost=True, reader_reopens=1)
 
 
-def test_a_reopen_of_the_rule_changes_only_the_devices_open() -> None:
-    opened = DevicesOpened(OpenDevices("default", "default"), "Mic", "Buds")
-    assert devices_opened(State().put(GONE), opened) == Outcome(State().put(OPEN))
+@pytest.mark.parametrize(
+    ("lane", "after"),
+    [
+        (None, OPEN),
+        (
+            "devices.reader_reopen",
+            replace(LOST, active_mic="Mic", active_headphones="Buds"),
+        ),
+    ],
+)
+def test_a_reopen_ends_the_count_of_a_lost_reader_unless_that_rule_asked_for_it(
+    lane: str | None, after: DevicesState
+) -> None:
+    opened = DevicesOpened(OpenDevices("default", "default", lane=lane), "Mic", "Buds")
+    assert devices_opened(State().put(LOST), opened) == Outcome(State().put(after))
 
 
 def test_a_choice_that_names_no_device_opens_nothing() -> None:
