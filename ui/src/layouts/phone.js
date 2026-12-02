@@ -1,3 +1,4 @@
+import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
@@ -14,6 +15,7 @@ const PLACES = ["search", "shelf", "queue", "deck", "mix", "bar", "offline"];
 export function mount(root, tools) {
   const places = Object.fromEntries(PLACES.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
   root.append(...Object.values(places));
+  mix(places.mix, tools);
   offline(places.offline, tools);
   queue(places.queue, tools);
   search(places.search, tools);
