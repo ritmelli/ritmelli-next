@@ -4,7 +4,7 @@ import numpy as np
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
-from ritmelli.audio.core.mixer import Mixer
+from ritmelli.audio.core.mixer import Decoded, Mixer
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
@@ -18,6 +18,8 @@ from ritmelli.audio.messages import (
     Unload,
 )
 
+TUNING = (6.0, 96, 0.15, 8, 0.4, 880.0, -18.0, 0.02)
+
 
 class Parts:
     def __init__(self, *commands: AudioCommand) -> None:
@@ -25,8 +27,9 @@ class Parts:
         self.levels = Levels(0.5)
         self.inbox: deque[AudioCommand] = deque(commands)
         self.outbox: deque[AudioEvent] = deque()
+        self.slots: dict[int, Decoded] = {}
         self.mixer = Mixer(
-            [self.deck], self.levels, self.inbox, self.outbox, 6.0, 96, 0.15
+            [self.deck], self.levels, self.inbox, self.outbox, self.slots, *TUNING
         )
 
     def put(self, *values: float) -> None:

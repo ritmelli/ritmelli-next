@@ -11,8 +11,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.loudness.meter import Loudness, gain_db
-from ritmelli.audio.messages import BLOCK, RATE, Released
+from ritmelli.audio.messages import BLOCK, CHANNELS, RATE, Released
 from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
 from ritmelli.audio.waveform import Accumulator
 
@@ -223,3 +224,36 @@ class Feeder:
         while self._wants(feed) and not ready():
             sleep(BLOCK / RATE)
         return self._wants(feed)
+
+
+class QuickSoundBank:
+    def __init__(self, open_decoder: OpenDecoder) -> None:
+        self._open = open_decoder
+        self.slots: dict[int, Decoded] = {}
+
+    def load(self, slot: int, stream: str, seconds: float) -> None:
+        decoded = self.slots[slot] = Decoded(None)
+        threading.Thread(
+            target=self._decode, args=(slot, decoded, stream, seconds), daemon=True
+        ).start()
+
+    def release(self, slot: int) -> None:
+        del self.slots[slot]
+
+    def _decode(self, slot: int, decoded: Decoded, stream: str, seconds: float) -> None:
+        frames = int(seconds * RATE)
+        blocks = [np.zeros((0, CHANNELS), np.float32)]
+        got = 0
+        with contextlib.suppress(Exception):
+            decoder = self._open(stream, 0.0)
+            try:
+                while (
+                    self.slots.get(slot) is decoded
+                    and got < frames
+                    and (block := decoder.read(min(BLOCK, frames - got))) is not None
+                ):
+                    blocks.append(block)
+                    got += len(block)
+            finally:
+                decoder.close()
+        decoded.audio = np.concatenate(blocks)

@@ -70,3 +70,8 @@ LIMIT_AHEAD = Constant(
 LIMIT_RELEASE_S = Constant(
     0.15, "s", why="A cut lets go this slowly, so it does not pump."
 )
+QUICK_SOUND_MAX = Constant(8, "sounds", why="Past this, a new sound stops the oldest.")
+TONE_S = Constant(0.4, "s", why="The test beep of v0.7.0 is short.")
+TONE_HZ = Constant(880.0, "Hz", why="The pitch of the test beep of v0.7.0.")
+TONE_DB = Constant(-18.0, "dBFS", why="The peak of the test beep of v0.7.0.")
+TONE_RAMP_S = Constant(0.02, "s", why="The beep fades in and out with no click.")

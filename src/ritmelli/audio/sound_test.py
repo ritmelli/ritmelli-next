@@ -150,7 +150,7 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
 
 def test_the_mixer_of_the_sound_tells_its_state_and_publishes_each_block() -> None:
     deck, blocks = Deck(2), list[None]()
-    mixer = Metered(deck, Levels(0.85), lambda: blocks.append(None))
+    mixer = Metered(deck, Levels(0.85), {}, lambda: blocks.append(None))
     states = [mixer.state()]
     mixer.inbox.append(Load(7, 0, 1, 0.0))
     mixer.render()

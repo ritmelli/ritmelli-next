@@ -13,7 +13,7 @@ LIFT = 10 ** (6 / 20)
 
 def metered(*commands: DeckGain) -> tuple[Metered, Deck]:
     deck = Deck(2)
-    mixer = Metered(deck, Levels(0.85), lambda: None)
+    mixer = Metered(deck, Levels(0.85), {}, lambda: None)
     load = Load(token=1, deck=0, generation=1, seconds=0.0)
     mixer.inbox.extend([MusicGain(level=1.0), load, *commands])
     mixer.render()

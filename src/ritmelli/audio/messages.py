@@ -196,3 +196,32 @@ class AutoGain(AudioCommand):
 class DeckGain(AudioCommand):
     deck: int
     db: float
+
+
+@dataclass(frozen=True)
+class QuickSoundPlay(AudioCommand):
+    token: int
+    slot: int
+
+
+@dataclass(frozen=True)
+class QuickSoundsQuiet(AudioCommand):
+    pass
+
+
+@dataclass(frozen=True)
+class QuickSoundDone(AudioEvent):
+    token: int
+    slot: int
+    ended: bool
+
+
+@dataclass(frozen=True)
+class DuckGame(AudioCommand):
+    db: float
+    frames: int
+
+
+@dataclass(frozen=True)
+class Tone(AudioCommand):
+    pass
