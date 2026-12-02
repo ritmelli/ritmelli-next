@@ -21,6 +21,7 @@ from ritmelli.audio.effects import (
     FilterReaderBack,
     FilterReaderLost,
     LoadDeck,
+    LoudnessMeasured,
     MicRateChanged,
     MuteVoice,
     PauseDeck,
@@ -30,6 +31,7 @@ from ritmelli.audio.effects import (
     ResumeDeck,
     SeekDeck,
     SendVoicePreset,
+    SetAutoLevel,
     SetMusicGain,
     SetVoiceMonitor,
     SetVoiceMonitorGain,
@@ -39,12 +41,15 @@ from ritmelli.audio.effects import (
     WaveformFailed,
 )
 from ritmelli.audio.feeder import Feed
+from ritmelli.audio.loudness.meter import gain_db
 from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
+    AutoGain,
     Continue,
     Continued,
     CutVoice,
+    DeckGain,
     Ended,
     Failed,
     Held,
@@ -52,6 +57,7 @@ from ritmelli.audio.messages import (
     Jump,
     Load,
     Loop,
+    Measured,
     MicRate,
     MonitorVoice,
     Moved,
@@ -96,6 +102,7 @@ class Attached:
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
         self.presets: dict[int, SendVoicePreset] = {}
         self.readers = 0
+        self.whole_token = 0
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -125,15 +132,30 @@ def laps() -> Laps | None:
     return None if _attached is None else _attached.sound.laps
 
 
+def _of_load(
+    attached: Attached, load: LoadDeck, event: Started | Failed | Ended | Measured
+) -> None:
+    match event:
+        case Started():
+            attached.post(DeckStarted(load, event.frame, event.seconds))
+        case Failed():
+            attached.post(DeckFailed(load, event.reason))
+        case Ended():
+            attached.post(DeckEnded(load, event.frame, event.seconds))
+        case Measured(whole=True):
+            attached.whole_token = event.token
+            attached.post(LoudnessMeasured(load, event.lufs))
+        case Measured():
+            pass
+
+
 def on_event(event: AudioEvent) -> None:
     attached = _sound()
     match event:
-        case Started() if (load := attached.loads.get(event.token)) is not None:
-            attached.post(DeckStarted(load, event.frame, event.seconds))
-        case Failed() if (load := attached.loads.get(event.token)) is not None:
-            attached.post(DeckFailed(load, event.reason))
-        case Ended() if (load := attached.loads.get(event.token)) is not None:
-            attached.post(DeckEnded(load, event.frame, event.seconds))
+        case Started() | Failed() | Ended() | Measured() if (
+            load := attached.loads.get(event.token)
+        ) is not None:
+            _of_load(attached, load, event)
         case Held() | Continued() | Moved():
             answer = attached.answers.pop(event.token)
             attached.post(answer(event.frame, event.seconds))
@@ -156,17 +178,23 @@ def set_music_gain(effect: SetMusicGain, _emit: Emit, /) -> None:
     _sound().sound.send(MusicGain(effect.level))
 
 
+@runs(SetAutoLevel, rail="sound")
+def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
+    _sound().sound.send(AutoGain(effect.on))
+
+
 @runs(LoadDeck, rail="sound")
 def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token, generation = next(attached.tokens), next(attached.generations)
-    feed = Feed(
-        generation, effect.stream, effect.start, measure=False, repeat=effect.repeat
-    )
+    measure = effect.lufs is None and effect.stream.startswith("http")
+    feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
     attached.loads, attached.fed = {token: effect}, feed
     attached.sound.feed(feed)
     attached.sound.send(Load(token, 0, generation, effect.start))
     attached.sound.send(Loop(effect.repeat))
+    if effect.lufs is not None:
+        attached.sound.send(DeckGain(0, gain_db(effect.lufs)))
 
 
 @runs(StopDeck, rail="sound")
@@ -196,7 +224,9 @@ def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
     generation = next(attached.generations)
     if attached.fed is not None:
         attached.fed = attached.fed._replace(
-            generation=generation, seconds=effect.seconds
+            generation=generation,
+            seconds=effect.seconds,
+            measure=attached.fed.measure and attached.whole_token not in attached.loads,
         )
         attached.sound.feed(attached.fed)
     attached.sound.send(Jump(token, 0, generation, effect.seconds))
