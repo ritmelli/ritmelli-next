@@ -69,3 +69,11 @@ pt = "Excluir \"{title}\"?"
 ["shelf.delete_text"]
 en = "The record will be removed from the shelf and its audio file deleted from the computer. To get it back, you'll have to download it again."
 pt = "O disco sai da prateleira e o arquivo de áudio é excluído do computador. Para tê-lo de volta, será preciso baixá-lo novamente."
+
+["shelf.unread"]
+en = "The file {file} in the Ritmelli data folder didn't open. The records only it holds are not on the shelf while Ritmelli is open, and Ritmelli keeps the file as it is."
+pt = "O arquivo {file} da pasta de dados do Ritmelli não abriu. Os discos que só ele guarda não estão na prateleira enquanto o Ritmelli estiver aberto, e o Ritmelli mantém o arquivo como está."
+
+["shelf.read_only"]
+en = "The file {file} in the Ritmelli data folder didn't open. The records only it holds are not on the shelf, and the shelf can't change while Ritmelli is open. Ritmelli keeps the file as it is."
+pt = "O arquivo {file} da pasta de dados do Ritmelli não abriu. Os discos que só ele guarda não estão na prateleira, e a prateleira não pode mudar enquanto o Ritmelli estiver aberto. O Ritmelli mantém o arquivo como está."

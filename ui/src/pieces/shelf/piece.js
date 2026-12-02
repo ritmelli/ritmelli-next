@@ -6,6 +6,7 @@ import { notice } from "../../notice.js";
 const QUICK_SECONDS = 15;
 const RESUME_PAST_SECONDS = 5;
 const KEYS = 9;
+const SHELF_FILE = "library/shelf.json";
 const TYPED = [
   "textarea, select, [contenteditable=true]",
   "input:not([type=range], [type=checkbox], [type=radio], [type=button], [type=submit])",
@@ -41,7 +42,8 @@ function made(tag, name, text = "") {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  root.innerHTML = `<section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
+  root.innerHTML = `<div class="unread" role="status"></div>
+<section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
 <h2>${t("shelf.title")}</h2><ul class="records"></ul>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
 <div class="menu" popover><button class="resume"></button><button>${t("shelf.rename")}</button>
@@ -55,7 +57,8 @@ export function mount(root, { send, mirror, t }) {
 </form></dialog>`;
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
-  const [quickSounds, sounds, records, empty, menu] = ["quick", "sounds", "records", "empty", "menu"].map(part);
+  const [unread, quickSounds, sounds, records, empty, menu] =
+    ["unread", "quick", "sounds", "records", "empty", "menu"].map(part);
   const [toResume, toRename, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
   const [cancel] = renaming.querySelectorAll("button");
@@ -139,15 +142,23 @@ export function mount(root, { send, mirror, t }) {
     return button;
   }
 
+  /** @param {string} file */
+  function warning(file) {
+    return made("p", "", t(file === SHELF_FILE ? "shelf.read_only" : "shelf.unread", { file }));
+  }
+
   function draw() {
     shelf = mirror.state.library?.shelf ?? [];
+    const files = mirror.state.library?.unread ?? [];
     const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position]);
-    const shown = JSON.stringify(fields);
+    const shown = JSON.stringify([fields, files]);
     if (shown !== drawn) {
       drawn = shown;
       menu.hidePopover();
       records.replaceChildren(...shelf.map(record));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
+      unread.replaceChildren(...files.map(warning));
+      unread.hidden = !files.length;
     }
     quickSounds.hidden = !sounds.childElementCount;
     empty.hidden = mirror.rev < 0 || shelf.length > 0;
