@@ -20,7 +20,7 @@
        lid and the gaps leave */
     --rest: calc(360px + 6.75dvh);
     --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
-    height: 100dvh;
+    height: 100dvh; position: relative;
     grid-template-columns: var(--deck-w) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: "top top" "turntable receiver" "turntable wall";
@@ -28,27 +28,28 @@
     padding: 18px clamp(20px, 2.4vw, 44px);
   }
   .desk > .top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .desk > .turntable { min-height: 0; }
   .desk > .wall {
-    anchor-name: --wall; min-height: 0; margin-inline: -10px; padding: 8px 10px 12px;
+    min-height: 0; margin-inline: -10px; padding: 8px 10px 12px;
     overflow-y: auto; overscroll-behavior: contain;
   }
 
-  /* The field of the search sits in the top, and its results cover the wall while they are open, as the results of
-     v0.7.0 took the place of the shelf. */
+  /* The field of the search sits in the top. While its results are open, they take the area of the wall and the wall
+     is hidden, as the results of v0.7.0 took the place of the shelf. */
   .desk #search { display: contents; }
   .desk #search form { flex: 1 1 420px; }
   .desk > .top > #pairing { margin-left: auto; }
   .desk #search .found {
-    position: fixed; position-anchor: --wall; inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
-    z-index: 1; margin: 0;
+    position: absolute; grid-area: wall; inset: 0;
+    z-index: 1; margin: 0 -10px;
     display: flex; flex-direction: column; background: Canvas;
   }
-  .desk #search .roll { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .desk #search .roll { max-height: none; }
+  .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 }
 
-/* A low screen, such as a big phone on its side: the receiver and the wall share the height, and each scrolls inside. */
+/* A low window, at least 900 px wide and under 500 px high: the receiver and the wall share the height, and each scrolls
+   inside. */
 @media (min-width: 900px) and (max-height: 499.98px) {
   .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
-  .desk > .receiver { min-height: 0; overflow-y: auto; }
+  .desk > .receiver { overflow-y: auto; }
 }
