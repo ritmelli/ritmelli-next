@@ -1,0 +1,369 @@
+# The test install of the real mode, R1 to R7 and R15, on the owner's PC with no one at it. It closes v0.7.0 by its API
+# when it is open and plays nothing, takes the photo of crossing_photo.ps1, installs a test build of the new line with
+# the hook, opens ritmelli.exe --run as the user and pairs a phone over the home network by HTTP. The finally puts
+# v0.7.0 back as the photo saw it, and opens it again when R1 closed it. As administrator, in the 64-bit PowerShell:
+#   run_mode.ps1 -Proof <new folder> -Setup <published Ritmelli-0.7.0-setup.exe> -Build <folder of build-0.900.N>
+#     -Lock <folder of pc-8799.lock> [-Memory <what runs in memory, as run.log says it>]
+# It alone holds pc-8799.lock, open with no sharing. Before a change it writes to rito.json, beside it, what R15 undoes.
+# A run that died leaves that file, and the next run undoes it first; an undo that failed stays in it and holds the PC.
+# The log is %TEMP%\run_mode.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
+#Requires -RunAsAdministrator
+param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
+  [Parameter(Mandatory)][string]$Lock, [string]$Memory = 'audio, storage, sources')
+$ErrorActionPreference = 'Stop'
+$asked = $Proof, $Setup
+# Install, Read-Build, the photo and the finish; dot-sourced, crossing_photo.ps1 empties $Proof and $Setup
+. "$PSScriptRoot\test_build.ps1"
+$Proof, $Setup = (Resolve-Proof $asked[0]), $asked[1]
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type -Namespace RunMode -Name Native -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+[DllImport("advapi32.dll")] public static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+[DllImport("advapi32.dll")] public static extern bool GetTokenInformation(IntPtr token, int kind, out int value, int size, out int written);
+'@
+$LockFile, $RiteFile = (Join-Path $Lock 'pc-8799.lock'), (Join-Path $Lock 'rito.json')
+$Pc, $Page, $Hook = 'http://127.0.0.1:8799', '/t/ritmelli/', 'http://127.0.0.1/'
+$SharingViolation = 0x80070020
+$AlertQuery = "SELECT * FROM __InstanceCreationEvent WITHIN 0.5 WHERE TargetInstance ISA 'Win32_Process' AND TargetInstance.Name = 'rundll32.exe'"
+$NoCancel = [Threading.CancellationToken]::None
+
+function Get-Listeners([string]$Address) {
+  Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
+}
+function Get-Runs { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--run*') }
+function Read-Rite { if (Test-Path -LiteralPath $RiteFile) { Get-Content -LiteralPath $RiteFile -Raw -Encoding UTF8 | ConvertFrom-Json } }
+function Save-Rite($Rite) { $Rite | ConvertTo-Json | Set-Content -LiteralPath $RiteFile -Encoding UTF8 }
+
+# The PC lock, open with no sharing, which Windows closes when this process dies. A failed undo in rito.json holds the
+# PC as the lock does.
+function Lock-Pc {
+  while ($true) {
+    try { $held = [IO.File]::Open($LockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch { if ($_.Exception.InnerException.HResult -ne $SharingViolation) { throw }; $held = $null }
+    if ($held -and -not (Read-Rite).failed) { return $held }
+    if ($held) { $held.Close() }
+    'waiting: the PC lock is taken, or rito.json holds an undo that failed; again in 1 min'
+    Start-Sleep 60
+  }
+}
+
+function Test-Elevated([int]$Id) {
+  $token, $elevated, $size = [IntPtr]::Zero, 0, 0
+  $opened = [RunMode.Native]::OpenProcessToken((Get-Process -Id $Id).Handle, 8, [ref]$token)
+  if (-not ($opened -and [RunMode.Native]::GetTokenInformation($token, 20, [ref]$elevated, 4, [ref]$size))) {
+    throw "the token of process $Id did not read"
+  }
+  $elevated -ne 0
+}
+
+# A task as the user at medium level. Each start is one more instance: R7 starts the task of R3 while R3 still runs.
+function Start-AsUser([string]$Name, [string]$File) {
+  $who = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+  $set = New-ScheduledTaskSettingsSet -MultipleInstances Parallel -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  $action = New-ScheduledTaskAction -Execute $File -WorkingDirectory (Split-Path $File)
+  Register-ScheduledTask -TaskName $Name -Action $action -Principal $who -Settings $set -Force | Out-Null
+  Start-ScheduledTask -TaskName $Name
+}
+
+function Find-Window([int]$Id) {
+  $mine = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ProcessIdProperty, $Id)
+  $kind = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
+  Wait-Until 30 { [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', [Windows.Automation.AndCondition]::new($mine, $kind)) }
+}
+
+# PrintWindow with PW_RENDERFULLCONTENT: the window as it draws itself, even under other windows.
+function Save-Window($Window, [string]$File) {
+  $box = $Window.Current.BoundingRectangle
+  $image = [Drawing.Bitmap]::new([int]$box.Width, [int]$box.Height)
+  $paper = [Drawing.Graphics]::FromImage($image)
+  $dc = $paper.GetHdc()
+  $printed = [RunMode.Native]::PrintWindow([IntPtr]$Window.Current.NativeWindowHandle, $dc, 2)
+  $paper.ReleaseHdc($dc)
+  $image.Save($File)
+  if (-not $printed) { throw 'PrintWindow gave no picture of the window' }
+}
+
+# The events of the app for 3 s, by the curl.exe of Windows, each with its name and its data.
+function Read-Events([string]$Site, [string[]]$More = @()) {
+  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', '3') + $More + "$Site/api/events")).Out
+  foreach ($m in [regex]::Matches($out, '(?m)^event: (\w+)\ndata: (.*)$')) {
+    [pscustomobject]@{ Name = $m.Groups[1].Value; Data = $m.Groups[2].Value | ConvertFrom-Json }
+  }
+}
+function Get-Caps([string]$Site, [string[]]$More = @()) { (Read-Events $Site $More | Where-Object Name -eq 'caps' | Select-Object -First 1).Data }
+function Get-PcState { (Read-Events $Pc | Where-Object Name -eq 'state' | Select-Object -First 1).Data.state }
+
+function Send-Command([string]$Site, [string]$Name, $Body = @{}, [hashtable]$Headers = @{},
+  [Microsoft.PowerShell.Commands.WebRequestSession]$Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()) {
+  $json = $Body | ConvertTo-Json -Compress
+  Invoke-WebRequest "$Site/api/command/$Name" -Method Post -ContentType 'application/json' -Body $json -Headers $Headers -WebSession $Session -UseBasicParsing
+}
+
+function Send-Page($Socket, [string]$Method, $Params = @{}) {
+  $sent = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = $Method; params = $Params } | ConvertTo-Json -Compress))
+  $null = $Socket.SendAsync([ArraySegment[byte]]$sent, 'Text', $true, $NoCancel).Wait(10000)
+  $buffer, $got = [byte[]]::new(65536), [IO.MemoryStream]::new()
+  do {
+    $read = $Socket.ReceiveAsync([ArraySegment[byte]]$buffer, $NoCancel)
+    if (-not $read.Wait(10000)) { throw "Edge gave no answer to $Method in 10 s" }
+    $got.Write($buffer, 0, $read.Result.Count)
+  } until ($read.Result.EndOfMessage)
+  ([Text.Encoding]::UTF8.GetString($got.ToArray()) | ConvertFrom-Json).result
+}
+
+# The page in Edge with no screen, by its DevTools port: --dump-dom writes the DOM before the modules and the events
+# have run. Within 10 s of the first answer the page holds data-ready="1"; then its DOM and a PNG go to the proof.
+function Read-Page([string]$Url, [string]$Name) {
+  $edge = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe').'(default)'
+  $profile = Join-Path $rite.draft "edge-$Name"
+  $argv = '--headless=new', '--remote-debugging-port=0', '--window-size=1280,800', "--user-data-dir=`"$profile`"", $Url
+  $null = Start-Process -FilePath $edge -ArgumentList $argv -PassThru
+  try {
+    $port = Wait-Until 10 { @(Get-Content -LiteralPath "$profile\DevToolsActivePort" -ErrorAction SilentlyContinue)[0] }
+    $target = Wait-Until 10 { (Invoke-RestMethod "http://127.0.0.1:$port/json/list") | Where-Object type -eq 'page' | Select-Object -First 1 }
+    $socket = [Net.WebSockets.ClientWebSocket]::new()
+    $null = $socket.ConnectAsync([uri]$target.webSocketDebuggerUrl, $NoCancel).Wait(10000)
+    $null = Wait-Until 10 { (Send-Page $socket 'Runtime.evaluate' @{ expression = 'document.body.dataset.ready' }).result.value -eq '1' }
+    $dom = (Send-Page $socket 'Runtime.evaluate' @{ expression = 'document.documentElement.outerHTML' }).result.value
+    [IO.File]::WriteAllBytes((Join-Path $Proof "$Name.png"), [Convert]::FromBase64String((Send-Page $socket 'Page.captureScreenshot').data))
+    Set-Content -LiteralPath (Join-Path $Proof "$Name.html") $dom -Encoding UTF8
+    $dom
+  } finally { Stop-Under $profile }
+}
+
+# Every process with the folder on its command line: Edge by its profile, and the task with its .cmd.
+function Stop-Under([string]$Folder) {
+  Get-CimInstance Win32_Process | Where-Object CommandLine -like "*$Folder*" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function Get-Listing { Get-ChildItem -LiteralPath $Local -Recurse -Force | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.ToString('o'))" } }
+function Get-Inbound { Get-NetFirewallRule -Direction Inbound | ForEach-Object { "$($_.DisplayName)|$($_.Action)|$($_.Enabled)|$($_.Profile)" } | Sort-Object }
+function Compare-Saved([string]$Name, [string[]]$Now) {
+  $file = Join-Path $Proof $Name
+  if (Test-Path -LiteralPath $file) { @(Compare-Object @(Get-Content -LiteralPath $file -Encoding UTF8) $Now) }
+}
+
+# R15. Each step runs alone, so one that fails does not skip the next. It gives back what did not come back.
+function Undo-Run($Rite) {
+  $Proof = $Rite.proof
+  $photo = Test-Path -LiteralPath (Join-Path $Proof 'photo.json')
+  $bad = @()
+  try {
+    Get-Runs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Stop-Under $Rite.draft
+    if (-not (Wait-Until 30 { -not (Get-Runs) })) { throw 'a ritmelli.exe --run, and so its port 8799, is still there after 30 s' }
+  } catch { $bad += "the stop of ritmelli.exe --run: $_" }
+  try { if ($photo) { Copy-Item -Path "$($Rite.draft)\local\Ritmelli\logs\run.*" -Destination $Proof } } catch { $bad += "the copy of run.log: $_" }
+  try {
+    if ($photo) {
+      Invoke-Finish | Write-Host
+      $now = [ordered]@{}
+      Add-Hashes $now 'local|' $Local
+      $diff = @(Compare-State (Read-Map 'photo.json') $now 'local|')
+      if ($diff) { throw "the data folder is not as in the photo: $($diff -join '; ')" }
+    }
+  } catch { $bad += "the finish: $_" }
+  try {
+    foreach ($t in $Rite.task, "$($Rite.task)-0.7.0") { Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue }
+    if ($Rite.rule) { Remove-NetFirewallRule -Name $Rite.rule -ErrorAction SilentlyContinue }
+    $gone = Wait-Until 30 { Remove-Item -LiteralPath $Rite.draft -Recurse -Force -ErrorAction SilentlyContinue; -not (Test-Path -LiteralPath $Rite.draft) }
+    $left = @(Get-ScheduledTask -TaskName "$($Rite.task)*" -ErrorAction SilentlyContinue) +
+      @(if ($Rite.rule) { Get-NetFirewallRule -Name $Rite.rule -ErrorAction SilentlyContinue })
+    if (-not $gone -or $left) { throw "the draft folder gone: $([bool]$gone); $($left.Count) tasks or rules left" }
+  } catch { $bad += "the task, the draft folder and the rule: $_" }
+  try {
+    $diff = @(Compare-Saved 'local.txt' @(Get-Listing)) + @(Compare-Saved 'inbound.txt' @(Get-Inbound))
+    if ($diff) { throw ($diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }) -join '; ' }
+  } catch { $bad += "the listing of $Local or the inbound firewall rules changed: $_" }
+  try {
+    if ($Rite.reopen) {
+      Start-AsUser "$($Rite.task)-0.7.0" $Rite.reopen
+      $opened = Wait-Until 60 {
+        Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object ExecutablePath -eq $Rite.reopen | Sort-Object CreationDate | Select-Object -First 1
+      }
+      Unregister-ScheduledTask -TaskName "$($Rite.task)-0.7.0" -Confirm:$false
+      if (-not $opened -or (Test-Elevated $opened.ProcessId)) { throw "$($Rite.reopen) did not open in 60 s, or runs elevated" }
+      Write-Host "v0.7.0 is open again, pid $($opened.ProcessId), not elevated"
+    }
+  } catch { $bad += "the reopening of v0.7.0: $_" }
+  $bad
+}
+
+$early = Join-Path $env:TEMP 'run_mode.log'
+Start-Transcript -LiteralPath $early | Out-Null
+$failed, $rite, $held = $null, $null, $null
+try {
+  $at = 'R1'
+  while (Get-Process VRChat, vrserver, vrmonitor, vrcompositor -ErrorAction SilentlyContinue) { 'waiting: VR runs on the PC; again in 5 min'; Start-Sleep 300 }
+  $held = Lock-Pc
+  $note = [Text.Encoding]::UTF8.GetBytes((@{ id = "run_mode.ps1 -Proof $Proof"; pid = $PID; start = (Get-Date).ToString('s') } | ConvertTo-Json -Compress))
+  $held.SetLength(0); $held.Write($note, 0, $note.Length); $held.Flush()
+  $left = Read-Rite
+  if ($left -and $left.script -ne 'run_mode.ps1') { throw "$RiteFile is of another card: its undo is not this script's" }
+  if ($left) {
+    "R1: rito.json of a run that died, undone before the test: $($left | ConvertTo-Json -Compress)"
+    $bad = @(Undo-Run $left)
+    if ($bad) {
+      $left.failed, $left.finish = ($bad -join '; '), "crossing_photo.ps1 -Step finish -Proof $($left.proof), and each line above"
+      Save-Rite $left
+      throw "the undo of the run that died failed: $($left.failed)"
+    }
+    Remove-Item -LiteralPath $RiteFile
+  }
+  if ((Get-FileHash -LiteralPath $Setup).Hash -ne $PublishedSha) { throw 'the -Setup is not the published 0.7.0 setup' }
+  if (Test-Path -LiteralPath $Proof) { throw "the -Proof $Proof is there already: give a folder that does not exist" }
+  if (@((Get-Values $HookKey).Keys) -match '^(Manifesto|Chave|SoHttps)$') { throw 'the hook has a value: undo that run first' }
+  $info, $testSetup = Read-Build $Build
+  "R1: the test build $($info.version) of the commit $($info.commit)"
+  $tag = "ritmelli-proof-$([guid]::NewGuid().ToString('N').Substring(0, 12))"
+  $rite = [pscustomobject]@{ script = 'run_mode.ps1'; proof = $Proof; draft = Join-Path $env:TEMP $tag; task = $tag; rule = ''; reopen = ''; failed = ''; finish = '' }
+  Save-Rite $rite
+  $open = @(Get-Listeners | ForEach-Object OwningProcess | Sort-Object -Unique)
+  if ($open) {
+    $old = Get-CimInstance Win32_Process -Filter "ProcessId = $($open[0])"
+    if ($open.Count -gt 1 -or $old.Name -ne 'ritmelli.exe' -or (Get-Item -LiteralPath $old.ExecutablePath).VersionInfo.ProductVersion -ne '0.7.0') {
+      throw "8799 listens by $($old.ExecutablePath), not by v0.7.0 alone"
+    }
+    while ((Invoke-RestMethod "$Pc/api/state" -TimeoutSec 5).status -in 'playing', 'buffering') { 'waiting: v0.7.0 plays; again in 5 min'; Start-Sleep 300 }
+    $rite.reopen = $old.ExecutablePath
+    Save-Rite $rite
+    $null = Invoke-RestMethod "$Pc/api/shutdown" -Method Post -ContentType 'application/json' -Body '{}'
+    if (-not (Wait-Until 60 { -not (Get-Process -Id $old.ProcessId -ErrorAction SilentlyContinue) })) { throw 'v0.7.0 did not close in 60 s after its shutdown' }
+    "R1: v0.7.0 was open, pid $($old.ProcessId), and closed by its API"
+  }
+  Invoke-Photo $Setup
+  Stop-Transcript | Out-Null
+  Move-Item -LiteralPath $early (Join-Path $Proof 'run_mode.log')
+  Start-Transcript -LiteralPath (Join-Path $Proof 'run_mode.log') -Append | Out-Null
+  Get-Listing | Set-Content -LiteralPath (Join-Path $Proof 'local.txt') -Encoding UTF8
+  Get-Inbound | Set-Content -LiteralPath (Join-Path $Proof 'inbound.txt') -Encoding UTF8
+  $exe = Join-Path (Get-App (Read-Map 'photo.json')) 'ritmelli.exe'
+  'R1: PASS: the PC is quiet and locked, the inputs are right, and the photo is taken'
+
+  $at = 'R2'
+  if (-not (Test-Path -LiteralPath $HookKey)) { $null = New-Item -Path $HookKey }
+  $null = New-ItemProperty -LiteralPath $HookKey -Name Manifesto -Value $Hook -PropertyType String -Force
+  Install $testSetup 0 (Join-Path $Proof 'R2.log')
+  $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+  if ($version -ne $info.version) { throw "after the setup of $($info.version), $exe is $version" }
+  $allowed = @(Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Get-NetFirewallRule |
+    Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' -and $_.Enabled -eq 'True' })
+  if (-not $allowed) {
+    $rite.rule = $tag
+    Save-Rite $rite
+    $null = New-NetFirewallRule -Name $tag -DisplayName $tag -Direction Inbound -Action Allow -Profile Any -Program $exe
+  }
+  "R2: PASS: with the hook $Hook the setup exited with 0, $exe is $version, inbound rules: $($allowed.DisplayName) $($rite.rule)"
+
+  $at = 'R3'
+  $cmd = Join-Path $rite.draft 'run.cmd'
+  $null = New-Item -ItemType Directory (Join-Path $rite.draft 'local')
+  $exits = Join-Path $rite.draft 'exits.txt'
+  Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
+  $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
+  Start-AsUser $rite.task $cmd
+  $run = Wait-Until 30 { Get-Runs | Where-Object ExecutablePath -eq $exe }
+  if (@($run).Count -ne 1) { throw "$(@($run).Count) ritmelli.exe --run of $exe in 30 s, not one" }
+  $owner = (Wait-Until 30 { Get-Listeners '127.0.0.1' }).OwningProcess
+  $runs = (Get-Item -LiteralPath $run.ExecutablePath).VersionInfo.ProductVersion
+  if ($owner -ne $run.ProcessId -or $runs -ne $info.version -or (Test-Elevated $run.ProcessId)) {
+    throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe --run is pid $($run.ProcessId), $runs, elevated or not"
+  }
+  "R3: PASS: the task opened $exe --run, $runs, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799"
+
+  $at = 'R4'
+  $caps = Get-Caps $Pc
+  $html = (Invoke-WebRequest "$Pc$Page" -UseBasicParsing).Content
+  $texts = Invoke-RestMethod "$Pc${Page}texts/pt.json"
+  if ($caps.role -ne 'pc' -or $html -notmatch '<main id="app">' -or -not $texts.'pairing.code_label') {
+    throw "127.0.0.1 answers as '$($caps.role)', or the page has no <main id=`"app`">, or pt.json no pairing.code_label"
+  }
+  $dom = Read-Page "$Pc$Page" 'R4-pc'
+  if ($dom -notmatch '<body[^>]* data-role="pc"[^>]* data-ready="1"') { throw 'Edge did not get the page ready as pc in 10 s' }
+  $files = @(Get-ChildItem -Path (Join-Path (Split-Path $exe) '_internal\ritmelli\features\voice\effects\*.toml') | ForEach-Object BaseName | Sort-Object)
+  $shown = @((Get-PcState).voice.effects.id | Sort-Object)
+  if (-not $files -or "$files" -ne "$shown") { throw "the exe has the voice effects $files, and the state shows $shown" }
+  $log = Get-Content -LiteralPath "$($rite.draft)\local\Ritmelli\logs\run.log" -TotalCount 1
+  if ($log -ne "in memory: $Memory") { throw "run.log begins with '$log', not 'in memory: $Memory'" }
+  $window = Find-Window $run.ProcessId
+  if (-not $window) { throw "no window of pid $($run.ProcessId) in 30 s" }
+  Save-Window $window (Join-Path $Proof 'R4-window.png')
+  "R4: PASS: caps of pc, the page, pt.json, Edge with data-role=pc and data-ready=1, $($files.Count) voice effects in " +
+    "the exe and in the state, run.log '$log', the window '$($window.Current.Name)' in R4-window.png"
+
+  $at = 'R5'
+  $url = Wait-Until 10 { (Get-PcState).pairing.home_url }
+  if (-not $url) { throw 'the app shows no address on the home network' }
+  $site, $ip = ([uri]$url).GetLeftPart('Authority'), ([uri]$url).Host
+  $owner = @(Get-Listeners $ip).OwningProcess
+  $caps = Get-Caps $site
+  if ("$owner" -ne "$($run.ProcessId)" -or $caps.role -ne 'public' -or "$($caps.commands)" -ne 'pair') {
+    throw "on $ip, 8799 listens by pid $owner, and the app answers $($caps | ConvertTo-Json -Compress)"
+  }
+  $dom = Read-Page $url 'R5-public'
+  if ($dom -notmatch '<body[^>]* data-role="public"' -or $dom -notmatch 'autocomplete="one-time-code"') {
+    throw 'Edge on the home network got no page ready as public with the code field in 10 s'
+  }
+  $code = ((Send-Command $Pc 'show_pairing' @{ path = '/' }).Content | ConvertFrom-Json).data.code
+  if ($code -notmatch '^\d{6}$') { throw "show_pairing gave the code '$code'" }
+  $phone = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
+  $id = ((Send-Command $site 'pair' @{ code = $code } @{ Origin = $site } $phone).Content | ConvertFrom-Json).data.id
+  $key = $phone.Cookies.GetCookies($site)['ritmelli_celular']
+  if (-not $key.HttpOnly -or -not $id) { throw 'pair gave no phone id, or no HttpOnly cookie ritmelli_celular' }
+  $cookie = "Cookie: ritmelli_celular=$($key.Value)"
+  $caps = Get-Caps $site '-H', $cookie
+  $alerts = @(Get-Event -SourceIdentifier alert -ErrorAction SilentlyContinue |
+    Where-Object { "$($_.SourceEventArgs.NewEvent.TargetInstance.CommandLine)" -like '*FirewallControlPanel.dll*' })
+  if ($caps.role -ne 'phone' -or $alerts) { throw "with the cookie the app answers as $($caps.role); firewall alerts: $($alerts.Count)" }
+  "R5: PASS: $site answers as public with only pair, Edge shows the code field in R5-public.png, pair gave the " +
+    "HttpOnly cookie, which answers as phone, $exe listens on $ip, and no firewall alert opened"
+
+  $at = 'R6'
+  $stream = Join-Path $rite.draft 'phone.txt'
+  $argv = '-s', '-N', '-m', '10', '-H', "`"$cookie`"", "$site/api/events"
+  $reading = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'curl.exe') -ArgumentList $argv -RedirectStandardOutput $stream -NoNewWindow -PassThru
+  $null = $reading.Handle
+  if (-not (Wait-Until 10 { Select-String -LiteralPath $stream -Pattern '^event: state' -Quiet })) { throw 'the phone got no state' }
+  $null = Send-Command $Pc 'disconnect' @{ id = $id }
+  if (-not $reading.WaitForExit(10000) -or -not (Select-String -LiteralPath $stream -Pattern '^event: disconnected$' -Quiet)) {
+    throw "the events of the phone did not end with disconnected: $((Get-Content -LiteralPath $stream) -match '^event: ')"
+  }
+  'R6: PASS: disconnect from the pc ended the events of the phone with disconnected'
+
+  $at = 'R7'
+  $shape = $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
+  $shape.SetWindowVisualState('Minimized')
+  if (-not (Wait-Until 5 { $shape.Current.WindowVisualState -eq 'Minimized' })) { throw 'the window did not minimize' }
+  Start-ScheduledTask -TaskName $rite.task
+  $second = Wait-Until 30 { Get-Content -LiteralPath $exits -ErrorAction SilentlyContinue | Select-Object -First 1 }
+  $others = @(Get-Listeners | Where-Object OwningProcess -ne $run.ProcessId) + @(Get-Runs | Where-Object ProcessId -ne $run.ProcessId)
+  if ("$second".Trim() -ne '0' -or $others) {
+    throw "the second --run did not exit with 0 in 30 s ('$second'), or left $($others.Count) processes or listeners"
+  }
+  $back = Wait-Until 5 { @("$($shape.Current.WindowVisualState)") -match '^(Normal|Maximized)$' }
+  if (-not $back) { throw 'the window stayed minimized' }
+  $null = Send-Command $Pc 'shutdown'
+  if (-not (Wait-Until 5 { -not (Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue) })) { throw 'ritmelli.exe still runs 5 s after shutdown' }
+  "R7: PASS: the second --run exited with 0, the window came back $back, shutdown closed the app"
+} catch {
+  $failed = "${at}: $_ (line $($_.InvocationInfo.ScriptLineNumber))"
+  "${at}: FAIL: $_"
+} finally {
+  Unregister-Event -SourceIdentifier alert -ErrorAction SilentlyContinue
+  if ($rite) {
+    $bad = @(Undo-Run $rite)
+    if ($bad) {
+      $rite.failed, $rite.finish = ($bad -join '; '), "crossing_photo.ps1 -Step finish -Proof $Proof, and each line above"
+      Save-Rite $rite
+      if (-not $failed) { $failed = "R15: $($rite.failed)" }
+      "R15: FAIL: $($rite.failed)"
+    } else {
+      Remove-Item -LiteralPath $RiteFile
+      'R15: PASS: v0.7.0 is back as in the photo, the data folder and the inbound rules are the same, nothing of the run is left'
+    }
+  }
+  if ($held) { $held.Close() }
+}
+if ($failed) { "run_mode: FAIL at $failed" } else { 'run_mode: PASS, R1 to R7 and R15' }
+Stop-Transcript | Out-Null
+exit ([int][bool]$failed)
