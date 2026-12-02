@@ -14,6 +14,7 @@ from ritmelli.ports.shared_memory.run import open_existing, tick_ms
 from ritmelli.ports.sound_device.effects import DevicesNotOpened
 from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
+from ritmelli.ports.win_volume.run import start_volume
 
 
 class SoundSetup(NamedTuple):
@@ -26,6 +27,10 @@ class SoundSetup(NamedTuple):
 
 _opened: Opened | None = None
 _sound: Sound | None = None
+
+
+def _active_mic() -> str | None:
+    return None if _opened is None else _opened.mic
 
 
 def _open(sd: Any, mic: str, headphones: str | None) -> tuple[Opened, int]:
@@ -66,8 +71,10 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         sound.use(opened.device, target)
     attach(sound, post)
     sound.start()
+    stop_volume = start_volume(_active_mic, post)
 
     def stop() -> None:
+        stop_volume()
         sound.stop()
         if _opened is not None:
             _opened.close()
