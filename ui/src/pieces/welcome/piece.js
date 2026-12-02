@@ -33,7 +33,7 @@ export function mount(root, { send, mirror, t }) {
   };
   steps.append(
     step("devices", found),
-    step("game", written("p", t("welcome.game.push_to_talk"))),
+    step("game", written("p", t("devices.discordHint")), written("p", t("welcome.game.push_to_talk"))),
     step("first"),
     step("phone"),
   );
