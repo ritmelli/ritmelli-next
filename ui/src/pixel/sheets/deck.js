@@ -1,0 +1,1153 @@
+/**
+ * The turntable of the desk in pixel art, over the deck piece, as v0.7.0 drew it.
+ *
+ * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
+ * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
+ * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
+ * the screen of the title, the times, the bar and the keys. The texts are in a 5x7 bitmap face, and a letter the face
+ * lacks is read from VT323 on its grid.
+ * The real elements of the piece stay over the canvas, with the click, the focus, the state and the text: the
+ * piece.css makes them transparent once the canvas has data-drawn, and leaves room for the lid. The sheet reads their
+ * place and their text, the record and the state from the mirror, and where the arm sits from tonearm.js of the piece.
+ * dress(root, mirror) draws it on the desk only, and again when the piece changes.
+ */
+
+import { needle } from "../../pieces/deck/tonearm.js";
+import { CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
+
+/** @import { Tools } from "../../main.js" */
+/** @import { Brush } from "../engine.js" */
+/** @typedef {{advance: number, width: number, height: number, dx: number, dy: number, bits: Uint8Array}} Glyph */
+/** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
+/** @typedef {(dx: number, dy: number, r: number) => number} Shade */
+/**
+ * @typedef {{cx: number, cy: number, Rp: number, Rr: number, Rf: number, Rl: number, Ri: number, record: boolean,
+ *   Px: number, Py: number, L: number, Rb: number, Dy: number}} Turntable
+ */
+/**
+ * @typedef {{status: HTMLElement, title: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
+ *   keys: HTMLButtonElement[]}} Parts
+ */
+
+const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
+const GLASS = rgb(22, 17, 14);
+const LABEL = rgb(94, 28, 37);
+const CASE = 9;
+const CASE_CORNER = 4;
+const CASE_SHADOW = 2;
+const LID_TOP = CASE + 4;
+const LID_GAP = 6;
+const LID_LEAST = 72;
+const UNIT_MOST = 2;
+const HEAD = 16;
+const HEAD_BEND = (30 * Math.PI) / 180;
+const SEPARATOR = "  •  ";
+const SCROLL_CELLS_S = 12;
+const SCROLL_PAUSE_S = 2;
+const BLINK_MS = 450;
+const SCROLL_MS = 1000 / SCROLL_CELLS_S;
+const GRID = { font: '300px "VT323"', unit: 24 };
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const FACE = {
+  "0": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  "1": [".#.", "##.", ".#.", ".#.", ".#.", ".#.", "###"],
+  "2": [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+  "3": ["####.", "....#", "....#", ".###.", "....#", "....#", "####."],
+  "4": ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+  "5": ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+  "6": ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+  "7": ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+  "8": [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+  "9": [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  F: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+  G: [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"],
+  H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+  J: ["..###", "...#.", "...#.", "...#.", "#..#.", "#..#.", ".##.."],
+  K: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+  N: ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+  Q: [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+  S: [".###.", "#...#", "#....", ".###.", "....#", "#...#", ".###."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+  W: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+  X: ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+  Y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+  Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+  a: [".....", ".....", ".###.", "....#", ".####", "#...#", ".####"],
+  b: ["#....", "#....", "####.", "#...#", "#...#", "#...#", "####."],
+  c: ["....", "....", ".###", "#...", "#...", "#...", ".###"],
+  d: ["....#", "....#", ".####", "#...#", "#...#", "#...#", ".####"],
+  e: [".....", ".....", ".###.", "#...#", "#####", "#....", ".###."],
+  f: ["..##", ".#..", "###.", ".#..", ".#..", ".#..", ".#.."],
+  g: [".....", ".....", ".####", "#...#", "#...#", "#...#", ".####", "....#", ".###."],
+  h: ["#....", "#....", "####.", "#...#", "#...#", "#...#", "#...#"],
+  i: [".#.", "...", "##.", ".#.", ".#.", ".#.", "###"],
+  j: ["..#", "...", ".##", "..#", "..#", "..#", "..#", "#.#", ".#."],
+  k: ["#...", "#...", "#..#", "#.#.", "##..", "#.#.", "#..#"],
+  l: ["##.", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+  m: [".....", ".....", "##.#.", "#.#.#", "#.#.#", "#.#.#", "#.#.#"],
+  n: [".....", ".....", "####.", "#...#", "#...#", "#...#", "#...#"],
+  o: [".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."],
+  p: [".....", ".....", "####.", "#...#", "#...#", "#...#", "####.", "#....", "#...."],
+  q: [".....", ".....", ".####", "#...#", "#...#", "#...#", ".####", "....#", "....#"],
+  r: ["....", "....", "#.##", "##..", "#...", "#...", "#..."],
+  s: ["....", "....", ".###", "#...", ".##.", "...#", "###."],
+  t: [".#..", ".#..", "###.", ".#..", ".#..", ".#..", "..##"],
+  u: [".....", ".....", "#...#", "#...#", "#...#", "#...#", ".####"],
+  v: [".....", ".....", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+  w: [".....", ".....", "#...#", "#...#", "#.#.#", "#.#.#", ".#.#."],
+  x: [".....", ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+  y: [".....", ".....", "#...#", "#...#", "#...#", "#...#", ".####", "....#", ".###."],
+  z: [".....", ".....", "#####", "...#.", "..#..", ".#...", "#####"],
+  " ": ["...", "...", "...", "...", "...", "...", "..."],
+  ".": [".", ".", ".", ".", ".", ".", "#"],
+  ",": ["..", "..", "..", "..", "..", "..", ".#", ".#", "#."],
+  ":": [".", ".", "#", ".", ".", "#", "."],
+  ";": ["..", "..", ".#", "..", "..", ".#", "#."],
+  "-": ["....", "....", "....", "####", "....", "....", "...."],
+  "–": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+  "—": ["......", "......", "......", "######", "......", "......", "......"],
+  "|": ["#", "#", "#", "#", "#", "#", "#", "#", "#"],
+  "/": ["....#", "...#.", "...#.", "..#..", ".#...", ".#...", "#...."],
+  "(": ["..#", ".#.", "#..", "#..", "#..", ".#.", "..#"],
+  ")": ["#..", ".#.", "..#", "..#", "..#", ".#.", "#.."],
+  "[": ["##", "#.", "#.", "#.", "#.", "#.", "##"],
+  "]": ["##", ".#", ".#", ".#", ".#", ".#", "##"],
+  "!": ["#", "#", "#", "#", "#", ".", "#"],
+  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+  "'": ["#", "#", ".", ".", ".", ".", "."],
+  "’": [".#", "#.", "..", "..", "..", "..", ".."],
+  "\"": ["#.#", "#.#", "...", "...", "...", "...", "..."],
+  "&": [".##..", "#..#.", "#.#..", ".#...", "#.#.#", "#..#.", ".##.#"],
+  "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
+  "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
+  "*": [".....", "#.#.#", ".###.", "#####", ".###.", "#.#.#", "....."],
+  "#": [".#.#.", "#####", ".#.#.", ".#.#.", "#####", ".#.#.", "....."],
+  "%": ["##..#", "##..#", "...#.", "..#..", ".#...", "#..##", "#..##"],
+  _: [".....", ".....", ".....", ".....", ".....", ".....", ".....", "#####"],
+  "@": [".###.", "#...#", "#.###", "#.#.#", "#.###", "#....", ".###."],
+  "•": ["...", "...", ".#.", "###", ".#.", "...", "..."],
+  "·": [".", ".", ".", "#", ".", ".", "."],
+  "~": [".....", ".....", ".#..#", "#.##.", ".....", ".....", "....."],
+  $: [".###.", "#.#.#", "#.#..", ".###.", "..#.#", "#.#.#", ".###."],
+  "<": ["...#", "..#.", ".#..", "#...", ".#..", "..#.", "...#"],
+  ">": ["#...", ".#..", "..#.", "...#", "..#.", ".#..", "#..."],
+  "⋯": [".....", ".....", ".....", ".....", "#.#.#", ".....", "....."],
+};
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const MARKS = {
+  "\u0301": ["..#", ".#."],
+  "\u0300": ["#..", ".#."],
+  "\u0302": [".#.", "#.#"],
+  "\u0303": [".#.#", "#.#."],
+  "\u0308": ["#.#"],
+};
+/** @type {Readonly<Record<string, string>>} */
+const ACCENTS = {
+  "á": "a\u0301",
+  "à": "a\u0300",
+  "â": "a\u0302",
+  "ã": "a\u0303",
+  "ä": "a\u0308",
+  "é": "e\u0301",
+  "è": "e\u0300",
+  "ê": "e\u0302",
+  "ë": "e\u0308",
+  "í": "i\u0301",
+  "ì": "i\u0300",
+  "î": "i\u0302",
+  "ï": "i\u0308",
+  "ó": "o\u0301",
+  "ò": "o\u0300",
+  "ô": "o\u0302",
+  "õ": "o\u0303",
+  "ö": "o\u0308",
+  "ú": "u\u0301",
+  "ù": "u\u0300",
+  "û": "u\u0302",
+  "ü": "u\u0308",
+  "ñ": "n\u0303",
+  "Á": "A\u0301",
+  "À": "A\u0300",
+  "Â": "A\u0302",
+  "Ã": "A\u0303",
+  "Ä": "A\u0308",
+  "É": "E\u0301",
+  "Ê": "E\u0302",
+  "Í": "I\u0301",
+  "Ó": "O\u0301",
+  "Ô": "O\u0302",
+  "Õ": "O\u0303",
+  "Ö": "O\u0308",
+  "Ú": "U\u0301",
+  "Ü": "U\u0308",
+  "Ñ": "N\u0303",
+};
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const ICONS = {
+  previous: ["##.....#", "##....##", "##...###", "##..####", "##.#####", "##.#####", "##..####", "##...###", "##....##", "##.....#"],
+  next: ["#.....##", "##....##", "###...##", "####..##", "#####.##", "#####.##", "####..##", "###...##", "##....##", "#.....##"],
+  play: ["#..........", "###........", "####.......", "######.....", "#######....", "#########..", "##########.", "###########", "##########.", "#########..", "#######....", "######.....", "####.......", "###........", "#.........."],
+  pause: ["###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###", "###...###"],
+  shuffle: ["........#..", ".........#.", "###...#####", "...#.#...#.", "....#......", "...#.#...#.", "###...#####", ".........#.", "........#.."],
+  repeat: [".......#...", ".########..", "#......#...", "#.........#", "...#......#", "..########.", "...#......."],
+};
+
+/** @type {Map<string, Glyph>} */
+const glyphs = new Map();
+/** @type {Glyph} */
+const NONE = { advance: 1, width: 0, height: 0, dx: 0, dy: 0, bits: new Uint8Array(0) };
+let gridReady = false;
+/** @type {CanvasRenderingContext2D | null} */
+let reader = null;
+
+/**
+ * @param {Readonly<Record<string, readonly string[]>>} table
+ * @param {string} key
+ */
+const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
+
+/** @param {string} letter */
+function gridGlyph(letter) {
+  const key = "v" + letter;
+  const kept = glyphs.get(key);
+  if (kept) return kept;
+  if (!gridReady) return NONE;
+  reader ??= /** @type {CanvasRenderingContext2D} */ (
+    Object.assign(document.createElement("canvas"), { width: 1000, height: 800 }).getContext("2d", { willReadFrequently: true })
+  );
+  const u = GRID.unit, ox = 300, oy = 500;
+  reader.clearRect(0, 0, 1000, 800);
+  reader.font = GRID.font;
+  reader.fillStyle = "#fff";
+  reader.textBaseline = "alphabetic";
+  reader.fillText(letter, ox, oy);
+  const m = reader.measureText(letter), advance = Math.max(1, Math.round(m.width / u));
+  const l = Math.round(ox - m.actualBoundingBoxLeft), t = Math.round(oy - m.actualBoundingBoxAscent);
+  const r = Math.round(ox + m.actualBoundingBoxRight), b = Math.round(oy + m.actualBoundingBoxDescent);
+  const nx = Math.max(0, Math.round((r - l) / u)), ny = Math.max(0, Math.round((b - t) / u));
+  const glyph = { advance, width: nx, height: ny, dx: Math.round((l - ox) / u), dy: Math.round((t - oy) / u), bits: new Uint8Array(nx * ny) };
+  if (nx && ny) {
+    const W = nx * u, data = reader.getImageData(l, t, W, ny * u).data;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      let on = 0;
+      for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) {
+        const px = Math.floor(i * u + ((sx + 0.5) * u) / 4), py = Math.floor(j * u + ((sy + 0.5) * u) / 4);
+        if (data[(py * W + px) * 4 + 3] > 127) on++;
+      }
+      glyph.bits[j * nx + i] = on >= 8 ? 1 : 0;
+    }
+  }
+  glyphs.set(key, glyph);
+  return glyph;
+}
+
+/**
+ * The bold 5x7 face: capitals 7 cells high, an x 5, descenders 2 more; an accent is a mark over the letter, and the
+ * digits of the times sit in a fixed step of 5.
+ * @param {string} letter
+ * @param {boolean} tabular
+ * @returns {Glyph | null}
+ */
+function faceGlyph(letter, tabular) {
+  const key = "5" + (tabular ? "t" : "") + letter;
+  const kept = glyphs.get(key);
+  if (kept) return kept;
+  let rows = own(FACE, letter), cedilla = false;
+  /** @type {readonly string[] | undefined} */
+  let mark;
+  if (!rows && Object.hasOwn(ACCENTS, letter)) [rows, mark] = [own(FACE, ACCENTS[letter][0]), own(MARKS, ACCENTS[letter][1])];
+  if (!rows && (letter === "ç" || letter === "Ç")) [rows, cedilla] = [FACE[letter === "ç" ? "c" : "C"], true];
+  if (!rows) return null;
+  const w0 = rows[0].length, capital = letter === letter.toUpperCase() && letter !== letter.toLowerCase();
+  const top = mark && capital ? -2 : 0;
+  const W = w0 + 1, H = Math.max(rows.length, cedilla ? 9 : 0) - top;
+  const bits = new Uint8Array(W * H);
+  rows.forEach((row, j) => [...row].forEach((bit, i) => {
+    if (bit !== "#") return;
+    bits[(j - top) * W + i] = 1;
+    if ((i + 2 >= w0 || row[i + 2] !== "#") && (i + 1 >= w0 || row[i + 1] !== "#")) bits[(j - top) * W + i + 1] = 1;
+  }));
+  if (mark) {
+    const mx = Math.floor((w0 - mark[0].length) / 2), my = capital ? 0 : mark.length === 1 ? 1 : 0;
+    if (!capital) bits.fill(0, 0, 2 * W);
+    mark.forEach((row, j) => [...row].forEach((bit, i) => {
+      if (bit === "#") bits[(my + j) * W + mx + i] = 1;
+    }));
+  }
+  if (cedilla) {
+    const cx = Math.floor(w0 / 2);
+    bits[(7 - top) * W + cx] = 1;
+    bits[(8 - top) * W + cx - 1] = 1;
+  }
+  let glyph = { advance: W + 1, width: W, height: H, dx: 0, dy: top - 7, bits };
+  if (tabular && /[0-9]/.test(letter) && w0 < 5) {
+    const Wt = 6, o = Math.floor((5 - w0) / 2), wide = new Uint8Array(Wt * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) wide[j * Wt + i + o] = bits[j * W + i];
+    glyph = { advance: Wt + 1, width: Wt, height: H, dx: 0, dy: top - 7, bits: wide };
+  }
+  glyphs.set(key, glyph);
+  return glyph;
+}
+
+/**
+ * @param {string} letter
+ * @param {boolean} tabular
+ */
+const glyphOf = (letter, tabular) => faceGlyph(letter, tabular) ?? gridGlyph(letter);
+
+/**
+ * @param {string} text
+ * @param {boolean} tabular
+ */
+const widthOf = (text, tabular) => [...text].reduce((cells, letter) => cells + glyphOf(letter, tabular).advance, 0);
+
+/**
+ * @param {Brush} brush
+ * @param {string} text
+ * @param {boolean} tabular
+ * @param {number} x
+ * @param {number} baseline
+ * @param {number} color
+ * @param {{shadow?: number, clip?: Box}} [options]
+ */
+function write(brush, text, tabular, x, baseline, color, { shadow, clip } = {}) {
+  /**
+   * @param {number} tone
+   * @param {number} down
+   */
+  const pass = (tone, down) => {
+    let pen = x;
+    for (const letter of text) {
+      const g = glyphOf(letter, tabular);
+      for (let j = 0; j < g.height; j++) for (let i = 0; i < g.width; i++) {
+        const X = pen + g.dx + i, Y = baseline + g.dy + j + down;
+        if (!g.bits[j * g.width + i] || (clip && (X < clip.x0 || X >= clip.x1 || Y < clip.y0 || Y >= clip.y1))) continue;
+        dot(brush, X, Y, tone);
+      }
+      pen += g.advance;
+    }
+  };
+  if (shadow !== undefined) pass(shadow, 1);
+  pass(color, 0);
+}
+
+/**
+ * @param {Brush} brush
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} color
+ */
+function fill(brush, x0, y0, x1, y1, color) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) dot(brush, x, y, color);
+}
+
+/**
+ * A box with its outline, its corners in steps of `step`, the light on the top and the left and the shade at the
+ * bottom and the right.
+ * @param {Brush} brush
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} face
+ * @param {number} light
+ * @param {number} shade
+ * @param {number} [step]
+ */
+function box(brush, x0, y0, x1, y1, face, light, shade, step = 1) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const dx = Math.min(x - x0, x1 - 1 - x), dy = Math.min(y - y0, y1 - 1 - y);
+    if (dx + dy < step) continue;
+    if (dx + dy === step || dx === 0 || dy === 0) {
+      dot(brush, x, y, OUTLINE);
+      continue;
+    }
+    const lit = x - x0 === 1 || y - y0 === 1 || (dx + dy === step + 1 && x - x0 < 3 && y - y0 < 3);
+    const shaded = x1 - 1 - x === 1 || y1 - 1 - y === 1;
+    dot(brush, x, y, shaded ? shade : lit ? light : face);
+  }
+}
+
+/**
+ * @param {Brush} brush
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} [step]
+ */
+function boxShadow(brush, x0, y0, x1, y1, dx, dy, step = 1) {
+  for (let y = y0 + dy; y < y1 + dy; y++) for (let x = x0 + dx; x < x1 + dx; x++) {
+    const qx = x - dx, qy = y - dy;
+    if (Math.min(qx - x0, x1 - 1 - qx) + Math.min(qy - y0, y1 - 1 - qy) < step) continue;
+    const inside = x >= x0 && x < x1 && y >= y0 && y < y1 && Math.min(x - x0, x1 - 1 - x) + Math.min(y - y0, y1 - 1 - y) >= step;
+    if (!inside) dot(brush, x, y, SHADOW);
+  }
+}
+
+/**
+ * @param {Brush} brush
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} R
+ * @param {Shade} shade
+ * @param {[number, number]} [shadow]
+ */
+function disc(brush, x0, y0, R, shade, shadow) {
+  for (let y = Math.floor(y0 - R - 2); y <= Math.ceil(y0 + R + 3); y++) for (let x = Math.floor(x0 - R - 2); x <= Math.ceil(x0 + R + 3); x++) {
+    const dx = x + 0.5 - x0, dy = y + 0.5 - y0, r = Math.hypot(dx, dy);
+    if (r > R + 1) {
+      if (shadow && Math.hypot(dx - shadow[0], dy - shadow[1]) <= R + 1) dot(brush, x, y, SHADOW);
+    } else dot(brush, x, y, r > R ? OUTLINE : shade(dx, dy, r));
+  }
+}
+
+/**
+ * A sphere in three masses: the small light at the top left, the half tone and the crescent of shade at the bottom
+ * right.
+ * @param {number} face
+ * @param {number} light
+ * @param {number} shade
+ * @param {number} R
+ * @param {number} lightR
+ * @param {number} toCorner
+ * @returns {Shade}
+ */
+const sphere = (face, light, shade, R, lightR, toCorner) => (dx, dy) => {
+  const r = Math.hypot(dx, dy), k = (dx + dy) / (r * Math.SQRT2 || 1);
+  if (Math.hypot(dx + R * toCorner, dy + R * toCorner) < lightR) return light;
+  if ((r > R - 1.7 && k > 0.25) || (dx + dy) / R > 1.05) return shade;
+  return face;
+};
+
+/**
+ * @param {Brush} brush
+ * @param {readonly string[]} rows
+ * @param {number} x
+ * @param {number} y
+ * @param {number} color
+ */
+function stamp(brush, rows, x, y, color) {
+  rows.forEach((row, j) => [...row].forEach((bit, i) => {
+    if (bit === "#") dot(brush, x + i, y + j, color);
+  }));
+}
+
+/**
+ * @param {Brush} brush
+ * @param {string} name
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} color
+ */
+function icon(brush, name, cx, cy, color) {
+  const rows = ICONS[name];
+  stamp(brush, rows, Math.round(cx - rows[0].length / 2), Math.round(cy - rows.length / 2), color);
+}
+
+/**
+ * @param {Box} lid the lid in cells, 100 by 80 of its units
+ * @param {boolean} record
+ * @returns {Turntable}
+ */
+function turntableOf(lid, record) {
+  const uc = (lid.x1 - lid.x0) / 100, tx0 = lid.x0, ty0 = lid.y0;
+  const Rp = 38.25 * uc + 2, Rr = Rp - 9, Rl = Rr * 0.4;
+  return {
+    cx: Math.round(tx0 + 40 * uc + 6), cy: Math.round(ty0 + 40 * uc), Rp, Rr, Rf: Rp * 0.935, Rl, Ri: Rl - 2, record,
+    Px: Math.round(tx0 + 88 * uc + 5) + 0.5, Py: Math.round(ty0 + 12 * uc) + 0.5, L: 62.8 * uc, Rb: Math.round(7.1 * uc) - 0.5,
+    Dy: ty0 + 58 * uc,
+  };
+}
+
+/**
+ * @param {number} a
+ * @param {number} b
+ * @param {number} [c]
+ */
+const hash = (a, b, c = 0) => {
+  const h = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
+  return h - Math.floor(h);
+};
+
+/**
+ * The wood of the case, 9 cells around the plate: the outline with corners in steps of 4, the light on the top and the
+ * left, the shade at the bottom and the right, the grain in short strokes along each side, and the dark line where
+ * the plate sits; then the cream plate, with the shade of the wood on its top and left.
+ * @param {Brush} brush
+ * @param {number} W
+ * @param {number} H
+ */
+function woodCase(brush, W, H) {
+  const x0 = CASE, y0 = CASE, x1 = W - CASE, y1 = H - CASE;
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const onPlate = (x, y) => x >= x0 && x < x1 && y >= y0 && y < y1 && Math.min(x - x0, x1 - 1 - x) + Math.min(y - y0, y1 - 1 - y) >= 3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ex = Math.min(x, W - 1 - x), ey = Math.min(y, H - 1 - y);
+    if (ex + ey < CASE_CORNER || onPlate(x, y)) continue;
+    const near = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => onPlate(x + a, y + b));
+    let color;
+    if (ex + ey === CASE_CORNER || ex === 0 || ey === 0) color = OUTLINE;
+    else if (near) color = OUTLINE_SOFT;
+    else if (ex + ey === CASE_CORNER + 1) {
+      const lit = (x < W / 2 && y < H / 2) || (x < W / 2 && y > H / 2 && ex === 1) || (y < H / 2 && x > W / 2 && ey === 1);
+      color = lit ? WOOD[0] : WOOD[8];
+    } else if (x === 1 || y === 1) color = WOOD[0];
+    else if (x === W - 2 || y === H - 2) color = WOOD[8];
+    else {
+      const along = ey < ex, at = along ? x : y, depth = along ? ey : ex;
+      const stroke = Math.floor((at + hash(depth, along ? 1 : 2) * 9) / (4 + Math.floor(hash(depth, 7) * 5)));
+      const v = hash(depth, stroke, along ? 3 : 4);
+      color = v < 0.2 ? WOOD[5] : v < 0.3 ? WOOD[3] : v < 0.36 ? WOOD[6] : WOOD[4];
+      if (along ? y > H / 2 : x > W / 2) {
+        if (depth === 2 || depth === 3) color = v < 0.3 ? WOOD[5] : WOOD[8];
+        else if (depth >= CASE - 3) color = v < 0.3 ? WOOD[3] : WOOD[4];
+      } else if (depth === 2 || depth === 3) color = v < 0.3 ? WOOD[1] : WOOD[2];
+    }
+    dot(brush, x, y, color);
+  }
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (!onPlate(x, y)) continue;
+    let color = x % 2 === 0 ? PLATE.grain : PLATE.base;
+    if (!onPlate(x - 1, y) || !onPlate(x, y - 1)) color = PLATE.shade;
+    else if (!onPlate(x + 1, y) || !onPlate(x, y + 1)) color = PLATE.light;
+    dot(brush, x, y, color);
+  }
+}
+
+/**
+ * @param {Brush} brush
+ * @param {number} x
+ * @param {number} y
+ */
+function screw(brush, x, y) {
+  const rows = ["..###..", ".#hhm#.", "#hhmxm#", "#hmxls#", "#mxlss#", ".#mss#.", "..###.."];
+  /** @type {Record<string, number>} */
+  const tones = { "#": OUTLINE, h: rgb(250, 246, 236), m: rgb(206, 198, 184), s: rgb(150, 140, 126), x: rgb(62, 52, 46), l: rgb(236, 230, 218) };
+  rows.forEach((row, j) => [...row].forEach((bit, i) => {
+    if (bit !== ".") dot(brush, x + i, y + j, tones[bit]);
+  }));
+  rows.forEach((row, j) => [...row].forEach((bit, i) => {
+    const under = rows[j + 1]?.[i + 1];
+    if (bit !== "." && (!under || under === ".")) dot(brush, x + i + 1, y + j + 1, SHADOW_SOFT);
+  }));
+}
+
+/**
+ * The platter: the dark side under it, the short shadow, the outline, the rim lit on its top and left arc; with a
+ * record, the vinyl with its grooves, the light in two wedges and the label; with none, the bare mat. Then the
+ * spindle, the strobe marks, the base of the pivot and the rest.
+ * @param {Brush} brush
+ * @param {Turntable} g
+ */
+function platter(brush, g) {
+  const { cx, cy, Rp, Rr, Rl, Ri, record } = g;
+  const inner = record ? Rr : g.Rf;
+  for (let y = Math.floor(cy - Rp - 2); y <= Math.ceil(cy + Rp + 6); y++) for (let x = Math.floor(cx - Rp - 2); x <= Math.ceil(cx + Rp + 4); x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy);
+    if (r > Rp) {
+      const lip = Math.hypot(dx, dy - 1);
+      if (lip <= Rp) dot(brush, x, y, rgb(80, 72, 66));
+      else if (lip <= Rp + 1 || r <= Rp + 1) dot(brush, x, y, OUTLINE);
+      else if (Math.hypot(dx - 1, dy - 3) <= Rp + 1) dot(brush, x, y, SHADOW);
+    } else if (r > inner + 1) dot(brush, x, y, r > Rp - 1 && dx + dy < -0.35 * r ? rgb(100, 94, 90) : rgb(36, 33, 31));
+    else if (r > inner) dot(brush, x, y, OUTLINE);
+    else if (!record) dot(brush, x, y, mat(g, dx, dy, r));
+    else if (r <= Ri) dot(brush, x, y, LABEL);
+    else if (r <= Rl - 1) dot(brush, x, y, dx + dy < 0 ? rgb(198, 186, 166) : rgb(156, 144, 126));
+    else if (r <= Rl) dot(brush, x, y, OUTLINE);
+    else dot(brush, x, y, vinyl(dx, dy, r, Rl, inner));
+  }
+  const ex0 = Math.round(cx) - 3, ey0 = Math.round(cy) - 3;
+  /** @type {Record<string, number>} */
+  const steel = { "#": OUTLINE, h: rgb(248, 244, 234), l: rgb(212, 205, 190), s: rgb(140, 128, 110), z: record ? rgb(10, 9, 8) : rgb(18, 30, 24) };
+  [".####..", "#hlll#.", "#llls#z", "#llss#z", "#lsss#z", ".####z.", "..zzz.."].forEach((row, j) => [...row].forEach((bit, i) => {
+    if (bit !== ".") dot(brush, ex0 + i, ey0 + j, steel[bit]);
+  }));
+  strobe(brush, cx, cy, (inner + Rp) / 2);
+  disc(brush, g.Px, g.Py, g.Rb, (dx, dy, r) => r > 8 && r <= 9 ? rgb(140, 128, 110)
+    : Math.hypot(dx + 1.6, dy + 1.6) > g.Rb - 0.2 ? rgb(184, 175, 158)
+    : Math.hypot(dx - 1.3, dy - 1.3) > g.Rb - 0.3 ? rgb(248, 244, 234) : r <= 8 ? rgb(224, 217, 203) : rgb(212, 205, 190), [1, 2]);
+  rest(brush, g);
+}
+
+/**
+ * @param {Turntable} g
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} r
+ */
+function mat(g, dx, dy, r) {
+  const f = r / g.Rf;
+  let a = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  if (a < 0) a += 360;
+  const da = Math.min(Math.abs(a - 315), 360 - Math.abs(a - 315));
+  const hw = 0.09 * Math.max(0, 1 - (da / 23) ** 2), dr = Math.abs(f - 0.81), arc = dr < hw;
+  const groove = [0.57, 0.7, 0.82].some((q) => Math.abs(r - q * g.Rf) < 0.5);
+  let color = f > 0.9 ? rgb(25, 42, 34) : rgb(33, 55, 45);
+  if (arc && dr < hw * 0.6 && da <= 15) color = rgb(52, 82, 68);
+  else if (arc) color = rgb(43, 69, 57);
+  if (groove) color = arc ? rgb(60, 92, 77) : rgb(41, 67, 56);
+  return color;
+}
+
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} r
+ * @param {number} Rl
+ * @param {number} inner
+ */
+function vinyl(dx, dy, r, Rl, inner) {
+  const groove = Math.floor(r) % 3 === 0;
+  let color = groove ? rgb(24, 22, 21) : rgb(17, 15, 14);
+  if (r > Rl + 1 && r < inner - 1) {
+    let a = (Math.atan2(dx, -dy) * 180) / Math.PI;
+    if (a < 0) a += 360;
+    const da = Math.min(...[340.5, 160.5].map((m) => {
+      const q = Math.abs(a - m) % 360;
+      return Math.min(q, 360 - q);
+    }));
+    if (da <= 13) color = groove ? rgb(70, 66, 61) : rgb(57, 53, 50);
+    else if (da <= 17) color = groove ? rgb(64, 60, 56) : rgb(49, 45, 42);
+    else if (da <= 21) color = groove ? rgb(51, 48, 45) : rgb(37, 34, 32);
+    else if (da <= 25) color = groove ? rgb(39, 36, 34) : rgb(25, 23, 21);
+  }
+  if (r > inner - 1 && dx + dy < -0.3 * r) color = rgb(54, 49, 45);
+  return color;
+}
+
+/**
+ * The strobe marks, still: 64 squares of 3 by 3 on the middle of the rim, half a step turned, an eighth worked out
+ * and mirrored cell by cell on the other seven.
+ * @param {Brush} brush
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} rm
+ */
+function strobe(brush, cx, cy, rm) {
+  const N = 64, C0 = Math.round(cx), C1 = Math.round(cy), cells = [];
+  for (let k = 0; k < N / 8; k++) {
+    const a = ((k + 0.5) * 2 * Math.PI) / N, i0 = Math.round(rm * Math.cos(a) - 1.5), j0 = Math.round(rm * Math.sin(a) - 1.5);
+    for (let di = 0; di < 3; di++) for (let dj = 0; dj < 3; dj++) cells.push([i0 + di, j0 + dj]);
+  }
+  for (const [i, j] of cells) for (const [a, b] of [[i, j], [j, i]]) for (const sx of [1, -1]) for (const sy of [1, -1])
+    dot(brush, C0 + (sx > 0 ? a : -1 - a), C1 + (sy > 0 ? b : -1 - b), rgb(241, 233, 216));
+}
+
+/**
+ * The rest seen from above: a stepped pedestal of metal, wider than the tube, and the two light pins of the fork.
+ * @param {Brush} brush
+ * @param {Turntable} g
+ */
+function rest(brush, g) {
+  const fx = Math.floor(g.Px), fy = Math.round(g.Dy) - 2;
+  const x0 = fx - 6, x1 = fx + 7, y0 = fy - 3, y1 = fy + 3;
+  for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+    const ex = Math.min(x - (x0 - 1), x1 + 1 - x), ey = Math.min(y - (y0 - 1), y1 + 1 - y);
+    if (ex + ey < 1) continue;
+    const edge = x === x0 - 1 || x === x1 + 1 || y === y0 - 1 || y === y1 + 1 || ex + ey === 1;
+    const tone = y === y0 ? rgb(248, 244, 234) : y === y1 ? rgb(186, 176, 158) : x === x0 ? rgb(236, 230, 218) : rgb(220, 213, 198);
+    dot(brush, x, y, edge ? OUTLINE : tone);
+  }
+  for (let x = x0 + 1; x <= x1 + 2; x++) dot(brush, x, y1 + 2, SHADOW_SOFT);
+  for (let y = y0 + 1; y <= y1 + 2; y++) dot(brush, x1 + 2, y, SHADOW_SOFT);
+  for (const ax of [fx - 4, fx + 4]) {
+    fill(brush, ax, fy - 3, ax + 1, fy + 1, rgb(240, 236, 226));
+    fill(brush, ax + 1, fy - 2, ax + 2, fy + 2, rgb(172, 164, 148));
+    dot(brush, ax, fy + 1, rgb(172, 164, 148));
+  }
+}
+
+/**
+ * Draws in cells `zoom` times wider, on a brush of their own, and lays them on the brush: the turntable of a big lid
+ * keeps the arm, the rest and the strobe marks of v0.7.0 in proportion to its platter.
+ * @param {Brush} brush
+ * @param {number} zoom
+ * @param {(brush: Brush) => void} draw
+ */
+function zoomed(brush, zoom, draw) {
+  if (zoom === 1) return draw(brush);
+  const width = Math.ceil(brush.width / zoom), height = Math.ceil(brush.height / zoom);
+  const big = { cells: new Uint32Array(width * height), width, height };
+  draw(big);
+  big.cells.forEach((color, at) => {
+    if (!(color >>> 24)) return;
+    const x = (at % width) * zoom, y = Math.floor(at / width) * zoom;
+    for (let j = 0; j < zoom; j++) for (let i = 0; i < zoom; i++) dot(brush, x + i, y + j, color);
+  });
+}
+
+/**
+ * What does not move: the shadow of the case, the case and the plate, the screws and the knob of the corners when the
+ * lid and the keys leave them room, and the platter when the lid has room for it.
+ * @param {number} W
+ * @param {number} H
+ * @param {Turntable | null} g
+ * @param {number} zoom
+ * @param {boolean} corners
+ */
+function still(W, H, g, zoom, corners) {
+  const brush = { cells: new Uint32Array(W * H), width: W, height: H };
+  const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
+  boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
+  woodCase(brush, cw, ch);
+  const x1 = cw - CASE, y1 = ch - CASE;
+  if (g) screw(brush, CASE + 4, CASE + 4);
+  if (corners) {
+    screw(brush, x1 - 11, y1 - 12);
+    disc(brush, CASE + 13, y1 - 13, 4.5, (dx, dy, r) =>
+      r < 1.5 ? OUTLINE : sphere(rgb(228, 222, 210), rgb(255, 252, 244), rgb(176, 168, 154), 4.5, 1.1, 0.42)(dx, dy, r), [1, 2]);
+  }
+  if (g) zoomed(brush, zoom, (big) => platter(big, g));
+  return brush.cells;
+}
+
+/**
+ * @param {HTMLElement} element
+ * @param {DOMRect} D
+ * @returns {Box}
+ */
+function rel(element, D) {
+  const r = element.getBoundingClientRect();
+  return { x0: Math.round((r.left - D.left) / 2), y0: Math.round((r.top - D.top) / 2), x1: Math.round((r.right - D.left) / 2), y1: Math.round((r.bottom - D.top) / 2) };
+}
+
+/**
+ * The label of the state on the screen of the title, with its lamp: lit while the record plays, blinking while it
+ * loads.
+ * @param {Brush} brush
+ * @param {string} text
+ * @param {Box} screen
+ * @param {string} status
+ */
+function stateLabel(brush, text, screen, status) {
+  const lit = status === "playing" || (status === "loading" && !(Math.floor(Date.now() / BLINK_MS) % 2));
+  const w = widthOf(text, false) + 17, lx0 = screen.x0 + 3, ly1 = screen.y0 + 1, ly0 = ly1 - 13;
+  boxShadow(brush, lx0, ly0, lx0 + w, ly1, 1, 1, 2);
+  box(brush, lx0, ly0, lx0 + w, ly1, CREAM.base, CREAM.light, CREAM.shade, 2);
+  const led = lit ? [rgb(255, 190, 170), rgb(232, 46, 34), rgb(150, 20, 14)] : [rgb(196, 150, 140), rgb(128, 72, 62), rgb(90, 46, 40)];
+  /** @type {Record<string, number>} */
+  const tones = { "#": OUTLINE, l: led[0], c: led[1], s: led[2] };
+  [".###.", "#lcc#", "#ccs#", "#css#", ".###."].forEach((row, j) => [...row].forEach((bit, i) => {
+    if (bit !== ".") dot(brush, lx0 + 4 + i, ly0 + 4 + j, tones[bit]);
+  }));
+  write(brush, text, false, lx0 + 12, ly0 + 10, INK);
+}
+
+/**
+ * The screen of the title: the frame of 4 cells, the dark glass, and the title in it. A title wider than the glass
+ * scrolls, still 2 s at the start of each turn and then 12 cells a second, its ends fading into the glass; with
+ * reduced motion it stays still.
+ * @param {Brush} brush
+ * @param {Box} screen
+ * @param {string} title
+ * @param {number} shift
+ * @returns {number} the cells of one turn of the scroll, or 0 when the title fits
+ */
+function titleScreen(brush, screen, title, shift) {
+  const { x0, y0, x1, y1 } = screen;
+  boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
+  box(brush, x0, y0, x1, y1, rgb(112, 58, 32), rgb(168, 100, 62), rgb(62, 30, 15), 2);
+  fill(brush, x0 + 2, y0 + 2, x1 - 2, y1 - 2, rgb(112, 58, 32));
+  fill(brush, x0 + 2, y0 + 2, x1 - 2, y0 + 3, rgb(140, 78, 44));
+  fill(brush, x0 + 2, y0 + 2, x0 + 3, y1 - 2, rgb(140, 78, 44));
+  fill(brush, x0 + 3, y0 + 3, x1 - 3, y1 - 3, OUTLINE);
+  const ix0 = x0 + 4, iy0 = y0 + 4, ix1 = x1 - 4, iy1 = y1 - 4;
+  fill(brush, ix0, iy0, ix1, iy1, GLASS);
+  fill(brush, ix0, iy0, ix1, iy0 + 1, rgb(10, 8, 6));
+  fill(brush, ix0, iy0, ix0 + 1, iy1, rgb(14, 11, 9));
+  const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7) / 2)) + 7;
+  const clip = { x0: ix0 + 3, y0: iy0, x1: ix1 - 3, y1: iy1 }, bright = rgb(251, 239, 217);
+  const turn = widthOf(title + SEPARATOR, false), scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
+  if (!scrolls) {
+    write(brush, title, false, clip.x0, baseline, bright, { shadow: OUTLINE, clip });
+    return 0;
+  }
+  write(brush, title + SEPARATOR + title + SEPARATOR, false, clip.x0 - shift, baseline, bright, { shadow: OUTLINE, clip });
+  for (let y = Math.max(iy0 + 1, baseline - 10); y < Math.min(iy1, baseline + 3); y++) {
+    for (const x of [clip.x0, clip.x1 - 1]) brush.cells[y * brush.width + x] = GLASS;
+    for (const x of [clip.x0 + 1, clip.x1 - 2]) if ((x + y) % 2) brush.cells[y * brush.width + x] = GLASS;
+  }
+  return turn;
+}
+
+/**
+ * The times, one cell tighter than the face: each span takes the width of its text in cells, so the bar runs between
+ * them as it is drawn.
+ * @param {Brush} brush
+ * @param {HTMLElement[]} times
+ * @param {DOMRect} D
+ */
+function clock(brush, times, D) {
+  times.forEach((time, i) => {
+    const text = time.textContent?.trim() ?? "", w = widthOf(text, true) - 1;
+    if (time.style.width !== `${2 * w}px`) Object.assign(time.style, { width: `${2 * w}px`, minWidth: `${2 * w}px`, flex: "none" });
+    const R = rel(time, D);
+    write(brush, text, true, i ? R.x1 - w : R.x0, Math.round((R.y0 + R.y1) / 2) + 4, INK);
+  });
+}
+
+/**
+ * The bar: the sunken track, the amber up to the thumb and the cream thumb.
+ * @param {Brush} brush
+ * @param {HTMLInputElement} bar
+ * @param {DOMRect} D
+ */
+function track(brush, bar, D) {
+  const R = rel(bar, D), cy = Math.round((R.y0 + R.y1) / 2), x0 = R.x0, x1 = R.x1 + 1;
+  const length = Number(bar.max), f = length > 0 ? Math.min(1, Math.max(0, bar.valueAsNumber / length)) : 0;
+  const pw = 9, xp = Math.round(x0 + f * (x1 - x0 - pw));
+  box(brush, x0, cy - 3, x1, cy + 4, rgb(52, 37, 28), rgb(24, 16, 12), rgb(84, 62, 46));
+  for (let x = x0 + 2; x < x1 - 1; x++) dot(brush, x, cy + 4, rgb(248, 243, 232));
+  if (xp + 4 > x0 + 1) {
+    fill(brush, x0 + 1, cy - 1, xp + 4, cy + 3, AMBER[1]);
+    fill(brush, x0 + 1, cy - 1, xp + 4, cy, AMBER[0]);
+    fill(brush, x0 + 1, cy + 2, xp + 4, cy + 3, AMBER[2]);
+  }
+  boxShadow(brush, xp, cy - 6, xp + pw, cy + 7, 1, 1);
+  box(brush, xp, cy - 6, xp + pw, cy + 7, CREAM.base, CREAM.light, CREAM.shade);
+  for (const x of [xp + 3, xp + 5]) fill(brush, x, cy - 3, x + 1, cy + 4, rgb(150, 132, 110));
+  fill(brush, xp + 4, cy - 3, xp + 5, cy + 4, CREAM.light);
+}
+
+/**
+ * The round key of play and pause: the amber rim in a ramp with the light of the top left, brass when it is off, and
+ * the cream face.
+ * @param {Brush} brush
+ * @param {Box} R
+ * @param {boolean} down
+ * @param {boolean} off
+ * @param {boolean} pausing
+ */
+function roundKey(brush, R, down, off, pausing) {
+  const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2 + (down ? 1 : 0);
+  const Rr = Math.min(18, Math.floor(Math.min(R.x1 - R.x0, R.y1 - R.y0) / 2) - 1);
+  const face = sphere(rgb(243, 236, 222), rgb(255, 253, 248), rgb(208, 196, 176), Rr - 5, 1.6, 0.55);
+  disc(brush, cx, cy, Rr, (dx, dy, r) => {
+    if (r <= Rr - 5) return face(dx, dy, r);
+    if (r <= Rr - 4) return OUTLINE;
+    const c = -(dx + dy) / (r * Math.SQRT2);
+    if (off) {
+      if (r > Rr - 1 && c < -0.3) return rgb(120, 96, 58);
+      if (r <= Rr - 3 && c > 0.62) return rgb(232, 216, 182);
+      return c > 0.5 ? rgb(218, 196, 150) : c > -0.05 ? rgb(200, 176, 128) : c > -0.55 ? rgb(172, 146, 98) : rgb(150, 124, 80);
+    }
+    if (r > Rr - 1 && c < -0.3) return AMBER[2];
+    if (r <= Rr - 3 && c > 0.62) return rgb(255, 238, 178);
+    return c > 0.5 ? AMBER[0] : c > -0.05 ? rgb(250, 194, 84) : c > -0.55 ? AMBER[1] : rgb(214, 140, 42);
+  }, down ? [0, 1] : [1, 2]);
+  icon(brush, pausing ? "pause" : "play", cx + (pausing ? 0 : 1), cy, off ? rgb(140, 126, 108) : INK);
+}
+
+/**
+ * A key of wood: the face, its bevel and its shadow, and the icon, cream, amber while it is on, and faded while it is
+ * off.
+ * @param {Brush} brush
+ * @param {Box} R
+ * @param {boolean} down
+ * @param {HTMLButtonElement} key
+ */
+function woodKey(brush, R, down, key) {
+  const { x0, x1, y1 } = R, y0 = R.y0 + (down ? 2 : 0);
+  boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
+  box(brush, x0, y0, x1, y1, rgb(124, 62, 33), rgb(196, 124, 78), rgb(92, 44, 22), 2);
+  for (let x = x0 + 4; x < x1 - 4; x++) [y0 + 3, y1 - 4].forEach((y) => dot(brush, x, y, rgb(146, 76, 42)));
+  for (let y = y0 + 4; y < y1 - 4; y++) [x0 + 3, x1 - 4].forEach((x) => dot(brush, x, y, rgb(146, 76, 42)));
+  const on = key.getAttribute("aria-pressed") === "true";
+  const color = key.disabled ? rgb(200, 156, 126) : on ? rgb(255, 206, 96) : rgb(247, 235, 214);
+  icon(brush, /** @type {string} */ (key.classList.item(0)), (x0 + x1) / 2, (y0 + y1) / 2, color);
+}
+
+/**
+ * The tonearm at the angle th: the counterweight, the tube of steady width with its light, its middle and its shade,
+ * the ball on the pivot and the head bent 30 degrees to the spindle, with a hard shadow under it.
+ * @param {Brush} brush
+ * @param {Turntable} g
+ * @param {number} th
+ */
+function arm(brush, g, th) {
+  const { Px, Py, L, cx: pcx, cy: pcy, Rp } = g, dx = -Math.sin(th), dy = Math.cos(th), ex = Math.cos(th), ey = Math.sin(th);
+  const vertical = Math.abs(dy) >= Math.abs(dx), rb = 5.5, cw1 = g.Rb + 1, cw0 = cw1 + 11, cwh = 4.5;
+  const { H0x, H0y, hdx, hdy } = head(g, th), hex = hdy, hey = -hdx;
+  const litS = -(Math.sign(hex + hey) || 1), outS = -(Math.sign((pcx - H0x) * hex + (pcy - H0y) * hey) || 1);
+  /** @type {Record<string, number>} */
+  const HK = { J: rgb(34, 30, 30), L: rgb(150, 153, 160), M: rgb(96, 98, 106), D: rgb(60, 62, 68), T: rgb(226, 218, 200), U: rgb(244, 238, 224) };
+  const tipLit = hdx + hdy < 0;
+  /**
+   * @param {number} u
+   * @param {number} v
+   */
+  const headPart = (u, v) => {
+    if (v < 0 || v >= HEAD) return "";
+    const ul = u * litS, uo = u * outS;
+    if (v >= HEAD - 8 && v < HEAD - 6 && uo > 3.5 && uo <= 8.5) return (tipLit ? v < HEAD - 7 : v >= HEAD - 7) ? "U" : "T";
+    if (Math.abs(u) > 3.5) return "";
+    if (v < 1) return "J";
+    if (ul > 2.5) return "L";
+    if (v >= HEAD - 1) return tipLit ? "L" : "D";
+    if (v < 2 && !tipLit) return "L";
+    if (ul < -2.5) return "D";
+    return "M";
+  };
+  /** @type {Record<string, number>} */
+  const WK = { J: OUTLINE, P: rgb(70, 72, 78), X: rgb(42, 44, 50), B: rgb(176, 179, 186), b: rgb(140, 143, 150), L: rgb(140, 143, 150), S: rgb(56, 58, 64), D: rgb(76, 78, 84), M: rgb(92, 94, 100) };
+  /**
+   * @param {number} t
+   * @param {number} s
+   */
+  const weightPart = (t, s) => {
+    const rc = Math.abs(t) > cwh - 1 ? 1 : 0;
+    if (s < -cw0 + rc || s > -cw1 || Math.abs(t) > cwh) return "";
+    if (s > -cw1 - 1) return "J";
+    if (s < -cw0 + 2 + rc) return "P";
+    if (s < -cw0 + 3 + rc) return "X";
+    if (Math.abs(s + (cw0 + cw1) / 2) < 0.5) return t < 0 ? "B" : "b";
+    return t < -cwh + 1.5 ? "L" : t > cwh - 1.5 ? "S" : t > cwh - 3 ? "D" : "M";
+  };
+  /**
+   * The part that covers most of the 64 points of a cell, when they cover half of it.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} ox
+   * @param {number} oy
+   * @param {(a: number, b: number) => string} part
+   */
+  const most = (x, y, ox, oy, part) => {
+    /** @type {Record<string, number>} */
+    const count = {};
+    let best = "", top = 0, all = 0;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+      const found = part(x + (i + 0.5) / 8 - ox, y + (j + 0.5) / 8 - oy);
+      if (!found) continue;
+      all++;
+      count[found] = (count[found] ?? 0) + 1;
+      if (count[found] > top) [top, best] = [count[found], found];
+    }
+    return all >= 32 ? best : "";
+  };
+  const nT = Math.min(4, Math.max(3, Math.round(3.2 / Math.max(Math.abs(dx), Math.abs(dy))))), hT = nT / 2;
+  const ext = 22, W = brush.width, H = brush.height;
+  const x0 = Math.max(0, Math.floor(Math.min(Px, Px + dx * L, Px - dx * cw0) - ext)), x1 = Math.min(W - 1, Math.ceil(Math.max(Px, Px + dx * L, Px - dx * cw0) + ext));
+  const y0 = Math.max(0, Math.floor(Math.min(Py, Py + dy * L, Py - dy * cw0) - ext)), y1 = Math.min(H - 1, Math.ceil(Math.max(Py, Py + dy * L, Py - dy * cw0) + ext));
+  const bw = x1 - x0 + 1, parts = new Uint8Array(bw * (y1 - y0 + 1)), sides = new Int8Array(bw * (y1 - y0 + 1));
+  /** @type {string[]} */
+  const headAt = [];
+  /** @type {string[]} */
+  const weightAt = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const qx = x + 0.5 - Px, qy = y + 0.5 - Py, s = qx * dx + qy * dy, t = qx * ex + qy * ey, i = (y - y0) * bw + (x - x0);
+    let p = 0, side = 0;
+    if (s >= -cw1 && s <= L - HEAD) {
+      const q = vertical ? x + 0.5 - (Px + ((y + 0.5 - Py) * dx) / dy) : y + 0.5 - (Py + ((x + 0.5 - Px) * dy) / dx);
+      if (q > -hT && q <= hT) [p, side] = [4, q <= -hT + 1 ? 1 : q > hT - 1 ? 3 : 2];
+    }
+    if (s >= -cw0 - 1 && s <= -cw1 + 1 && Math.abs(t) <= cwh + 1) {
+      const found = most(x, y, Px, Py, (a, b) => weightPart(a * ex + b * ey, a * dx + b * dy));
+      if (found) [p, weightAt[i]] = [5, found];
+    }
+    if (Math.abs(x + 0.5 - H0x) < 20 && Math.abs(y + 0.5 - H0y) < 20) {
+      const found = most(x, y, H0x, H0y, (a, b) => headPart(a * hex + b * hey, a * hdx + b * hdy));
+      if (found) [p, headAt[i]] = [2, found];
+    }
+    if (qx * qx + qy * qy <= rb * rb) p = 1;
+    parts[i] = p;
+    sides[i] = side;
+  }
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const at = (x, y) => (x < x0 || y < y0 || x > x1 || y > y1 ? 0 : parts[(y - y0) * bw + (x - x0)]);
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const touches = (x, y) => at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (at(x, y) || touches(x, y)) continue;
+    if (at(x - 1, y - 2) || at(x - 2, y - 2) || at(x - 2, y - 3) === 2) {
+      const r = Math.hypot(x + 0.5 - pcx, y + 0.5 - pcy);
+      dot(brush, x, y, r < g.Rr ? rgb(6, 5, 4) : r <= Rp + 1 ? rgb(0, 0, 0, 97) : SHADOW_SOFT);
+    }
+  }
+  /** @type {Record<number, number[]>} */
+  const TONES = {
+    1: [rgb(234, 227, 212), rgb(255, 251, 242), rgb(160, 150, 134)],
+    2: [rgb(150, 154, 162), rgb(212, 216, 224), rgb(92, 96, 104)],
+    4: [rgb(226, 218, 200), rgb(250, 244, 230), rgb(168, 156, 136)],
+    5: [rgb(92, 94, 100), rgb(140, 143, 150), rgb(56, 58, 64)],
+  };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const p = at(x, y), i = (y - y0) * bw + (x - x0);
+    if (!p) {
+      if (touches(x, y)) dot(brush, x, y, OUTLINE);
+      continue;
+    }
+    const [c, light, shade] = TONES[p];
+    const qx = x + 0.5 - Px, qy = y + 0.5 - Py;
+    let tone = c;
+    if (p === 1) {
+      const r = Math.hypot(qx, qy);
+      tone = Math.hypot(qx + 2.2, qy + 2.2) < 1.4 ? light : (r > rb - 2.2 && qx + qy > 0.3 * r) || (qx + qy) / rb > 1 ? shade : c;
+    } else if (p === 4) tone = sides[i] === 1 ? light : sides[i] === 3 ? shade : c;
+    else if (p === 2) tone = HK[headAt[i]] ?? c;
+    else if (p === 5) tone = WK[weightAt[i]] ?? c;
+    dot(brush, x, y, tone);
+  }
+  for (let y = Math.floor(Py - rb - 1); y <= Math.ceil(Py + rb + 1); y++) for (let x = Math.floor(Px - rb - 1); x <= Math.ceil(Px + rb + 1); x++) {
+    const r = Math.hypot(x + 0.5 - Px, y + 0.5 - Py);
+    if (r > rb && r <= rb + 1 && at(x, y) !== 1) dot(brush, x, y, OUTLINE);
+  }
+}
+
+/**
+ * The head of the arm: it starts 16 cells before the end of the tube and bends 30 degrees to the spindle; its tip is
+ * the needle.
+ * @param {Turntable} g
+ * @param {number} th
+ */
+function head(g, th) {
+  const dx = -Math.sin(th), dy = Math.cos(th), wx = g.cx - (g.Px + dx * g.L), wy = g.cy - (g.Py + dy * g.L);
+  const fi = (Math.sign(-dy * wx + dx * wy) || 1) * HEAD_BEND;
+  return {
+    H0x: g.Px + dx * (g.L - HEAD), H0y: g.Py + dy * (g.L - HEAD),
+    hdx: dx * Math.cos(fi) - dy * Math.sin(fi), hdy: dx * Math.sin(fi) + dy * Math.cos(fi),
+  };
+}
+
+/**
+ * The angle of the arm whose needle is at the radius rho of the record: the arm turns from its rest to where the
+ * needle comes nearest the spindle, and the needle goes in all the way.
+ * @param {Turntable} g
+ * @param {number} rho
+ */
+function angleFor(g, rho) {
+  /** @param {number} th */
+  const tip = (th) => {
+    const h = head(g, th);
+    return Math.hypot(h.H0x + HEAD * h.hdx - g.cx, h.H0y + HEAD * h.hdy - g.cy);
+  };
+  let nearest = 0, least = Infinity;
+  for (let k = 0; k <= 160; k++) {
+    const th = (k / 160) * 1.6, d = tip(th);
+    if (d < least) [least, nearest] = [d, th];
+  }
+  let a = 0, b = nearest;
+  for (let i = 0; i < 40; i++) {
+    const m = (a + b) / 2;
+    if (tip(m) > rho) a = m;
+    else b = m;
+  }
+  return (a + b) / 2;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools["mirror"]} mirror
+ */
+export function dress(root, mirror) {
+  if (!root.closest(".desk")) return;
+  /** @param {string} name */
+  const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
+  /** @type {Parts} */
+  const parts = {
+    status: part("status"), title: part("title"), times: [part("elapsed"), part("length")],
+    bar: /** @type {HTMLInputElement} */ (part("bar")),
+    keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
+  };
+  let shiftX = 0;
+  let shiftY = 0;
+  let cached = "";
+  /** @type {Uint32Array<ArrayBuffer>} */
+  let base = new Uint32Array(0);
+  let named = "";
+  let since = 0;
+  let ticker = 0;
+  let pace = 0;
+
+  function snap() {
+    const r = root.getBoundingClientRect(), x = r.left + scrollX - shiftX, y = r.top + scrollY - shiftY;
+    const nx = Math.round(x / 2) * 2 - x, ny = Math.round(y / 2) * 2 - y;
+    if (Math.abs(nx - shiftX) < 0.01 && Math.abs(ny - shiftY) < 0.01) return;
+    [shiftX, shiftY] = [nx, ny];
+    root.style.translate = `${nx}px ${ny}px`;
+  }
+
+  /** @param {Brush} brush */
+  function sheet(brush) {
+    snap();
+    const D = root.getBoundingClientRect(), W = brush.width, H = brush.height;
+    const deck = mirror.state.playback, status = root.dataset.status ?? "idle";
+    const screen = rel(parts.title, D), lidY1 = rel(parts.status, D).y0 - LID_GAP;
+    const lidH = lidY1 - LID_TOP, lidW = lidH * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
+    const lid = { x0: lidX0, y0: LID_TOP, x1: Math.round(lidX0 + lidW), y1: lidY1 };
+    const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
+    const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
+    const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
+    const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
+    const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
+    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners)];
+    brush.cells.set(base);
+    const title = parts.title.querySelector(".marquee > span")?.textContent ?? "";
+    if (title !== named) [named, since] = [title, performance.now()];
+    const turn = widthOf(title + SEPARATOR, false);
+    const t = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
+    const shift = t < SCROLL_PAUSE_S ? 0 : Math.floor((t - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
+    const scrolls = titleScreen(brush, screen, title, shift) > 0;
+    stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
+    clock(brush, parts.times, D);
+    track(brush, parts.bar, D);
+    const pausing = root.hasAttribute("data-pausing");
+    for (const key of parts.keys) {
+      const R = rel(key, D), down = !key.disabled && key.matches(":active");
+      if (key.classList.contains("toggle")) roundKey(brush, R, down, key.disabled, pausing);
+      else woodKey(brush, R, down, key);
+    }
+    const reach = needle(deck, parts.bar.valueAsNumber || 0);
+    if (g) zoomed(brush, zoom, (big) => arm(big, g, reach === null ? 0 : angleFor(g, reach * (g.Rr - 3))));
+    const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
+    if (every === pace) return;
+    clearInterval(ticker);
+    [pace, ticker] = [every, every && setInterval(redraw, every)];
+  }
+
+  function redraw() {
+    paint(root, sheet);
+  }
+
+  const watcher = new MutationObserver(redraw);
+  for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true, attributes: true });
+  watcher.observe(root, { attributes: true, attributeFilter: ["data-status", "data-pausing"] });
+  root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
+  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
+  reducedMotion.addEventListener("change", redraw);
+  document.fonts.load(GRID.font).then(() => {
+    gridReady = true;
+    redraw();
+  });
+  redraw();
+}
