@@ -1,6 +1,7 @@
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
+import { mount as pairing } from "../pieces/pairing/piece.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -44,6 +45,7 @@ export function mount(root, tools) {
   deck(places.deck, tools);
   mix(places.mix, tools);
   offline(places.offline, tools);
+  pairing(places.pairing, tools);
   queue(places.queue, tools);
   search(places.search, tools);
   shelf(places.shelf, tools);
