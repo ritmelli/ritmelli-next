@@ -7,14 +7,13 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.device import Memory
+from ritmelli.audio.feeder import QuickSoundBank
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.messages import (
     DuckGame,
     MonitorMusic,
-    MusicGain,
     QuickSoundDone,
     QuickSoundPlay,
-    QuickSoundsQuiet,
     Tone,
 )
 from ritmelli.audio.sound import Metered, Sound
@@ -42,22 +41,17 @@ def done(heard: Heard) -> set[QuickSoundDone]:
     return {event for event, _ in heard if isinstance(event, QuickSoundDone)}
 
 
-def test_the_ninth_stops_the_oldest_and_quiet_stops_the_rest_by_name() -> None:
+def test_the_ninth_stops_the_oldest_by_name() -> None:
     slots = {10 + n: Decoded(None) for n in range(9)}
     mixer = Metered(Deck(2), Levels(0.85), slots, lambda: None)
     mixer.inbox.extend(QuickSoundPlay(token=n, slot=10 + n) for n in range(9))
     mixer.render()
-    ninth = list(mixer.outbox)
-    mixer.inbox.append(QuickSoundsQuiet())
-    mixer.render()
-    assert ninth == [QuickSoundDone(token=0, slot=10, ended=False)]
-    stopped = [QuickSoundDone(token=n, slot=10 + n, ended=False) for n in range(9)]
-    assert list(mixer.outbox) == stopped
+    assert list(mixer.outbox) == [QuickSoundDone(token=0, slot=10, ended=False)]
 
 
 def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> None:
     mixer = Metered(Deck(2), Levels(0.85), {}, lambda: None)
-    mixer.inbox.extend([MusicGain(0.5), DuckGame(db=20.0, frames=48000), Tone()])
+    mixer.inbox.extend([DuckGame(db=20.0, frames=48000), Tone()])
     game = np.concatenate([mixer.render().game.copy() for _ in range(41)])
     t = np.arange(19200) / 48000
     edges = np.minimum(1.0, np.minimum(t, 0.4 - t) / 0.02)
@@ -66,7 +60,7 @@ def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> 
     assert not game[19200:].any()
 
 
-def test_a_quick_sound_plays_its_seconds_from_0_and_a_failed_one_ends_at_once() -> None:
+def test_a_decode_reads_from_0_and_ends_at_its_seconds_a_failure_or_a_release() -> None:
     endless, memory, heard = Endless(), Memory(), Heard()
     sound = Sound(lambda: None, endless, Realtime(), heard, None)
     sound.use(memory, 0)
@@ -82,7 +76,10 @@ def test_a_quick_sound_plays_its_seconds_from_0_and_a_failed_one_ends_at_once() 
     assert played == [480] * 5 + [48]
     assert endless.opened == {("a.webm", 0.0, True), ("gone.webm", 0.0, True)}
     assert done(heard) == {QuickSoundDone(4, 1, True), QuickSoundDone(5, 2, True)}
-    assert sound.bank.slots == {}
+    tape = Tape(music(0.5), None)
+    bank = QuickSoundBank(lambda stream, seconds: bank.release(1) or tape)
+    bank.load(1, "a.webm", 15.0)
+    assert tape.closed.wait(1) and not tape.reading.is_set()
 
 
 def test_after_30_quick_sounds_end_the_bank_keeps_no_slot() -> None:
