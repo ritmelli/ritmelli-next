@@ -11,6 +11,8 @@ def devices_opened(state: State, event: DevicesOpened, /) -> Outcome[Result]:
     devices = state[DevicesState]
     opened = replace(devices, active_mic=event.mic, active_headphones=event.headphones)
     asked = event.of
+    if asked.lane != "devices.reader_reopen":
+        opened = replace(opened, reader_lost=False, reader_reopens=0)
     mic, headphones = asked.mic, asked.headphones or ""
     if asked.lane == "devices.choose_mic":
         headphones = devices.chosen_headphones

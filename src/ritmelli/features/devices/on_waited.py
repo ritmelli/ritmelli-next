@@ -22,9 +22,11 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
 def _lost_reader_waited(state: State, /) -> Outcome[Result]:
     devices = state[DevicesState]
     count_stands = devices.reader_lost
-    if not count_stands or devices.reader_reopens >= READER_REOPENS:
+    if not count_stands:
         return Outcome(state)
     counted = replace(devices, reader_reopens=devices.reader_reopens + 1)
     reopen = replace(wanted(state), lane="devices.reader_reopen")
+    if counted.reader_reopens >= READER_REOPENS:
+        return Outcome(state.put(counted), effects=(reopen,))
     again = Wait(READER_AGAIN_S, lane="devices.reader")
     return Outcome(state.put(counted), effects=(reopen, again))

@@ -6,7 +6,9 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.ports.sound_device.effects import DevicesFailed, OpenDevices
 
-OPEN = State().put(DevicesState("Mic", "Phones", "Mic", "Phones"))
+OPEN = State().put(
+    DevicesState("Mic", "Phones", "Mic", "Phones", reader_lost=True, reader_reopens=1)
+)
 CLOSED = State().put(DevicesState("Mic", "Phones"))
 
 
@@ -25,19 +27,23 @@ def test_a_choice_that_fails_keeps_the_choice_unsaved_and_opens_it_again(
 
 
 @pytest.mark.parametrize(
-    ("lane", "tried", "again"),
+    ("lane", "tried", "lost", "again"),
     [
-        (None, 2, (Wait(2.0, lane="devices.again"),)),
-        ("devices.retry", 3, ()),
-        ("devices.reader_reopen", 0, ()),
+        ("devices.retry", 2, False, (Wait(2.0, lane="devices.again"),)),
+        ("devices.retry", 3, False, ()),
+        ("devices.reader_reopen", 0, True, ()),
     ],
 )
 def test_a_reopen_that_fails_waits_a_turn_while_the_list_change_has_tries_left(
-    lane: str | None, tried: int, again: tuple[Wait, ...]
+    lane: str, tried: int, lost: bool, again: tuple[Wait, ...]
 ) -> None:
     failed = DevicesFailed(OpenDevices("Mic", "Phones", lane=lane), "no Mic")
     counted = State().put(
-        DevicesState("Mic", "Phones", "Mic", "Phones", list_reopens=tried)
+        DevicesState(
+            "Mic", "Phones", "Mic", "Phones", reader_lost=True, list_reopens=tried
+        )
     )
-    closed = State().put(DevicesState("Mic", "Phones", list_reopens=tried))
-    assert devices_failed(counted, failed) == Outcome(closed, effects=again)
+    closed = DevicesState("Mic", "Phones", reader_lost=lost, list_reopens=tried)
+    assert devices_failed(counted, failed) == Outcome(
+        State().put(closed), effects=again
+    )
