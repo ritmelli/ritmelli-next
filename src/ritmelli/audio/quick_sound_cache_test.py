@@ -5,11 +5,12 @@ import pytest
 from numpy.typing import NDArray
 
 from ritmelli.audio.feeder import Claims, Feed
-from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
-from ritmelli.audio.messages import QuickSoundDone, QuickSoundPlay, Released
+from ritmelli.audio.feeder_test import Frozen, Tape, opener
+from ritmelli.audio.messages import RATE, QuickSoundDone, QuickSoundPlay, Released
 from ritmelli.audio.quick_sound_test import Endless
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.sound_test import Heard, Realtime, drawer
+from ritmelli.audio.tuning import PUMP_HZ
 
 
 class Gate(Endless):
@@ -101,7 +102,8 @@ def test_a_decode_that_gave_nothing_or_that_its_release_cut_short_is_not_kept() 
 
 def test_a_quick_sound_from_the_cache_holds_its_file_to_its_end_like_the_deck() -> None:
     deck, heard = Frozen(), Heard()
-    tape = opener(Tape(music(0.5), None), deck)
+    three_pump_ticks = np.full((int(3 * RATE / PUMP_HZ), 2), 0.5, np.float32)
+    tape = opener(Tape(three_pump_ticks, None), deck)
     sound = Sound(lambda: None, tape, drawer(), 12000, Realtime(), heard, None)
     sound.start()
     sound.bank.load(1, "a.webm", 15.0)
