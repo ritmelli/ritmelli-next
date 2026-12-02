@@ -7,6 +7,7 @@ from ritmelli.audio.effects import (
     DeckFailed,
     DeckStarted,
     DrawWaveform,
+    FileReleased,
     LoadDeck,
     MuteVoice,
     SendVoicePreset,
@@ -24,6 +25,7 @@ from ritmelli.audio.messages import (
     Load,
     MonitorVoice,
     MusicGain,
+    Released,
     Started,
     Unload,
 )
@@ -82,6 +84,8 @@ def on_event(event: AudioEvent) -> None:
             attached.post(DeckStarted(load, event.frame, event.seconds))
         case Failed() if (load := attached.loads.get(event.token)) is not None:
             attached.post(DeckFailed(load, event.reason))
+        case Released():
+            attached.post(FileReleased(event.stream))
         case _:
             pass
 
