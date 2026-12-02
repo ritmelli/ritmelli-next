@@ -1,18 +1,23 @@
 import ctypes
-from ctypes import POINTER, Structure, c_uint, c_uint64, c_void_p, c_wchar_p
+from collections import deque
+from collections.abc import Callable
+from ctypes import POINTER, Structure, c_float, c_uint, c_uint64, c_void_p, c_wchar_p
 from functools import cache
+from threading import Event, Thread
 from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 from ritmelli.kernel import Emit, runs
 from ritmelli.ports.win_volume.com import enter_com
-from ritmelli.ports.win_volume.effects import SetMicVolume
+from ritmelli.ports.win_volume.effects import MicVolumeRead, SetMicVolume
+from ritmelli.ports.win_volume.tuning import MIC_VOLUME_S
 
 RENDER = 0
 CAPTURE = 1
 ACTIVE = 1
 MULTIMEDIA = 1
 READ = 0
+ALL_CONTEXTS = 23
 ENUMERATOR = "{BCDE0395-E52F-467C-8E3D-C4579291692E}"
 
 
@@ -23,9 +28,14 @@ class Devices(NamedTuple):
     default_output: str | None
 
 
+_asked: deque[float] | None = None
+
+
 @runs(SetMicVolume, rail="devices")
-def set_mic_volume(_effect: SetMicVolume, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def set_mic_volume(effect: SetMicVolume, _emit: Emit, /) -> None:
+    if _asked is None:
+        raise RuntimeError("the sound is not started")
+    _asked.append(effect.level)
 
 
 @cache
@@ -60,7 +70,7 @@ def core_audio() -> SimpleNamespace:
     device = interface(
         "IMMDevice",
         "{D666063F-1587-4E43-81F1-B948E807363F}",
-        STDMETHOD(HRESULT, "Activate"),
+        method("Activate", POINTER(GUID), c_uint, c_void_p, gives=POINTER(IUnknown)),
         method("OpenPropertyStore", c_uint, gives=POINTER(store)),
         method("GetId", gives=c_wchar_p),
     )
@@ -75,6 +85,17 @@ def core_audio() -> SimpleNamespace:
         "{A95664D2-9614-4F35-A746-DE8DB63617E6}",
         method("EnumAudioEndpoints", c_uint, c_uint, gives=POINTER(collection)),
         method("GetDefaultAudioEndpoint", c_uint, c_uint, gives=POINTER(device)),
+    )
+    interface(
+        "IAudioEndpointVolume",
+        "{5CDF2C82-841E-4546-9722-0CF74078229A}",
+        STDMETHOD(HRESULT, "RegisterControlChangeNotify"),
+        STDMETHOD(HRESULT, "UnregisterControlChangeNotify"),
+        STDMETHOD(HRESULT, "GetChannelCount"),
+        STDMETHOD(HRESULT, "SetMasterVolumeLevel"),
+        STDMETHOD(HRESULT, "SetMasterVolumeLevelScalar", [c_float, POINTER(GUID)]),
+        STDMETHOD(HRESULT, "GetMasterVolumeLevel"),
+        method("GetMasterVolumeLevelScalar", gives=c_float),
     )
     friendly_name = PropertyKey(GUID("{A45C254E-DF1C-4EFD-8020-67D146A850E0}"), 14)
     return SimpleNamespace(**made, friendly_name=friendly_name)
@@ -132,3 +153,68 @@ def devices() -> Devices:
 def capture_names() -> dict[str, str]:
     enter_com()
     return _capture_names(_enumerator())
+
+
+def _endpoint(enumerator: Any, name: str) -> Any:
+    named = [device for device in _active(enumerator, CAPTURE) if _name(device) == name]
+    if not named:
+        return None
+    control = core_audio().IAudioEndpointVolume
+    return named[0].Activate(control._iid_, ALL_CONTEXTS, None).QueryInterface(control)
+
+
+def volume(name: str) -> float | None:
+    enter_com()
+    found = _endpoint(_enumerator(), name)
+    return None if found is None else found.GetMasterVolumeLevelScalar()
+
+
+def set_volume(name: str, level: float) -> None:
+    enter_com()
+    found = _endpoint(_enumerator(), name)
+    if found is not None:
+        found.SetMasterVolumeLevelScalar(level, None)
+
+
+def start_volume(
+    active_mic: Callable[[], str | None], post: Emit
+) -> Callable[[], None]:
+    global _asked
+    asked = _asked = deque[float]()
+    stopped = Event()
+
+    def keep() -> None:
+        from _ctypes import COMError
+
+        enter_com()
+        mic: str | None = None
+        endpoint: Any = None
+        seen: float | None = None
+        while not stopped.wait(MIC_VOLUME_S):
+            level = None
+            while asked:
+                level = asked.popleft()
+            try:
+                if (now := active_mic()) != mic:
+                    mic = now
+                    endpoint = None if now is None else _endpoint(_enumerator(), now)
+                if endpoint is None:
+                    continue
+                if level is not None:
+                    endpoint.SetMasterVolumeLevelScalar(level, None)
+                read = endpoint.GetMasterVolumeLevelScalar()
+            except COMError:
+                mic = endpoint = None
+                continue
+            if read != seen and not asked:
+                seen = read
+                post(MicVolumeRead(read))
+
+    thread = Thread(target=keep, daemon=True)
+    thread.start()
+
+    def stop() -> None:
+        stopped.set()
+        thread.join()
+
+    return stop
