@@ -180,7 +180,9 @@ of `src/ritmelli/features/`, such as the catalog test and the conformance, are c
 
 - At most 400 changed lines, added plus removed. The paths in `.github/uncounted-paths.txt`, such as `uv.lock` and the
   fixtures, do not count. Bigger: split it.
-- At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan.
+- At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan. A push that only merges
+  the base and changes no line of the PR does not count, keeps the proof and needs no review round; the required checks
+  and the final review still apply.
 
 The Budget check counts both.
 
@@ -213,7 +215,8 @@ Each kind has a `proof` in `kinds.toml`: what to run to show that the change wor
 Someone who did not write the code runs it and reports PASS or FAIL in the PR, with each command and what it printed.
 That report is the proof card. The merge queue takes only PASS.
 The card sits under `## Proof` in the PR body and ends with the line `Verdict: PASS on <head>`. The Budget check reads
-that line on the current head, so a push after the proof asks for the proof again.
+that line on the current head, so a push after the proof asks for the proof again, unless that push only merged the
+base and changed no line of the PR: then the step names the head the proof ran on.
 
 The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect but those of
 `storage` in a script with `restart = true` (below) is answered from memory, and the app listens on three free ports

@@ -67,8 +67,8 @@ Never send a message to an agent of a running workflow: it starts a copy that wr
 
 ## 5. A PR ready for the final review
 
-`Verdict: PASS` on the head and every check green: run `final-review` with `enqueue: true`, unless the owner said
-otherwise for that PR.
+`Verdict: PASS` on the head, or on an earlier head that the Proof step of the `Budget` takes, and every check green:
+run `final-review` with `enqueue: true`, unless the owner said otherwise for that PR.
 
 ## 6. A PR that stopped
 
@@ -106,8 +106,8 @@ For each id of the plan, run what the first matching row says:
 | open, `## Review` short of a `Round <n>` line for each round that `rounds` of `review.toml` sets | `pr-round` with `n` the next round and `from` the sha of the last `Round` line; a `Round` line with no sha: `from` is `git merge-base origin/<base> <head>`, and the round reads the whole PR |
 | open, `## Proof` still "Pending: ..." | `pr-proof` |
 | open, `Verdict: FAIL` on the head | read the failed item: a wrong card gets a "Correction" in the spec and `pr-proof` with `note`; wrong code gets a fix spec and `pr-fix` with `reason: hold` |
-| open, a `Verdict` on a head that is not the head of now | `pr-round` with `n` the round after the last `Round` line and `from` the sha of the `Verdict`, then `pr-proof` |
-| open, `Verdict: PASS` on the head, every check green | `final-review` |
+| open, a `Verdict` on a head that is not the head of now, and a red Proof step of the `Budget` | `pr-round` with `n` the round after the last `Round` line and `from` the sha of the `Verdict`, then `pr-proof` |
+| open, `Verdict: PASS`, every check green | `final-review` |
 | a branch with no PR | keep it: `git log origin/main..origin/<branch>` shows its work; the maintainer says whether `pr` resumes on it or it goes, and only then is it deleted |
 | nothing, its waits on `main` | `pr` |
 
