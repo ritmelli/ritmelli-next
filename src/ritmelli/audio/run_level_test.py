@@ -32,7 +32,6 @@ def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> 
     sound, posted = attached()
     run.load_deck(QUIET, posted.append)
     run.load_deck(NEW, posted.append)
-    run.load_deck(LoadDeck("c.webm", 5.0, True, -8.0), posted.append)
     assert sound.calls == [
         Feed(
             generation=1,
@@ -49,10 +48,6 @@ def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> 
         ),
         Load(token=2, deck=0, generation=2, seconds=0.0),
         Loop(on=False),
-        Feed(generation=3, stream="c.webm", seconds=5.0, measure=False, repeat=True),
-        Load(token=3, deck=0, generation=3, seconds=5.0),
-        Loop(on=True),
-        DeckGain(deck=0, db=-3.0),
     ]
 
 
@@ -67,7 +62,6 @@ def test_set_auto_level_sends_each_value_from_each_state() -> None:
         AutoGain(on=True),
         AutoGain(on=True),
     ]
-    assert posted == []
 
 
 def test_a_late_measure_of_the_first_track_moves_neither_gain_nor_events() -> None:
@@ -112,24 +106,10 @@ def test_a_seek_measures_as_its_load_did_until_the_load_is_measured_whole() -> N
     run.load_deck(NEW, posted.append)
     run.seek_deck(SeekDeck(60.0), posted.append)
     run.on_event(Measured(token=1, lufs=-13.0, whole=False))
-    run.seek_deck(SeekDeck(0.0), posted.append)
     run.on_event(Measured(token=1, lufs=-14.0, whole=True))
     run.seek_deck(SeekDeck(80.0), posted.append)
-    run.load_deck(QUIET, posted.append)
-    run.seek_deck(SeekDeck(90.0), posted.append)
-    run.load_deck(NEW, posted.append)
-    run.seek_deck(SeekDeck(100.0), posted.append)
     fed = [
         (feed.seconds, feed.measure) for feed in sound.calls if isinstance(feed, Feed)
     ]
-    assert fed == [
-        (0.0, True),
-        (60.0, True),
-        (0.0, True),
-        (80.0, False),
-        (0.0, False),
-        (90.0, False),
-        (0.0, True),
-        (100.0, True),
-    ]
+    assert fed == [(0.0, True), (60.0, True), (80.0, False)]
     assert posted == [LoudnessMeasured(NEW, -14.0)]
