@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "installer/third_party_components_test.py", "rule": "uv run pytest", "time": "2026-12-02T08:22:09+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "034642e60a5b661ff99335d40ebbcaf11d38a9089a554ba16887a71adc1cfd4a"
+  "fingerprint": "db78859453af9540d73d5d30f6315df65071db5cf3a65bdf9194f0d9b257f49a"
 }

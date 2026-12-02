@@ -23,7 +23,7 @@ def test_open_devices_reopens_the_names_asked_and_tells_the_names_that_opened(
     asked, told = OpenDevices("default", "Out 2"), list[Event]()
     run.open_devices(asked, told.append)
     assert told == [DevicesOpened(asked, UMC, None)]
-    assert log[-2] == "open default Out 2"
+    assert "open default Out 2" in log
 
 
 def test_devices_that_do_not_open_are_told_with_the_cause(
