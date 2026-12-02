@@ -16,17 +16,26 @@ def shot(name: str, size: str, line: dict[str, Any], folder: Path, /) -> str:
     given = ["--seed", str(seed), "--role", line["role"], "--size", size]
     out = ["--out", str(folder / f"{name}-{size}.png")]
     command = [sys.executable, str(SHOT), *given, *out, *line["steps"]]
-    done = subprocess.run(
+    child = subprocess.Popen(
         command,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         encoding="utf-8",
-        timeout=SHOT_TIMEOUT,
+        errors="replace",
     )
-    if not done.returncode:
+    try:
+        output = child.communicate(timeout=SHOT_TIMEOUT)[0]
+    except subprocess.TimeoutExpired:
+        tree = ["taskkill", "/T", "/F", "/PID", str(child.pid)]
+        subprocess.run(tree, capture_output=True, timeout=SHOT_TIMEOUT)
+        output = child.communicate()[0] + "FAIL timed out\n"
+    if not child.returncode:
         return f"PASS {name} {size}"
-    steps = "".join(f"\n  {each}" for each in done.stdout.splitlines())
-    return f"FAIL {name} {size} {line.get('fails', '')}".rstrip() + steps
+    said = output.splitlines()
+    failed = [each.removeprefix("FAIL ") for each in said if each.startswith("FAIL ")]
+    issue = line["fails"] if failed == line.get("failing") else ""
+    steps = "".join(f"\n  {each}" for each in said)
+    return f"FAIL {name} {size} {issue}".rstrip() + steps
 
 
 def verdicts(name: str, line: dict[str, Any], folder: Path, /) -> list[str]:

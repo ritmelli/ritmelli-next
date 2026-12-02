@@ -47,6 +47,7 @@ KEYS = {
 }
 SCREEN = {"deviceScaleFactor": 1, "mobile": False}
 LATER = "new Promise((done) => setTimeout(done, 50)).then(() => {})"
+WAIT = "new Promise((done) => setTimeout(done, {}))"
 LOADED = "() => document.body?.dataset.ready === '1'"
 SEEN = """(selector, text) =>
   document.querySelector(selector)?.textContent.includes(text)"""
@@ -184,6 +185,10 @@ class Tab:
         cast(IO[bytes], self.mock.stdin).close()
         return await asyncio.to_thread(self.mock.wait, READY) == 0
 
+    async def waited(self, ms: str, /) -> bool:
+        await self.value(WAIT.format(int(ms)))
+        return True
+
     async def media(self, value: str, /) -> bool:
         name, wanted = split(value)
         features = [{"name": name, "value": wanted}]
@@ -229,6 +234,7 @@ STEPS = {
     "--type": Tab.typed,
     "--send": Tab.sent,
     "--offline": Tab.offline,
+    "--wait": Tab.waited,
     "--media": Tab.media,
     "--expect": Tab.expect,
     "--expect-style": Tab.styled,

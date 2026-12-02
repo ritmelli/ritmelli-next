@@ -32,11 +32,12 @@ RESULTS = {
 }
 READY = shot.LATER.format(shot.called(shot.LOADED))
 FITS = shot.called(shot.FITS)
-STEPS = ["--click", "#deck .bar", "--type", "#search input=a=b"]
+STEPS = ["--click", "#deck .bar", "--type", "#search input=a=b", "--wait", "1500"]
 SAID = """PASS browser
 PASS ready
 PASS --click #deck .bar
 PASS --type #search input=a=b
+PASS --wait 1500
 PASS --expect #deck .title=Three
 PASS --expect body[data-role=pc]
 PASS fits 1366x768
@@ -134,6 +135,7 @@ def test_each_step_runs_in_its_order_and_a_page_that_fits_is_shot(
         *map(pressed, ["mousePressed", "mouseReleased"]),
         evaluated(typed),
         ("Input.insertText", {"text": "a=b"}, "s"),
+        evaluated("new Promise((done) => setTimeout(done, 1500))"),
         *map(evaluated, [*seen, FITS]),
         ("Page.captureScreenshot", {"format": "png"}, "s"),
     ]

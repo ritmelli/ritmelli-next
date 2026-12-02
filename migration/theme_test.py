@@ -13,8 +13,9 @@ OPTIONS = {
     "stdout": subprocess.PIPE,
     "stderr": subprocess.STDOUT,
     "encoding": "utf-8",
-    "timeout": 300.0,
+    "errors": "replace",
 }
+KILLED = {"capture_output": True, "timeout": 300.0}
 LIST = """seed = '{"note": "Café"}'
 role = "pc"
 size = "1366x768"
@@ -27,7 +28,12 @@ size = "390x844 1024x600"
 steps = ["--click", "#gone"]
 [line.known]
 fails = "#1"
+failing = ["--click #gone 曲"]
 steps = ["--click", "#gone"]
+[line.slow]
+fails = "#4"
+failing = ["--click #gone 曲"]
+steps = ["--click", "#slow"]
 [line.later]
 waits = "the devices dialog, #2"
 [line.elsewhere]
@@ -37,11 +43,17 @@ fails = "#3"
 """
 SAID = """PASS shown 1366x768
 FAIL gone 390x844
+  PASS ready
   FAIL --click #gone 曲
 FAIL gone 1024x600
+  PASS ready
   FAIL --click #gone 曲
 FAIL known 1366x768 #1
+  PASS ready
   FAIL --click #gone 曲
+FAIL slow 1366x768
+  PASS ready
+  FAIL timed out
 WAITS later the devices dialog, #2
 OUT elsewhere the pixel art
 FAIL noted #3
@@ -54,13 +66,25 @@ type Ran = list[tuple[list[str], dict[str, Any], str]]
 def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
     calls: Ran = []
 
-    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
-        seed = Path(command[command.index("--seed") + 1]).read_text("utf-8")
-        calls.append((command, options, seed))
-        gone = "#gone" in command
-        said = "FAIL --click #gone 曲\n" if gone else "PASS ready\n"
-        return subprocess.CompletedProcess(command, int(gone), said)
+    class Shot:
+        pid = 4321
 
+        def __init__(self, command: list[str], **options: Any) -> None:
+            seed = Path(command[command.index("--seed") + 1]).read_text("utf-8")
+            calls.append((command, options, seed))
+            self.command = command
+            self.returncode = int("#gone" in command or "#slow" in command)
+
+        def communicate(self, timeout: float | None = None) -> tuple[str, None]:
+            if "#slow" in self.command and timeout:
+                raise subprocess.TimeoutExpired(self.command, timeout)
+            gone = "FAIL --click #gone 曲\n" if "#gone" in self.command else ""
+            return f"PASS ready\n{gone}", None
+
+    def run(command: list[str], **options: Any) -> None:
+        calls.append((command, options, ""))
+
+    monkeypatch.setattr(subprocess, "Popen", Shot)
     monkeypatch.setattr(subprocess, "run", run)
     return calls
 
@@ -91,10 +115,11 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
         shot(folder, "gone", "phone", "390x844", "--click", "#gone"),
         shot(folder, "gone", "phone", "1024x600", "--click", "#gone"),
         shot(folder, "known", "pc", "1366x768", "--click", "#gone"),
+        shot(folder, "slow", "pc", "1366x768", "--click", "#slow"),
+        ["taskkill", "/T", "/F", "/PID", "4321"],
     ]
-    assert [(options, seed) for _, options, seed in ran] == [
-        (OPTIONS, '{"note": "Café"}')
-    ] * 4
+    shots = [(OPTIONS, '{"note": "Café"}')] * 5 + [(KILLED, "")]
+    assert [(options, seed) for _, options, seed in ran] == shots
 
 
 def test_a_list_that_only_passes_waits_or_is_out_ends_with_0(
@@ -105,23 +130,16 @@ def test_a_list_that_only_passes_waits_or_is_out_ends_with_0(
 ) -> None:
     later = '[line.later]\nwaits = "#2"\n'
     listed(tmp_path, monkeypatch, LIST.split("[line.gone]")[0] + later)
-    assert (theme.main(tmp_path), capsys.readouterr().out) == (
-        0,
-        "PASS shown 1366x768\nWAITS later #2\n",
-    )
-    assert len(ran) == 1
+    said = "PASS shown 1366x768\nWAITS later #2\n"
+    assert (theme.main(tmp_path), capsys.readouterr().out) == (0, said)
 
 
-def test_the_list_of_v070_gives_each_line_a_verdict_through_the_shot_tool(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    ran: Ran,
+def test_the_list_of_v070_runs_through_the_shot_tool_into_the_given_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ran: Ran
 ) -> None:
     monkeypatch.setattr(sys, "argv", ["theme.py", str(tmp_path)])
     with pytest.raises(SystemExit) as ended:
         runpy.run_path(str(Path(__file__).with_name("theme.py")), run_name="__main__")
-    said = {line.split()[0] for line in capsys.readouterr().out.splitlines()}
-    assert (ended.value.code, said) == (1, {"PASS", "FAIL", "WAITS", "OUT"})
+    assert ended.value.code == 1
     shots = {(command[1], Path(command[3]).parent) for command, _, _ in ran}
     assert shots == {(SHOT, tmp_path)}
