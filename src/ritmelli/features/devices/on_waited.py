@@ -2,12 +2,31 @@ from dataclasses import replace
 
 from ritmelli.features.devices.ops.wanted import wanted
 from ritmelli.features.devices.state import DevicesState
+from ritmelli.features.devices.tuning import READER_AGAIN_S, READER_REOPENS
 from ritmelli.kernel import Outcome, Result, State, on
-from ritmelli.ports.clock.effects import Waited
+from ritmelli.ports.clock.effects import Wait, Waited
 
 
 @on(Waited)
-def waited(state: State, _event: Waited, /) -> Outcome[Result]:
-    if state[DevicesState].active_mic is not None:
+def waited(state: State, event: Waited, /) -> Outcome[Result]:
+    if event.of.lane == "devices.reader":
+        return _lost_reader_waited(state)
+    devices = state[DevicesState]
+    if devices.active_mic is not None:
         return Outcome(state)
-    return Outcome(state, effects=(replace(wanted(state), lane="devices.retry"),))
+    tried = replace(devices, list_reopens=devices.list_reopens + 1)
+    again = replace(wanted(state), lane="devices.retry")
+    return Outcome(state.put(tried), effects=(again,))
+
+
+def _lost_reader_waited(state: State, /) -> Outcome[Result]:
+    devices = state[DevicesState]
+    count_stands = devices.reader_lost
+    if not count_stands:
+        return Outcome(state)
+    counted = replace(devices, reader_reopens=devices.reader_reopens + 1)
+    reopen = replace(wanted(state), lane="devices.reader_reopen")
+    if counted.reader_reopens >= READER_REOPENS:
+        return Outcome(state.put(counted), effects=(reopen,))
+    again = Wait(READER_AGAIN_S, lane="devices.reader")
+    return Outcome(state.put(counted), effects=(reopen, again))

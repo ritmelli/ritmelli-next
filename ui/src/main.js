@@ -21,6 +21,11 @@ async function arrange() {
   if (shown && role !== shown) location.reload();
   if (role && !shown) {
     document.body.dataset.role = role;
+    if (role !== "public") {
+      const address = new URL(location.href);
+      address.searchParams.delete("pair");
+      history.replaceState(null, "", address);
+    }
     const { mount } = await LAYOUTS[role]();
     mount(app, { send, mirror, t });
     mounted = true;

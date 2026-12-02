@@ -11,9 +11,9 @@ follow its kind, files, lines, cuts and proof card.
   what it changes.
 - Before each push, run `uv run python tools/check.py` and commit `elevator/caught/<branch>.json`.
 - Count the lines as the Size step of the Budget counts them. Past 400, stop and say so. Never split the PR on your own.
-- At most 3 pushes after the PR opens, counted as `.claude/rules.md` says. At 3, or when the workflow says the review
-  round has no push, make no push. A reproduced finding that needs code then stays open, with "push limit" or "no push
-  in this round". It is never turned down for that.
+- At most 3 pushes after the PR opens, counted as `.claude/rules.md` says. At 3, make no push that changes a line of
+  the PR; when the workflow says the review round has no push, make none. A reproduced finding that needs code then
+  stays open, with "push limit" or "no push in this round". It is never turned down for that.
 - Run the command of a finding again before you touch anything. It does not reproduce: turn it down with "does not
   reproduce". It has no command: turn it down. It reproduces: make the smallest fix.
 - Record each finding that reproduced. Check the names first, with

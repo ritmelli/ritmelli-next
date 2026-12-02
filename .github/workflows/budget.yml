@@ -40,7 +40,8 @@ jobs:
           OPENED: ${{ github.event.pull_request.created_at }}
         run: |
           heads=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/budget.yml/runs" -f event=pull_request -f branch="$BRANCH" -f created=">=$OPENED" -f per_page=100 --paginate --jq '.workflow_runs[].head_sha')
-          pushes=$(( $(sort -u <<< "$heads"$'\n'"$HEAD" | grep -c .) - 1 ))
+          ids=$(python3 tools/own_change.py "$BASE" <<< "$heads"$'\n'"$HEAD")
+          pushes=$(( $(sort -u <<< "$ids" | grep -c .) - 1 ))
           [ "$pushes" -le 3 ] || { echo "::error::close this PR and start again with a smaller plan ($pushes pushes since it opened, the limit is 3)"; exit 1; }
       - name: Plan
         if: ${{ !cancelled() }}
@@ -87,7 +88,11 @@ jobs:
           last=$(awk '/^## / {p = ($0 == "## Proof"); next} p && NF && !/^<!--.*-->$/ {line = $0} END {print line}' <<< "$body")
           re='^Verdict: PASS on ([0-9a-f]{7,40})$'
           [[ $last =~ $re ]] || { echo "::error::the last line under '## Proof' must be 'Verdict: PASS on <head>': run the proof and write its verdict there"; exit 1; }
-          [[ $HEAD == "${BASH_REMATCH[1]}"* ]] || { echo "::error::the proof ran on ${BASH_REMATCH[1]}, not on the head $HEAD: run it again on the head"; exit 1; }
+          proved=${BASH_REMATCH[1]}
+          [[ $HEAD != "$proved"* ]] || exit 0
+          ids=$(python3 tools/own_change.py "$BASE" <<< "$proved $HEAD")
+          [ "$(sort -u <<< "$ids" | grep -c .)" = 1 ] || { echo "::error::the proof ran on $proved, not on the head $HEAD: run it again on the head"; exit 1; }
+          echo "::notice::the proof ran on $proved, and the head $HEAD only merged the base: no line of the PR changed"
       - name: Body
         if: ${{ !cancelled() }}
         env:

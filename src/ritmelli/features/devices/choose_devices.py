@@ -5,9 +5,10 @@ See the POST /api/devices in `server.py:2323-2336` of `v0.7.0` and
 `engine.py:1628-1649` of `v0.7.0`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ritmelli.features.devices.ops.wanted import wanted
+from ritmelli.features.devices.state import DevicesState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 from ritmelli.ports.sound_device.effects import OpenDevices
 
@@ -34,4 +35,5 @@ class ChooseDevices(Command):
         if self.mic is None:
             lane = "devices.choose_headphones"
         asked = OpenDevices(mic, headphones or None, lane=lane)
-        return Outcome(state, reply_on=asked)
+        counted = replace(state[DevicesState], reader_lost=False, reader_reopens=0)
+        return Outcome(state.put(counted), reply_on=asked)
