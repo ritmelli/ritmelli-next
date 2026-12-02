@@ -35,6 +35,14 @@ class StuckPipe(Frozen):
         return np.zeros((frames, CHANNELS), np.float32)
 
 
+class ClosedAfterTheReader(StuckPipe):
+    def close(self) -> None:
+        super().close()
+        for thread in threading.enumerate():
+            if thread.name == "ritmelli-waveform":
+                thread.join(1)
+
+
 @pytest.fixture(autouse=True)
 def no_sound_attached(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(run, "_attached", None)
@@ -59,20 +67,24 @@ def encoded(found: NDArray[np.uint8]) -> str:
 def test_the_executor_frees_its_rail_and_a_stop_fails_each_waveform_asked_once(
     request: pytest.FixtureRequest,
 ) -> None:
-    stuck, emitted = StuckPipe(), list[Event]()
-    sound = attached(request, opener(), drawer(stuck), list[Event]().append)
+    stuck, spare = ClosedAfterTheReader(), Tape(music(0.5), None)
+    emitted = list[Event]()
+    sound = attached(request, opener(), drawer(stuck, spare), list[Event]().append)
     sound.start()
     ours = [t for t in threading.enumerate() if t.name == "ritmelli-waveform"]
     run.draw_waveform(A, emitted.append)
     assert stuck.reading.wait(1)
     run.draw_waveform(B, emitted.append)
+    run.draw_waveform(C, emitted.append)
     waiting, began = list(emitted), time.monotonic()
     sound.stop()
     took, alive = time.monotonic() - began, [t.is_alive() for t in ours]
-    assert (waiting, took < 1, alive) == ([], True, [False])
+    spare_closed = spare.closed.is_set()
+    assert (waiting, took < 1, alive, spare_closed) == ([], True, [False], False)
     assert sorted(emitted, key=str) == [
         WaveformFailed(A, "stopped"),
         WaveformFailed(B, "stopped"),
+        WaveformFailed(C, "stopped"),
     ]
 
 

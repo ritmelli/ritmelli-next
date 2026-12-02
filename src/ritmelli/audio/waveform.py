@@ -5,6 +5,7 @@ from itertools import pairwise
 import numpy as np
 from numpy.typing import NDArray
 
+from ritmelli.audio.messages import RATE
 from ritmelli.audio.tuning import (
     WAVE_FLOOR_DB,
     WAVE_HIGH_HZ,
@@ -40,25 +41,24 @@ def columns(sound: NDArray[np.float32], rate: int) -> NDArray[np.uint8]:
 
 class Accumulator:
     def __init__(
-        self, seconds: float, rate: int, write: Callable[[int, NDArray[np.uint8]], None]
+        self, seconds: float, write: Callable[[int, NDArray[np.uint8]], None]
     ) -> None:
         self._start = seconds
-        self._rate = rate
         self._write = write
         self._pending = [np.array([], np.float32)]
 
     def add(self, block: NDArray[np.float32]) -> None:
         self._pending.append(block.mean(axis=1))
-        if sum(map(len, self._pending)) >= self._rate:
+        if sum(map(len, self._pending)) >= RATE:
             self.flush()
 
     def flush(self) -> None:
         sound = np.concatenate(self._pending)
-        size = round(self._rate * WAVE_STEP_S)
+        size = round(RATE * WAVE_STEP_S)
         first = math.ceil(self._start / WAVE_STEP_S - 1e-6)
-        skip = round((first * WAVE_STEP_S - self._start) * self._rate)
+        skip = round((first * WAVE_STEP_S - self._start) * RATE)
         count = max(0, (len(sound) - skip) // size)
         if count:
-            self._write(first, columns(sound[skip : skip + count * size], self._rate))
+            self._write(first, columns(sound[skip : skip + count * size], RATE))
         self._pending = [sound[skip + count * size :]]
         self._start = (first + count) * WAVE_STEP_S

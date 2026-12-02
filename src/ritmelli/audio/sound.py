@@ -32,7 +32,7 @@ from ritmelli.audio.tuning import (
     PUMP_HZ,
     STREAM_AHEAD,
 )
-from ritmelli.audio.waveform import Accumulator, Done
+from ritmelli.audio.waveform import Done, columns
 
 
 class Metered(Mixer):
@@ -98,11 +98,13 @@ class Sound:
         self._feeder.close_current()
         with self._asking:
             self._stopped.set()
+            waiting = [*self._asked]
+            self._asked.clear()
             self._asking.notify()
         drawing = self._drawing
         if drawing is not None:
             drawing.close()
-        for _, done in self._waiting():
+        for _, done in waiting:
             done(None, "stopped")
         for thread in self._threads:
             thread.join(1.0)
@@ -182,13 +184,11 @@ class Sound:
         decoder = self._claims.track(stream, self._open_waveform(stream))
         self._drawing = decoder
         pieces = [np.zeros((0, 3), np.uint8)]
-        accumulator = Accumulator(0.0, rate, lambda _, columns: pieces.append(columns))
         try:
             while self._running() and (block := decoder.read(rate)) is not None:
-                accumulator.add(block)
+                pieces.append(columns(block.mean(axis=1), rate))
         finally:
             decoder.close()
-        accumulator.flush()
         return np.concatenate(pieces)
 
     def _play(self) -> None:
