@@ -36,6 +36,7 @@ def test_a_lost_reader_opens_the_devices_three_times_and_not_a_fourth() -> None:
         (REOPEN, AGAIN),
         (REOPEN,),
     ]
+    assert third.state[DevicesState].reader_reopens == 3
 
 
 def test_a_reader_back_ends_the_count_so_its_wait_opens_nothing() -> None:
