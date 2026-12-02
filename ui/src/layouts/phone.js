@@ -1,9 +1,15 @@
 import { mount as bar } from "../pieces/bar/piece.js";
+import { mount as mix } from "../pieces/mix/piece.js";
+import { mount as offline } from "../pieces/offline/piece.js";
+import { mount as queue } from "../pieces/queue/piece.js";
+import { mount as search } from "../pieces/search/piece.js";
+import { mount as shelf } from "../pieces/shelf/piece.js";
 
 /** @import { Tools } from "../main.js" */
 
 const PAGE = ["search", "shelf", "queue"];
 const STAGE = ["deck", "mix", "effects"];
+const PLACES = [...PAGE, "stage", ...STAGE, "bar", "offline"];
 const SURE_PX = 6;
 const PULL_PX = 160;
 const PULL_SHARE = 0.22;
@@ -21,11 +27,6 @@ document.head.append(sheet);
 await new Promise((done) => {
   sheet.onload = sheet.onerror = done;
 });
-
-/** @param {string} id */
-function place(id) {
-  return Object.assign(document.createElement("section"), { id });
-}
 
 /**
  * @param {HTMLElement} stage
@@ -85,18 +86,24 @@ function pulled(stage, shut) {
  * @param {Tools} tools
  */
 export function mount(root, tools) {
-  const page = PAGE.map(place);
-  const strip = place("bar");
-  const stage = Object.assign(place("stage"), { tabIndex: -1 });
+  const places = Object.fromEntries(PLACES.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
+  const page = PAGE.map((id) => places[id]);
+  const strip = places.bar;
+  const stage = Object.assign(places.stage, { tabIndex: -1 });
   stage.setAttribute("role", "dialog");
   stage.setAttribute("aria-label", tools.t("stage.label"));
   const close = Object.assign(document.createElement("button"), { className: "close", type: "button", innerHTML: DOWN });
   close.title = tools.t("stage.close");
   const head = document.createElement("header");
   head.append(close);
-  stage.append(head, ...STAGE.map(place));
-  root.append(...page, stage, strip, place("offline"));
-  bar(strip, tools);
+  stage.append(head, ...STAGE.map((id) => places[id]));
+  root.append(...page, stage, strip, places.offline);
+  bar(places.bar, tools);
+  mix(places.mix, tools);
+  offline(places.offline, tools);
+  queue(places.queue, tools);
+  search(places.search, tools);
+  shelf(places.shelf, tools);
   const open = /** @type {HTMLElement} */ (strip.querySelector(".open"));
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");

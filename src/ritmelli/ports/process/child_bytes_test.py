@@ -3,10 +3,11 @@ import subprocess
 import sys
 import threading
 from collections.abc import Sequence
+from unittest import mock
 
 import pytest
 
-from ritmelli.ports.process.child import open_child, spawn
+from ritmelli.ports.process.child import open_child, spawn, spawn_below_normal
 
 EVERY_BYTE = "import sys; sys.stdout.buffer.write(bytes(range(256)))"
 HOLD = "import os; os.read(0, 1)"
@@ -54,3 +55,15 @@ def test_spawn_opens_as_open_child_with_no_stderr(
     ]
     assert flags == [OPENED[platform]] * 2
     assert opened[0]["stderr"] == subprocess.DEVNULL
+
+
+@on_windows
+def test_spawn_below_normal_opens_as_spawn_below_normal_priority(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    popen = mock.Mock()
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    spawn_below_normal([sys.executable])
+    options = popen.call_args.kwargs
+    flags = (options["creationflags"], options["stderr"])
+    assert flags == (0x08004000, subprocess.DEVNULL)

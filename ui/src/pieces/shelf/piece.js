@@ -1,0 +1,176 @@
+import { notice } from "../../notice.js";
+
+/** @import { Commands, LibraryRecord } from "../../contract.js" */
+/** @import { Tools } from "../../main.js" */
+
+const QUICK_SECONDS = 15;
+const RESUME_PAST_SECONDS = 5;
+const KEYS = 9;
+const TYPED = [
+  "textarea, select, [contenteditable=true]",
+  "input:not([type=range], [type=checkbox], [type=radio], [type=button], [type=submit])",
+].join(", ");
+
+const sheet = new URL("piece.css", import.meta.url).href;
+document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet }));
+
+/** @param {number} seconds */
+function clock(seconds) {
+  const whole = Math.floor(seconds);
+  const minutes = `${Math.floor(whole / 60) % 60}:${String(whole % 60).padStart(2, "0")}`;
+  return whole < 3600 ? minutes : `${Math.floor(whole / 3600)}:${minutes.padStart(5, "0")}`;
+}
+
+/** @param {LibraryRecord} record */
+function quick(record) {
+  return record.quick || (record.duration || Infinity) <= QUICK_SECONDS;
+}
+
+/**
+ * @template {keyof HTMLElementTagNameMap} Tag
+ * @param {Tag} tag
+ * @param {string} name
+ * @param {string} [text]
+ */
+function made(tag, name, text = "") {
+  return Object.assign(document.createElement(tag), { className: name, textContent: text });
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  root.innerHTML = `<section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
+<h2>${t("shelf.title")}</h2><ul class="records"></ul>
+<p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
+<div class="menu" popover><button class="resume"></button><button>${t("shelf.rename")}</button>
+<button class="delete">${t("shelf.delete")}</button></div>
+<dialog><form method="dialog"><h2>${t("shelf.rename_title")}</h2>
+<label>${t("shelf.rename_label")} <input></label>
+<p><button type="button">${t("shelf.cancel")}</button> <button value="save">${t("shelf.save_name")}</button></p>
+</form></dialog>
+<dialog><form method="dialog"><h2></h2><p>${t("shelf.delete_text")}</p>
+<p><button>${t("shelf.cancel")}</button> <button class="delete" value="delete">${t("shelf.delete")}</button></p>
+</form></dialog>`;
+  /** @param {string} name */
+  const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
+  const [quickSounds, sounds, records, empty, menu] = ["quick", "sounds", "records", "empty", "menu"].map(part);
+  const [toResume, toRename, toDelete] = menu.querySelectorAll("button");
+  const [renaming, deleting] = root.querySelectorAll("dialog");
+  const [cancel] = renaming.querySelectorAll("button");
+  const [field] = renaming.querySelectorAll("input");
+  const [question] = deleting.querySelectorAll("h2");
+  /** @type {readonly LibraryRecord[]} */
+  let shelf = [];
+  let drawn = "";
+  /** @type {HTMLButtonElement | null} */
+  let opener = null;
+
+  /**
+   * @template {keyof Commands} Name
+   * @param {Name} name
+   * @param {Commands[Name]["args"]} args
+   */
+  async function ask(name, args) {
+    const reply = await send(name, args);
+    if (!reply.ok) notice(reply.error);
+  }
+
+  /** @param {LibraryRecord} each */
+  function opened(each) {
+    toResume.hidden = each.last_position <= RESUME_PAST_SECONDS;
+    toResume.textContent = t("shelf.resume_from", { time: clock(each.last_position) });
+    toResume.onclick = () => ask("play", { id: each.id, resume: true });
+    toRename.onclick = () => {
+      field.value = each.title;
+      renaming.onclose = () => {
+        if (renaming.returnValue === "save") ask("edit", { id: each.id, title: field.value.trim() });
+      };
+      renaming.returnValue = "";
+      renaming.showModal();
+      field.select();
+    };
+    toDelete.onclick = () => {
+      question.textContent = t("shelf.delete_title", { title: each.title });
+      deleting.onclose = () => {
+        if (deleting.returnValue === "delete") ask("delete", { id: each.id });
+      };
+      deleting.returnValue = "";
+      deleting.showModal();
+    };
+  }
+
+  /**
+   * @param {LibraryRecord} each
+   * @param {number} index
+   */
+  function record(each, index) {
+    const play = made("button", "play");
+    play.setAttribute("aria-label", t("shelf.play_from_start", { title: each.title }));
+    play.addEventListener("click", () => ask("play", { id: each.id }));
+    if (index < KEYS) {
+      const key = made("kbd", "key", String(index + 1));
+      key.title = t("shelf.key_hint", { n: index + 1 });
+      play.append(key);
+    }
+    const time = made("span", "time", each.duration ? clock(each.duration) : "");
+    play.append(made("span", "title", each.title), time, made("span", "on-deck", t("shelf.on_deck")));
+    const more = made("button", "more", "⋯");
+    more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
+    more.popoverTargetElement = menu;
+    more.addEventListener("click", () => {
+      if (opener !== more) menu.hidePopover();
+      opener = more;
+      opened(each);
+    });
+    const li = document.createElement("li");
+    li.dataset.id = each.id;
+    li.append(play, more);
+    return li;
+  }
+
+  /** @param {LibraryRecord} each */
+  function sound(each) {
+    const button = Object.assign(made("button", "sound"), { value: each.id });
+    button.setAttribute("aria-label", t("shelf.play_over", { title: each.title }));
+    button.addEventListener("click", () => ask("play", { id: each.id, on_top: true }));
+    button.append(made("span", "lamp"), made("span", "title", each.title));
+    return button;
+  }
+
+  function draw() {
+    shelf = mirror.state.library?.shelf ?? [];
+    const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position]);
+    const shown = JSON.stringify(fields);
+    if (shown !== drawn) {
+      drawn = shown;
+      menu.hidePopover();
+      records.replaceChildren(...shelf.map(record));
+      sounds.replaceChildren(...shelf.filter(quick).map(sound));
+    }
+    quickSounds.hidden = !sounds.childElementCount;
+    empty.hidden = mirror.rev < 0 || shelf.length > 0;
+    const deck = mirror.state.playback;
+    for (const li of records.querySelectorAll("li")) {
+      li.toggleAttribute("data-on-deck", deck?.track?.ref === `shelf:${li.dataset.id}`);
+    }
+    const onTop = new Set(deck?.on_top.map((each) => each.ref));
+    for (const button of sounds.querySelectorAll("button")) {
+      button.toggleAttribute("data-playing", onTop.has(`shelf:${button.value}`));
+    }
+  }
+
+  cancel.addEventListener("click", () => renaming.close());
+  menu.addEventListener("click", () => menu.hidePopover());
+  document.addEventListener("keydown", (event) => {
+    const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
+    const typing = /** @type {Element} */ (event.target).closest(TYPED);
+    const held = event.ctrlKey || event.altKey || event.metaKey;
+    if (!each || typing || held || menu.matches(":popover-open") || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    ask("play", { id: each.id });
+  });
+  mirror.subscribe(draw);
+  draw();
+}

@@ -1,6 +1,6 @@
 import contextlib
 import threading
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Callable
 from functools import partial
 from queue import Empty, SimpleQueue
@@ -11,8 +11,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.loudness.meter import Loudness, gain_db
-from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.messages import BLOCK, CHANNELS, RATE, Released
 from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
 from ritmelli.audio.waveform import Accumulator
 
@@ -24,6 +25,48 @@ class Decoder(Protocol):
 
 
 type OpenDecoder = Callable[[str, float], Decoder]
+
+
+class Claimed:
+    def __init__(self, decoder: Decoder, drop: Callable[[], None]) -> None:
+        self._decoder = decoder
+        self._drop = drop
+        self._first = threading.Lock()
+
+    def read(self, frames: int) -> NDArray[np.float32] | None:
+        return self._decoder.read(frames)
+
+    def close(self) -> None:
+        if self._first.acquire(blocking=False):
+            self._decoder.close()
+            self._drop()
+
+
+class Claims:
+    def __init__(self) -> None:
+        self._changes = deque[tuple[str, int]]()
+        self._held: dict[str, int] = {}
+
+    def track(self, stream: str, decoder: Decoder) -> Decoder:
+        self.hold(stream)
+        return Claimed(decoder, partial(self.drop, stream))
+
+    def hold(self, stream: str) -> None:
+        self._changes.append((stream, 1))
+
+    def drop(self, stream: str) -> None:
+        self._changes.append((stream, -1))
+
+    def released(self) -> list[Released]:
+        gone: list[Released] = []
+        while self._changes:
+            stream, step = self._changes.popleft()
+            left = self._held.pop(stream, 0) + step
+            if left:
+                self._held[stream] = left
+            else:
+                gone.append(Released(stream))
+        return gone
 
 
 class Feed(NamedTuple):
@@ -181,3 +224,70 @@ class Feeder:
         while self._wants(feed) and not ready():
             sleep(BLOCK / RATE)
         return self._wants(feed)
+
+
+class QuickSoundBank:
+    def __init__(
+        self, open_decoder: OpenDecoder, claims: Claims, cache: int, cache_mb: int
+    ) -> None:
+        self._open = open_decoder
+        self._claims = claims
+        self._cache_sounds = cache
+        self._cache_bytes = cache_mb * 2**20
+        self.slots: dict[int, Decoded] = {}
+        self._streams: dict[int, str] = {}
+        self._decoded = deque[tuple[str, float, NDArray[np.float32]]]()
+        self._cache = OrderedDict[tuple[str, float], NDArray[np.float32]]()
+
+    def load(self, slot: int, stream: str, seconds: float) -> None:
+        self._claims.hold(stream)
+        self._streams[slot] = stream
+        audio = self._cached(stream, seconds)
+        decoded = self.slots[slot] = Decoded(audio)
+        if audio is None:
+            threading.Thread(
+                target=self._decode, args=(slot, decoded, stream, seconds), daemon=True
+            ).start()
+
+    def release(self, slot: int) -> None:
+        del self.slots[slot]
+        self._claims.drop(self._streams.pop(slot))
+
+    def keep(self, stream: str, seconds: float, audio: NDArray[np.float32]) -> None:
+        self._decoded.append((stream, seconds, audio))
+
+    def _cached(self, stream: str, seconds: float) -> NDArray[np.float32] | None:
+        cache = self._cache
+        while self._decoded:
+            kept_stream, kept_seconds, kept = self._decoded.popleft()
+            cache[kept_stream, kept_seconds] = kept
+        while (
+            len(cache) > self._cache_sounds
+            or sum(kept.nbytes for kept in cache.values()) > self._cache_bytes
+        ):
+            cache.popitem(last=False)
+        audio = cache.get((stream, seconds))
+        if audio is not None:
+            cache.move_to_end((stream, seconds))
+        return audio
+
+    def _decode(self, slot: int, decoded: Decoded, stream: str, seconds: float) -> None:
+        frames = int(seconds * RATE)
+        blocks = [np.zeros((0, CHANNELS), np.float32)]
+        got = 0
+        with contextlib.suppress(Exception):
+            decoder = self._open(stream, 0.0)
+            try:
+                while (
+                    self.slots.get(slot) is decoded
+                    and got < frames
+                    and (block := decoder.read(min(BLOCK, frames - got))) is not None
+                ):
+                    blocks.append(block)
+                    got += len(block)
+            finally:
+                decoder.close()
+        audio = np.concatenate(blocks)
+        if got and self.slots.get(slot) is decoded:
+            self.keep(stream, seconds, audio)
+        decoded.audio = audio

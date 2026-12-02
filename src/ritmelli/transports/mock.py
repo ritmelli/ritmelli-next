@@ -3,6 +3,7 @@ import json
 import secrets
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,8 @@ from typing import Any
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.features.voice.ops.options import options
+from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Rejected, Role, State, message
 from ritmelli.kernel.codec import Json, decode
 from ritmelli.kernel.command import Registry, discover
@@ -120,7 +123,9 @@ def main(args: Sequence[str]) -> int:
     if started is None:
         return UNKNOWN
     state, run = started
-    keeper = Keeper(registry, run, State({**state.slices, **seeded.slices}))
+    begun = State({**state.slices, **seeded.slices})
+    listed = replace(begun[VoiceState], effects=options())
+    keeper = Keeper(registry, run, begun.put(listed))
     keeper.start()
     asyncio.run(_serve(keeper, contract(registry)))
     keeper.stop()

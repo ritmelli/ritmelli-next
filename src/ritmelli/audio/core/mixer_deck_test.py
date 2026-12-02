@@ -29,7 +29,7 @@ def test_a_hold_while_loading_keeps_the_first_block_until_continue() -> None:
     parts.put(0.5)
     assert not parts.mixer.render().game.any()
     parts.inbox.append(Continue(3, 0))
-    assert float(parts.mixer.render().game[0, 0]) == 0.5
+    assert float(parts.mixer.render().game[-1, 0]) == 0.5
     assert list(parts.outbox) == [
         Held(2, 0, 7.0),
         Continued(3, 2 * BLOCK, 7.0),

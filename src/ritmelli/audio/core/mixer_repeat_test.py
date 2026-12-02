@@ -12,7 +12,7 @@ from ritmelli.audio.messages import (
 
 
 def heard(parts: Parts, blocks: int) -> list[float]:
-    return [float(parts.mixer.render().game[0, 0]) for _ in range(blocks)]
+    return [float(parts.mixer.render().game[-1, 0]) for _ in range(blocks)]
 
 
 def test_repeat_on_asks_for_second_0_while_blocks_remain_and_never_ends() -> None:

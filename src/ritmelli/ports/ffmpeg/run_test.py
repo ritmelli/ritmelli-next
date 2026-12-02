@@ -149,3 +149,13 @@ def test_close_kills_the_child_and_a_second_close_meanwhile_kills_nothing(
     [child] = opened.children
     assert (opened.kills, opened.waits) == ([child.pid], [1.0, 1.0])
     assert child.wait(0) == 1
+
+
+def test_a_waveform_decodes_the_whole_file_at_12_khz_below_normal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opened: list[list[str]] = []
+    monkeypatch.setattr(run, "spawn_below_normal", opened.append)
+    run.waveform_decoder(FFMPEG)("a.webm")
+    head = [str(FFMPEG), "-nostdin", "-v", "error", "-i", "a.webm", "-vn"]
+    assert opened == [[*head, "-f", "f32le", "-ac", "2", "-ar", "12000", "-"]]

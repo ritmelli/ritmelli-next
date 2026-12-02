@@ -5,29 +5,72 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from threading import Event, Thread
+from threading import Condition, Event, Thread
+
+import numpy as np
+from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
-from ritmelli.audio.core.mixer import Mixer, Out
+from ritmelli.audio.core.mixer import Mixer, Out, Slots
 from ritmelli.audio.device import Device
-from ritmelli.audio.feeder import Feed, Feeder, OpenDecoder
-from ritmelli.audio.messages import RATE, AudioCommand, AudioEvent, DryOut, RingFailed
+from ritmelli.audio.feeder import (
+    Claims,
+    Decoder,
+    Feed,
+    Feeder,
+    OpenDecoder,
+    QuickSoundBank,
+)
+from ritmelli.audio.messages import (
+    RATE,
+    AudioCommand,
+    AudioEvent,
+    DryOut,
+    Loop,
+    QuickSoundDone,
+    QuickSoundPlay,
+    RingFailed,
+)
 from ritmelli.audio.ring import Lap, Ring, loop
 from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
+    GAIN_RAMP_DB_S,
     LAP_BUCKETS,
+    LIMIT_AHEAD,
+    LIMIT_RELEASE_S,
     M1_LOG_BYTES,
     PUMP_HZ,
+    QUICK_SOUND_CACHE,
+    QUICK_SOUND_CACHE_MB,
+    QUICK_SOUND_MAX,
     STREAM_AHEAD,
+    TONE_DB,
+    TONE_HZ,
+    TONE_RAMP_S,
+    TONE_S,
 )
+from ritmelli.audio.waveform import Done, columns
 
 
 class Metered(Mixer):
-    def __init__(self, deck: Deck, levels: Levels, publish: Callable[[], None]) -> None:
+    def __init__(
+        self, deck: Deck, levels: Levels, slots: Slots, publish: Callable[[], None]
+    ) -> None:
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
-        super().__init__([deck], levels, self.inbox, self.outbox)
+        on_top = (int(QUICK_SOUND_MAX), TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
+        super().__init__(
+            [deck],
+            levels,
+            self.inbox,
+            self.outbox,
+            slots,
+            GAIN_RAMP_DB_S,
+            int(LIMIT_AHEAD),
+            LIMIT_RELEASE_S,
+            *on_top,
+        )
         self._publish = publish
 
     def render(self) -> Out:
@@ -47,27 +90,41 @@ class Sound:
         self,
         open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
         open_decoder: OpenDecoder,
+        open_waveform: Callable[[str], Decoder],
+        waveform_rate: int,
         enter_realtime: Callable[[], Callable[[], None]],
         on_event: Callable[[AudioEvent], None],
         m1_log: Path | None,
     ) -> None:
         self._deck = Deck(int(STREAM_AHEAD))
-        self._feeder = Feeder(self._deck, open_decoder, int(AHEAD), int(STREAM_AHEAD))
+        self._claims, self._open_decoder = Claims(), open_decoder
+        self._on_deck: tuple[str, ...] = ()
+        self._feeder = Feeder(self._deck, self._claimed, int(AHEAD), int(STREAM_AHEAD))
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
-        mixer = self._mixer = Metered(self._deck, levels, self._publish)
+        bank = self.bank = QuickSoundBank(
+            self._claimed,
+            self._claims,
+            int(QUICK_SOUND_CACHE),
+            int(QUICK_SOUND_CACHE_MB),
+        )
+        mixer = self._mixer = Metered(self._deck, levels, bank.slots, self._publish)
         outbox = self._outbox = mixer.outbox
         self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()
+        self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
+        self._asked, self._asking = deque[tuple[str, Done]](), Condition()
+        self._drawing: Decoder | None = None
         self._threads = [
             Thread(target=body, name=f"ritmelli-{name}", daemon=True)
             for name, body in (
                 ("sound", self._play),
                 ("feeder", lambda: self._feeder.run(self._running)),
                 ("pump", self._pump),
+                ("waveform", self._draw),
             )
         ]
 
@@ -77,18 +134,35 @@ class Sound:
 
     def stop(self) -> None:
         self._feeder.close_current()
-        self._stopped.set()
+        with self._asking:
+            self._stopped.set()
+            waiting = [*self._asked]
+            self._asked.clear()
+            self._asking.notify()
+        drawing = self._drawing
+        if drawing is not None:
+            drawing.close()
+        for _, done in waiting:
+            done(None, "stopped")
         for thread in self._threads:
             thread.join(1.0)
+        for slot in [*self.bank.slots]:
+            self.bank.release(slot)
 
     def send(self, command: AudioCommand) -> None:
         self._mixer.inbox.append(command)
 
     def feed(self, feed: Feed) -> None:
+        self._deck_holds((feed.stream,))
         self._feeder.ask(feed)
 
     def halt(self) -> None:
+        self._deck_holds(())
         self._feeder.halt()
+
+    def set_repeat(self, on: bool) -> None:
+        self._feeder.set_repeat(on)
+        self.send(Loop(on))
 
     def use(self, device: Device, target: int) -> None:
         self._lap.port = (device, target)
@@ -96,8 +170,70 @@ class Sound:
     def meter(self) -> Meter | None:
         return self._meter
 
+    def waveform(self, stream: str, done: Done) -> None:
+        with self._asking:
+            self._asked.append((stream, done))
+            self._asking.notify()
+
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None:
+        self.bank.load(token, stream, seconds)
+        self.send(QuickSoundPlay(token, token))
+
+    def _claimed(self, stream: str, seconds: float) -> Decoder:
+        return self._claims.track(stream, self._open_decoder(stream, seconds))
+
+    def _deck_holds(self, streams: tuple[str, ...]) -> None:
+        for stream in streams:
+            self._claims.hold(stream)
+        for stream in self._on_deck:
+            self._claims.drop(stream)
+        self._on_deck = streams
+
     def _running(self) -> bool:
         return not self._stopped.is_set()
+
+    def _waiting(self) -> list[tuple[str, Done]]:
+        with self._asking:
+            self._asking.wait_for(lambda: self._asked or self._stopped.is_set())
+            waiting = [*self._asked]
+            self._asked.clear()
+        return waiting
+
+    def _draw(self) -> None:
+        for waiting in iter(self._waiting, []):
+            *older, (stream, done) = waiting
+            for _, superseded in older:
+                superseded(None, "superseded")
+            self._answer(stream, done)
+
+    def _answer(self, stream: str, done: Done) -> None:
+        try:
+            found, reason = self._found(stream), ""
+        except Exception as error:
+            found, reason = None, str(error)
+        if not self._running():
+            found, reason = None, "stopped"
+        done(found, reason)
+
+    def _found(self, stream: str) -> NDArray[np.uint8]:
+        if not stream.startswith("http"):
+            return self._decoded(stream)
+        kept = self._feeder.waveform(stream)
+        if kept is None:
+            raise LookupError("no waveform of the stream was kept")
+        return kept
+
+    def _decoded(self, stream: str) -> NDArray[np.uint8]:
+        rate = self._waveform_rate
+        decoder = self._claims.track(stream, self._open_waveform(stream))
+        self._drawing = decoder
+        pieces = [np.zeros((0, 3), np.uint8)]
+        try:
+            while self._running() and (block := decoder.read(rate)) is not None:
+                pieces.append(columns(block.mean(axis=1), rate))
+        finally:
+            decoder.close()
+        return np.concatenate(pieces)
 
     def _play(self) -> None:
         undo = self._enter_realtime()
@@ -118,9 +254,13 @@ class Sound:
         while not self._stopped.wait(1 / PUMP_HZ):
             while self._outbox:
                 event = self._outbox.popleft()
+                if isinstance(event, QuickSoundDone):
+                    self.bank.release(event.slot)
                 if self._m1_log is not None and isinstance(event, DryOut | RingFailed):
                     self._log(self._m1_log, event)
                 self._on_event(event)
+            for released in self._claims.released():
+                self._on_event(released)
 
     def _log(self, path: Path, event: DryOut | RingFailed) -> None:
         line = {"time": time.time(), "event": type(event).__name__, **asdict(event)}

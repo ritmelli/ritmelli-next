@@ -15,6 +15,8 @@ from ritmelli.audio.tuning import (
     WAVE_TOP_HZ,
 )
 
+type Done = Callable[[NDArray[np.uint8] | None, str], None]
+
 
 def columns(sound: NDArray[np.float32], rate: int) -> NDArray[np.uint8]:
     size = round(rate * WAVE_STEP_S)
