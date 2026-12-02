@@ -33,6 +33,9 @@ class Wired:
     def set_repeat(self, on: bool) -> None:
         raise AssertionError(on)
 
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None:
+        raise AssertionError(stream)
+
 
 @pytest.fixture(autouse=True)
 def unattached(monkeypatch: pytest.MonkeyPatch) -> None:
