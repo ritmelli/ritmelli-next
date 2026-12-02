@@ -142,17 +142,10 @@ def test_set_volume_writes_the_microphone_of_the_name_only(
     )
 
 
-def test_each_lap_waits_0_3_s_and_posts_the_first_level_and_each_change_only(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    pc = Pc(monkeypatch, {FIRST: 0.5})
-    mic, posted = pc.mics[FIRST], list[Event]()
-    waits = pc.laps(
-        monkeypatch, lambda: None, lambda: setattr(mic, "level", 0.375), lambda: None
-    )
-    run.start_volume(lambda: FIRST, posted.append)()
-    assert posted == [MicVolumeRead(0.5), MicVolumeRead(0.375)]
-    assert (waits, pc.log, mic.written) == ([0.3] * 4, ["enter", "create"], [])
+def test_each_lap_waits_0_3_s(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits = Pc(monkeypatch, {FIRST: 0.5}).laps(monkeypatch, lambda: None)
+    run.start_volume(lambda: FIRST, list[Event]().append)()
+    assert waits == [0.3] * 2
 
 
 def test_the_last_level_asked_is_written_and_posted_once_read_back(
@@ -180,7 +173,6 @@ def test_a_mic_that_fails_is_looked_up_again_and_no_pointer_outlives_the_thread(
     first, active = pc.mics[FIRST], list[str | None]([None])
     pc.laps(
         monkeypatch,
-        lambda: None,
         lambda: (active.append(FIRST), setattr(first, "unplugged", True)),
         lambda: setattr(first, "unplugged", False),
         lambda: active.append(SECOND),

@@ -180,7 +180,7 @@ def start_volume(
     active_mic: Callable[[], str | None], post: Emit
 ) -> Callable[[], None]:
     global _asked
-    asked = _asked = deque[float]()
+    asked = _asked = deque[float](maxlen=1)
     stopped = Event()
 
     def keep() -> None:
@@ -191,9 +191,7 @@ def start_volume(
         endpoint: Any = None
         seen: float | None = None
         while not stopped.wait(MIC_VOLUME_S):
-            level = None
-            while asked:
-                level = asked.popleft()
+            level = asked.popleft() if asked else None
             try:
                 if (now := active_mic()) != mic:
                     mic = now

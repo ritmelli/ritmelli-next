@@ -97,6 +97,8 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     run.load_deck(load, posted.append)
     assert until(lambda: bool(posted))
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
+    [(active_mic, post)] = [each.args for each in pc.start_volume.call_args_list]
+    active = active_mic()
     stop()
     assert isinstance(posted[0], DeckStarted) and posted[0].of is load
     assert (target, voice) == (123, None)
@@ -108,9 +110,8 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     ring = mock.call(mapping.layout.map, mapping.layout.size)
     assert pc.open_existing.call_args_list == [ring]
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1
-    [(active_mic, post)] = [each.args for each in pc.start_volume.call_args_list]
     stops = pc.start_volume.return_value.call_count
-    assert (active_mic(), post, stops) == (UMC, posted.append, 1)
+    assert (active, post, stops) == (UMC, posted.append, 1)
 
 
 def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
