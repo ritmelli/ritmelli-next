@@ -1,8 +1,12 @@
+from base64 import b64encode
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from itertools import count
 from typing import Protocol
+
+import numpy as np
+from numpy.typing import NDArray
 
 from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.effects import (
@@ -31,6 +35,8 @@ from ritmelli.audio.effects import (
     SetVoiceMonitorGain,
     StopDeck,
     VoicePresetTaken,
+    WaveformDrawn,
+    WaveformFailed,
 )
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
@@ -57,6 +63,7 @@ from ritmelli.audio.messages import (
     Started,
     Unload,
 )
+from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Emit, Event, runs
 
 
@@ -73,6 +80,8 @@ class Controls(Protocol):
     def meter(self) -> Meter | None: ...
 
     def set_repeat(self, on: bool) -> None: ...
+
+    def waveform(self, stream: str, done: Done) -> None: ...
 
 
 class Attached:
@@ -218,8 +227,14 @@ def send_voice_preset(effect: SendVoicePreset, _emit: Emit, /) -> None:
 
 
 @runs(DrawWaveform, rail="general")
-def draw_waveform(_effect: DrawWaveform, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def draw_waveform(effect: DrawWaveform, emit: Emit, /) -> None:
+    def done(columns: NDArray[np.uint8] | None, reason: str) -> None:
+        if columns is None:
+            emit(WaveformFailed(effect, reason))
+        else:
+            emit(WaveformDrawn(effect, b64encode(columns).decode()))
+
+    _sound().sound.waveform(effect.stream, done)
 
 
 @runs(MuteVoice, rail="sound")

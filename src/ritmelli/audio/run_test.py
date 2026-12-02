@@ -20,6 +20,7 @@ from ritmelli.audio.messages import (
     Started,
     Unload,
 )
+from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
 NOW = Meter(480, 1.5, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
@@ -41,6 +42,9 @@ class Recorded:
 
     def halt(self) -> None:
         self.calls.append("halt")
+
+    def waveform(self, stream: str, done: Done) -> None:
+        self.calls.append(stream)
 
     def meter(self) -> Meter | None:
         return self.now

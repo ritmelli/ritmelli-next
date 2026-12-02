@@ -8,3 +8,8 @@ FREEZE_S = Constant(
 EXIT_S = Constant(
     1.0, "s", why="Far longer than ffmpeg takes to exit after its last byte or a kill."
 )
+WAVE_RATE = Constant(
+    12000,
+    "Hz",
+    why="Twice the end of the waveform's bands: the least work that keeps them whole.",
+)

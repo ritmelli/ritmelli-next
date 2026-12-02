@@ -5,7 +5,10 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
-from threading import Event, Thread
+from threading import Condition, Event, Thread
+
+import numpy as np
+from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
@@ -32,6 +35,7 @@ from ritmelli.audio.tuning import (
     PUMP_HZ,
     STREAM_AHEAD,
 )
+from ritmelli.audio.waveform import Done, columns
 
 
 class Metered(Mixer):
@@ -65,6 +69,8 @@ class Sound:
         self,
         open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
         open_decoder: OpenDecoder,
+        open_waveform: Callable[[str], Decoder],
+        waveform_rate: int,
         enter_realtime: Callable[[], Callable[[], None]],
         on_event: Callable[[AudioEvent], None],
         m1_log: Path | None,
@@ -82,12 +88,16 @@ class Sound:
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()
+        self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
+        self._asked, self._asking = deque[tuple[str, Done]](), Condition()
+        self._drawing: Decoder | None = None
         self._threads = [
             Thread(target=body, name=f"ritmelli-{name}", daemon=True)
             for name, body in (
                 ("sound", self._play),
                 ("feeder", lambda: self._feeder.run(self._running)),
                 ("pump", self._pump),
+                ("waveform", self._draw),
             )
         ]
 
@@ -97,7 +107,16 @@ class Sound:
 
     def stop(self) -> None:
         self._feeder.close_current()
-        self._stopped.set()
+        with self._asking:
+            self._stopped.set()
+            waiting = [*self._asked]
+            self._asked.clear()
+            self._asking.notify()
+        drawing = self._drawing
+        if drawing is not None:
+            drawing.close()
+        for _, done in waiting:
+            done(None, "stopped")
         for thread in self._threads:
             thread.join(1.0)
 
@@ -122,6 +141,11 @@ class Sound:
     def meter(self) -> Meter | None:
         return self._meter
 
+    def waveform(self, stream: str, done: Done) -> None:
+        with self._asking:
+            self._asked.append((stream, done))
+            self._asking.notify()
+
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
 
@@ -134,6 +158,49 @@ class Sound:
 
     def _running(self) -> bool:
         return not self._stopped.is_set()
+
+    def _waiting(self) -> list[tuple[str, Done]]:
+        with self._asking:
+            self._asking.wait_for(lambda: self._asked or self._stopped.is_set())
+            waiting = [*self._asked]
+            self._asked.clear()
+        return waiting
+
+    def _draw(self) -> None:
+        for waiting in iter(self._waiting, []):
+            *older, (stream, done) = waiting
+            for _, superseded in older:
+                superseded(None, "superseded")
+            self._answer(stream, done)
+
+    def _answer(self, stream: str, done: Done) -> None:
+        try:
+            found, reason = self._found(stream), ""
+        except Exception as error:
+            found, reason = None, str(error)
+        if not self._running():
+            found, reason = None, "stopped"
+        done(found, reason)
+
+    def _found(self, stream: str) -> NDArray[np.uint8]:
+        if not stream.startswith("http"):
+            return self._decoded(stream)
+        kept = self._feeder.waveform(stream)
+        if kept is None:
+            raise LookupError("no waveform of the stream was kept")
+        return kept
+
+    def _decoded(self, stream: str) -> NDArray[np.uint8]:
+        rate = self._waveform_rate
+        decoder = self._claims.track(stream, self._open_waveform(stream))
+        self._drawing = decoder
+        pieces = [np.zeros((0, 3), np.uint8)]
+        try:
+            while self._running() and (block := decoder.read(rate)) is not None:
+                pieces.append(columns(block.mean(axis=1), rate))
+        finally:
+            decoder.close()
+        return np.concatenate(pieces)
 
     def _play(self) -> None:
         undo = self._enter_realtime()

@@ -22,7 +22,7 @@ from ritmelli.audio.run_deck_test import ofs
 from ritmelli.audio.run_test import Recorded
 from ritmelli.audio.run_test import detached as detached
 from ritmelli.audio.sound import Sound
-from ritmelli.audio.sound_test import Realtime
+from ritmelli.audio.sound_test import Realtime, drawer
 from ritmelli.kernel import Event
 
 A = LoadDeck("a.webm", 0.0, False, None)
@@ -141,7 +141,7 @@ def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
             again.set()
         return Tape(music(0.5), None)
 
-    sound = Sound(lambda: None, tape, Realtime(), run.on_event, None)
+    sound = Sound(lambda: None, tape, drawer(), 12000, Realtime(), run.on_event, None)
     run.attach(sound, post)
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)
     run.repeat_deck(RepeatDeck(True), post)
