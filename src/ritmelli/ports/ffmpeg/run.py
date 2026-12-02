@@ -1,4 +1,5 @@
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -6,8 +7,8 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.feeder import Decoder, OpenDecoder
 from ritmelli.audio.messages import CHANNELS, RATE
-from ritmelli.ports.ffmpeg.tuning import EXIT_S, FREEZE_S
-from ritmelli.ports.process.child import Child, spawn
+from ritmelli.ports.ffmpeg.tuning import EXIT_S, FREEZE_S, WAVE_RATE
+from ritmelli.ports.process.child import Child, spawn, spawn_below_normal
 
 FRAME_BYTES = CHANNELS * np.dtype(np.float32).itemsize
 
@@ -76,3 +77,12 @@ def decoder(ffmpeg: Path) -> OpenDecoder:
         return FfmpegDecoder(spawn(command(ffmpeg, stream, seconds)))
 
     return open_decoder
+
+
+def waveform_decoder(ffmpeg: Path) -> Callable[[str], Decoder]:
+    def open_waveform(stream: str) -> Decoder:
+        head = [str(ffmpeg), "-nostdin", "-v", "error", "-i", stream, "-vn"]
+        tail = ["-f", "f32le", "-ac", str(CHANNELS), "-ar", str(int(WAVE_RATE)), "-"]
+        return FfmpegDecoder(spawn_below_normal([*head, *tail]))
+
+    return open_waveform

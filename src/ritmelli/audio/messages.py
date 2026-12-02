@@ -188,6 +188,17 @@ class Released(AudioEvent):
 
 
 @dataclass(frozen=True)
+class AutoGain(AudioCommand):
+    on: bool
+
+
+@dataclass(frozen=True)
+class DeckGain(AudioCommand):
+    deck: int
+    db: float
+
+
+@dataclass(frozen=True)
 class QuickSoundPlay(AudioCommand):
     token: int
     slot: int

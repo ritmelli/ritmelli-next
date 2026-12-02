@@ -2,16 +2,20 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from ritmelli.audio.device import Nothing
 from ritmelli.audio.ring import Layout, Ring
 from ritmelli.audio.run import attach, on_event
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.tuning import MIC_MAX
 from ritmelli.kernel import Emit
-from ritmelli.ports.ffmpeg.run import decoder
+from ritmelli.ports.ffmpeg.run import decoder, waveform_decoder
+from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
 from ritmelli.ports.sound_device.effects import DevicesNotOpened
+from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
+from ritmelli.ports.win_volume.run import start_volume
 
 
 class SoundSetup(NamedTuple):
@@ -23,6 +27,11 @@ class SoundSetup(NamedTuple):
 
 
 _opened: Opened | None = None
+_sound: Sound | None = None
+
+
+def _active_mic() -> str | None:
+    return None if _opened is None else _opened.mic
 
 
 def _open(sd: Any, mic: str, headphones: str | None) -> tuple[Opened, int]:
@@ -35,7 +44,7 @@ def _open(sd: Any, mic: str, headphones: str | None) -> tuple[Opened, int]:
 
 
 def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
-    global _opened
+    global _opened, _sound
     above_normal()
     layout = Layout.parse(setup.layout.read_text("utf-8"))
 
@@ -49,8 +58,14 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
             mapped.close()
             raise
 
-    sound = Sound(
-        open_ring, decoder(setup.ffmpeg), sound_thread, on_event, setup.m1_log
+    sound = _sound = Sound(
+        open_ring,
+        decoder(setup.ffmpeg),
+        waveform_decoder(setup.ffmpeg),
+        int(WAVE_RATE),
+        sound_thread,
+        on_event,
+        setup.m1_log,
     )
     import sounddevice as sd
 
@@ -63,10 +78,29 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         sound.use(opened.device, target)
     attach(sound, post)
     sound.start()
+    stop_volume = start_volume(_active_mic, post)
 
     def stop() -> None:
+        stop_volume()
         sound.stop()
         if _opened is not None:
             _opened.close()
 
     return stop
+
+
+def reopen(mic: str, headphones: str | None) -> Opened:
+    global _opened
+    if _sound is None:
+        raise RuntimeError("the sound is not started")
+    _sound.use(Nothing(), 0)
+    old, _opened = _opened, None
+    if old is not None:
+        old.close()
+    import sounddevice as sd
+
+    rescan(sd)
+    opened, target = _open(sd, mic, headphones)
+    _opened = opened
+    _sound.use(opened.device, target)
+    return opened

@@ -11,6 +11,7 @@ from typing import IO, cast
 
 STARTF_FORCEOFFFEEDBACK = 0x80
 PROCESS_TERMINATE = 0x1
+BELOW_NORMAL_PRIORITY_CLASS = 0x4000
 
 
 def terminate(pid: int) -> None:
@@ -49,7 +50,7 @@ class Child:
         return self._process.poll()
 
 
-def _open(argv: Sequence[str], stderr: int) -> subprocess.Popen[bytes]:
+def _open(argv: Sequence[str], stderr: int, priority: int) -> subprocess.Popen[bytes]:
     program = Path(argv[0])
     if not program.is_absolute():
         raise ValueError(f"{program}: give the full path of the program")
@@ -61,7 +62,7 @@ def _open(argv: Sequence[str], stderr: int) -> subprocess.Popen[bytes]:
         stdin=pipe,
         stdout=pipe,
         stderr=stderr,
-        creationflags=subprocess.CREATE_NO_WINDOW if windows else 0,
+        creationflags=subprocess.CREATE_NO_WINDOW | priority if windows else 0,
         startupinfo=(
             subprocess.STARTUPINFO(dwFlags=STARTF_FORCEOFFFEEDBACK) if windows else None
         ),
@@ -78,7 +79,7 @@ def open_child(
     said: Callable[[str], None],
     timeout: float | None,
 ) -> Child:
-    process = _open(argv, subprocess.PIPE)
+    process = _open(argv, subprocess.PIPE, 0)
     child = Child(process)
     errors = cast(IO[bytes], process.stderr)
 
@@ -103,4 +104,8 @@ def open_child(
 
 
 def spawn(argv: Sequence[str]) -> Child:
-    return Child(_open(argv, subprocess.DEVNULL))
+    return Child(_open(argv, subprocess.DEVNULL, 0))
+
+
+def spawn_below_normal(argv: Sequence[str]) -> Child:
+    return Child(_open(argv, subprocess.DEVNULL, BELOW_NORMAL_PRIORITY_CLASS))

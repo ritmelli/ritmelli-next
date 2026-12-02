@@ -1,0 +1,71 @@
+["shelf.title"]
+en = "Shelf"
+pt = "Prateleira"
+
+["shelf.empty"]
+en = "The shelf is empty."
+pt = "A prateleira está vazia."
+
+["shelf.empty_hint"]
+en = "Search YouTube for a sound or paste a link in the search field at the top of the screen. Each sound you save appears here as a record."
+pt = "Busque um som no YouTube ou cole um link no campo de busca, no topo da tela. Cada som salvo aparece aqui como um disco."
+
+["shelf.play_from_start"]
+en = "Play from the start: {title}"
+pt = "Tocar do início: {title}"
+
+["shelf.key_hint"]
+en = "Press {n} to play this record"
+pt = "A tecla {n} toca este disco"
+
+["shelf.on_deck"]
+en = "On the platter"
+pt = "No prato"
+
+["shelf.more"]
+en = "More options: {title}"
+pt = "Mais opções: {title}"
+
+["shelf.resume_from"]
+en = "Resume from {time}"
+pt = "Continuar de {time}"
+
+["shelf.rename"]
+en = "Rename"
+pt = "Renomear"
+
+["shelf.delete"]
+en = "Delete"
+pt = "Excluir"
+
+["shelf.quick"]
+en = "Quick sounds"
+pt = "Sons rápidos"
+
+["shelf.play_over"]
+en = "Play over the music: {title}"
+pt = "Tocar por cima da música: {title}"
+
+["shelf.rename_title"]
+en = "Rename record"
+pt = "Renomear disco"
+
+["shelf.rename_label"]
+en = "Name on the shelf"
+pt = "Nome na prateleira"
+
+["shelf.save_name"]
+en = "Save name"
+pt = "Salvar nome"
+
+["shelf.cancel"]
+en = "Cancel"
+pt = "Cancelar"
+
+["shelf.delete_title"]
+en = "Delete \"{title}\"?"
+pt = "Excluir \"{title}\"?"
+
+["shelf.delete_text"]
+en = "The record will be removed from the shelf and its audio file deleted from the computer. To get it back, you'll have to download it again."
+pt = "O disco sai da prateleira e o arquivo de áudio é excluído do computador. Para tê-lo de volta, será preciso baixá-lo novamente."

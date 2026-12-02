@@ -17,7 +17,7 @@ from ritmelli.audio.messages import (
     Tone,
 )
 from ritmelli.audio.sound import Metered, Sound
-from ritmelli.audio.sound_test import Heard, Realtime
+from ritmelli.audio.sound_test import Heard, Realtime, drawer
 
 
 class Endless:
@@ -62,7 +62,7 @@ def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> 
 
 def test_a_decode_reads_from_0_and_ends_at_its_seconds_a_failure_or_a_release() -> None:
     endless, memory, heard = Endless(), Memory(), Heard()
-    sound = Sound(lambda: None, endless, Realtime(), heard, None)
+    sound = Sound(lambda: None, endless, drawer(), 12000, Realtime(), heard, None)
     sound.use(memory, 0)
     sound.start()
     sound.send(MonitorMusic(True, 1.0))
@@ -84,7 +84,9 @@ def test_a_decode_reads_from_0_and_ends_at_its_seconds_a_failure_or_a_release() 
 
 def test_after_30_quick_sounds_end_the_bank_keeps_no_slot() -> None:
     heard, tapes = Heard(), [Tape(music(0.5), None) for _ in range(30)]
-    sound = Sound(lambda: None, opener(*tapes), Realtime(), heard, None)
+    sound = Sound(
+        lambda: None, opener(*tapes), drawer(), 12000, Realtime(), heard, None
+    )
     sound.start()
     for slot in range(30):
         sound.bank.load(slot, "a.webm", 15.0)

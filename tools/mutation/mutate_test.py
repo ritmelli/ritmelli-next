@@ -98,6 +98,9 @@ src/pkg/mod.py:8: check: path in items and path is not None -> path in items
 src/pkg/mod.py:8: check: path in items -> path not in items
 src/pkg/mod.py:8: check: path is not None -> path is None
 src/pkg/mod.py:10: check: contextlib.suppress(OSError) -> __import__('contextlib').nullcontext()
+src/pkg/mod.py:10: check: contextlib.suppress(OSError) -> contextlib
+src/pkg/mod.py:10: check: OSError -> *()
+src/pkg/mod.py:10: check: path -> *()
 src/pkg/mod.py:13: check: return path < items >= path -> pass
 src/pkg/mod.py:13: check: path < items >= path -> path <= items >= path
 src/pkg/mod.py:13: check: path < items >= path -> path < items > path
@@ -105,6 +108,7 @@ src/pkg/mod.py:14: check: OSError -> ()
 src/pkg/mod.py:15: check: return False -> pass
 src/pkg/mod.py:15: check: False -> True
 src/pkg/mod.py:21: Box.size: return [len(self), True] -> pass
+src/pkg/mod.py:21: Box.size: self -> *()
 src/pkg/mod.py:21: Box.size: True -> False
 src/pkg/mod.py:24: <module>: LAST = ('a', '【') -> pass
 src/pkg/mod.py:24: <module>: ('a', '【') -> ('a',)
@@ -186,6 +190,14 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
         (root / path).write_bytes(text.encode())
     (root / "src/gone.py").unlink()
     return root, done.stdout.decode().strip()
+
+
+def every_change(root: Path, source: str) -> str:
+    (root / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
+    (root / "planted.py").write_text(source, "utf-8")
+    lines = set(range(1, len(source.splitlines()) + 1))
+    found = mutate.survivors(root, "planted.py", lines, set())
+    return "".join(f"{line}\n" for line in found)
 
 
 @pytest.mark.timeout(10)

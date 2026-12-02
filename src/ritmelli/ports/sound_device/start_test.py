@@ -10,10 +10,13 @@ import numpy as np
 import pytest
 
 from ritmelli.audio import run
-from ritmelli.audio.effects import DeckStarted, LoadDeck
+from ritmelli.audio.effects import DeckStarted, DrawWaveform, LoadDeck, WaveformDrawn
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.ring import Layout
+from ritmelli.audio.run_waveform_test import encoded
+from ritmelli.audio.sound_test import drawer
+from ritmelli.audio.waveform import columns
 from ritmelli.kernel import Event
 from ritmelli.ports.sound_device import start
 from ritmelli.ports.sound_device.effects import DevicesNotOpened
@@ -51,8 +54,10 @@ class Pc:
         self.sound_thread = mock.Mock(return_value=mock.Mock())
         self.open_existing = mock.Mock(return_value=mapping)
         self.decoder = mock.Mock(return_value=opener(Tape(music(0.5), None)))
+        self.waveform_decoder = mock.Mock(return_value=drawer(Tape(music(0.5), None)))
         self.open_devices = mock.Mock(side_effect=[opened])
         self.target_of_mic = mock.Mock(side_effect=[target])
+        self.start_volume = mock.Mock(return_value=mock.Mock())
         for name, fake in vars(self).items():
             monkeypatch.setattr(start, name, fake)
         monkeypatch.setattr(start, "_opened", None)
@@ -95,18 +100,28 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     ours = set(threading.enumerate()) - before
     run.load_deck(load, posted.append)
     assert until(lambda: bool(posted))
+    drawn = list[Event]()
+    run.draw_waveform(DrawWaveform("b.webm"), drawn.append)
+    assert until(lambda: bool(drawn))
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
+    [(active_mic, post)] = [each.args for each in pc.start_volume.call_args_list]
+    active = active_mic()
     stop()
     assert isinstance(posted[0], DeckStarted) and posted[0].of is load
+    at_12_khz = encoded(columns(music(0.5).mean(axis=1), 12000))
+    assert drawn == [WaveformDrawn(DrawWaveform("b.webm"), at_12_khz)]
     assert (target, voice) == (123, None)
     assert len(seen) == 1 and not seen[0] & ours
     sd = sys.modules["sounddevice"]
     assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", "out 1", 8)]
     assert pc.target_of_mic.call_args_list == [mock.call(UMC)]
-    assert pc.decoder.call_args_list == [mock.call(FFMPEG)]
+    ffmpeg = [mock.call(FFMPEG)]
+    assert pc.decoder.call_args_list == pc.waveform_decoder.call_args_list == ffmpeg
     ring = mock.call(mapping.layout.map, mapping.layout.size)
     assert pc.open_existing.call_args_list == [ring]
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1
+    stops = pc.start_volume.return_value.call_count
+    assert (active, post, stops) == (UMC, posted.append, 1)
 
 
 def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
@@ -154,7 +169,7 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     mapping.record["alvo"] = 77
     opened = voiced(lambda: closed.append(None))
     error = OSError("Error opening InputStream: Unanticipated host error")
-    Pc(monkeypatch, mapping, *((opened, error) if after_opening else (error, 123)))
+    pc = Pc(monkeypatch, mapping, *((opened, error) if after_opening else (error, 123)))
     posted = list[Event]()
     before = set(threading.enumerate())
     stop = start.start(posted.append, SoundSetup(UMC, None, FFMPEG, layout, None))
@@ -163,6 +178,7 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     assert until(lambda: played() >= RATE // 5)
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
     stop()
-    assert posted == [DevicesNotOpened(str(error))]
+    no_mic = pc.start_volume.call_args.args[0]()
+    assert (posted, no_mic) == ([DevicesNotOpened(str(error))], None)
     assert (target, voice is not None, len(closed)) == (0, True, after_opening)
     assert ours and not any(thread.is_alive() for thread in ours)

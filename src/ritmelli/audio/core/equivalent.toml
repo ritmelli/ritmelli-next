@@ -1,0 +1,23 @@
+[[mutant]]
+file = "src/ritmelli/audio/core/limiter.py"
+function = "Limiter.limit"
+change = "min(self._gain[0], asks.min()) == NO_CUT -> False"
+why = "The check only skips the work of a cut when nothing asks one. Run with nothing to cut, that work gives each frame a gain of 1, so the music comes out the same, 96 frames late."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/limiter.py"
+function = "<module>"
+change = "1.0 -> 2.0"
+why = "After a clear the held frames are silent. The fill reaches the frames after them only through the lowest point of the ramp, and for any fill of 1 or more that point is never on a silent frame. With 2 the check never skips a cut, which gives the same music, as the entry above says."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/limiter.py"
+function = "Limiter.__init__"
+change = "np.float32 -> *()"
+why = "_held and _size only take float32 frames and give them back exact, and the cut multiplies _held by the float64 gain either way, so made float64 they change no sample. The key names no line, so it also skips _peak and _ceiling: made float64, they divide the asks in float64, not in float32 as v0.7.0 does, and test_a_cut_asks_in_float32_as_v0_7_0_so_1_7_sounds_a_step_under_0_dbfs fails with either."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/mixer.py"
+function = "Mixer.__init__"
+change = "np.float32 -> *()"
+why = "Every Mixer in the repository has one deck. Made float64, _raw holds its block and _lifted its lifted block unrounded, and each reaches the music only through a float32 buffer, the _size of the limiter or _music, added to zero, which rounds it as float32 did, so no sample changes. The key names no line, so it also skips the dtype of the buffers made here before this change."

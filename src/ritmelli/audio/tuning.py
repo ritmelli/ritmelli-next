@@ -61,6 +61,15 @@ M1_LOG_BYTES = Constant(
 )
 DECAY = Constant(0.85, "per block", why="A meter keeps this much over a silent block.")
 LAP_BUCKETS = Constant(200, "buckets", why="One per ms: the last holds 199 ms and up.")
+GAIN_RAMP_DB_S = Constant(
+    6.0, "dB/s", why="A measure that lands mid-track moves the gain with no jump."
+)
+LIMIT_AHEAD = Constant(
+    96, "frames", why="The cut comes down in a ramp and is whole at the peak."
+)
+LIMIT_RELEASE_S = Constant(
+    0.15, "s", why="A cut lets go this slowly, so it does not pump."
+)
 QUICK_SOUND_MAX = Constant(8, "sounds", why="Past this, a new sound stops the oldest.")
 TONE_S = Constant(0.4, "s", why="The test beep of v0.7.0 is short.")
 TONE_HZ = Constant(880.0, "Hz", why="The pitch of the test beep of v0.7.0.")

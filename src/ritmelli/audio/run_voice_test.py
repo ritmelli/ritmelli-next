@@ -6,6 +6,7 @@ from ritmelli.audio.core.mixer_test import Parts
 from ritmelli.audio.effects import MuteVoice, SetVoiceMonitor, SetVoiceMonitorGain
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import AudioCommand, MonitorVoice
+from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
 
@@ -23,8 +24,14 @@ class Wired:
     def halt(self) -> None:
         raise AssertionError("the voice halts no feeder")
 
+    def waveform(self, stream: str, done: Done) -> None:
+        raise AssertionError(stream)
+
     def meter(self) -> Meter | None:
         return None
+
+    def set_repeat(self, on: bool) -> None:
+        raise AssertionError(on)
 
 
 @pytest.fixture(autouse=True)
