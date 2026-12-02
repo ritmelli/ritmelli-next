@@ -126,6 +126,7 @@ export function mount(root, tools) {
   stage.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
+    event.stopPropagation();
     shut();
   });
   close.addEventListener("click", shut);
