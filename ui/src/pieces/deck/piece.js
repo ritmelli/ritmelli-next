@@ -4,7 +4,6 @@ import { said } from "../../texts.js";
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
-const TICK_MS = 250;
 const SETTLE_MS = 350;
 const THUMB_PX = 16;
 const FINGER_PX = 24;
@@ -71,9 +70,6 @@ export function mount(root, { send, mirror, t }) {
   const next = /** @type {HTMLButtonElement} */ (part("next"));
   let named = "";
   let seen = "";
-  let since = 0;
-  let base = 0;
-  let looping = false;
   let settle = 0;
   let grabbed = true;
   let dragging = false;
@@ -95,10 +91,10 @@ export function mount(root, { send, mirror, t }) {
 
   function position() {
     const deck = mirror.state.playback;
-    const length = deck?.track?.duration ?? 0;
-    const moving = deck?.status === "playing" && !deck.starting;
-    const seconds = base + (moving ? (performance.now() - since) / 1000 : 0);
-    return looping && length ? seconds % length : Math.min(seconds, length);
+    const { frame = 0, seconds = 0 } = deck?.anchor ?? {};
+    const heard = mirror.meter;
+    const live = deck?.status === "playing" && heard !== null && heard.frame >= frame;
+    return Math.min(live ? heard.seconds : seconds, deck?.track?.duration ?? 0);
   }
 
   function tick() {
@@ -113,8 +109,7 @@ export function mount(root, { send, mirror, t }) {
     const deck = mirror.state.playback;
     const status = deck?.status ?? "idle";
     const key = JSON.stringify([deck?.track?.ref, status, deck?.starting, deck?.anchor]);
-    if (key !== seen) [seen, since, base, dragging] = [key, performance.now(), deck?.anchor?.seconds ?? 0, false];
-    if (looping !== Boolean(deck?.repeat)) [base, since, looping] = [position(), performance.now(), Boolean(deck?.repeat)];
+    if (key !== seen) [seen, dragging] = [key, false];
     const shown = deck?.error && status !== "playing" ? "error" : status;
     root.dataset.status = shown;
     part("status").textContent = t(`deck.status.${shown}`);
@@ -194,6 +189,6 @@ export function mount(root, { send, mirror, t }) {
   reducedMotion.addEventListener("change", measure);
   document.fonts.ready.then(measure);
   mirror.subscribe(draw);
+  mirror.hear(tick);
   draw();
-  setInterval(tick, TICK_MS);
 }

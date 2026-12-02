@@ -10,6 +10,9 @@
  * - mirror.rev: the revision of that state; -1 before the first one.
  * - mirror.online: false once the app has been out of reach for 2.5 s with the page in view.
  * - mirror.subscribe(fn): fn runs after each change of any of these.
+ * - mirror.meter: the last meter of the sound, or null before the first one and with no sound, as in --mock. It is not
+ *   state: frame is the frame of the sound it was read at, and seconds the second of the deck at that frame.
+ * - mirror.hear(fn): fn runs after each new meter, and subscribe does not.
  *
  * Draw once in mount, then again in fn. Read the mirror and never write it: each field is frozen, so a write throws,
  * a nested one too, and tsc refuses an assignment or a push before the page runs.
@@ -25,6 +28,7 @@
 
 /** @import { Commands, State } from "./contract.js" */
 /** @typedef {"pc" | "phone" | "public"} Role */
+/** @typedef {{frame: number, seconds: number}} Meter */
 
 const RETRY_MS = [1000, 2000, 4000, 8000];
 const OFFLINE_AFTER_MS = 2500;
@@ -37,6 +41,8 @@ let caps = Object.freeze([]);
 let state = Object.freeze({});
 let rev = -1;
 let online = true;
+/** @type {Readonly<Meter> | null} */
+let meter = null;
 let tries = 0;
 let retryTimer = 0;
 let offlineTimer = 0;
@@ -44,6 +50,8 @@ let offlineTimer = 0;
 let source = null;
 /** @type {Set<() => void>} */
 const listeners = new Set();
+/** @type {Set<() => void>} */
+const hearers = new Set();
 
 export const mirror = Object.freeze({
   get role() { return role; },
@@ -51,8 +59,11 @@ export const mirror = Object.freeze({
   get state() { return state; },
   get rev() { return rev; },
   get online() { return online; },
+  get meter() { return meter; },
   /** @param {() => void} fn */
   subscribe(fn) { listeners.add(fn); },
+  /** @param {() => void} fn */
+  hear(fn) { hearers.add(fn); },
 });
 
 function tell() {
@@ -95,6 +106,10 @@ function connect() {
   source.addEventListener("state", (event) => {
     ({ rev, state } = JSON.parse(event.data, (_, value) => Object.freeze(value)));
     tell();
+  });
+  source.addEventListener("meter", (event) => {
+    meter = JSON.parse(event.data, (_, value) => Object.freeze(value));
+    for (const fn of hearers) fn();
   });
   source.addEventListener("disconnected", () => location.reload());
 }
