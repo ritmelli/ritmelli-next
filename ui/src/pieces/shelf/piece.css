@@ -1,4 +1,8 @@
 #shelf { display: grid; gap: 12px; padding: 16px; }
+#shelf .unread {
+  display: grid; gap: 6px; padding: 10px 14px; font-size: .9375rem;
+  border-left: 3px solid var(--signal); border-radius: 6px; background: var(--rosewood-2);
+}
 #shelf > h2, #shelf .quick h2 {
   font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ivory-2);
 }
