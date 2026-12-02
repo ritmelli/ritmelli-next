@@ -1,0 +1,13 @@
+[[step]]
+role = "pc"
+command = "choose_devices"
+args = {mic = "Usb mic", headphones = ""}
+reply = {ok = true}
+state = {"devices.chosen_mic" = "Usb mic", "devices.chosen_headphones" = "", "devices.active_mic" = "Usb mic"}
+
+[[step]]
+role = "phone"
+command = "choose_devices"
+args = {mic = "Usb mic:broken"}
+reply = {ok = false, status = 409, error = {key = "devices.not_opened"}}
+state = {"devices.active_mic" = "Usb mic"}
