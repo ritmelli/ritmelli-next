@@ -60,6 +60,7 @@ def started(
     pc = Pc(monkeypatch, None, voiced(lambda: None), 0)
     pc.open_devices.side_effect = open_devices
     pc.target_of_mic.side_effect = targets
+    monkeypatch.setattr(start, "_sound", None)
     layout = request.config.rootpath / "filter/abi/ring.layout.json"
     setup = SoundSetup("in 1", "out 1", FFMPEG, layout, None)
     stop = start.start(list[Event]().append, setup)
