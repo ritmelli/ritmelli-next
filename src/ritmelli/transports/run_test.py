@@ -56,6 +56,7 @@ def first(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
     monkeypatch.setattr(webbrowser, "open", done.append)
     monkeypatch.setattr(window, "show", show)
+    monkeypatch.setattr(run, "home_address", lambda: None)
     return done
 
 

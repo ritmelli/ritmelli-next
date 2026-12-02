@@ -1,0 +1,187 @@
+import asyncio
+import socket
+import threading
+
+import pytest
+from aiohttp import web
+
+from ritmelli.features.pairing.state import HomeUrlChanged
+from ritmelli.machine import single_instance
+from ritmelli.ports.window import run as window
+from ritmelli.transports import run
+
+LOCAL = {"127.0.0.1:8799", "localhost:8799"}
+
+
+class Ended(Exception):
+    pass
+
+
+class Network:
+    def __init__(
+        self, addresses: list[str | None], refused: set[int], falls: set[int]
+    ) -> None:
+        self.addresses = addresses
+        self.refused = refused
+        self.falls = falls
+        self.round = 0
+        self.allowed = set(LOCAL)
+        self.done: list[str] = []
+        self.posted: list[HomeUrlChanged] = []
+        self.hosts: list[set[str]] = []
+        self.waited: list[float] = []
+
+    def address(self) -> str | None:
+        if self.round == len(self.addresses):
+            raise Ended
+        self.round += 1
+        return self.addresses[self.round - 1]
+
+    async def site(
+        self, _runner: web.AppRunner, address: str, port: int, /
+    ) -> run.Home:
+        if self.round in self.refused:
+            raise OSError(f"no {address}")
+        self.done.append(f"opened {address}:{port}")
+
+        async def close() -> None:
+            self.done.append(f"closed {address}")
+
+        return run.Home(address, lambda: self.round in self.falls, close)
+
+    async def sleep(self, seconds: float, /) -> None:
+        self.waited.append(seconds)
+        self.hosts.append(set(self.allowed))
+
+
+def went(monkeypatch: pytest.MonkeyPatch, network: Network) -> Network:
+    monkeypatch.setattr(run, "home_address", network.address)
+    monkeypatch.setattr(run, "home_site", network.site)
+    monkeypatch.setattr(run, "sleep", network.sleep)
+
+    async def going() -> None:
+        loop, runner = asyncio.get_running_loop(), web.AppRunner(web.Application())
+        posted = network.posted.append
+        await run.at_home(
+            run.Served(8799, network.allowed, runner, loop, loop.stop, posted)
+        )
+
+    with pytest.raises(Ended):
+        asyncio.run(going())
+    return network
+
+
+def url(address: str | None) -> HomeUrlChanged:
+    return HomeUrlChanged(address and f"http://{address}:8799/t/ritmelli/")
+
+
+def test_the_site_follows_the_address_and_so_do_the_hosts_and_the_address_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    network = went(monkeypatch, Network(["a", "a", "b", None], set(), set()))
+    assert network.done == ["opened a:8799", "closed a", "opened b:8799", "closed b"]
+    assert network.posted == [url("a"), url("b"), url(None)]
+    a, b = LOCAL | {"a:8799"}, LOCAL | {"b:8799"}
+    assert network.hosts == [a, a, b, LOCAL]
+    assert network.waited == [3.0] * 4
+
+
+def test_a_site_that_fell_opens_again_on_the_same_address_and_nothing_is_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    network = went(monkeypatch, Network(["a", "a", "a"], set(), {2}))
+    assert network.done == ["opened a:8799", "closed a", "opened a:8799"]
+    assert network.posted == [url("a")]
+    assert network.hosts == [LOCAL | {"a:8799"}] * 3
+
+
+def test_a_site_that_fails_to_open_is_tried_again_and_said_once_per_run_of_failures(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    network = went(monkeypatch, Network(["a", "a", "a", "b"], {1, 2, 4}, set()))
+    assert network.done == ["opened a:8799", "closed a"]
+    assert network.posted == [url("a"), url(None)]
+    assert network.hosts == [LOCAL, LOCAL, LOCAL | {"a:8799"}, LOCAL]
+    assert capsys.readouterr().err == (
+        "home network: no site on a:8799: no a\nhome network: no site on b:8799: no b\n"
+    )
+
+
+def test_the_home_address_is_the_one_of_the_default_route_but_loopback_or_link_local(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[object] = []
+    given: list[str] = ["192.0.2.5", "127.0.0.1", "169.254.7.7", ""]
+
+    class Probe:
+        def __init__(self, family: int, kind: int, /) -> None:
+            asked.append((family, kind))
+
+        def __enter__(self) -> "Probe":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+        def connect(self, address: tuple[str, int], /) -> None:
+            asked.append(address)
+            if not given[0]:
+                raise OSError("no route")
+
+        def getsockname(self) -> tuple[str, int]:
+            return given.pop(0), 50000
+
+    monkeypatch.setattr(socket, "socket", Probe)
+    found = [run.home_address() for _ in range(4)]
+    assert found == ["192.0.2.5", None, None, None]
+    assert asked == [(socket.AF_INET, socket.SOCK_DGRAM), ("192.0.2.1", 9)] * 4
+
+
+def test_a_home_site_listens_on_its_address_and_falls_once_its_socket_closed() -> None:
+    async def opened_and_closed() -> list[object]:
+        runner = web.AppRunner(web.Application())
+        await runner.setup()
+        home = await run.home_site(runner, "127.0.0.1", 0)
+        seen: list[object] = [home.address, home.fell()]
+        seen.append([each[0] for each in runner.addresses])
+        await home.close()
+        seen += [home.fell(), runner.addresses]
+        await runner.cleanup()
+        return seen
+
+    assert asyncio.run(opened_and_closed()) == [
+        "127.0.0.1",
+        False,
+        ["127.0.0.1"],
+        True,
+        [],
+    ]
+
+
+def test_the_run_mode_watches_the_home_network_and_stops_before_the_site_closes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept = threading.Event()
+    done: list[str] = []
+
+    async def sleep(_seconds: float, /) -> None:
+        slept.set()
+        try:
+            await asyncio.get_running_loop().create_future()
+        except asyncio.CancelledError:
+            done.append("stopped")
+            raise
+
+    def claim(name: str, /) -> str:
+        return name
+
+    def show(_url: str, _title: str, /) -> None:
+        slept.wait(1)
+
+    monkeypatch.setattr(run, "PORT", 0)
+    monkeypatch.setattr(single_instance, "claim", claim)
+    monkeypatch.setattr(window, "show", show)
+    monkeypatch.setattr(run, "home_address", lambda: None)
+    monkeypatch.setattr(run, "sleep", sleep)
+    assert run.main([]) == 0
+    assert done == ["stopped"]
