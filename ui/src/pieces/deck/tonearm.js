@@ -18,6 +18,6 @@ const RESTING = ["idle", "ended"];
 export function needle(deck, seconds) {
   if (!deck?.track || RESTING.includes(deck.status)) return null;
   const length = deck.track.duration ?? 0;
-  const played = length ? Math.min(1, Math.max(0, seconds / length)) : 0;
+  const played = length ? seconds / length : 0;
   return EDGE - played * (EDGE - LAST_GROOVE);
 }

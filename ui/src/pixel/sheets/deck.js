@@ -215,12 +215,6 @@ let gridReady = false;
 /** @type {CanvasRenderingContext2D | null} */
 let reader = null;
 
-/**
- * @param {Readonly<Record<string, readonly string[]>>} table
- * @param {string} key
- */
-const own = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined);
-
 /** @param {string} letter */
 function gridGlyph(letter) {
   const key = "v" + letter;
@@ -267,10 +261,10 @@ function faceGlyph(letter, tabular) {
   const key = "5" + (tabular ? "t" : "") + letter;
   const kept = glyphs.get(key);
   if (kept) return kept;
-  let rows = own(FACE, letter), cedilla = false;
+  let rows = FACE[letter], cedilla = false;
   /** @type {readonly string[] | undefined} */
   let mark;
-  if (!rows && Object.hasOwn(ACCENTS, letter)) [rows, mark] = [own(FACE, ACCENTS[letter][0]), own(MARKS, ACCENTS[letter][1])];
+  if (!rows && ACCENTS[letter]) [rows, mark] = [FACE[ACCENTS[letter][0]], MARKS[ACCENTS[letter][1]]];
   if (!rows && (letter === "ç" || letter === "Ç")) [rows, cedilla] = [FACE[letter === "ç" ? "c" : "C"], true];
   if (!rows) return null;
   const w0 = rows[0].length, capital = letter === letter.toUpperCase() && letter !== letter.toLowerCase();
@@ -745,7 +739,7 @@ function rel(element, D) {
  */
 function stateLabel(brush, text, screen, status) {
   const lit = status === "playing" || (status === "loading" && !(Math.floor(Date.now() / BLINK_MS) % 2));
-  const w = widthOf(text, false) + 17, lx0 = screen.x0 + 3, ly1 = screen.y0 + 1, ly0 = ly1 - 13;
+  const lx0 = screen.x0 + 3, w = Math.min(widthOf(text, false) + 17, screen.x1 - lx0), ly1 = screen.y0 + 1, ly0 = ly1 - 13;
   boxShadow(brush, lx0, ly0, lx0 + w, ly1, 1, 1, 2);
   box(brush, lx0, ly0, lx0 + w, ly1, CREAM.base, CREAM.light, CREAM.shade, 2);
   const led = lit ? [rgb(255, 190, 170), rgb(232, 46, 34), rgb(150, 20, 14)] : [rgb(196, 150, 140), rgb(128, 72, 62), rgb(90, 46, 40)];
@@ -754,7 +748,7 @@ function stateLabel(brush, text, screen, status) {
   [".###.", "#lcc#", "#ccs#", "#css#", ".###."].forEach((row, j) => [...row].forEach((bit, i) => {
     if (bit !== ".") dot(brush, lx0 + 4 + i, ly0 + 4 + j, tones[bit]);
   }));
-  write(brush, text, false, lx0 + 12, ly0 + 10, INK);
+  write(brush, text, false, lx0 + 12, ly0 + 10, INK, { clip: { x0: lx0, y0: ly0, x1: lx0 + w - 3, y1: ly1 } });
 }
 
 /**
@@ -765,7 +759,7 @@ function stateLabel(brush, text, screen, status) {
  * @param {Box} screen
  * @param {string} title
  * @param {number} shift
- * @returns {number} the cells of one turn of the scroll, or 0 when the title fits
+ * @returns {boolean} whether the title scrolls
  */
 function titleScreen(brush, screen, title, shift) {
   const { x0, y0, x1, y1 } = screen;
@@ -781,17 +775,17 @@ function titleScreen(brush, screen, title, shift) {
   fill(brush, ix0, iy0, ix0 + 1, iy1, rgb(14, 11, 9));
   const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7) / 2)) + 7;
   const clip = { x0: ix0 + 3, y0: iy0, x1: ix1 - 3, y1: iy1 }, bright = rgb(251, 239, 217);
-  const turn = widthOf(title + SEPARATOR, false), scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
+  const scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
   if (!scrolls) {
     write(brush, title, false, clip.x0, baseline, bright, { shadow: OUTLINE, clip });
-    return 0;
+    return false;
   }
   write(brush, title + SEPARATOR + title + SEPARATOR, false, clip.x0 - shift, baseline, bright, { shadow: OUTLINE, clip });
   for (let y = Math.max(iy0 + 1, baseline - 10); y < Math.min(iy1, baseline + 3); y++) {
     for (const x of [clip.x0, clip.x1 - 1]) brush.cells[y * brush.width + x] = GLASS;
     for (const x of [clip.x0 + 1, clip.x1 - 2]) if ((x + y) % 2) brush.cells[y * brush.width + x] = GLASS;
   }
-  return turn;
+  return true;
 }
 
 /**
@@ -818,7 +812,7 @@ function clock(brush, times, D) {
  */
 function track(brush, bar, D) {
   const R = rel(bar, D), cy = Math.round((R.y0 + R.y1) / 2), x0 = R.x0, x1 = R.x1 + 1;
-  const length = Number(bar.max), f = length > 0 ? Math.min(1, Math.max(0, bar.valueAsNumber / length)) : 0;
+  const length = Number(bar.max), f = length > 0 ? bar.valueAsNumber / length : 0;
   const pw = 9, xp = Math.round(x0 + f * (x1 - x0 - pw));
   box(brush, x0, cy - 3, x1, cy + 4, rgb(52, 37, 28), rgb(24, 16, 12), rgb(84, 62, 46));
   for (let x = x0 + 2; x < x1 - 1; x++) dot(brush, x, cy + 4, rgb(248, 243, 232));
@@ -834,15 +828,13 @@ function track(brush, bar, D) {
 }
 
 /**
- * The round key of play and pause: the amber rim in a ramp with the light of the top left, brass when it is off, and
- * the cream face.
+ * The round key of play and pause: the amber rim in a ramp with the light of the top left, and the cream face.
  * @param {Brush} brush
  * @param {Box} R
  * @param {boolean} down
- * @param {boolean} off
  * @param {boolean} pausing
  */
-function roundKey(brush, R, down, off, pausing) {
+function roundKey(brush, R, down, pausing) {
   const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2 + (down ? 1 : 0);
   const Rr = Math.min(18, Math.floor(Math.min(R.x1 - R.x0, R.y1 - R.y0) / 2) - 1);
   const face = sphere(rgb(243, 236, 222), rgb(255, 253, 248), rgb(208, 196, 176), Rr - 5, 1.6, 0.55);
@@ -850,16 +842,11 @@ function roundKey(brush, R, down, off, pausing) {
     if (r <= Rr - 5) return face(dx, dy, r);
     if (r <= Rr - 4) return OUTLINE;
     const c = -(dx + dy) / (r * Math.SQRT2);
-    if (off) {
-      if (r > Rr - 1 && c < -0.3) return rgb(120, 96, 58);
-      if (r <= Rr - 3 && c > 0.62) return rgb(232, 216, 182);
-      return c > 0.5 ? rgb(218, 196, 150) : c > -0.05 ? rgb(200, 176, 128) : c > -0.55 ? rgb(172, 146, 98) : rgb(150, 124, 80);
-    }
     if (r > Rr - 1 && c < -0.3) return AMBER[2];
     if (r <= Rr - 3 && c > 0.62) return rgb(255, 238, 178);
     return c > 0.5 ? AMBER[0] : c > -0.05 ? rgb(250, 194, 84) : c > -0.55 ? AMBER[1] : rgb(214, 140, 42);
   }, down ? [0, 1] : [1, 2]);
-  icon(brush, pausing ? "pause" : "play", cx + (pausing ? 0 : 1), cy, off ? rgb(140, 126, 108) : INK);
+  icon(brush, pausing ? "pause" : "play", cx + (pausing ? 0 : 1), cy, INK);
 }
 
 /**
@@ -1109,6 +1096,7 @@ export function dress(root, mirror) {
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
+    root.toggleAttribute("data-corners", corners);
     const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners].join();
     if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners)];
     brush.cells.set(base);
@@ -1117,17 +1105,17 @@ export function dress(root, mirror) {
     const turn = widthOf(title + SEPARATOR, false);
     const t = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
     const shift = t < SCROLL_PAUSE_S ? 0 : Math.floor((t - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
-    const scrolls = titleScreen(brush, screen, title, shift) > 0;
+    const scrolls = titleScreen(brush, screen, title, shift);
     stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);
     const pausing = root.hasAttribute("data-pausing");
     for (const key of parts.keys) {
       const R = rel(key, D), down = !key.disabled && key.matches(":active");
-      if (key.classList.contains("toggle")) roundKey(brush, R, down, key.disabled, pausing);
+      if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
       else woodKey(brush, R, down, key);
     }
-    const reach = needle(deck, parts.bar.valueAsNumber || 0);
+    const reach = needle(deck, parts.bar.valueAsNumber);
     if (g) zoomed(brush, zoom, (big) => arm(big, g, reach === null ? 0 : angleFor(g, reach * (g.Rr - 3))));
     const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
     if (every === pace) return;
@@ -1140,14 +1128,11 @@ export function dress(root, mirror) {
   }
 
   const watcher = new MutationObserver(redraw);
-  for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true, attributes: true });
-  watcher.observe(root, { attributes: true, attributeFilter: ["data-status", "data-pausing"] });
+  for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
-  reducedMotion.addEventListener("change", redraw);
   document.fonts.load(GRID.font).then(() => {
     gridReady = true;
     redraw();
   });
-  redraw();
 }
