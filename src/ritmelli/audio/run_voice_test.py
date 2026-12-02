@@ -1,0 +1,72 @@
+import pytest
+
+from ritmelli.audio import run
+from ritmelli.audio.core.meters import Laps, Meter
+from ritmelli.audio.core.mixer_test import Parts
+from ritmelli.audio.effects import MuteVoice, SetVoiceMonitor, SetVoiceMonitorGain
+from ritmelli.audio.feeder import Feed
+from ritmelli.audio.messages import AudioCommand, MonitorVoice
+from ritmelli.kernel import Event
+
+
+class Wired:
+    def __init__(self) -> None:
+        self.parts = Parts()
+        self.laps = Laps(1)
+
+    def send(self, command: AudioCommand) -> None:
+        self.parts.inbox.append(command)
+
+    def feed(self, feed: Feed) -> None:
+        raise AssertionError(feed)
+
+    def halt(self) -> None:
+        raise AssertionError("the voice halts no feeder")
+
+    def meter(self) -> Meter | None:
+        return None
+
+
+@pytest.fixture(autouse=True)
+def unattached(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(run, "_attached", None)
+
+
+def wired() -> tuple[Wired, list[Event]]:
+    sound, posted = Wired(), list[Event]()
+    run.attach(sound, posted.append)
+    return sound, posted
+
+
+def test_a_mute_reaches_the_mixer_as_a_cut_voice_at_the_next_block() -> None:
+    sound, posted = wired()
+    muted: list[bool] = []
+    for on in (False, True, True, False):
+        run.mute_voice(MuteVoice(on), posted.append)
+        sound.parts.mixer.render()
+        muted.append(sound.parts.mixer.mute)
+    assert muted == [False, True, True, False]
+
+
+def test_the_voice_monitor_turns_on_and_off_at_the_level_it_has() -> None:
+    sound, posted = wired()
+    run.set_voice_monitor_gain(SetVoiceMonitorGain(0.5), posted.append)
+    for on in (True, True, False, False):
+        run.set_voice_monitor(SetVoiceMonitor(on), posted.append)
+    assert list(sound.parts.inbox) == [
+        MonitorVoice(on=False, level=0.5),
+        MonitorVoice(on=True, level=0.5),
+        MonitorVoice(on=True, level=0.5),
+        MonitorVoice(on=False, level=0.5),
+        MonitorVoice(on=False, level=0.5),
+    ]
+
+
+def test_the_voice_monitor_plays_at_0_until_a_level_comes_and_stays_on() -> None:
+    sound, posted = wired()
+    run.set_voice_monitor(SetVoiceMonitor(True), posted.append)
+    run.set_voice_monitor_gain(SetVoiceMonitorGain(0.2), posted.append)
+    assert list(sound.parts.inbox) == [
+        MonitorVoice(on=True, level=0.0),
+        MonitorVoice(on=True, level=0.2),
+    ]
