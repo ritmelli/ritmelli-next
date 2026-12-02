@@ -4,12 +4,13 @@ import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 import { mount as shutdown } from "../pieces/shutdown/piece.js";
+import { mount as visor } from "../pieces/visor/piece.js";
 
 /** @import { Tools } from "../main.js" */
 
 const AREAS = {
   top: ["search", "pairing", "shutdown"],
-  turntable: ["deck"],
+  turntable: ["deck", "visor"],
   receiver: ["mix"],
   wall: ["queue", "shelf"],
 };
@@ -44,4 +45,5 @@ export function mount(root, tools) {
   search(places.search, tools);
   shelf(places.shelf, tools);
   shutdown(places.shutdown, tools);
+  visor(places.visor, tools);
 }
