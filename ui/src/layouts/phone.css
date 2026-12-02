@@ -1,0 +1,22 @@
+[data-role="phone"] { --bar-height: 74px; }
+[data-role="phone"] #app { padding-bottom: calc(var(--bar-height) + 24px + env(safe-area-inset-bottom)); }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: calc(var(--bar-height) + env(safe-area-inset-bottom)); }
+#stage {
+  position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; gap: 16px;
+  overflow: hidden auto; overscroll-behavior: none;
+  padding: 0 16px calc(30px + env(safe-area-inset-bottom));
+  background: var(--rosewood); box-shadow: 0 -10px 26px rgba(0, 0, 0, .55);
+  transform: translateY(100%); visibility: hidden;
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s;
+}
+#stage[data-open] { transform: none; visibility: visible; transition-delay: 0s; }
+#stage[data-pulling] { transition: none; }
+#stage[data-top] { touch-action: pan-down; }
+#stage:focus { outline: none; }
+#stage > header { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 24px 16px 8px; background: var(--rosewood); }
+#stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+#stage .close svg { width: 1.5rem; height: 1.5rem; }
+body:has(#stage[data-open]) { overflow: hidden; }
+[data-role="phone"]:not(:has(#stage[data-open])) #notice { bottom: calc(var(--bar-height) + 14px + env(safe-area-inset-bottom)); }
+:root:has(#stage[data-open]) { overscroll-behavior-y: none; }
+@media (prefers-reduced-motion: reduce) { #stage { transition: none; } }

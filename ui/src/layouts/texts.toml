@@ -1,0 +1,7 @@
+["stage.label"]
+en = "Turntable"
+pt = "Toca-discos"
+
+["stage.close"]
+en = "Close the turntable"
+pt = "Fechar o toca-discos"
