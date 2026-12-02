@@ -1,0 +1,18 @@
+#deck { display: grid; gap: .5rem; padding: 1rem; background: var(--rosewood); }
+#deck .status { display: flex; align-items: center; gap: .5rem; color: var(--ivory-2); font-size: .875rem; }
+#deck .status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--aluminium-dark); }
+#deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
+#deck[data-status="error"] .status::before { background: var(--signal); }
+#deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
+#deck .marquee { display: inline-flex; gap: 3rem; }
+#deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
+#deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); }
+#deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
+#deck .buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: var(--rosewood-2); }
+#deck .buttons svg { width: 24px; height: 24px; }
+#deck .buttons .toggle { width: 56px; height: 56px; border-radius: 50%; background: var(--amber); color: var(--ink); }
+#deck .buttons [aria-pressed="true"] { color: var(--amber); }
+#deck .buttons button:disabled svg { opacity: .32; }
+#deck .toggle .pause, #deck[data-pausing] .toggle .play { display: none; }
+#deck[data-pausing] .toggle .pause { display: block; }
+#deck .error { color: var(--signal); }

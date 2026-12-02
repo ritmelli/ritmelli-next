@@ -1,4 +1,5 @@
 import { mount as bar } from "../pieces/bar/piece.js";
+import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as queue } from "../pieces/queue/piece.js";
@@ -99,6 +100,7 @@ export function mount(root, tools) {
   stage.append(head, ...STAGE.map((id) => places[id]));
   root.append(...page, stage, strip, places.offline);
   bar(places.bar, tools);
+  deck(places.deck, tools);
   mix(places.mix, tools);
   offline(places.offline, tools);
   queue(places.queue, tools);
