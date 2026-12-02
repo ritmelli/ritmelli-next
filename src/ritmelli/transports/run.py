@@ -169,10 +169,10 @@ def main(args: Sequence[str]) -> int:
         flush=True,
     )
     running = served(PORT)
-    home = asyncio.run_coroutine_threadsafe(at_home(running), running.loop)
+    watch = asyncio.run_coroutine_threadsafe(at_home(running), running.loop)
     try:
         window.show(f"http://{HOST}:{running.port}{PAGE}", "Ritmelli")
     finally:
-        home.cancel()
+        watch.cancel()
         running.close()
     return 0

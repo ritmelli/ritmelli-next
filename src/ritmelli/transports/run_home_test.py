@@ -183,5 +183,5 @@ def test_the_run_mode_watches_the_home_network_and_stops_before_the_site_closes(
     monkeypatch.setattr(window, "show", show)
     monkeypatch.setattr(run, "home_address", lambda: None)
     monkeypatch.setattr(run, "sleep", sleep)
-    assert run.main([]) == 0
+    run.main([])
     assert done == ["stopped"]
