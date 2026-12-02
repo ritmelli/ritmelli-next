@@ -7,6 +7,7 @@ import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
 const STEP_S = 1 / 30;
 const WHOLE_S = 1;
 const AGAIN_MS = 2000;
+const NEAR_S = 10;
 const DRAG_PX = 3;
 const LOUD_SHARE = 0.05;
 const BACKGROUND = rgb(11, 8, 7);
@@ -66,6 +67,7 @@ export function mount(root, { send, mirror }) {
   let onDeck = "";
   let asked = false;
   let refused = false;
+  let stalled = false;
   let again = 0;
   let mark = "";
   let base = 0;
@@ -135,6 +137,10 @@ export function mount(root, { send, mirror }) {
   function tick() {
     drawing = 0;
     render();
+    if (running && stalled && wave && wave.count * STEP_S - position() < NEAR_S) {
+      stalled = false;
+      again = setTimeout(ask, AGAIN_MS, onDeck, wave.count);
+    }
     if (running) drawing = requestAnimationFrame(tick);
   }
 
@@ -159,6 +165,7 @@ export function mount(root, { send, mirror }) {
       wake();
       const short = got.count * STEP_S < (length() || Infinity) - WHOLE_S;
       if (got.count > had && short) again = setTimeout(ask, AGAIN_MS, ref, got.count);
+      else stalled = short && !ref.startsWith("shelf:");
     });
   }
 
@@ -185,7 +192,7 @@ export function mount(root, { send, mirror }) {
     [running, looping] = [go, repeat];
     if (ref !== onDeck) {
       clearTimeout(again);
-      [onDeck, wave, asked, refused] = [ref, null, false, false];
+      [onDeck, wave, asked, refused, stalled] = [ref, null, false, false, false];
     }
     if (ref && !asked && !deck?.starting) {
       asked = true;
