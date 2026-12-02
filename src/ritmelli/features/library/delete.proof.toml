@@ -1,0 +1,22 @@
+[seed.library]
+shelf = [
+    {id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00"},
+]
+
+[seed.queue]
+items = [{qid = "q1", ref = "shelf:r1", title = "One"}, {qid = "q2", ref = "mock:two", title = "Two"}]
+built_order = ["q1", "q2"]
+history = [{ref = "shelf:r1", title = "One"}]
+
+[[step]]
+role = "phone"
+command = "delete"
+args = {id = "r1"}
+reply = {ok = true}
+state = {"library.shelf" = [], "queue.items" = [{qid = "q2"}], "queue.built_order" = ["q2"], "queue.history" = []}
+
+[[step]]
+role = "pc"
+command = "delete"
+args = {id = "r1"}
+reply = {ok = false, status = 409, error = {key = "library.missing"}}

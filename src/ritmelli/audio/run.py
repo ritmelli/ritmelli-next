@@ -1,35 +1,63 @@
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from itertools import count
 from typing import Protocol
 
 from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.effects import (
+    DeckEnded,
     DeckFailed,
+    DeckMoved,
+    DeckPaused,
+    DeckResumed,
     DeckStarted,
     DrawWaveform,
     FileReleased,
+    FilterReaderBack,
+    FilterReaderLost,
     LoadDeck,
+    MicRateChanged,
     MuteVoice,
+    PauseDeck,
+    PositionRead,
+    ReadPosition,
+    RepeatDeck,
+    ResumeDeck,
+    SeekDeck,
     SendVoicePreset,
     SetMusicGain,
     SetVoiceMonitor,
     SetVoiceMonitorGain,
     StopDeck,
+    VoicePresetTaken,
 )
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
+    Continue,
+    Continued,
     CutVoice,
+    Ended,
     Failed,
+    Held,
+    Hold,
+    Jump,
     Load,
+    Loop,
+    MicRate,
     MonitorVoice,
+    Moved,
     MusicGain,
+    Preset,
+    PresetTaken,
+    ReadersChanged,
     Released,
     Started,
     Unload,
 )
-from ritmelli.kernel import Emit, runs
+from ritmelli.kernel import Emit, Event, runs
 
 
 class Controls(Protocol):
@@ -44,6 +72,8 @@ class Controls(Protocol):
 
     def meter(self) -> Meter | None: ...
 
+    def set_repeat(self, on: bool) -> None: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit) -> None:
@@ -52,7 +82,16 @@ class Attached:
         self.tokens = count(1)
         self.generations = count(1)
         self.loads: dict[int, LoadDeck] = {}
+        self.fed: Feed | None = None
+        self.answers: dict[int, Callable[[int, float], Event]] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
+        self.presets: dict[int, SendVoicePreset] = {}
+        self.readers = 0
+
+    def ask(self, answer: Callable[[int, float], Event]) -> int:
+        token = next(self.tokens)
+        self.answers[token] = answer
+        return token
 
 
 _attached: Attached | None = None
@@ -84,6 +123,19 @@ def on_event(event: AudioEvent) -> None:
             attached.post(DeckStarted(load, event.frame, event.seconds))
         case Failed() if (load := attached.loads.get(event.token)) is not None:
             attached.post(DeckFailed(load, event.reason))
+        case Ended() if (load := attached.loads.get(event.token)) is not None:
+            attached.post(DeckEnded(load, event.frame, event.seconds))
+        case Held() | Continued() | Moved():
+            answer = attached.answers.pop(event.token)
+            attached.post(answer(event.frame, event.seconds))
+        case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
+            attached.post(VoicePresetTaken(sent, event.error))
+        case MicRate():
+            attached.post(MicRateChanged(event.hz))
+        case ReadersChanged():
+            before, attached.readers = attached.readers, event.count
+            if bool(before) != bool(event.count):
+                attached.post(FilterReaderBack() if event.count else FilterReaderLost())
         case Released():
             attached.post(FileReleased(event.stream))
         case _:
@@ -99,24 +151,70 @@ def set_music_gain(effect: SetMusicGain, _emit: Emit, /) -> None:
 def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token, generation = next(attached.tokens), next(attached.generations)
-    attached.loads = {token: effect}
-    attached.sound.feed(
-        Feed(generation, effect.stream, effect.start, measure=False, repeat=False)
+    feed = Feed(
+        generation, effect.stream, effect.start, measure=False, repeat=effect.repeat
     )
+    attached.loads, attached.fed = {token: effect}, feed
+    attached.sound.feed(feed)
     attached.sound.send(Load(token, 0, generation, effect.start))
+    attached.sound.send(Loop(effect.repeat))
 
 
 @runs(StopDeck, rail="sound")
 def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    attached.loads = {}
+    attached.loads, attached.fed = {}, None
     attached.sound.halt()
     attached.sound.send(Unload(next(attached.tokens), 0))
 
 
+@runs(PauseDeck, rail="sound")
+def pause_deck(effect: PauseDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.sound.send(Hold(attached.ask(partial(DeckPaused, effect)), 0))
+
+
+@runs(ResumeDeck, rail="sound")
+def resume_deck(effect: ResumeDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.sound.send(Continue(attached.ask(partial(DeckResumed, effect)), 0))
+
+
+@runs(SeekDeck, rail="sound")
+def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = attached.ask(partial(DeckMoved, effect))
+    generation = next(attached.generations)
+    if attached.fed is not None:
+        attached.fed = attached.fed._replace(
+            generation=generation, seconds=effect.seconds
+        )
+        attached.sound.feed(attached.fed)
+    attached.sound.send(Jump(token, 0, generation, effect.seconds))
+
+
+@runs(RepeatDeck, rail="sound")
+def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    if attached.fed is not None:
+        attached.fed = attached.fed._replace(repeat=effect.on)
+    attached.sound.set_repeat(effect.on)
+
+
+@runs(ReadPosition, rail="sound")
+def read_position(effect: ReadPosition, emit: Emit, /) -> None:
+    attached = _sound()
+    now = attached.sound.meter()
+    seconds = now.seconds if now is not None and attached.fed is not None else 0.0
+    emit(PositionRead(effect, seconds))
+
+
 @runs(SendVoicePreset, rail="sound")
-def send_voice_preset(_effect: SendVoicePreset, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def send_voice_preset(effect: SendVoicePreset, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.presets = {token: effect}
+    attached.sound.send(Preset(token, effect.data))
 
 
 @runs(DrawWaveform, rail="general")

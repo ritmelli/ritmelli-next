@@ -1,0 +1,92 @@
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, NamedTuple
+
+from ritmelli.audio.device import Nothing
+from ritmelli.audio.ring import Layout, Ring
+from ritmelli.audio.run import attach, on_event
+from ritmelli.audio.sound import Sound
+from ritmelli.audio.tuning import MIC_MAX
+from ritmelli.kernel import Emit
+from ritmelli.ports.ffmpeg.run import decoder
+from ritmelli.ports.realtime.run import above_normal, sound_thread
+from ritmelli.ports.shared_memory.run import open_existing, tick_ms
+from ritmelli.ports.sound_device.effects import DevicesNotOpened
+from ritmelli.ports.sound_device.rescan import rescan
+from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
+
+
+class SoundSetup(NamedTuple):
+    mic: str
+    headphones: str | None
+    ffmpeg: Path
+    layout: Path
+    m1_log: Path | None
+
+
+_opened: Opened | None = None
+_sound: Sound | None = None
+
+
+def _open(sd: Any, mic: str, headphones: str | None) -> tuple[Opened, int]:
+    opened = open_devices(sd, mic, headphones, int(MIC_MAX))
+    try:
+        return opened, target_of_mic(opened.mic)
+    except Exception:
+        opened.close()
+        raise
+
+
+def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
+    global _opened, _sound
+    above_normal()
+    layout = Layout.parse(setup.layout.read_text("utf-8"))
+
+    def open_ring() -> tuple[Ring, Callable[[], None]] | None:
+        mapped = open_existing(layout.map, layout.size)
+        if mapped is None:
+            return None
+        try:
+            return Ring(mapped.memory, layout, tick_ms), mapped.close
+        except ValueError:
+            mapped.close()
+            raise
+
+    sound = _sound = Sound(
+        open_ring, decoder(setup.ffmpeg), sound_thread, on_event, setup.m1_log
+    )
+    import sounddevice as sd
+
+    try:
+        opened, target = _open(sd, setup.mic, setup.headphones)
+    except Exception as error:
+        post(DevicesNotOpened(str(error)))
+    else:
+        _opened = opened
+        sound.use(opened.device, target)
+    attach(sound, post)
+    sound.start()
+
+    def stop() -> None:
+        sound.stop()
+        if _opened is not None:
+            _opened.close()
+
+    return stop
+
+
+def reopen(mic: str, headphones: str | None) -> Opened:
+    global _opened
+    if _sound is None:
+        raise RuntimeError("the sound is not started")
+    _sound.use(Nothing(), 0)
+    old, _opened = _opened, None
+    if old is not None:
+        old.close()
+    import sounddevice as sd
+
+    rescan(sd)
+    opened, target = _open(sd, mic, headphones)
+    _opened = opened
+    _sound.use(opened.device, target)
+    return opened

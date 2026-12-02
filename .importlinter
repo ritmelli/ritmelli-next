@@ -66,6 +66,7 @@ ignore_imports =
     ritmelli.features.** -> ritmelli.features.*.ops
     ritmelli.features.** -> ritmelli.features.*.ops.**
     ritmelli.storage.effects -> ritmelli.features.*.state
+    ritmelli.transports.screen -> ritmelli.features.voice.ops.effects
 unmatched_ignore_imports_alerting = none
 
 [importlinter:contract:features-edges]

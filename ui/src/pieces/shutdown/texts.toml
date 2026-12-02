@@ -1,0 +1,27 @@
+["shutdown.button"]
+en = "Turn off"
+pt = "Desligar"
+
+["shutdown.hint"]
+en = "Turn off Ritmelli"
+pt = "Desligar o Ritmelli"
+
+["shutdown.title"]
+en = "Turn off Ritmelli?"
+pt = "Desligar o Ritmelli?"
+
+["shutdown.text"]
+en = "The music will stop playing through the microphone. Your voice will still reach the game as usual, with no voice effect."
+pt = "A música deixa de tocar no microfone, e a sua voz continua normal no jogo, sem efeito."
+
+["shutdown.cancel"]
+en = "Cancel"
+pt = "Cancelar"
+
+["shutdown.off"]
+en = "Ritmelli is off"
+pt = "O Ritmelli está desligado"
+
+["shutdown.offText"]
+en = "The music stopped playing through the microphone, but your voice still reaches the game as usual. To turn Ritmelli back on, open it from the Start menu on the computer."
+pt = "A música parou de tocar no microfone, e a sua voz continua normal no jogo. Para ligar o Ritmelli novamente, abra-o pelo menu Iniciar do computador."

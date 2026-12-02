@@ -28,6 +28,7 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    Preset,
     Started,
     Starved,
     Unload,
@@ -74,6 +75,7 @@ class Mixer:
         self._music_level = 0.0
         self._voice_level = 0.0
         self.mute = False
+        self.preset: Preset | None = None
         self.frame = 0
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
@@ -142,6 +144,8 @@ class Mixer:
                 self._voice_level = command.level if command.on else 0.0
             case CutVoice():
                 self.mute = command.on
+            case Preset():
+                self.preset = command
             case _:
                 pass
 
