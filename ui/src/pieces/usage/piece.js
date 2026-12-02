@@ -1,0 +1,54 @@
+import { notice } from "../../notice.js";
+
+/** @import { Tools } from "../../main.js" */
+
+const TEXT_VERSION = 2;
+
+const style = Object.assign(document.createElement("link"), { rel: "stylesheet" });
+document.head.append(Object.assign(style, { href: new URL("piece.css", import.meta.url).href }));
+
+/**
+ * @param {string} tag
+ * @param {string} text
+ */
+function written(tag, text) {
+  return Object.assign(document.createElement(tag), { textContent: text });
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  const dialog = Object.assign(document.createElement("dialog"), { id: root.id });
+  const form = Object.assign(document.createElement("form"), { method: "dialog" });
+  const no = Object.assign(written("button", t("usage.dont_send")), { className: "no", value: "no" });
+  const yes = Object.assign(written("button", t("usage.send")), { className: "yes", value: "yes" });
+  const choices = document.createElement("div");
+  choices.append(no, yes);
+  form.append(
+    Object.assign(written("h2", t("usage.title")), { tabIndex: -1, autofocus: true }),
+    written("p", t("usage.text")),
+    choices,
+  );
+  dialog.append(form);
+  root.replaceWith(dialog);
+
+  let asked = false;
+  function draw() {
+    const { choice, text_version: version } = mirror.state.telemetry ?? {};
+    const older = choice === "on" && Number(version) < TEXT_VERSION;
+    if (asked || mirror.rev < 0 || (choice && !older) || document.querySelector("dialog[open]")) return;
+    asked = true;
+    dialog.showModal();
+    if (older) yes.focus();
+  }
+
+  dialog.addEventListener("close", async () => {
+    if (!dialog.returnValue) return;
+    const reply = await send("telemetry", { on: dialog.returnValue === "yes" });
+    if (!reply.ok) notice(reply.error);
+  });
+  mirror.subscribe(draw);
+  draw();
+}

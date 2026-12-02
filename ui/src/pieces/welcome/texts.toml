@@ -1,0 +1,67 @@
+["welcome.title"]
+en = "Welcome to Ritmelli"
+pt = "Boas-vindas ao Ritmelli"
+
+["welcome.intro"]
+en = "Ritmelli plays music through your microphone along with your voice, so everyone in your game or call hears both. Keep the Ritmelli window open or minimized during the game or call. Closing the window turns Ritmelli off."
+pt = "O Ritmelli toca música no seu microfone, junto com a sua voz, e quem está com você no jogo ou na chamada ouve as duas. Durante o jogo ou a chamada, deixe a janela do Ritmelli aberta ou minimizada, porque fechá-la desliga o aplicativo."
+
+["welcome.devices.title"]
+en = "Check your microphone and headphones"
+pt = "Verifique o microfone e o fone"
+
+["welcome.devices.text"]
+en = "The microphone must be the one you speak into. The headphones are where you'll hear the music."
+pt = "O microfone precisa ser o que você usa para falar. Você ouve a música no fone."
+
+["welcome.devices.mic"]
+en = "Microphone: {name}"
+pt = "Microfone: {name}"
+
+["welcome.devices.headphones"]
+en = "Headphones: {name}"
+pt = "Fone: {name}"
+
+["welcome.devices.windows_default"]
+en = "{name}, the\u00A0Windows\u00A0default"
+pt = "{name}, o\u00A0padrão\u00A0do\u00A0Windows"
+
+["welcome.devices.no_headphones"]
+en = "none (only other people hear the music)"
+pt = "nenhum (apenas os outros ouvem a música)"
+
+["welcome.devices.no_mic"]
+en = "No microphone found. Connect one and it will appear here."
+pt = "Nenhum microfone encontrado. Conecte um microfone e ele aparecerá aqui."
+
+["welcome.game.title"]
+en = "Use the same microphone in the game and the call"
+pt = "Use o mesmo microfone no jogo e na chamada"
+
+["welcome.game.text"]
+en = "In the audio settings of your game and your call app, make sure the microphone is the same one as in step\u00A01. If it isn't, choose the same microphone in Ritmelli, in the game, and in the call: the one you speak into. To review this later, use the Mic and headphones button."
+pt = "Nas configurações de áudio do jogo e do programa de chamada, verifique se o microfone é o mesmo do passo\u00A01. Se não for, escolha o mesmo microfone no Ritmelli, no jogo e na chamada: o que você usa para falar. Para revisar depois, use o botão Microfone e fone."
+
+["welcome.game.push_to_talk"]
+en = "If you use push-to-talk in the game or the call, the music only comes through while you hold the key."
+pt = "Se você usa a função pressionar para falar (push-to-talk) no jogo ou na chamada, os outros só ouvem a música enquanto a tecla estiver pressionada."
+
+["welcome.first.title"]
+en = "Play your first song"
+pt = "Toque a primeira música"
+
+["welcome.first.text"]
+en = "In the search field at the top of the screen, type a song name or paste a YouTube link."
+pt = "No campo de busca, no topo da tela, digite o nome da música ou cole um link do YouTube."
+
+["welcome.phone.title"]
+en = "Connect your phone (optional)"
+pt = "Conecte o celular (opcional)"
+
+["welcome.phone.text"]
+en = "Control Ritmelli from your phone. Your phone must be connected to Wi-Fi on the same network as the computer. You can also connect it later with the Phone button."
+pt = "Controle o Ritmelli pelo celular. O celular precisa estar conectado ao Wi-Fi, na mesma rede do computador. Também é possível conectá-lo depois pelo botão Celular."
+
+["welcome.start"]
+en = "Get started"
+pt = "Começar"

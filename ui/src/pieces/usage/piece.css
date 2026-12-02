@@ -1,0 +1,8 @@
+#usage { width: min(520px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 0; border-radius: 4px; color: var(--ink); background: #EFE4CB; color-scheme: light; }
+#usage::backdrop { background: rgb(20 10 6 / .62); }
+#usage form { display: grid; gap: 14px; }
+#usage h2 { font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px; }
+#usage h2:focus { outline: none; }
+#usage p { font-size: .9375rem; color: var(--ink-2); }
+#usage div { display: flex; flex-wrap: wrap; gap: 14px; justify-content: flex-end; }
+#usage button { min-height: 2.75rem; padding: 0 1rem; }
