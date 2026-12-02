@@ -1,3 +1,4 @@
+import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 
 /** @import { Tools } from "../main.js" */
@@ -9,6 +10,8 @@ const PLACES = ["deck", "queue", "search", "mix", "shelf", "pairing", "welcome",
  * @param {Tools} tools
  */
 export function mount(root, tools) {
-  root.append(...PLACES.map((id) => Object.assign(document.createElement("section"), { id })));
-  search(/** @type {HTMLElement} */ (root.querySelector("#search")), tools);
+  const places = Object.fromEntries(PLACES.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
+  root.append(...Object.values(places));
+  offline(places.offline, tools);
+  search(places.search, tools);
 }
