@@ -37,7 +37,7 @@ steps = ["--drag", "#deck .bar:-2000", "--wait", "1000", "--send", "pc", "repeat
 [line.2-time]
 steps = ["--expect", "#deck .elapsed=2:3", "--expect", "#deck .length=3:20"]
 [line.2-bar-by-meter]
-waits = "the deck bar by the meter, #871"
+fails = "#880"
 [line.2-previous]
 steps = ["--click", "#deck .previous", "--expect", "#deck .title=Five"]
 [line.2-play-pause]
@@ -57,7 +57,7 @@ steps = ["--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
 [line.3-voice]
 steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-volume output=50%"]
 [line.4-meters]
-waits = "the voice, file and output meters, after #871"
+fails = "no piece shows the voice, file and output meters"
 [line.5-results]
 steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
 [line.5-memory-hit]
@@ -73,9 +73,12 @@ fails = "no ring while the record downloads"
 [line.6-downloads]
 fails = "no piece shows a download"
 [line.7-devices]
-waits = "the devices dialog, #863"
+seed = '{"devices": {"inputs": ["Usb mic"], "outputs": ["Speakers"], "default_input": "Usb mic", "default_output": "Speakers", "active_mic": "Usb mic", "active_headphones": "Speakers"}, "telemetry": {"choice": "off", "text_version": "2"}, "window": {"welcome_seen": true}}'
+steps = ["--click", "#devices .open", "--expect", "#devices dialog[open] .mic option=Windows default (Usb mic)", "--expect", "#devices .mic + small=In use: Usb mic", "--expect", "#devices .headphones option:nth-child(2)=Speakers", "--expect", "#devices .headphones option:last-child=None", "--expect", "#devices .headphones + small=In use: Speakers", "--expect", "#devices .tips=choose the same microphone"]
+[line.7-music-reaches-mic]
+fails = "the devices dialog does not say whether the music reaches the microphone"
 [line.7-usage-choice]
-waits = "the devices dialog, #863"
+steps = ["--click", "#devices .open", "--expect", "#devices .usage small=Ritmelli doesn't send", "--expect", "#devices .usage button=Start sending", "--click", "#devices .usage button", "--expect", "#devices .usage small=Ritmelli sends anonymous", "--expect", "#devices .usage button=Stop sending"]
 [line.8-space]
 steps = ["--key", "Space", "--expect", "#deck .status=Paused"]
 [line.8-number]
