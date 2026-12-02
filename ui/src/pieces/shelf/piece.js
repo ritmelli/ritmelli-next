@@ -47,7 +47,7 @@ export function mount(root, { send, mirror, t }) {
 <div class="menu" popover><button class="resume"></button><button>${t("shelf.rename")}</button>
 <button class="delete">${t("shelf.delete")}</button></div>
 <dialog><form method="dialog"><h2>${t("shelf.rename_title")}</h2>
-<label>${t("shelf.rename_label")} <input required></label>
+<label>${t("shelf.rename_label")} <input></label>
 <p><button type="button">${t("shelf.cancel")}</button> <button value="save">${t("shelf.save_name")}</button></p>
 </form></dialog>
 <dialog><form method="dialog"><h2></h2><p>${t("shelf.delete_text")}</p>
@@ -64,6 +64,8 @@ export function mount(root, { send, mirror, t }) {
   /** @type {readonly LibraryRecord[]} */
   let shelf = [];
   let drawn = "";
+  /** @type {HTMLButtonElement | null} */
+  let opener = null;
 
   /**
    * @template {keyof Commands} Name
@@ -83,7 +85,7 @@ export function mount(root, { send, mirror, t }) {
     toRename.onclick = () => {
       field.value = each.title;
       renaming.onclose = () => {
-        if (renaming.returnValue === "save") ask("edit", { id: each.id, title: field.value });
+        if (renaming.returnValue === "save") ask("edit", { id: each.id, title: field.value.trim() });
       };
       renaming.returnValue = "";
       renaming.showModal();
@@ -117,7 +119,11 @@ export function mount(root, { send, mirror, t }) {
     const more = made("button", "more", "⋯");
     more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
     more.popoverTargetElement = menu;
-    more.addEventListener("click", () => opened(each));
+    more.addEventListener("click", () => {
+      if (opener !== more) menu.hidePopover();
+      opener = more;
+      opened(each);
+    });
     const li = document.createElement("li");
     li.dataset.id = each.id;
     li.append(play, more);
@@ -139,6 +145,7 @@ export function mount(root, { send, mirror, t }) {
     const shown = JSON.stringify(fields);
     if (shown !== drawn) {
       drawn = shown;
+      menu.hidePopover();
       records.replaceChildren(...shelf.map(record));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
     }
@@ -159,7 +166,8 @@ export function mount(root, { send, mirror, t }) {
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);
-    if (!each || typing || document.querySelector("dialog[open]")) return;
+    const held = event.ctrlKey || event.altKey || event.metaKey;
+    if (!each || typing || held || menu.matches(":popover-open") || document.querySelector("dialog[open]")) return;
     event.preventDefault();
     ask("play", { id: each.id });
   });
