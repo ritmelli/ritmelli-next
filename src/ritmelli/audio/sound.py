@@ -100,10 +100,8 @@ class Sound:
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
-        self.bank = QuickSoundBank(open_decoder)
-        mixer = self._mixer = Metered(
-            self._deck, levels, self.bank.slots, self._publish
-        )
+        bank = self.bank = QuickSoundBank(open_decoder)
+        mixer = self._mixer = Metered(self._deck, levels, bank.slots, self._publish)
         outbox = self._outbox = mixer.outbox
         self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
         self._meter: Meter | None = None

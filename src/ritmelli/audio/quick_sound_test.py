@@ -60,13 +60,14 @@ def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> 
     assert not game[19200:].any()
 
 
-def test_a_decode_reads_from_0_and_ends_at_its_seconds_a_failure_or_a_release() -> None:
+def test_a_decode_reads_float32_from_0_to_its_seconds_a_failure_or_a_release() -> None:
     endless, memory, heard = Endless(), Memory(), Heard()
     sound = Sound(lambda: None, endless, drawer(), 12000, Realtime(), heard, None)
     sound.use(memory, 0)
     sound.start()
     sound.send(MonitorMusic(True, 1.0))
     sound.bank.load(1, "a.webm", 0.051)
+    decoded = sound.bank.slots[1]
     sound.bank.load(2, "gone.webm", 15.0)
     sound.send(QuickSoundPlay(4, 1))
     sound.send(QuickSoundPlay(5, 2))
@@ -76,6 +77,7 @@ def test_a_decode_reads_from_0_and_ends_at_its_seconds_a_failure_or_a_release() 
     assert played == [480] * 5 + [48]
     assert endless.opened == {("a.webm", 0.0, True), ("gone.webm", 0.0, True)}
     assert done(heard) == {QuickSoundDone(4, 1, True), QuickSoundDone(5, 2, True)}
+    assert decoded.audio is not None and decoded.audio.dtype == np.float32
     tape = Tape(music(0.5), None)
     bank = QuickSoundBank(lambda stream, seconds: bank.release(1) or tape)
     bank.load(1, "a.webm", 15.0)
