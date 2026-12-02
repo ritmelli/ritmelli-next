@@ -4,8 +4,19 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 FOLDER = Path(__file__).with_name("voice_golden")
-EFFECTS = (
-    Path(__file__).parents[1] / "src" / "ritmelli" / "features" / "voice" / "effects"
+IDS = (
+    "radio-policia",
+    "megafone",
+    "locutor",
+    "eco",
+    "banheiro",
+    "catedral",
+    "robo",
+    "voz-grossa",
+    "esquilo",
+    "demonio",
+    "alien",
+    "estourado",
 )
 RATES = (48000, 44100)
 
@@ -29,7 +40,7 @@ def golden(
 def main(old: Path, /) -> None:
     sys.path.append(str(old))
     preset = importlib.import_module("microfone.preset").preset
-    golden(preset, (each.stem for each in EFFECTS.glob("*.toml")), RATES, FOLDER)
+    golden(preset, IDS, RATES, FOLDER)
 
 
 if __name__ == "__main__":
