@@ -14,7 +14,10 @@ from ritmelli.audio.effects import (
     DeckStarted,
     DrawWaveform,
     FileReleased,
+    FilterReaderBack,
+    FilterReaderLost,
     LoadDeck,
+    MicRateChanged,
     MuteVoice,
     PauseDeck,
     PositionRead,
@@ -27,6 +30,7 @@ from ritmelli.audio.effects import (
     SetVoiceMonitor,
     SetVoiceMonitorGain,
     StopDeck,
+    VoicePresetTaken,
 )
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
@@ -42,9 +46,13 @@ from ritmelli.audio.messages import (
     Jump,
     Load,
     Loop,
+    MicRate,
     MonitorVoice,
     Moved,
     MusicGain,
+    Preset,
+    PresetTaken,
+    ReadersChanged,
     Released,
     Started,
     Unload,
@@ -77,6 +85,8 @@ class Attached:
         self.fed: Feed | None = None
         self.answers: dict[int, Callable[[int, float], Event]] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
+        self.presets: dict[int, SendVoicePreset] = {}
+        self.readers = 0
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -118,6 +128,14 @@ def on_event(event: AudioEvent) -> None:
         case Held() | Continued() | Moved():
             answer = attached.answers.pop(event.token)
             attached.post(answer(event.frame, event.seconds))
+        case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
+            attached.post(VoicePresetTaken(sent, event.error))
+        case MicRate():
+            attached.post(MicRateChanged(event.hz))
+        case ReadersChanged():
+            before, attached.readers = attached.readers, event.count
+            if bool(before) != bool(event.count):
+                attached.post(FilterReaderBack() if event.count else FilterReaderLost())
         case Released():
             attached.post(FileReleased(event.stream))
         case _:
@@ -192,8 +210,11 @@ def read_position(effect: ReadPosition, emit: Emit, /) -> None:
 
 
 @runs(SendVoicePreset, rail="sound")
-def send_voice_preset(_effect: SendVoicePreset, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def send_voice_preset(effect: SendVoicePreset, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.presets = {token: effect}
+    attached.sound.send(Preset(token, effect.data))
 
 
 @runs(DrawWaveform, rail="general")
