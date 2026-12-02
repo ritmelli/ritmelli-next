@@ -15,7 +15,14 @@ from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
 from ritmelli.audio.core.mixer import Mixer, Out
 from ritmelli.audio.device import Device
 from ritmelli.audio.feeder import Claims, Decoder, Feed, Feeder, OpenDecoder
-from ritmelli.audio.messages import RATE, AudioCommand, AudioEvent, DryOut, RingFailed
+from ritmelli.audio.messages import (
+    RATE,
+    AudioCommand,
+    AudioEvent,
+    DryOut,
+    Loop,
+    RingFailed,
+)
 from ritmelli.audio.ring import Lap, Ring, loop
 from ritmelli.audio.tuning import (
     AHEAD,
@@ -110,6 +117,10 @@ class Sound:
     def halt(self) -> None:
         self._deck_holds(())
         self._feeder.halt()
+
+    def set_repeat(self, on: bool) -> None:
+        self._feeder.set_repeat(on)
+        self.send(Loop(on))
 
     def use(self, device: Device, target: int) -> None:
         self._lap.port = (device, target)

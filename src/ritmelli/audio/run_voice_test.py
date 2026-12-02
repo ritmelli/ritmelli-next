@@ -30,6 +30,9 @@ class Wired:
     def meter(self) -> Meter | None:
         return None
 
+    def set_repeat(self, on: bool) -> None:
+        raise AssertionError(on)
+
 
 @pytest.fixture(autouse=True)
 def unattached(monkeypatch: pytest.MonkeyPatch) -> None:

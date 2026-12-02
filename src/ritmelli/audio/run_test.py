@@ -12,8 +12,10 @@ from ritmelli.audio.effects import (
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
     AudioCommand,
+    Ended,
     Failed,
     Load,
+    Loop,
     MusicGain,
     Started,
     Unload,
@@ -22,7 +24,7 @@ from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
 NOW = Meter(480, 1.5, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
-A = LoadDeck("a.webm", 1.5, False, None)
+A = LoadDeck("a.webm", 1.5, True, None)
 B = LoadDeck("b.webm", 0.0, False, None)
 
 
@@ -30,6 +32,7 @@ class Recorded:
     def __init__(self) -> None:
         self.calls: list[object] = []
         self.laps = Laps(1)
+        self.now: Meter | None = NOW
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
@@ -44,7 +47,10 @@ class Recorded:
         self.calls.append(stream)
 
     def meter(self) -> Meter | None:
-        return NOW
+        return self.now
+
+    def set_repeat(self, on: bool) -> None:
+        self.calls.append(f"repeat {on}")
 
 
 @pytest.fixture(autouse=True)
@@ -58,17 +64,19 @@ def attached() -> tuple[Recorded, list[Event]]:
     return sound, posted
 
 
-def test_a_load_feeds_its_new_generation_then_loads_it_from_the_same_second() -> None:
+def test_a_load_feeds_its_new_generation_then_loads_it_and_sets_its_repeat() -> None:
     sound, posted = attached()
     run.set_music_gain(SetMusicGain(0.4), posted.append)
     run.load_deck(A, posted.append)
     run.load_deck(B, posted.append)
     assert sound.calls == [
         MusicGain(level=0.4),
-        Feed(generation=1, stream="a.webm", seconds=1.5, measure=False, repeat=False),
+        Feed(generation=1, stream="a.webm", seconds=1.5, measure=False, repeat=True),
         Load(token=1, deck=0, generation=1, seconds=1.5),
+        Loop(on=True),
         Feed(generation=2, stream="b.webm", seconds=0.0, measure=False, repeat=False),
         Load(token=2, deck=0, generation=2, seconds=0.0),
+        Loop(on=False),
     ]
 
 
@@ -97,6 +105,7 @@ def test_no_event_comes_back_for_a_token_no_load_holds() -> None:
     run.load_deck(B, posted.append)
     run.on_event(Started(token=1, frame=480, seconds=1.5))
     run.on_event(Failed(token=1, reason="late"))
+    run.on_event(Ended(token=1, frame=480, seconds=1.5))
     run.stop_deck(StopDeck(), posted.append)
     run.on_event(Started(token=2, frame=960, seconds=0.0))
     assert posted == []
@@ -106,7 +115,7 @@ def test_a_stop_halts_the_feeder_and_unloads_the_deck_with_a_token_of_its_own() 
     sound, posted = attached()
     run.load_deck(A, posted.append)
     run.stop_deck(StopDeck(), posted.append)
-    assert sound.calls[2:] == ["halt", Unload(token=2, deck=0)]
+    assert sound.calls[3:] == ["halt", Unload(token=2, deck=0)]
 
 
 def test_the_executors_raise_and_nothing_is_read_until_the_sound_attaches() -> None:
