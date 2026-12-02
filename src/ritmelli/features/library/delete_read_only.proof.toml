@@ -1,0 +1,8 @@
+[seed.library]
+unread = ["library/shelf.json"]
+
+[[step]]
+role = "phone"
+command = "delete"
+args = {id = "r1"}
+reply = {ok = false, status = 409, error = {key = "library.read_only"}}

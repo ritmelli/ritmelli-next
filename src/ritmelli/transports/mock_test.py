@@ -165,6 +165,7 @@ def test_data_opens_the_folder_of_the_base_under_the_seed_and_starts_again_with_
     shelf = [each["id"] for each in first["library"]["shelf"]]
     assert shelf == ["fixture0001", "fixture0002"]
     assert [first["mix"]["volume"], again["mix"]["volume"]] == [0.2, 0.3]
+    assert len(first["voice"]["effects"]) == 12
     assert capsys.readouterr().err.splitlines() == [NOTE, NOTE]
 
 

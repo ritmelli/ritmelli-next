@@ -4,6 +4,7 @@ from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.ops.rewound import rewound
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.back import back
+from ritmelli.features.queue.ops.deleted import deleted
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.state import Entry
@@ -22,7 +23,7 @@ def went_back(state: State, restart: bool, /) -> Outcome[WentBack]:
         return Outcome(state, effects=(seek,), result=WentBack("start"))
     state, track = last
     leaving = state[PlaybackState].track
-    if leaving is not None:
+    if leaving is not None and not deleted(state, leaving.ref):
         entry = Entry(
             "",
             leaving.ref,
