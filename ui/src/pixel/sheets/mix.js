@@ -4,8 +4,8 @@
  * marks on both sides, the dark rail with the amber rising from its foot, the cream knob, the ring of the keyboard
  * focus and the value under it.
  * It reads where the piece put each element when it draws: the rail runs the length of the range, which the piece.css
- * stands upright, and the value is the text of its output. The labels, the buttons and the text stay in the HTML, over
- * smooth metal.
+ * stands upright, and the value is the text of its output. The labels, the buttons and the text stay in the HTML;
+ * the labels and the text sit over smooth metal.
  * The canvas holds no cell past the piece, so the panel leaves its last cells, right and below, to its shadow.
  */
 
@@ -206,7 +206,7 @@ function screw(brush, x, y) {
  */
 function rail(brush, { column, top, foot }) {
   const end = foot - 1, travel = end - top - 11;
-  const marks = Math.max(2, Math.floor(travel / 5) + 1), first = top + 5 + Math.floor((travel - (marks - 1) * 5) / 2);
+  const marks = Math.floor(travel / 5) + 1, first = top + 5 + Math.floor((travel - (marks - 1) * 5) / 2);
   for (let k = 0; k < marks; k++) {
     const y = first + 5 * k;
     for (const [a, b] of [[column - 16, column - 11], [column + 12, column + 17]]) {

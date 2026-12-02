@@ -41,7 +41,7 @@
 }
 #mix > canvas { z-index: -1; }
 #mix:has(> canvas) > div {
-  grid-row: 2; position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: 2.25rem 120px 20px;
+  position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: 2.25rem 120px 20px;
   align-items: end; justify-items: center;
 }
 #mix:has(> canvas) label {
@@ -51,12 +51,12 @@
 #mix:has(> canvas) output { grid-row: 3; opacity: 0; }
 #mix:has(> canvas) input {
   position: absolute; left: 50%; top: calc(2.25rem + 60px); width: 120px; height: 40px; opacity: 0;
-  transform: translate(-50%, -50%) rotate(-90deg);
+  transform: translate(-50%, -50%) rotate(-90deg); touch-action: none;
 }
+#mix:has(> canvas) input::-webkit-slider-thumb { width: 24px; }
 #mix:has(> canvas) button {
-  grid-column: 1 / -1; padding: 6px 12px; color: var(--ink); background: var(--aluminium-light);
+  grid-column: 1 / -1; padding: 6px 12px; background: var(--aluminium-light);
   border: 2px solid var(--ink); box-shadow: 0 2px 0 rgba(42, 24, 18, .35);
 }
-#mix:has(> canvas) .mute { grid-row: 1; }
-#mix:has(> canvas) .auto-level { grid-row: 3; margin-top: 14px; }
-#mix:has(> canvas) p { grid-row: 4; grid-column: 1 / -1; color: var(--ink-2); }
+#mix:has(> canvas) .auto-level { margin-top: 14px; }
+#mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }

@@ -8,6 +8,7 @@ import { mixer } from "../../pixel/sheets/mix.js";
 const HOLD_MS = 900;
 const EVERY_MS = 110;
 const THUMB_PX = 16;
+const UPRIGHT_THUMB_PX = 24;
 const FINGER_PX = 24;
 const MINUS = "−";
 const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true, auto_level: true };
@@ -103,7 +104,8 @@ export function mount(root, { send, mirror, t }) {
       const box = range.getBoundingClientRect();
       const upright = box.height > box.width;
       const along = upright ? box.bottom - event.clientY : event.clientX - box.left;
-      const thumb = THUMB_PX / 2 + (Number(range.value) / 100) * ((upright ? box.height : box.width) - THUMB_PX);
+      const size = upright ? UPRIGHT_THUMB_PX : THUMB_PX;
+      const thumb = size / 2 + (Number(range.value) / 100) * ((upright ? box.height : box.width) - size);
       offThumb = event.pointerType === "touch" && Math.abs(along - thumb) > FINGER_PX;
     });
     range.addEventListener("keydown", () => {
