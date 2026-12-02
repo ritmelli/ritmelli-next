@@ -78,7 +78,7 @@ export function mount(root, { send, mirror, t }) {
   function draw() {
     const now = mirror.state.devices ?? NO_DEVICES;
     const seen = JSON.stringify(now);
-    if (seen !== drawn && !mic.disabled) {
+    if (seen !== drawn) {
       drawn = seen;
       const nothing = t("devices.none");
       const inputs = now.inputs.filter(real);
@@ -105,11 +105,15 @@ export function mount(root, { send, mirror, t }) {
     mic.disabled = headphones.disabled = true;
     status.textContent = t("devices.switching");
     status.classList.remove("refused");
-    const reply = await send("choose_devices", args);
+    const reply = await send("choose_devices", args).catch(() => null);
     mic.disabled = headphones.disabled = false;
     drawn = "";
     draw();
-    answered(reply, t("devices.switched"));
+    if (reply) answered(reply, t("devices.switched"));
+    else {
+      status.textContent = t("devices.no_reply");
+      status.classList.add("refused");
+    }
   }
 
   open.addEventListener("click", () => {

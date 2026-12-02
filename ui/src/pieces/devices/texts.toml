@@ -38,6 +38,10 @@ pt = "Trocando o dispositivo e reiniciando o áudio."
 en = "Device switched."
 pt = "Dispositivo trocado."
 
+["devices.no_reply"]
+en = "Couldn't switch the device. Ritmelli didn't respond. Make sure it's open."
+pt = "Não foi possível trocar o dispositivo. O Ritmelli não respondeu. Verifique se ele está aberto."
+
 ["devices.same_mic"]
 en = "In Ritmelli, in the game, and in voice calls, choose the same microphone: the one you speak into."
 pt = "No Ritmelli, no jogo e nas chamadas de voz, escolha o mesmo microfone: o que você usa para falar."
