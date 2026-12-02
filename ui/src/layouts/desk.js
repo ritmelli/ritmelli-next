@@ -1,3 +1,4 @@
+import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
@@ -41,6 +42,7 @@ export function mount(root, tools) {
     desk.append(area);
   }
   root.append(desk, ...OVER.map((id) => places[id]));
+  deck(places.deck, tools);
   devices(places.devices, tools);
   mix(places.mix, tools);
   offline(places.offline, tools);
