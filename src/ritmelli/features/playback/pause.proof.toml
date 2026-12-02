@@ -1,5 +1,8 @@
+[seed.library]
+shelf = [{id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00", last_position = 42.0}]
+
 [seed.playback]
-track = {ref = "mock:one", title = "One"}
+track = {ref = "shelf:r1", title = "One"}
 status = "playing"
 on_top = [{ref = "shelf:r2", title = "Two"}]
 
@@ -8,4 +11,4 @@ role = "remote"
 command = "pause"
 args = {}
 reply = {ok = true}
-state = {"playback.status" = "paused", "playback.on_top" = []}
+state = {"playback.status" = "paused", "playback.on_top" = [], "library.shelf" = [{id = "r1", last_position = 0.0}]}

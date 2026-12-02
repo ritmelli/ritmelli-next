@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from subprocess import CompletedProcess
+from typing import Any
 
 import check
 import pytest
@@ -188,17 +189,26 @@ def test_a_detached_head_stops_the_run_with_a_message(
 
 @pytest.mark.timeout(25)
 def test_verify_fails_after_a_change_to_a_file_of_the_pr_and_without_the_file(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     forked(tmp_path, "      - run: |\n          uv run pytest\n")
     planted(tmp_path, {"elevator/caught/main.json": "{}\n"})
     assert check.main(tmp_path) == 0
     committed(tmp_path, {"a.py": "changed\n"})
+    limits: set[float] = set()
+    real: Callable[..., Any] = subprocess.run
+
+    def run(*args: Any, timeout: float, **kwargs: Any) -> CompletedProcess[bytes]:
+        limits.add(timeout)
+        return real(*args, timeout=timeout, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", run)
     base = "origin/main"
     verdicts = [check.verify(tmp_path, base, "HEAD", b) for b in ("feature/x", "x")]
     missing = check.MISSING.format("elevator/caught/x.json")
     printed = f"{check.LEFT}\n{check.STALE}\n{missing}\n"
-    assert (verdicts, capsys.readouterr().out) == ([1, 1], printed)
+    said = (verdicts, capsys.readouterr().out, limits)
+    assert said == ([1, 1], printed, {60.0})
 
 
 @pytest.mark.timeout(10)

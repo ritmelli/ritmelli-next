@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import replace
 from functools import partial
 from itertools import count
 from typing import Protocol
@@ -13,6 +14,7 @@ from ritmelli.audio.effects import (
     DeckStarted,
     DrawWaveform,
     LoadDeck,
+    MuteVoice,
     PauseDeck,
     PositionRead,
     ReadPosition,
@@ -21,6 +23,8 @@ from ritmelli.audio.effects import (
     SeekDeck,
     SendVoicePreset,
     SetMusicGain,
+    SetVoiceMonitor,
+    SetVoiceMonitorGain,
     StopDeck,
 )
 from ritmelli.audio.feeder import Feed
@@ -29,6 +33,7 @@ from ritmelli.audio.messages import (
     AudioEvent,
     Continue,
     Continued,
+    CutVoice,
     Ended,
     Failed,
     Held,
@@ -36,6 +41,7 @@ from ritmelli.audio.messages import (
     Jump,
     Load,
     Loop,
+    MonitorVoice,
     Moved,
     MusicGain,
     Started,
@@ -68,6 +74,7 @@ class Attached:
         self.loads: dict[int, LoadDeck] = {}
         self.fed: Feed | None = None
         self.answers: dict[int, Callable[[int, float], Event]] = {}
+        self.monitor_voice = MonitorVoice(on=False, level=0.0)
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -188,3 +195,22 @@ def send_voice_preset(_effect: SendVoicePreset, _emit: Emit, /) -> None:
 @runs(DrawWaveform, rail="general")
 def draw_waveform(_effect: DrawWaveform, _emit: Emit, /) -> None:
     raise RuntimeError("the sound is not started")
+
+
+@runs(MuteVoice, rail="sound")
+def mute_voice(effect: MuteVoice, _emit: Emit, /) -> None:
+    _sound().sound.send(CutVoice(effect.on))
+
+
+@runs(SetVoiceMonitor, rail="sound")
+def set_voice_monitor(effect: SetVoiceMonitor, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_voice = replace(attached.monitor_voice, on=effect.on)
+    attached.sound.send(attached.monitor_voice)
+
+
+@runs(SetVoiceMonitorGain, rail="sound")
+def set_voice_monitor_gain(gain: SetVoiceMonitorGain, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_voice = replace(attached.monitor_voice, level=gain.level)
+    attached.sound.send(attached.monitor_voice)

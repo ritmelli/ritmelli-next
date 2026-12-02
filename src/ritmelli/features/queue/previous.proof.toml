@@ -1,5 +1,8 @@
+[seed.library]
+shelf = [{id = "r2", title = "Two", duration = 200.0, youtube_id = "bbbbbbbbbbb", thumb = "", channel = "", added = "2000-01-01T00:00:00", last_position = 42.0}]
+
 [seed.playback]
-track = {ref = "mock:two", title = "Two"}
+track = {ref = "shelf:r2", title = "Two"}
 status = "playing"
 
 [seed.queue]
@@ -12,4 +15,4 @@ role = "remote"
 command = "previous"
 args = {}
 reply = {ok = true, data = {did = "previous"}}
-state = {"playback.track" = {title = "One"}, "playback.status" = "playing", "queue.items" = [{qid = "q2", title = "Two"}, {qid = "q1", title = "Three"}], "queue.history" = []}
+state = {"playback.track" = {title = "One"}, "playback.status" = "playing", "queue.items" = [{qid = "q2", title = "Two"}, {qid = "q1", title = "Three"}], "queue.history" = [], "library.shelf" = [{id = "r2", last_position = 0.0}]}

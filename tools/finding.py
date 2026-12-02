@@ -36,6 +36,7 @@ OCCURRENCE = re.compile(
     r"^<!-- occurrence pr=(\d+) (?:.* found=([\w-]+) -->)?", re.MULTILINE
 )
 LIMIT = 4000
+GH_TIMEOUT = 60.0
 REVIEW = Path(__file__).parents[1] / "REVIEW.md"
 ITEM = re.compile(rf"^- `({NAME})`:", re.MULTILINE)
 
@@ -208,7 +209,9 @@ def plan(name: str, pr: int, occurrence: str, issues: list[Issue]) -> list[Step]
 
 
 def run_gh(*args: str) -> str:
-    done = subprocess.run(["gh", *args], stdout=subprocess.PIPE, encoding="utf-8")
+    done = subprocess.run(
+        ["gh", *args], stdout=subprocess.PIPE, encoding="utf-8", timeout=GH_TIMEOUT
+    )
     done.check_returncode()
     return done.stdout
 

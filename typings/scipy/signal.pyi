@@ -1,4 +1,4 @@
-from typing import overload
+from typing import Literal, overload
 
 import numpy as np
 from numpy.typing import NDArray
@@ -11,3 +11,16 @@ def sosfilt(
 def sosfilt(
     sos: NDArray[np.float64], x: NDArray[np.float64], axis: int, zi: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]: ...
+def butter(
+    N: int, Wn: float | list[float], btype: str, *, output: Literal["sos"], fs: float
+) -> NDArray[np.float64]: ...
+def kaiser_beta(a: float) -> float: ...
+def firwin(
+    numtaps: int, cutoff: float, *, window: tuple[str, float]
+) -> NDArray[np.float64]: ...
+def firwin2(
+    numtaps: int, freq: NDArray[np.float64], gain: NDArray[np.float64]
+) -> NDArray[np.float64]: ...
+def minimum_phase(
+    h: NDArray[np.float64], method: str, *, half: bool
+) -> NDArray[np.float64]: ...

@@ -1,0 +1,19 @@
+[seed.library]
+shelf = [
+    {id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00", last_position = 42.0},
+    {id = "r2", title = "Two", duration = 200.0, youtube_id = "bbbbbbbbbbb", thumb = "", channel = "", added = "2000-01-01T00:00:00", last_position = 30.0},
+]
+
+[seed.playback]
+track = {ref = "shelf:r1", title = "One"}
+status = "playing"
+
+[seed.queue]
+items = [{qid = "q1", ref = "shelf:r2", title = "Two"}]
+
+[[step]]
+role = "pc"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "shelf:r2", title = "Two"}}
+state = {"playback.track" = {ref = "shelf:r2"}, "library.shelf" = [{id = "r1", last_position = 0.0}, {id = "r2", last_position = 30.0}]}

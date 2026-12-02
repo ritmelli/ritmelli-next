@@ -16,6 +16,7 @@ OTHER_TREE = re.compile(rf"{SAME_FILE}\s+(?:of|at)\s+{TREE}")
 FOR = re.compile(rf"(?:\s+(?:of|at)\s+{TREE})?\s+for\s+`([^`]+)`")
 REPORTED = re.compile(r"\bcite[sd]\s+$")
 RELEASES = "https://github.com/ritmelli/ritmelli.git"
+GIT_TIMEOUT = 60.0
 Citation = tuple[int, str, str, int, int, str | None, str | None, bool]
 
 
@@ -76,7 +77,9 @@ def lines(data: bytes) -> list[bytes]:
 
 
 def git(*args: str) -> bytes:
-    return subprocess.run(["git", *args], capture_output=True, check=True).stdout
+    return subprocess.run(
+        ["git", *args], capture_output=True, check=True, timeout=GIT_TIMEOUT
+    ).stdout
 
 
 def main(head: str) -> int:
@@ -90,11 +93,12 @@ def main(head: str) -> int:
         def names(tree: str | None) -> list[str]:
             if where(tree):
                 clone = ["--depth=1", "--branch", str(tree), RELEASES, where(tree)[1]]
-                subprocess.run(
-                    ["git", "clone", "--quiet", "--bare", *clone], check=True
-                )
+                command = ["git", "clone", "--quiet", "--bare", *clone]
+                subprocess.run(command, check=True, timeout=GIT_TIMEOUT)
             listed = ["git", *where(tree), "ls-tree", "-r", "--name-only", tree or head]
-            done = subprocess.run(listed, capture_output=True, check=tree is None)
+            done = subprocess.run(
+                listed, capture_output=True, check=tree is None, timeout=GIT_TIMEOUT
+            )
             return done.stdout.decode().splitlines()
 
         def read(tree: str | None, name: str) -> list[bytes]:

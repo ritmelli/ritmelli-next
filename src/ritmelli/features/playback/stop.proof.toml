@@ -1,5 +1,8 @@
+[seed.library]
+shelf = [{id = "r1", title = "One", duration = 200.0, youtube_id = "aaaaaaaaaaa", thumb = "", channel = "", added = "2000-01-01T00:00:00", last_position = 42.0}]
+
 [seed.playback]
-track = {ref = "mock:one", title = "One"}
+track = {ref = "shelf:r1", title = "One"}
 status = "playing"
 repeat = true
 error = {key = "queue.play_failed", params = {title = "Two"}, text = "Couldn't play Two."}
@@ -10,11 +13,11 @@ role = "phone"
 command = "stop"
 args = {}
 reply = {ok = true}
-state = {"playback.status" = "idle", "playback.repeat" = false, "playback.on_top" = [], "queue.history" = [{ref = "mock:one", title = "One"}]}
+state = {"playback.status" = "idle", "playback.repeat" = false, "playback.on_top" = [], "queue.history" = [{ref = "shelf:r1", title = "One"}], "library.shelf" = [{id = "r1", last_position = 0.0}]}
 
 [[step]]
 role = "pc"
 command = "stop"
 args = {}
 reply = {ok = true}
-state = {"playback.status" = "idle", "queue.history" = [{ref = "mock:one", title = "One"}]}
+state = {"playback.status" = "idle", "queue.history" = [{ref = "shelf:r1", title = "One"}]}
