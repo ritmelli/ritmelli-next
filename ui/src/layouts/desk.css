@@ -1,0 +1,54 @@
+/* The areas of the desk, as in v0.7.0. Each piece keeps its own look; the art of each area comes later, on top. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "top" "turntable" "wall" "receiver";
+  gap: 22px;
+  padding: 14px 16px 40px;
+  max-width: 3000px; margin: 0 auto;
+}
+.desk > .top { grid-area: top; }
+.desk > .turntable { grid-area: turntable; }
+.desk > .receiver { grid-area: receiver; }
+.desk > .wall { grid-area: wall; }
+
+/* From 900 px the page never scrolls. The height of the screen sets the width of the turntable; what is left goes to
+   the wall, which scrolls inside. */
+@media (min-width: 900px) {
+  .desk {
+    /* the turntable column is as wide as the lid of its art can be in the height that the top, the strip under the
+       lid and the gaps leave */
+    --rest: calc(360px + 6.75dvh);
+    --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
+    height: 100dvh;
+    grid-template-columns: var(--deck-w) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "top top" "turntable receiver" "turntable wall";
+    gap: 20px clamp(60px, 5.5vw, 76px);
+    padding: 18px clamp(20px, 2.4vw, 44px);
+  }
+  .desk > .top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .desk > .turntable { min-height: 0; }
+  .desk > .wall {
+    anchor-name: --wall; min-height: 0; margin-inline: -10px; padding: 8px 10px 12px;
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+
+  /* The field of the search sits in the top, and its results cover the wall while they are open, as the results of
+     v0.7.0 took the place of the shelf. */
+  .desk #search { display: contents; }
+  .desk #search form { flex: 1 1 420px; }
+  .desk > .top > #pairing { margin-left: auto; }
+  .desk #search .found {
+    position: fixed; position-anchor: --wall; inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    z-index: 1; margin: 0;
+    display: flex; flex-direction: column; background: Canvas;
+  }
+  .desk #search .roll { flex: 1 1 auto; min-height: 0; max-height: none; }
+}
+
+/* A low screen, such as a big phone on its side: the receiver and the wall share the height, and each scrolls inside. */
+@media (min-width: 900px) and (max-height: 499.98px) {
+  .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+  .desk > .receiver { min-height: 0; overflow-y: auto; }
+}
