@@ -1,0 +1,173 @@
+role = "pc"
+size = "1366x768"
+seed = '''{
+  "library": {"shelf": [
+    {"id": "r1", "title": "One", "duration": 200.0, "last_position": 42.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"},
+    {"id": "r2", "title": "Two", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"},
+    {"id": "r3", "title": "Three", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"},
+    {"id": "r4", "title": "Four", "duration": 10.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"},
+    {"id": "r5", "title": "Five", "duration": 200.0, "youtube_id": "a1b2c3d4e5f", "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"},
+    {"id": "mock:missing", "title": "Gone", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}
+  ]},
+  "playback": {"track": {"ref": "shelf:r3", "title": "Three", "duration": 200.0}, "status": "playing", "anchor": {"frame": 0, "seconds": 150.0}},
+  "queue": {"items": [{"qid": "q0", "ref": "shelf:r1", "title": "One", "duration": 200.0}, {"qid": "q1", "ref": "shelf:r2", "title": "Two", "duration": 200.0}], "next_qid": 2, "history": [{"ref": "shelf:r5", "title": "Five", "duration": 200.0}]},
+  "telemetry": {"choice": "off", "text_version": "2"},
+  "mix": {"volume": 0.216},
+  "pairing": {"home_url": "http://192.0.2.1:8799/t/ritmelli/", "code": "123456"}
+}'''
+
+[line.1-pad]
+steps = ["--click", "#shelf li[data-id=r2] .play", "--expect", "#deck .title=Two", "--expect", "#deck .elapsed=0:0"]
+[line.1-resume]
+steps = ["--click", "#shelf li[data-id=r1] .more", "--click", "#shelf .menu .resume", "--expect", "#deck .elapsed=0:42"]
+[line.1-quick-sound]
+steps = ["--click", "#shelf .sound[value=r4]", "--expect", "#shelf .sound[data-playing]", "--expect", "#deck .title=Three"]
+[line.1-rename]
+steps = ["--click", "#shelf li[data-id=r2] .more", "--click", "#shelf .menu button:nth-child(2)", "--type", "#shelf dialog input=Second", "--click", "#shelf dialog [value=save]", "--expect", "#shelf li[data-id=r2] .title=Second"]
+[line.1-delete]
+steps = ["--click", "#shelf li[data-id=r2] .more", "--click", "#shelf .menu .delete", "--expect", "#shelf dialog[open] h2=Two", "--click", "#shelf dialog[open] .delete", "--expect", "#shelf li:nth-child(2)[data-id=r3]"]
+
+[line.2-title]
+steps = ["--expect", "#deck .title=Three"]
+[line.2-state]
+steps = ["--expect", "#deck .status=Playing", "--expect", "#deck[data-status=playing]"]
+[line.2-seek-click]
+steps = ["--click", "#deck .bar", "--expect", "#deck .elapsed=1:42"]
+[line.2-seek-drag]
+steps = ["--drag", "#deck .bar:-2000", "--expect", "#deck .elapsed=0:02"]
+[line.2-time]
+steps = ["--expect", "#deck .elapsed=2:3", "--expect", "#deck .length=3:20"]
+[line.2-bar-by-meter]
+waits = "the meter on the page"
+[line.2-previous]
+steps = ["--click", "#deck .previous", "--expect", "#deck .title=Five"]
+[line.2-play-pause]
+steps = ["--click", "#deck .toggle", "--expect", "#deck .status=Paused", "--click", "#deck .toggle", "--expect", "#deck .status=Playing"]
+[line.2-next]
+steps = ["--click", "#deck .next", "--expect", "#deck .title=One", "--send", "pc", "clear", "{}", "--expect", "#deck .next:disabled"]
+[line.2-shuffle]
+steps = ["--click", "#deck .shuffle", "--expect", "#deck .shuffle[aria-pressed=true]"]
+[line.2-repeat]
+steps = ["--click", "#deck .repeat", "--expect", "#deck .repeat[aria-pressed=true]"]
+
+[line.3-volume]
+steps = ["--expect", "#mix .volume output=60%", "--click", "#mix-volume", "--expect", "#deck .elapsed=2:33", "--expect", "#mix .volume output=50%"]
+[line.3-headphones]
+steps = ["--send", "pc", "monitor", '{"on": false}', "--expect", "#mix .monitor-volume output=0%", "--click", "#mix-monitor-volume", "--expect", "#deck .elapsed=2:33", "--expect", "#mix .monitor-volume output=50%"]
+[line.3-mute]
+steps = ["--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
+[line.3-voice]
+steps = ["--click", "#mix-mic-volume", "--expect", "#deck .elapsed=2:33", "--expect", "#mix .mic-volume output=50%"]
+
+[line.4-meters]
+waits = "the meter on the page"
+
+[line.5-results]
+steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
+[line.5-memory-hit]
+steps = ["--type", "#search input=one", "--expect", "#search li:not(:has(.queue)) .title=One"]
+[line.5-on-the-shelf]
+steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--expect", "#search .save.saved:disabled"]
+[line.5-enqueue-link]
+steps = ["--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--click", "#search .queue", "--click", "#search .back", "--expect", "#queue li:nth-child(3) .title=https://youtu.be/dQw4w9WgXcQ"]
+[line.5-play-now]
+steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--click", "#search button.line", "--expect", "#deck .title=Five"]
+[line.5-save]
+fails = "no ring while the record downloads"
+
+[line.6-downloads]
+fails = "no piece shows a download"
+
+[line.7-devices]
+waits = "the devices dialog, #863"
+[line.7-usage-choice]
+waits = "the devices dialog, #863"
+
+[line.8-space]
+steps = ["--key", "Space", "--expect", "#deck .status=Paused"]
+[line.8-number]
+steps = ["--key", "2", "--expect", "#deck .title=Two"]
+[line.8-escape]
+steps = ["--key", "Escape", "--expect", "#deck .status=Stopped"]
+[line.8-escape-results]
+fails = "#860"
+steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing"]
+[line.8-zero]
+waits = "the voice effects piece"
+
+[line.9-offline]
+steps = ["--offline", "--expect", "#offline:not([hidden]) h2=Ritmelli stopped responding", "--expect", "#offline=open it from the Start menu"]
+[line.9-search-error]
+steps = ["--type", "#search input=mock:fail", "--expect", "#search .error=Check your internet connection and try again."]
+[line.9-deck-error]
+steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Couldn't play \"Gone\" (no audio file).", "--expect", "#deck .status=Stopped due to an error"]
+[line.9-deck-error-what-to-do]
+fails = "the error of a record with no audio file does not say what to do"
+
+[line.10-turn-off]
+steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off"]
+
+[line.11-voice-effects]
+waits = "the voice effects piece"
+
+[line.12-panel]
+steps = ["--click", "#pairing-open", "--expect", "#pairing .qr svg", "--expect", "#pairing .open=http://192.0.2.1:8799/t/ritmelli/", "--expect", "#pairing .code=123456"]
+[line.12-pair]
+steps = ["--click", "#pairing-open", "--expect", "#pairing .code=123456", "--send", "public", "pair", '{"code": "123456"}', "--expect", "#pairing li", "--send", "public", "pair", '{"code": "123456"}', "--expect", "#pairing li:nth-child(2)"]
+[line.12-disconnect]
+steps = ["--click", "#pairing-open", "--expect", "#pairing .code=123456", "--send", "public", "pair", '{"code": "123456"}', "--click", "#pairing li button", "--expect", "#pairing .message=Phone disconnected", "--expect", "#pairing .none:not([hidden])"]
+[line.12-code-screen]
+role = "public"
+size = "390x844"
+steps = ["--expect", "body[data-role=public]", "--expect", "#pairing=enter the 6-digit code below", "--type", "#pairing input=123456", "--click", "#pairing .send", "--expect", "body[data-role=phone]", "--send", "pc", "disconnect", '{"id": "0e8e958f"}', "--expect", "body[data-role=public]", "--expect", "#pairing input"]
+
+[line.13-new-version]
+out = "the switch to the new line"
+
+[line.fits-desk]
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
+steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mix .mute", "--expect", "#shelf .records li"]
+[line.fits-phone]
+role = "phone"
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
+steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
+[line.fits-long-queue]
+fails = "#838"
+
+[line.focus]
+steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
+[line.focus-on-dialogs]
+fails = "#833"
+seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "window": {"welcome_seen": true}}'
+steps = ["--expect", "#usage[open]", "--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)"]
+
+[line.smooth-scroll]
+out = "the pixel art"
+
+[line.reduced-motion]
+role = "phone"
+size = "390x844"
+steps = ["--media", "prefers-reduced-motion=reduce", "--expect-style", "#stage:transition-property=none"]
+
+[line.touch]
+steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--expect", "#deck .elapsed=2:33", "--expect", "#mix .volume output=60%", "--send", "pc", "seek", '{"seconds": 100}', "--expect", "#deck .elapsed=1:4", "--drag", "#deck .bar:-200", "--expect", "#deck .elapsed=0:02"]
+
+[line.phone-bar]
+role = "phone"
+size = "390x844"
+steps = ["--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]"]
+[line.phone-volume]
+role = "phone"
+size = "390x844"
+steps = ["--click", "#bar .open", "--expect-style", "#stage:transform=none", "--click", "#mix-volume", "--expect", "#deck .elapsed=2:33", "--expect", "#mix .volume output=50%"]
+[line.phone-quick-sounds]
+role = "phone"
+size = "390x844"
+steps = ["--expect", "#shelf .quick:not([hidden]) ~ .records", "--click", "#shelf .sound[value=r4]", "--expect", "#shelf .sound[data-playing]"]
+
+[line.usage-after-welcome]
+seed = "{}"
+steps = ["--expect", "#welcome[open]", "--expect", "body:not(:has(#usage[open]))", "--click", "#welcome .close", "--expect", "#usage[open]"]
+[line.usage-older-text]
+seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "window": {"welcome_seen": true}}'
+steps = ["--expect", "#usage[open]", "--expect", "#usage [value=yes]:focus"]
