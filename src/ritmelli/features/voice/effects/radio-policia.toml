@@ -1,0 +1,21 @@
+order = 1
+group = "radio"
+compensation_db = -8.6
+name = {pt = "Rádio de polícia", en = "Police radio"}
+stage = [
+    {kind = "radio"},
+    {kind = "compressor", threshold_db = -32, ratio = 12, attack_ms = 2, release_ms = 60},
+    {kind = "gain", db = 14},
+    {kind = "half_band_distortion", drive_db = 18, doublings = 2, taps = 63},
+    {kind = "bitcrush", bits = 8},
+    {kind = "decimator", hz = 8000},
+    {kind = "butterworth_band", low_hz = 350, high_hz = 2700, order = 6},
+    {kind = "peak", hz = 1800, gain_db = 6, q = 1.2},
+    {kind = "gain", db = -4},
+]
+extra = [
+    {kind = "decimator", hz = 8000},
+    {kind = "butterworth_band", low_hz = 350, high_hz = 2700, order = 6},
+    {kind = "peak", hz = 1800, gain_db = 6, q = 1.2},
+    {kind = "gain", db = -4},
+]

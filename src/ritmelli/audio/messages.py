@@ -168,3 +168,20 @@ class Measured(AudioEvent):
 @dataclass(frozen=True)
 class Loop(AudioCommand):
     on: bool
+
+
+@dataclass(frozen=True)
+class Preset(AudioCommand):
+    token: int
+    data: bytes
+
+
+@dataclass(frozen=True)
+class PresetTaken(AudioEvent):
+    token: int
+    error: int
+
+
+@dataclass(frozen=True)
+class Released(AudioEvent):
+    stream: str

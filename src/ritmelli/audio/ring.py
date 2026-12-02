@@ -19,6 +19,8 @@ from ritmelli.audio.messages import (
     AudioEvent,
     DryOut,
     MicRate,
+    Preset,
+    PresetTaken,
     ReadersChanged,
     RingFailed,
 )
@@ -40,6 +42,7 @@ RING: dict[str, DTypeLike] = {
     "alvo": "<u4",
     "voz_taxa": "<u4",
     "voz_escrito": "<i8",
+    "fx_escrito": "<i8",
     "preset_seq": "<u4",
     "preset_n": "<u4",
     "preset_feito": "<u4",
@@ -94,6 +97,7 @@ class Layout:
             "leitor": (reader, numbers["MICFX_LEITORES"]),
             "dados": ("<f4", frames),
             "voz": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
+            "voz_fx": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
             "preset": ("u1", numbers["MICFX_PRESET_BYTES"]),
         }
         ring = laid_out(data["MicFxAnel"], RING | vectors)
@@ -124,6 +128,9 @@ class Ring:
         self._voice_written: NDArray[np.int64] = record["voz_escrito"]
         self._voice_rate: NDArray[np.uint32] = record["voz_taxa"]
         self._voice_at = int(self._voice_written[0])
+        self._voice_fx: NDArray[np.float32] = record["voz_fx"][0]
+        self._fx_written: NDArray[np.int64] = record["fx_escrito"]
+        self._fx_at = int(self._fx_written[0])
         self._seq: NDArray[np.uint32] = record["preset_seq"]
         self._preset: NDArray[np.uint8] = record["preset"][0]
         self._preset_size: NDArray[np.uint32] = record["preset_n"]
@@ -159,15 +166,12 @@ class Ring:
         self._target[0] = value
 
     def voice(self) -> tuple[tuple[NDArray[np.float32], ...], int]:
-        start, end = self._voice_at, int(self._voice_written[0])
-        self._voice_at = end
-        frames = len(self._voice)
-        if end <= start or end - start > frames:
-            return (), self.voice_rate()
-        first = start % frames
-        head = self._voice[first : first + end - start]
-        tail = self._voice[: end - start - len(head)]
-        return ((head, tail) if len(tail) else (head,)), self.voice_rate()
+        start, self._voice_at = self._voice_at, int(self._voice_written[0])
+        return between(self._voice, start, self._voice_at), self.voice_rate()
+
+    def voice_fx(self) -> tuple[NDArray[np.float32], ...]:
+        start, self._fx_at = self._fx_at, int(self._fx_written[0])
+        return between(self._voice_fx, start, self._fx_at)
 
     def voice_rate(self) -> int:
         return int(self._voice_rate[0])
@@ -197,6 +201,18 @@ class Ring:
             and now - slot["batida"] <= self._beat_ms
             and slot["ep"] in (target, 0)
         ]
+
+
+def between(
+    voice: NDArray[np.float32], start: int, end: int
+) -> tuple[NDArray[np.float32], ...]:
+    frames = len(voice)
+    if end <= start or end - start > frames:
+        return ()
+    first = start % frames
+    head = voice[first : first + end - start]
+    tail = voice[: end - start - len(head)]
+    return (head, tail) if len(tail) else (head,)
 
 
 def target_of(guid: str) -> int:
@@ -238,6 +254,10 @@ class Lap:
         self._voice_out = 0
         self._voiced = -math.inf
         self._said: tuple[int, int] | None = None
+        self._fx_to48k = To48k(int(MIC_MAX) * BLOCK)
+        self._aimed: int | None = None
+        self._asked: tuple[Preset, int] | None = None
+        self._fx_on = False
 
     def run(self, now: float) -> None:
         lap = 0.0 if self._top is None else now - self._top
@@ -249,6 +269,7 @@ class Lap:
             if ring is not None:
                 ring.target(target)
                 ring.heartbeat(self._mixer.mute)
+                self._answer(ring, target)
                 self._listen(ring, target, now)
             self._fallback(device, now)
             if ring is None:
@@ -291,18 +312,36 @@ class Lap:
             self._opened = self._open_ring()
         return None if self._opened is None else self._opened[0]
 
+    def _answer(self, ring: Ring, target: int) -> None:
+        if target != self._aimed:
+            self._aimed, self._asked, self._fx_on = target, None, False
+        preset, self._mixer.preset = self._mixer.preset, None
+        if preset is not None:
+            self._asked, self._fx_on = (preset, ring.preset(preset.data)), False
+        if self._asked is None:
+            return
+        asked, seq = self._asked
+        done, error = ring.preset_state()
+        if done == seq:
+            self._asked, self._fx_on = None, bool(asked.data) and not error
+            self._outbox.append(PresetTaken(asked.token, error))
+
     def _listen(self, ring: Ring, target: int, now: float) -> None:
         views, hz = ring.voice()
+        fx = ring.voice_fx()
         if views:
-            self._keep_voice(self._to48k(views, hz))
             self._voiced = now
+            if not self._fx_on:
+                self._keep_voice(self._to48k(views, hz))
+        if fx and self._fx_on:
+            self._keep_voice(self._fx_to48k(fx, hz))
         if hz and (target, hz) != self._said:
             self._said = (target, hz)
             self._outbox.append(MicRate(hz))
 
     def _fallback(self, device: Device, now: float) -> None:
         while (block := device.voice()) is not None:
-            if now - self._voiced >= VOICE_ALIVE_S:
+            if now - self._voiced >= VOICE_ALIVE_S and not (self.ring and self._fx_on):
                 self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:
@@ -347,7 +386,7 @@ class Lap:
         opened, self._opened = self._opened, None
         if opened is not None:
             opened[1]()
-        self._said = None
+        self._said = self._aimed = None
         self._retry_at = now + RING_RETRY_S
         if now >= self._quiet_until:
             self._quiet_until = self._retry_at
