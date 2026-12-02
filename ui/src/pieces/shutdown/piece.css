@@ -1,15 +1,15 @@
 #shutdown > button {
   min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px;
-  background: rgba(255,240,220,.04); border: 1px solid rgba(238,227,207,.28); font-weight: 500; white-space: nowrap;
+  background: rgba(255,240,220,.04); border: 1px solid rgba(238,227,207,.28); font-weight: 500;
 }
 #shutdown h2 {
   font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px;
-  overflow-wrap: anywhere;
 }
 #confirm {
   width: min(520px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 0; border-radius: 4px;
   color-scheme: light; background: #EFE4CB; color: var(--ink);
 }
+#confirm :focus-visible { outline-color: #8F4A0C; }
 #confirm::backdrop { background: rgba(20,10,6,.62); }
 #confirm form { display: grid; gap: 14px; }
 #confirm p { font-size: .9375rem; color: #3f2f24; }

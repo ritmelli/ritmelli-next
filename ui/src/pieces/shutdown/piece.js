@@ -10,15 +10,12 @@ export function mount(root, { send, mirror, t }) {
   const style = { rel: "stylesheet", href: new URL("piece.css", import.meta.url).href };
   document.head.append(Object.assign(document.createElement("link"), style));
   const button = Object.assign(document.createElement("button"), {
-    type: "button",
     title: t("shutdown.hint"),
     textContent: t("shutdown.button"),
   });
   const title = Object.assign(document.createElement("h2"), { id: "confirm-title", textContent: t("shutdown.title") });
   const no = Object.assign(document.createElement("button"), {
     className: "no",
-    value: "no",
-    autofocus: true,
     textContent: t("shutdown.cancel"),
   });
   const yes = Object.assign(document.createElement("button"), {
