@@ -44,7 +44,8 @@ function clock(seconds) {
 }
 
 /** @param {EventTarget | null} target */
-function typing(target) {
+function elsewhere(target) {
+  if (document.querySelector("dialog[open]")) return true;
   if (!(target instanceof Element)) return false;
   if (target.closest("textarea, select, [contenteditable='true']")) return true;
   const field = target.closest("input");
@@ -177,7 +178,7 @@ export function mount(root, { send, mirror, t }) {
     }, SETTLE_MS);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || elsewhere(event.target)) return;
     if (event.code === "Space") {
       event.preventDefault();
       if (!event.repeat) toggle();
@@ -187,7 +188,7 @@ export function mount(root, { send, mirror, t }) {
     }
   });
   document.addEventListener("keyup", (event) => {
-    if (event.code === "Space" && !typing(event.target)) event.preventDefault();
+    if (event.code === "Space" && !elsewhere(event.target)) event.preventDefault();
   });
   new ResizeObserver(() => requestAnimationFrame(measure)).observe(heading);
   reducedMotion.addEventListener("change", measure);
