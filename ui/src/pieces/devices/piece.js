@@ -67,12 +67,13 @@ export function mount(root, { send, mirror, t }) {
   let drawn = "";
 
   /**
-   * @param {Reply} reply
+   * @param {Reply | null} reply
    * @param {string} done
+   * @param {string} lost
    */
-  function answered(reply, done) {
-    status.textContent = reply.ok ? done : said(reply.error);
-    status.classList.toggle("refused", !reply.ok);
+  function answered(reply, done, lost) {
+    status.textContent = !reply ? lost : reply.ok ? done : said(reply.error);
+    status.classList.toggle("refused", !reply?.ok);
   }
 
   function draw() {
@@ -109,11 +110,7 @@ export function mount(root, { send, mirror, t }) {
     mic.disabled = headphones.disabled = false;
     drawn = "";
     draw();
-    if (reply) answered(reply, t("devices.switched"));
-    else {
-      status.textContent = t("devices.no_reply");
-      status.classList.add("refused");
-    }
+    answered(reply, t("devices.switched"), t("devices.no_reply"));
   }
 
   open.addEventListener("click", () => {
@@ -129,7 +126,7 @@ export function mount(root, { send, mirror, t }) {
       /** @type {HTMLDialogElement} */ (document.querySelector("#usage")).showModal();
       return;
     }
-    answered(await send("telemetry", { on }), "");
+    answered(await send("telemetry", { on }).catch(() => null), "", t("devices.usage_no_reply"));
   });
   mirror.subscribe(draw);
   draw();
