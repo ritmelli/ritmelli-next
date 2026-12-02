@@ -38,7 +38,7 @@ export function mount(root, { send, mirror, t }) {
   function draw() {
     const { choice, text_version: version } = mirror.state.telemetry ?? {};
     const older = choice === "on" && Number(version) < TEXT_VERSION;
-    if (asked || mirror.rev < 0 || (choice && !older) || document.querySelector("dialog[open]")) return;
+    if (asked || mirror.rev < 0 || !mirror.online || (choice && !older) || document.querySelector("dialog[open]")) return;
     asked = true;
     dialog.showModal();
     if (older) yes.focus();
