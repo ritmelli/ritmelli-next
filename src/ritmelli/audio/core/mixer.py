@@ -1,5 +1,5 @@
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -7,15 +7,20 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck, Measure
+from ritmelli.audio.core.limiter import Limiter
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
+    RATE,
     AudioCommand,
     AudioEvent,
+    AutoGain,
     Continue,
     Continued,
     CutVoice,
+    DeckGain,
+    DuckGame,
     Ended,
     Failed,
     Held,
@@ -28,8 +33,13 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    Preset,
+    QuickSoundDone,
+    QuickSoundPlay,
+    QuickSoundsQuiet,
     Started,
     Starved,
+    Tone,
     Unload,
 )
 
@@ -48,6 +58,23 @@ class Loaded:
     fed: bool = False
     jump: Jump | None = None
     measure: Measure | None = None
+    gain: float | None = None
+    goal_db: float = 0.0
+
+
+@dataclass
+class Decoded:
+    audio: NDArray[np.float32] | None
+
+
+type Slots = Mapping[int, Decoded]
+
+
+@dataclass
+class OnTop:
+    token: int
+    slot: int
+    frame: int
 
 
 class Mixer:
@@ -57,6 +84,15 @@ class Mixer:
         levels: Levels,
         inbox: deque[AudioCommand],
         outbox: deque[AudioEvent],
+        slots: Slots,
+        ramp_db_s: float,
+        limit_ahead: int,
+        limit_release_s: float,
+        most: int,
+        tone_s: float,
+        tone_hz: float,
+        tone_db: float,
+        tone_ramp_s: float,
     ) -> None:
         self._decks = decks
         self._levels = levels
@@ -66,6 +102,13 @@ class Mixer:
         self._loop = False
         self._gain = 0.0
         self._music = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._raw = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._lifted = np.zeros((BLOCK, CHANNELS), np.float32)
+        self._auto_gain = True
+        self._step = 10 ** (ramp_db_s * BLOCK / RATE / 20)
+        self._steps = np.linspace(0.0, 1.0, BLOCK)[:, None]
+        self._ramp = np.ones_like(self._steps)
+        self._limiter = Limiter(limit_ahead, limit_release_s)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)
         self._headphones = np.zeros((BLOCK, CHANNELS), np.float32)
         self._voice = np.zeros((BLOCK, CHANNELS), np.float32)
@@ -73,7 +116,18 @@ class Mixer:
         self._heard: NDArray[np.float32] | None = None
         self._music_level = 0.0
         self._voice_level = 0.0
+        self._slots = slots
+        self._most = most
+        self._on_top: list[OnTop] = []
+        self._ducking: tuple[float, int] | None = None
+        self._ducked = 1.0
+        t = np.arange(int(tone_s * RATE)) / RATE
+        edges = np.minimum(1.0, np.minimum(t, tone_s - t) / tone_ramp_s)
+        tone = 10 ** (tone_db / 20) * np.sin(2 * np.pi * tone_hz * t) * edges
+        self._tone = tone.astype(np.float32)
+        self._toned = len(self._tone)
         self.mute = False
+        self.preset: Preset | None = None
         self.frame = 0
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
@@ -83,14 +137,25 @@ class Mixer:
         while self._inbox:
             self._apply(self._inbox.popleft())
         self._music.fill(0.0)
+        self._raw.fill(0.0)
         for index, loaded in enumerate(self._loaded):
             if loaded is not None and not loaded.over:
                 self._measured(self._decks[index], loaded)
                 if not loaded.paused:
                     self._play(self._decks[index], loaded)
-        np.multiply(self._music, max(self._gain, self._music_level), out=self._game)
+        self._limiter.limit(self._music, self._raw)
+        self._on_top = [on_top for on_top in self._on_top if self._plays(on_top)]
+        ducking = self._ducking
+        duck = ducking[0] if ducking is not None and self.frame < ducking[1] else 1.0
+        track = max(self._gain * duck, self._music_level)
+        np.multiply(self._music, track, out=self._game)
         self._levels.hear("track", self._game)
         np.multiply(self._music, self._gain, out=self._game)
+        np.multiply(self._steps, duck - self._ducked, out=self._ramp)
+        np.add(self._ramp, self._ducked, out=self._ramp)
+        np.multiply(self._game, self._ramp, out=self._game)
+        self._ducked = duck
+        self._beep()
         np.clip(self._game, -1.0, 1.0, out=self._game)
         self._levels.hear("out", self._game)
         heard = self._heard
@@ -109,14 +174,34 @@ class Mixer:
             np.add(self._headphones, self._voice, out=self._headphones)
         return np.clip(self._headphones, -1.0, 1.0, out=self._headphones)
 
+    def _plays(self, on_top: OnTop) -> bool:
+        audio = self._slots[on_top.slot].audio
+        if audio is None:
+            return True
+        start = on_top.frame
+        end = on_top.frame = min(start + BLOCK, len(audio))
+        part = self._music[: end - start]
+        np.add(part, audio[start:end], out=part)
+        if end == len(audio):
+            self._outbox.append(QuickSoundDone(on_top.token, on_top.slot, True))
+        return end < len(audio)
+
+    def _beep(self) -> None:
+        start = self._toned
+        end = self._toned = min(start + BLOCK, len(self._tone))
+        part = self._game[: end - start]
+        np.add(part, self._tone[start:end, None], out=part)
+
     def _apply(self, command: AudioCommand) -> None:
         match command:
             case Load():
+                self._limiter.clear()
                 self._settle(self._loaded[command.deck])
                 self._decks[command.deck].switch(command.generation, command.seconds)
                 self._loaded[command.deck] = Loaded(command.token)
                 self._loop = False
             case Unload():
+                self._limiter.clear()
                 self._settle(self._loaded[command.deck])
                 self._loaded[command.deck] = None
             case Hold():
@@ -142,8 +227,41 @@ class Mixer:
                 self._voice_level = command.level if command.on else 0.0
             case CutVoice():
                 self.mute = command.on
+                if command.on:
+                    self._toned = len(self._tone)
+            case Preset():
+                self.preset = command
+            case AutoGain():
+                self._auto_gain = command.on
+            case DeckGain():
+                self._aim(command)
+            case _:
+                self._apply_top(command)
+
+    def _apply_top(self, command: AudioCommand) -> None:
+        match command:
+            case QuickSoundPlay():
+                self._on_top.append(OnTop(command.token, command.slot, 0))
+                self._stop(len(self._on_top) - self._most)
+            case QuickSoundsQuiet():
+                self._stop(len(self._on_top))
+            case DuckGame():
+                until = self.frame + command.frames
+                self._ducking = (10 ** (-command.db / 20), until)
+            case Tone():
+                self._toned = len(self._tone) if self.mute else 0
             case _:
                 pass
+
+    def _stop(self, count: int) -> None:
+        for _ in range(count):
+            on_top = self._on_top.pop(0)
+            self._outbox.append(QuickSoundDone(on_top.token, on_top.slot, False))
+
+    def _aim(self, command: DeckGain) -> None:
+        loaded = self._loaded[command.deck]
+        if loaded is not None:
+            loaded.goal_db = command.db
 
     def _pause(self, index: int, paused: bool) -> float:
         loaded = self._loaded[index]
@@ -158,6 +276,7 @@ class Mixer:
             self._outbox.append(Moved(jump.token, self.frame, 0.0))
             return
         self._settle(loaded)
+        self._limiter.clear()
         self._decks[jump.deck].switch(jump.generation, jump.seconds)
         loaded.over = False
         loaded.fed = False
@@ -175,6 +294,7 @@ class Mixer:
         measure = deck.measure
         if measure is not None and measure is not loaded.measure:
             loaded.measure = measure
+            loaded.goal_db = measure.gain_db
             self._outbox.append(Measured(loaded.token, measure.lufs, measure.whole))
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:
@@ -189,7 +309,7 @@ class Mixer:
                 self._outbox.append(Started(loaded.token, self.frame, seconds))
             self._settle(loaded)
             loaded.fed = True
-            np.add(self._music, block, out=self._music)
+            self._lift(loaded, block)
         elif failed is not None and not loaded.started:
             loaded.over = True
             self._outbox.append(Failed(loaded.token, failed))
@@ -203,3 +323,13 @@ class Mixer:
         elif loaded.fed:
             loaded.fed = False
             self._outbox.append(Starved(loaded.token, self.frame))
+
+    def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
+        goal = 10 ** ((loaded.goal_db if self._auto_gain else 0.0) / 20)
+        gain = goal if loaded.gain is None else loaded.gain
+        loaded.gain = min(max(goal, gain / self._step), gain * self._step)
+        np.power(loaded.gain / gain, self._steps, out=self._ramp)
+        np.multiply(self._ramp, gain, out=self._ramp)
+        np.multiply(block, self._ramp, out=self._lifted)
+        np.add(self._music, self._lifted, out=self._music)
+        np.add(self._raw, block, out=self._raw)

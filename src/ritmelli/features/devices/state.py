@@ -26,3 +26,7 @@ class DevicesState:
     outputs: tuple[str, ...] = shown((), to={Role.PHONE})
     default_input: str | None = shown(None, to={Role.PHONE})
     default_output: str | None = shown(None, to={Role.PHONE})
+    reader_lost: bool = False
+    reader_reopens: int = 0
+    list_read: bool = False
+    list_reopens: int = 0

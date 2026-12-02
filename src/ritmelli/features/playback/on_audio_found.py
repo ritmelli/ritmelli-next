@@ -2,6 +2,7 @@ from dataclasses import replace
 
 from ritmelli.audio.effects import PlayQuickSound
 from ritmelli.features.library.state import LibraryState
+from ritmelli.features.playback.ops.draw_waveform import draw_waveform
 from ritmelli.features.playback.play import QUICK
 from ritmelli.features.playback.state import PlaybackState, QuickSound
 from ritmelli.kernel import Constant, Outcome, Result, State, on
@@ -22,6 +23,8 @@ MOST = Constant(
 
 @on(AudioFound)
 def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
+    if event.of.lane == "playback.waveform":
+        return draw_waveform(state, event.stream)
     shelf = state[LibraryState].shelf
     record = next(each for each in shelf if each.id == event.of.record)
     ref = f"shelf:{record.id}"

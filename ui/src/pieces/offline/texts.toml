@@ -1,0 +1,35 @@
+["offline.stopped"]
+en = "Ritmelli stopped responding"
+pt = "O Ritmelli parou de responder"
+
+["offline.down_text"]
+en = "Ritmelli stopped working or was closed on the computer, so the music isn't playing through the microphone (your voice still reaches the game as usual). To turn Ritmelli back on, open it from the Start menu on the computer. If it's already open, close and reopen it. If the problem continues, report it at github.com/ritmelli/ritmelli/issues. Anything you write there is visible to everyone, so leave out any personal data. The log in {folder} shows what went wrong. Before posting any part of it, remove your Windows user name, which appears in the folder paths."
+pt = "O Ritmelli parou de funcionar ou foi fechado no computador, e a música não está tocando no microfone (a sua voz continua normal no jogo). Para ligar o Ritmelli novamente, abra-o pelo menu Iniciar do computador. Se ele já estiver aberto, feche-o e abra-o novamente. Se o problema continuar, informe-o em github.com/ritmelli/ritmelli/issues, onde tudo o que você escrever fica visível para qualquer pessoa: não inclua dados pessoais. O log, em {folder}, mostra o motivo. Antes de publicar qualquer trecho dele, apague o seu nome de usuário do Windows, que aparece nos caminhos das pastas."
+
+["offline.off_title"]
+en = "Ritmelli is off"
+pt = "O Ritmelli está desligado"
+
+["offline.off_text"]
+en = "The music stopped playing through the microphone, but your voice still reaches the game as usual. To turn Ritmelli back on, open it from the Start menu on the computer."
+pt = "A música parou de tocar no microfone, e a sua voz continua normal no jogo. Para ligar o Ritmelli novamente, abra-o pelo menu Iniciar do computador."
+
+["offline.phone.title"]
+en = "This phone can't reach the computer"
+pt = "O celular não está alcançando o computador"
+
+["offline.phone.text"]
+en = "This phone talks to Ritmelli over the computer's network, and it can't get through. Check that the phone is on the same Wi-Fi as the computer, not on mobile data, and that Ritmelli is open on the computer."
+pt = "O celular fala com o Ritmelli pela rede do computador, e não está conseguindo. Confira se o celular está no mesmo Wi-Fi do computador, e não nos dados móveis, e se o Ritmelli está aberto no computador."
+
+["offline.phone.no_connection"]
+en = "This phone has no connection at all. Turn on Wi-Fi and join the same network as the computer."
+pt = "O celular está sem conexão nenhuma. Ligue o Wi-Fi e entre na mesma rede do computador."
+
+["offline.phone.mobile_data"]
+en = "This phone is on mobile data, which can't reach the computer. Switch back to the same Wi-Fi as the computer."
+pt = "O celular está nos dados móveis, e por eles não alcança o computador. Volte para o mesmo Wi-Fi do computador."
+
+["offline.retrying"]
+en = "Trying to reconnect every few seconds. This page will return to normal as soon as Ritmelli responds."
+pt = "Tentando reconectar a cada poucos segundos. Esta página volta ao normal assim que o Ritmelli responder."

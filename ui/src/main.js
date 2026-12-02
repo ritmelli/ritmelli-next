@@ -1,26 +1,31 @@
-import { mount as desk } from "./layouts/desk.js";
-import { mount as phone } from "./layouts/phone.js";
-import { mount as pairing } from "./layouts/public.js";
 import { mirror } from "./mirror.js";
 import { send } from "./send.js";
 import { t } from "./texts.js";
 
 /** @import { Role } from "./mirror.js" */
 /** @typedef {{send: typeof send, mirror: typeof mirror, t: typeof t}} Tools */
+/** @typedef {{mount: (root: HTMLElement, tools: Tools) => void}} Layout */
 
-/** @type {Record<Role, (root: HTMLElement, tools: Tools) => void>} */
-const LAYOUTS = { pc: desk, phone, public: pairing };
+/** @type {Record<Role, () => Promise<Layout>>} */
+const LAYOUTS = {
+  pc: () => import("./layouts/desk.js"),
+  phone: () => import("./layouts/phone.js"),
+  public: () => import("./layouts/public.js"),
+};
 const app = /** @type {HTMLElement} */ (document.getElementById("app"));
+let mounted = false;
 
-function arrange() {
+async function arrange() {
   const { role } = mirror;
   const shown = document.body.dataset.role;
   if (shown && role !== shown) location.reload();
   if (role && !shown) {
     document.body.dataset.role = role;
-    LAYOUTS[role](app, { send, mirror, t });
+    const { mount } = await LAYOUTS[role]();
+    mount(app, { send, mirror, t });
+    mounted = true;
   }
-  if (mirror.rev >= 0) document.body.dataset.ready = "1";
+  if (mounted && mirror.rev >= 0) document.body.dataset.ready = "1";
 }
 
 mirror.subscribe(arrange);

@@ -4,7 +4,7 @@ import numpy as np
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
-from ritmelli.audio.core.mixer import Mixer
+from ritmelli.audio.core.mixer import Decoded, Mixer
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
@@ -18,6 +18,8 @@ from ritmelli.audio.messages import (
     Unload,
 )
 
+TUNING = (6.0, 96, 0.15, 8, 0.4, 880.0, -18.0, 0.02)
+
 
 class Parts:
     def __init__(self, *commands: AudioCommand) -> None:
@@ -25,7 +27,10 @@ class Parts:
         self.levels = Levels(0.5)
         self.inbox: deque[AudioCommand] = deque(commands)
         self.outbox: deque[AudioEvent] = deque()
-        self.mixer = Mixer([self.deck], self.levels, self.inbox, self.outbox)
+        self.slots: dict[int, Decoded] = {}
+        self.mixer = Mixer(
+            [self.deck], self.levels, self.inbox, self.outbox, self.slots, *TUNING
+        )
 
     def put(self, *values: float) -> None:
         for value in values:
@@ -34,7 +39,7 @@ class Parts:
 
     def play(self, *values: float) -> list[float]:
         self.put(*values)
-        return [float(self.mixer.render().game[0, 0]) for _ in values]
+        return [float(self.mixer.render().game[-1, 0]) for _ in values]
 
 
 def test_the_first_block_of_a_load_says_started_at_its_frame_and_second() -> None:
@@ -86,6 +91,8 @@ def test_silent_until_the_first_music_gain_then_scaled_and_clipped() -> None:
     parts.mixer.render()
     assert parts.play(0.5) == [0.0]
     parts.inbox.append(MusicGain(0.5))
-    assert parts.deck.put(1, np.tile(np.array([4.0, -4.0], np.float32), (BLOCK, 1)))
+    loud = np.tile(np.array([4.0, -4.0], np.float32), (BLOCK, 1))
+    assert parts.deck.put(1, loud) and parts.deck.put(1, loud)
+    parts.mixer.render()
     assert (parts.mixer.render().game == [1.0, -1.0]).all()
     assert parts.levels.now == {"track": 2.0, "mic": 0.0, "out": 1.0}

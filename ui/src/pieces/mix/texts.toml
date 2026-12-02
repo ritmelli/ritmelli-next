@@ -1,0 +1,43 @@
+["mix.label"]
+en = "Volumes"
+pt = "Volumes"
+
+["mix.mute"]
+en = "Mute voice"
+pt = "Silenciar voz"
+
+["mix.volume"]
+en = "Music in game"
+pt = "Disco no jogo"
+
+["mix.monitor_volume"]
+en = "Music in headphones"
+pt = "Disco no fone"
+
+["mix.mic_volume"]
+en = "Voice"
+pt = "Voz"
+
+["mix.mic_volume_where"]
+en = "Windows volume"
+pt = "volume do Windows"
+
+["mix.gain_db"]
+en = "{db} dB"
+pt = "{db} dB"
+
+["mix.gain_muted"]
+en = "muted"
+pt = "mudo"
+
+["mix.auto_level"]
+en = "Automatic volume"
+pt = "Volume automático"
+
+["mix.auto_level_on"]
+en = "Songs play at a similar volume: louder songs are turned down and quieter ones are turned up, without clipping."
+pt = "As músicas tocam num volume parecido: as mais altas descem e as mais baixas sobem, sem estourar."
+
+["mix.auto_level_off"]
+en = "Off: each song plays at its original volume."
+pt = "Desligado: cada música toca no volume em que veio."

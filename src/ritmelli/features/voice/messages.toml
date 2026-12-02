@@ -1,0 +1,11 @@
+["voice.does_not_fit"]
+en = "The voice effect \"{name}\" doesn't work at the rate of this microphone."
+pt = "O efeito de voz \"{name}\" não funciona na taxa deste microfone."
+
+["voice.no_effect"]
+en = "Unknown voice effect: \"{name}\"."
+pt = "Efeito de voz desconhecido: \"{name}\"."
+
+["voice.refused"]
+en = "Couldn't turn on the voice effect. Your voice goes to the game with no effect."
+pt = "Não foi possível ativar o efeito de voz. A sua voz vai para o jogo sem efeito."

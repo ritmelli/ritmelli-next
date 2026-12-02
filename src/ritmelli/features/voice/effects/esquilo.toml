@@ -1,0 +1,5 @@
+order = 9
+group = "personagem"
+compensation_db = 0.7
+name = {pt = "Esquilo", en = "Chipmunk"}
+stage = [{kind = "pitch", semitones = 8, window = 1024, crossfade = 512}]
