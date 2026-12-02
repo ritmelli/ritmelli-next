@@ -6,10 +6,12 @@
 - The scratch folder sits outside the clone: a new folder under the scratchpad of your session or the temp folder of
   the system, named `<id>-<step>-<four random digits>`. Delete only what you created. Why: `tools/check.py` counts a
   new file of the clone as a file of the PR.
-- Count the pushes as the Pushes step of the Budget counts them: the heads of the Budget runs of the branch since the
-  PR opened, plus the head of now, on the input of `uv run python tools/own_change.py origin/<base>`, give one id
-  each, and the pushes are the distinct ids minus one. Read the runs with `gh api` on the runs of `budget.yml`, as the
-  step does. Never trust a count another agent handed you.
+- Count the pushes as the Pushes step of the Budget counts them. Write `tools/own_change.py` and `tools/check.py` of
+  `origin/<base>` to your scratch folder with `git show origin/<base>:./tools/<name>`, from the root of the clone. The
+  heads of the Budget runs of the branch since the PR opened, plus the head of now, on the input of
+  `uv run python <scratch>/own_change.py origin/<base>`, give one id each, and the pushes are the distinct ids minus
+  one. Read the runs with `gh api` on the runs of `budget.yml`, as the step does. Never trust a count another agent
+  handed you.
 - A proof or a test that changes the machine writes down first what it will change, undoes it at the end, also when it
   fails, and checks that it is back. Never touch an installed Ritmelli or its data folder: use a copy.
 - Never run `tools/mutation/mutate.py` on your machine over a commit that changes `src/ritmelli/app.py` or

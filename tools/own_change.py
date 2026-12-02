@@ -11,7 +11,10 @@ def own_change(base: str, head: str) -> str:
     done = subprocess.run(
         patch_id, input=shown.stdout, capture_output=True, timeout=GIT_TIMEOUT
     )
-    return done.stdout.decode().split(" ")[0] or head
+    last = ["git", "rev-list", "-1", "--no-merges", head, f"^{base}", *PR_FILES]
+    commit = subprocess.run(last, capture_output=True, timeout=GIT_TIMEOUT)
+    patch = done.stdout.decode().split(" ")[0]
+    return patch + commit.stdout.decode().strip() if patch else head
 
 
 if __name__ == "__main__":
