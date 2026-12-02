@@ -1,0 +1,87 @@
+["pairing.open"]
+en = "Phone"
+pt = "Celular"
+
+["pairing.title"]
+en = "Connect phone"
+pt = "Conectar celular"
+
+["pairing.no_network"]
+en = "This computer isn't connected to a network. Connect it to Wi-Fi or plug in a network cable to show the QR code."
+pt = "Este computador não está conectado a uma rede. Conecte-o ao Wi-Fi ou a um cabo de rede para exibir o QR code."
+
+["pairing.scan"]
+en = "Scan the QR code with your phone's camera. Your phone must be connected to Wi-Fi on the same network as this computer, not to mobile data (the computer itself can be connected to the router by cable). If the page doesn't open on your phone, make sure it isn't on a guest network and that no antivirus is blocking Ritmelli on the computer."
+pt = "Escaneie o QR code com a câmera do celular. O celular precisa estar conectado ao Wi-Fi, na mesma rede deste computador, e não aos dados móveis (o computador pode estar conectado ao roteador por cabo). Se a página não abrir no celular, verifique se ele não está em uma rede de convidados e se nenhum antivírus está bloqueando o Ritmelli no computador."
+
+["pairing.or_open"]
+en = "Or open {url} in your phone's browser and enter the code:"
+pt = "Ou acesse {url} no navegador do celular e informe o código:"
+
+["pairing.burned"]
+en = "Code blocked after too many incorrect attempts. Generate a new code."
+pt = "Código bloqueado após várias tentativas incorretas. Gere um novo código."
+
+["pairing.new_code"]
+en = "Generate a new code"
+pt = "Gerar novo código"
+
+["pairing.qr"]
+en = "QR code to connect your phone to Ritmelli"
+pt = "QR code para conectar o celular ao Ritmelli"
+
+["pairing.phones"]
+en = "Connected phones"
+pt = "Celulares conectados"
+
+["pairing.no_phones"]
+en = "No phones connected."
+pt = "Nenhum celular conectado."
+
+["pairing.device"]
+en = "Device"
+pt = "Aparelho"
+
+["pairing.since"]
+en = "Connected {when} · Last seen {seen}"
+pt = "Conectado {when} · Último acesso {seen}"
+
+["pairing.disconnect"]
+en = "Disconnect"
+pt = "Desconectar"
+
+["pairing.disconnect_label"]
+en = "Disconnect {name}, connected {when}"
+pt = "Desconectar {name}, conectado {when}"
+
+["pairing.disconnected"]
+en = "Phone disconnected. To use it again, you'll need a new code."
+pt = "Celular desconectado. Para usá-lo novamente, será necessário um novo código."
+
+["pairing.close"]
+en = "Close"
+pt = "Fechar"
+
+["pairing.connect_title"]
+en = "Connect to Ritmelli"
+pt = "Conectar ao Ritmelli"
+
+["pairing.how_to"]
+en = "On the computer, open Ritmelli and click Phone. Scan the QR code shown there, or enter the 6-digit code below."
+pt = "No computador, abra o Ritmelli e clique em Celular. Escaneie o QR code exibido ou informe abaixo o código de 6 dígitos."
+
+["pairing.code_label"]
+en = "Connection code"
+pt = "Código de conexão"
+
+["pairing.connecting"]
+en = "Connecting to Ritmelli."
+pt = "Conectando ao Ritmelli."
+
+["pairing.need_code"]
+en = "Enter the 6-digit code."
+pt = "Informe o código de 6 dígitos."
+
+["pairing.connect"]
+en = "Connect"
+pt = "Conectar"
