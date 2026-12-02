@@ -1,0 +1,9 @@
+order = 12
+group = "personagem"
+compensation_db = -7.4
+name = {pt = "Alto-falante estourado", en = "Blown speaker"}
+stage = [
+    {kind = "half_band_distortion", drive_db = 32, doublings = 2, taps = 63},
+    {kind = "lowpass", hz = 5000},
+    {kind = "gain", db = -12},
+]

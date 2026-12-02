@@ -1,13 +1,16 @@
 import asyncio
 import json
 import weakref
-from collections.abc import Callable, Container
+from asyncio import sleep
+from collections.abc import Awaitable, Callable, Container
 from dataclasses import asdict
 from typing import Any
 
 from aiohttp import web
 from aiohttp.typedefs import Handler, Middleware
 
+from ritmelli.audio.core.meters import Meter
+from ritmelli.audio.run import meter
 from ritmelli.kernel import Role
 from ritmelli.kernel.codec import Json, encode
 from ritmelli.kernel.keeper import Keeper, Reply, Snapshot
@@ -20,6 +23,8 @@ REMOTE = "X-Ritmelli-Remote"
 REQUEST_ID = "X-Ritmelli-Id"
 COOKIE = "ritmelli_celular"
 CHROME_KEEPS_A_COOKIE = 400 * 86400
+TICK = 1 / 15
+METERED = (Role.PC, Role.PHONE)
 READS = ("GET", "HEAD", "OPTIONS")
 STATUS = {
     "kernel.bad_body": 400,
@@ -44,10 +49,19 @@ class Newest:
         self._loop = loop
         self._ready = asyncio.Event()
         self._now = Snapshot(-1, State())
+        self._meter: Meter | None = None
         self._open = True
 
     def put(self, now: Snapshot, /) -> None:
         self._loop.call_soon_threadsafe(self._keep, now)
+
+    def sample(self) -> None:
+        self._meter = meter()
+        self._ready.set()
+
+    def sampled(self) -> Meter | None:
+        now, self._meter = self._meter, None
+        return now
 
     def end(self) -> None:
         self._open = False
@@ -102,16 +116,35 @@ def _event(name: str, data: object, /) -> bytes:
     return f"event: {name}\ndata: {encode(data)}\n\n".encode()
 
 
-async def _states(
+async def _stream(
     request: web.Request, response: web.StreamResponse, newest: Newest, role_of: RoleOf
 ) -> None:
     role = request[ROLE]
+    written: Snapshot | None = None
     while now := await newest.take():
         if role_of(request) is not role:
             await response.write(_event("disconnected", {}))
             return
-        seen = {"rev": now.rev, "state": visible(now.state, role)}
-        await response.write(_event("state", seen))
+        if now is not written:
+            written = now
+            seen = {"rev": now.rev, "state": visible(now.state, role)}
+            await response.write(_event("state", seen))
+        if (fresh := newest.sampled()) is not None:
+            await response.write(_event("meter", fresh))
+
+
+async def _ticks(newest: Newest, /) -> None:
+    while True:
+        await sleep(TICK)
+        newest.sample()
+
+
+async def _metered(newest: Newest, stream: Awaitable[None], /) -> None:
+    ticks = asyncio.create_task(_ticks(newest))
+    try:
+        await stream
+    finally:
+        ticks.cancel()
 
 
 def _guard(keeper: Keeper, role_of: RoleOf, hosts: Container[str], /) -> Middleware:
@@ -164,7 +197,9 @@ def app(
             await response.prepare(request)
             can = {"role": role.value, "commands": caps(contract, role)}
             await response.write(_event("caps", can))
-            await _states(request, response, newest, role_of)
+            streamed = _stream(request, response, newest, role_of)
+            metered = role in METERED and meter() is not None
+            await (_metered(newest, streamed) if metered else streamed)
         finally:
             cancel()
         return response
