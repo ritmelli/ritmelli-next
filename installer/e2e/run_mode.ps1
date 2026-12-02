@@ -186,6 +186,7 @@ function Undo-Run($Rite) {
   } catch { $bad += "the listing of $Local or the inbound firewall rules changed: $_" }
   try {
     if ($Rite.reopen) {
+      Wait-Quiet
       Start-AsUser "$($Rite.task)-0.7.0" $Rite.reopen
       $opened = Wait-Until 60 {
         Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object ExecutablePath -eq $Rite.reopen | Sort-Object CreationDate | Select-Object -First 1
@@ -271,8 +272,8 @@ try {
   $null = New-Item -ItemType Directory (Join-Path $rite.draft 'local')
   $exits = Join-Path $rite.draft 'exits.txt'
   Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
-  $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
   Wait-Quiet
+  $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
   Start-AsUser $rite.task $cmd
   $run = Wait-Until 30 { Get-Runs | Where-Object ExecutablePath -eq $exe }
   if (@($run).Count -ne 1) { throw "$(@($run).Count) ritmelli.exe --run of $exe in 30 s, not one" }
