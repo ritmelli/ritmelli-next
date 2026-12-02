@@ -11,11 +11,12 @@ const COLORS = [
   ["#CFC7B8", "#2A1812"],
   ["#1E4A52", "#EEE3CF"],
 ];
+const DRAWN_CROSS_PX = 10;
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
 const SKELETON = `<header><h2></h2><button type="button" class="clear"></button></header><ol></ol>
 <p class="empty"></p><button type="button" class="autoplay" role="switch"></button>
-<dialog><form method="dialog"><p></p><button value="no" autofocus></button><button value="yes"></button></form></dialog>`;
+<dialog><form method="dialog"><p></p><button value="no"></button><button value="yes"></button></form></dialog>`;
 const WORDS = [
   ["h2", "queue.title"],
   [".clear", "queue.clear"],
@@ -109,6 +110,10 @@ export function mount(root, { send, mirror, t }) {
   const asked = /** @type {HTMLDialogElement} */ (found("dialog"));
   let last = "";
   let dragging = false;
+  let touched = /** @type {PointerEvent | null} */ (null);
+  window.addEventListener("pointerdown", (event) => {
+    touched = event.pointerType === "touch" ? event : null;
+  }, true);
 
   const draw = () => {
     const items = mirror.state.queue?.items ?? [];
@@ -132,9 +137,14 @@ export function mount(root, { send, mirror, t }) {
     draw();
   };
   const told = async (/** @type {Promise<Reply>} */ sent) => {
-    const reply = await sent;
-    if (!reply.ok) notice(reply.error);
-    return reply.ok;
+    const reply = await sent.catch(() => null);
+    if (reply && !reply.ok) notice(reply.error);
+    return Boolean(reply?.ok);
+  };
+  const onCross = (/** @type {Element} */ pressed) => {
+    const { left, top, width, height } = pressed.getBoundingClientRect();
+    const near = (/** @type {number} */ off) => Math.abs(off) <= DRAWN_CROSS_PX / 2;
+    return !touched || (near(touched.clientX - left - width / 2) && near(touched.clientY - top - height / 2));
   };
   const move = async (/** @type {HTMLElement} */ li, /** @type {number} */ to) => {
     if (!(await told(send("move", { qid: String(li.dataset.qid), to })))) redraw();
@@ -145,7 +155,7 @@ export function mount(root, { send, mirror, t }) {
     const qid = pressed?.closest("li")?.dataset.qid;
     if (!pressed || !qid) return;
     if (pressed.classList.contains("play")) told(send("play_queued", { qid }));
-    if (pressed.classList.contains("remove")) told(send("remove", { qid }));
+    if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
   });
   list.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
