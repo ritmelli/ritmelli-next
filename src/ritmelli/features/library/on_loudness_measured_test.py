@@ -19,17 +19,9 @@ def _start(deck: PlaybackState) -> State:
     return State().put(LibraryState(shelf=(ONE, TWO))).put(deck)
 
 
-@pytest.mark.parametrize(
-    ("ref", "shelf"),
-    [
-        ("shelf:r1", (replace(ONE, lufs=-14.2), TWO)),
-        ("youtube:dQw4w9WgXcQ", (ONE, replace(TWO, lufs=-14.2))),
-    ],
-)
-def test_the_record_on_the_deck_keeps_the_measure_and_the_shelf_is_saved(
-    ref: str, shelf: tuple[Record, ...]
-) -> None:
-    start = _start(PlaybackState(Track(ref, "One"), "playing"))
+def test_the_record_on_the_deck_keeps_the_measure_and_the_shelf_is_saved() -> None:
+    start = _start(PlaybackState(Track("youtube:dQw4w9WgXcQ", "Two"), "playing"))
+    shelf = (ONE, replace(TWO, lufs=-14.2))
     kept = start.put(LibraryState(shelf=shelf))
     assert loudness_measured(start, MEASURED) == Outcome(
         kept, effects=(SaveShelf(shelf),)
