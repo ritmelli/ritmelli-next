@@ -22,7 +22,6 @@ from ritmelli.ports.sound_device.wasapi import Opened, Wasapi
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows audio devices")
 
-NOW = 10_000
 UMC = "IN 1 (BEHRINGER UMC 404HD 192k)"
 FFMPEG = Path("ffmpeg.exe")
 
@@ -34,16 +33,10 @@ class Mapping:
         self.record = self.memory.view(self.layout.ring)
         self.record["magia"] = self.layout.magic
         self.record["versao"] = self.layout.version + version_ahead
-        readers = self.record["leitor"][0]
-        readers["dono"][0], readers["batida"][0] = 1, NOW
         self.closed = 0
 
     def close(self) -> None:
         self.closed += 1
-
-    def now_ms(self) -> int:
-        self.record["leitor"][0]["lido"][0] = self.record["escrito"][0] - BLOCK
-        return NOW
 
 
 class Pc:
@@ -62,8 +55,6 @@ class Pc:
         self.target_of_mic = mock.Mock(side_effect=[target])
         for name, fake in vars(self).items():
             monkeypatch.setattr(start, name, fake)
-        if mapping is not None:
-            monkeypatch.setattr(start, "tick_ms", mapping.now_ms)
         monkeypatch.setattr(start, "_opened", None)
         monkeypatch.setattr(run, "_attached", None)
 
