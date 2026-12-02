@@ -20,10 +20,10 @@ function written(tag, text) {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  const dialog = Object.assign(document.createElement("dialog"), { id: root.id });
+  const dialog = Object.assign(document.createElement("dialog"), { id: root.id, ariaLabel: t("usage.title") });
   const form = Object.assign(document.createElement("form"), { method: "dialog" });
   const no = Object.assign(written("button", t("usage.dont_send")), { className: "no", value: "no" });
-  const yes = Object.assign(written("button", t("usage.send")), { className: "yes", value: "yes" });
+  const yes = Object.assign(written("button", t("usage.send")), { value: "yes" });
   const choices = document.createElement("div");
   choices.append(no, yes);
   form.append(

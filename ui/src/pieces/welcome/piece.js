@@ -18,7 +18,7 @@ function written(tag, text) {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  const dialog = Object.assign(document.createElement("dialog"), { id: root.id });
+  const dialog = Object.assign(document.createElement("dialog"), { id: root.id, ariaLabel: t("welcome.title") });
   const form = Object.assign(document.createElement("form"), { method: "dialog" });
   const found = written("p", "");
   const steps = document.createElement("ol");
@@ -68,7 +68,7 @@ export function mount(root, { send, mirror, t }) {
   function draw() {
     if (mirror.rev < 0) return;
     const due = !mirror.state.window?.welcome_seen && !mirror.state.library?.shelf.length;
-    if (!asked && due && !document.querySelector("dialog[open]")) dialog.showModal();
+    if (!asked && due) dialog.showModal();
     asked = true;
     if (dialog.open) found.replaceChildren(...devices());
   }
