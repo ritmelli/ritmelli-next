@@ -63,7 +63,9 @@ export function mount(root, { send, mirror }) {
   const [elapsed, left] = /** @type {HTMLElement[]} */ ([...root.children]);
   /** @type {ReturnType<typeof shaped> & {ref: string} | null} */
   let wave = null;
-  let asked = "";
+  let onDeck = "";
+  let asked = false;
+  let refused = false;
   let again = 0;
   let mark = "";
   let base = 0;
@@ -76,7 +78,7 @@ export function mount(root, { send, mirror }) {
   let drag = null;
   let page = 0;
   let painted = "";
-  let frame = 0;
+  let drawing = 0;
 
   const length = () => mirror.state.playback?.track?.duration ?? 0;
   /** @param {number} seconds */
@@ -85,7 +87,7 @@ export function mount(root, { send, mirror }) {
   function position() {
     const [from, at] = jumped ?? [base, since];
     const seconds = from + (running ? (performance.now() - at) / 1000 : 0);
-    return looping && length() ? seconds % length() : Math.min(seconds, length());
+    return looping && length() ? seconds % length() : Math.min(seconds, length() || Infinity);
   }
 
   const shown = () => drag?.to ?? position();
@@ -131,13 +133,13 @@ export function mount(root, { send, mirror }) {
   }
 
   function tick() {
-    frame = 0;
+    drawing = 0;
     render();
-    if (running && root.clientWidth) frame = requestAnimationFrame(tick);
+    if (running) drawing = requestAnimationFrame(tick);
   }
 
   function wake() {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!drawing) drawing = requestAnimationFrame(tick);
   }
 
   /**
@@ -146,11 +148,17 @@ export function mount(root, { send, mirror }) {
    */
   function ask(ref, had) {
     send("waveform", { ref }).then((reply) => {
-      if (ref !== asked || !reply.ok) return;
+      if (ref !== onDeck) return;
+      if (!reply.ok) {
+        if (!refused && !ref.startsWith("shelf:")) again = setTimeout(ask, AGAIN_MS, ref, had);
+        refused = true;
+        return;
+      }
       const got = { ref, ...shaped(/** @type {{columns: string}} */ (reply.data).columns) };
       wave = got;
       wake();
-      if (got.count > had && got.count * STEP_S < length() - WHOLE_S) again = setTimeout(ask, AGAIN_MS, ref, got.count);
+      const short = got.count * STEP_S < (length() || Infinity) - WHOLE_S;
+      if (got.count > had && short) again = setTimeout(ask, AGAIN_MS, ref, got.count);
     });
   }
 
@@ -175,10 +183,13 @@ export function mount(root, { send, mirror }) {
     if (anchored !== mark) [mark, base, since, jumped] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null];
     else if (go !== running || repeat !== looping) [base, since, jumped] = [position(), performance.now(), null];
     [running, looping] = [go, repeat];
-    if (ref !== asked) {
+    if (ref !== onDeck) {
       clearTimeout(again);
-      [asked, wave] = [ref, null];
-      if (ref) ask(ref, 0);
+      [onDeck, wave, asked, refused] = [ref, null, false, false];
+    }
+    if (ref && !asked && !deck?.starting) {
+      asked = true;
+      ask(ref, 0);
     }
     wake();
   }
@@ -210,7 +221,6 @@ export function mount(root, { send, mirror }) {
   });
   root.addEventListener("pointerup", drop);
   root.addEventListener("pointercancel", drop);
-  new ResizeObserver(wake).observe(root);
   mirror.subscribe(sync);
   sync();
 }
