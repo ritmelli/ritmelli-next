@@ -2,16 +2,19 @@ import asyncio
 import contextlib
 import logging
 import secrets
+import socket
 import sys
 import threading
 import webbrowser
-from collections.abc import Callable, Sequence
+from asyncio import sleep
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple, TextIO, cast
 
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.voice.ops.options import options
 from ritmelli.features.voice.state import VoiceState
@@ -33,6 +36,7 @@ INSTANCE = r"Local\Ritmelli-8799"
 HOST = "127.0.0.1"
 RUN = ("ritmelli.ports",)
 MEMORY = ("ritmelli.audio", "ritmelli.storage", "ritmelli.sources")
+HOME_EVERY = 3.0
 
 
 class Served(NamedTuple):
@@ -41,6 +45,13 @@ class Served(NamedTuple):
     runner: web.AppRunner
     loop: asyncio.AbstractEventLoop
     close: Callable[[], None]
+    post: Callable[[HomeUrlChanged], None]
+
+
+class Home(NamedTuple):
+    address: str
+    fell: Callable[[], bool]
+    close: Callable[[], Awaitable[None]]
 
 
 def mixed_executors() -> dict[type[Effect], Executor]:
@@ -84,7 +95,54 @@ def served(port: int, /) -> Served:
         loop.close()
         keeper.stop()
 
-    return Served(given, hosts, runner, loop, close)
+    return Served(given, hosts, runner, loop, close, keeper.post)
+
+
+def home_address() -> str | None:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))
+            address = probe.getsockname()[0]
+    except OSError:
+        return None
+    return None if address.startswith(("127.", "169.254.")) else address
+
+
+async def home_site(runner: web.AppRunner, address: str, port: int, /) -> Home:
+    listening = socket.create_server((address, port))
+    site = web.SockSite(runner, listening)
+    await site.start()
+    return Home(address, lambda: listening.fileno() == -1, site.stop)
+
+
+async def at_home(running: Served, /) -> None:
+    home: Home | None = None
+    failed = False
+    url: str | None = None
+    while True:
+        address = home_address()
+        if home and (home.fell() or address != home.address):
+            await home.close()
+            running.hosts.discard(f"{home.address}:{running.port}")
+            home = None
+        if home is None and address:
+            try:
+                home = await home_site(running.runner, address, running.port)
+            except OSError as error:
+                if not failed:
+                    print(
+                        f"home network: no site on {address}:{running.port}: {error}",
+                        file=sys.stderr,
+                    )
+                failed = True
+            else:
+                failed = False
+                running.hosts.add(f"{address}:{running.port}")
+        now = home and f"http://{home.address}:{running.port}{PAGE}"
+        if now != url:
+            url = now
+            running.post(HomeUrlChanged(url))
+        await sleep(HOME_EVERY)
 
 
 def _logged(logs: Path, /) -> None:
@@ -114,8 +172,10 @@ def main(args: Sequence[str]) -> int:
         flush=True,
     )
     running = served(PORT)
+    watch = asyncio.run_coroutine_threadsafe(at_home(running), running.loop)
     try:
         window.show(f"http://{HOST}:{running.port}{PAGE}", "Ritmelli")
     finally:
+        watch.cancel()
         running.close()
     return 0
