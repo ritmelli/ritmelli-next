@@ -76,6 +76,14 @@ export function mount(root, { send, mirror, t }) {
     status.classList.toggle("refused", !reply?.ok);
   }
 
+  function heard() {
+    const name = mirror.state.devices?.active_mic;
+    const readers = mirror.meter?.readers;
+    const reach = readers ? "devices.in_use_ready" : "devices.in_use_not_ready";
+    const text = t(!name || readers === undefined ? "devices.in_use" : reach, { name: name ?? t("devices.none") });
+    if (micUsed.textContent !== text) micUsed.textContent = text;
+  }
+
   function draw() {
     const now = mirror.state.devices ?? NO_DEVICES;
     const seen = JSON.stringify(now);
@@ -90,7 +98,7 @@ export function mount(root, { send, mirror, t }) {
       const outputs = now.outputs.filter(real).map((name) => new Option(name));
       const none = new Option(t("devices.no_headphones"), "");
       choices(headphones, [ownOut, ...outputs, none], now.chosen_headphones, now.active_headphones);
-      micUsed.textContent = t("devices.in_use", { name: now.active_mic ?? nothing });
+      heard();
       headphonesUsed.textContent = now.active_headphones
         ? t("devices.in_use", { name: now.active_headphones })
         : t("devices.in_use_no_headphones");
@@ -129,5 +137,6 @@ export function mount(root, { send, mirror, t }) {
     answered(await send("telemetry", { on }).catch(() => null), "", t("devices.usage_no_reply"));
   });
   mirror.subscribe(draw);
+  mirror.hear(heard);
   draw();
 }

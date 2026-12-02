@@ -26,6 +26,14 @@ pt = "Nenhum (apenas os outros ouvem a música)"
 en = "In use: {name}"
 pt = "Em uso: {name}"
 
+["devices.in_use_ready"]
+en = "In use: {name}. The music plays through this microphone."
+pt = "Em uso: {name}. A música toca neste microfone."
+
+["devices.in_use_not_ready"]
+en = "In use: {name}. The microphone isn't ready yet, so the music can't reach it. If it stays this way, close and reopen Ritmelli."
+pt = "Em uso: {name}. O microfone ainda não está pronto: a música não chega a ele. Se continuar assim, feche e abra o Ritmelli."
+
 ["devices.in_use_no_headphones"]
 en = "In use: none (only other people hear the music)"
 pt = "Em uso: nenhum (apenas os outros ouvem a música)"
