@@ -1,3 +1,4 @@
+import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 
 /** @import { Tools } from "../main.js" */
@@ -9,6 +10,8 @@ const PLACES = ["search", "shelf", "queue", "deck", "mix", "bar", "offline"];
  * @param {Tools} tools
  */
 export function mount(root, tools) {
-  root.append(...PLACES.map((id) => Object.assign(document.createElement("section"), { id })));
-  shelf(/** @type {HTMLElement} */ (root.querySelector("#shelf")), tools);
+  const places = Object.fromEntries(PLACES.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
+  root.append(...Object.values(places));
+  offline(places.offline, tools);
+  shelf(places.shelf, tools);
 }

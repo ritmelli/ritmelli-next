@@ -1,6 +1,6 @@
 import contextlib
 import threading
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Callable
 from functools import partial
 from queue import Empty, SimpleQueue
@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.loudness.meter import Loudness, gain_db
-from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.messages import BLOCK, RATE, Released
 from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
 from ritmelli.audio.waveform import Accumulator
 
@@ -24,6 +24,48 @@ class Decoder(Protocol):
 
 
 type OpenDecoder = Callable[[str, float], Decoder]
+
+
+class Claimed:
+    def __init__(self, decoder: Decoder, drop: Callable[[], None]) -> None:
+        self._decoder = decoder
+        self._drop = drop
+        self._first = threading.Lock()
+
+    def read(self, frames: int) -> NDArray[np.float32] | None:
+        return self._decoder.read(frames)
+
+    def close(self) -> None:
+        if self._first.acquire(blocking=False):
+            self._decoder.close()
+            self._drop()
+
+
+class Claims:
+    def __init__(self) -> None:
+        self._changes = deque[tuple[str, int]]()
+        self._held: dict[str, int] = {}
+
+    def track(self, stream: str, decoder: Decoder) -> Decoder:
+        self.hold(stream)
+        return Claimed(decoder, partial(self.drop, stream))
+
+    def hold(self, stream: str) -> None:
+        self._changes.append((stream, 1))
+
+    def drop(self, stream: str) -> None:
+        self._changes.append((stream, -1))
+
+    def released(self) -> list[Released]:
+        gone: list[Released] = []
+        while self._changes:
+            stream, step = self._changes.popleft()
+            left = self._held.pop(stream, 0) + step
+            if left:
+                self._held[stream] = left
+            else:
+                gone.append(Released(stream))
+        return gone
 
 
 class Feed(NamedTuple):

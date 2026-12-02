@@ -1,0 +1,11 @@
+order = 2
+group = "radio"
+compensation_db = -2.4
+name = {pt = "Megafone", en = "Mega\u00ADphone"}
+stage = [
+    {kind = "noise_gate", floor_db = -60},
+    {kind = "half_band_distortion", drive_db = 18, doublings = 2, taps = 63},
+    {kind = "butterworth_band", low_hz = 550, high_hz = 4200, order = 4},
+    {kind = "peak", hz = 1700, gain_db = 8, q = 1.4},
+    {kind = "gain", db = -8},
+]
