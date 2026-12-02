@@ -9,6 +9,7 @@ import tempfile
 import tomllib
 from collections.abc import Iterator
 from fnmatch import fnmatchcase
+from itertools import pairwise
 from pathlib import Path
 from typing import cast
 
@@ -23,7 +24,11 @@ PAIRS = (
 Comparison = type[ast.cmpop]
 SWAP: dict[Comparison, Comparison] = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
 NO_CONTEXT = ast.parse("__import__('contextlib').nullcontext()", mode="eval").body
-Site = tuple[str, ast.AST, str, ast.stmt | ast.expr]
+NO_ARGUMENTS = cast(ast.Call, ast.parse("f(*(), **{})", mode="eval").body)
+LIST = ast.parse("list", mode="eval").body
+SYMBOL = re.compile(r"\\(?:u....|.)|\(\?:|\[\^?|.")
+Node = ast.stmt | ast.expr | ast.keyword | ast.pattern
+Site = tuple[str, ast.AST, str, Node]
 GIT_TIMEOUT = 60.0
 TESTS_TIMEOUT = 120.0
 
@@ -61,9 +66,12 @@ def changed(root: Path, base: str) -> dict[str, set[int]]:
 
 
 def sites(node: ast.AST, function: str) -> Iterator[Site]:
+    declares = isinstance(node, ast.Call) and ast.unparse(node.func) == "command"
     for field, value in ast.iter_fields(node):
         for child in cast(list[object], value) if isinstance(value, list) else [value]:
-            if isinstance(child, ast.stmt | ast.expr):
+            if declares and isinstance(child, ast.keyword) and child.arg == "example":
+                continue
+            if isinstance(child, Node):
                 yield function, node, field, child
             if isinstance(child, ast.AST):
                 named = isinstance(child, ast.FunctionDef | ast.ClassDef)
@@ -84,7 +92,7 @@ def removals(parent: ast.AST, field: str, node: ast.AST) -> Iterator[ast.AST]:
     if isinstance(parent, ast.If | ast.While | ast.IfExp) and node is parent.test:
         if not isinstance(node, ast.Constant):
             yield from (ast.Constant(True), ast.Constant(False))
-    if field == "ifs":
+    if field in ("ifs", "guard"):
         yield ast.Constant(True)
     if isinstance(node, ast.BoolOp):
         for i in range(len(node.values)):
@@ -102,14 +110,16 @@ def swaps(node: ast.AST) -> Iterator[ast.AST]:
         yield ast.Constant(node.value + 1)
 
 
-def entries(node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
+def entries(field: str, node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
     if isinstance(node, ast.Dict):
         for i, value in enumerate(node.values):
             if value.lineno in lines:
                 keys = [*node.keys[:i], *node.keys[i + 1 :]]
                 yield ast.Dict(keys, [*node.values[:i], *node.values[i + 1 :]])
     if isinstance(node, ast.Tuple | ast.List | ast.Set):
-        if all(isinstance(element, ast.Constant) for element in node.elts):
+        constants = all(isinstance(element, ast.Constant) for element in node.elts)
+        read = isinstance(node, ast.Tuple) and isinstance(node.ctx, ast.Load)
+        if constants or (read and field != "slice"):
             for i, element in enumerate(node.elts):
                 if element.lineno in lines:
                     smaller = copy.copy(node)
@@ -117,7 +127,70 @@ def entries(node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
                     yield smaller
 
 
-def mutant(source: bytes, node: ast.stmt | ast.expr, new: str) -> bytes:
+def calls(parent: ast.AST, field: str, node: Node) -> Iterator[ast.AST]:
+    if field == "args":
+        func = cast(ast.Call, parent).func
+        sole = (node.lineno, node.col_offset) == (func.end_lineno, func.end_col_offset)
+        yield ast.Tuple([]) if sole else NO_ARGUMENTS.args[0]
+    if field == "keywords":
+        yield NO_ARGUMENTS.keywords[0]
+    if isinstance(node, ast.Call) and not isinstance(parent, ast.Expr):
+        if isinstance(node.func, ast.Attribute):
+            yield node.func.value
+        elif ast.unparse(node.func) == "sorted":
+            yield ast.Call(LIST, [node.args[0]], [])
+
+
+def subpatterns(node: Node) -> Iterator[ast.AST]:
+    if isinstance(node, ast.MatchClass):
+        for i in range(len(node.kwd_attrs)):
+            names = [*node.kwd_attrs[:i], *node.kwd_attrs[i + 1 :]]
+            kept = [*node.kwd_patterns[:i], *node.kwd_patterns[i + 1 :]]
+            yield ast.MatchClass(node.cls, node.patterns, names, kept)
+    if isinstance(node, ast.MatchMapping):
+        for i in range(len(node.keys)):
+            keys = [*node.keys[:i], *node.keys[i + 1 :]]
+            kept = [*node.patterns[:i], *node.patterns[i + 1 :]]
+            yield ast.MatchMapping(keys, kept, node.rest)
+
+
+def alternatives(bounds: list[int]) -> list[tuple[int, int]]:
+    if len(bounds) < 3:
+        return []
+    return [(bounds[0], bounds[1] + 1), *pairwise(bounds[1:])]
+
+
+def cuts(pattern: str) -> list[tuple[int, int]]:
+    found: list[tuple[int, int]] = []
+    groups = [[0]]
+    members: list[tuple[int, int]] | None = None
+    for symbol in SYMBOL.finditer(pattern):
+        text, span = symbol[0], symbol.span()
+        if members is not None and text != "]":
+            members.append(span)
+        elif members is not None:
+            found += members if len(members) > 1 else []
+            members = None
+        elif text[0] == "[":
+            members = []
+        elif text[0] == "(":
+            groups.append([span[1]])
+        elif text == "|":
+            groups[-1].append(span[0])
+        elif text == ")":
+            found += alternatives([*groups.pop(), span[0]])
+    return found + alternatives([*groups[0], len(pattern)])
+
+
+def parts(parent: ast.AST, node: Node) -> Iterator[ast.AST]:
+    if isinstance(parent, ast.Call) and ast.unparse(parent.func).startswith("re."):
+        pattern = node.value if isinstance(node, ast.Constant) else None
+        if isinstance(pattern, str) and parent.args[:1] == [node]:
+            for start, end in cuts(pattern):
+                yield ast.Constant(pattern[:start] + pattern[end:])
+
+
+def mutant(source: bytes, node: Node, new: str) -> bytes:
     lines = source.splitlines(keepends=True)
     last, end_col = cast(tuple[int, int], (node.end_lineno, node.end_col_offset))
     start = sum(map(len, lines[: node.lineno - 1])) + node.col_offset
@@ -169,7 +242,14 @@ def survivors(
         ]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
-        made = [*removals(parent, field, node), *swaps(node), *entries(node, lines)]
+        made = [
+            *removals(parent, field, node),
+            *swaps(node),
+            *entries(field, node, lines),
+            *calls(parent, field, node),
+            *subpatterns(node),
+            *parts(parent, node),
+        ]
         for new in map(ast.unparse, made):
             change = f"{ast.unparse(node)} -> {new}"
             touched = lines & set(range(node.lineno, cast(int, node.end_lineno) + 1))
