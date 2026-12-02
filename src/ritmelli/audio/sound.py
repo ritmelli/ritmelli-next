@@ -56,8 +56,7 @@ class Metered(Mixer):
         self, deck: Deck, levels: Levels, slots: Slots, publish: Callable[[], None]
     ) -> None:
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
-        tone = (TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
-        most = int(QUICK_SOUND_MAX)
+        on_top = (int(QUICK_SOUND_MAX), TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
         super().__init__(
             [deck],
             levels,
@@ -67,8 +66,7 @@ class Metered(Mixer):
             GAIN_RAMP_DB_S,
             int(LIMIT_AHEAD),
             LIMIT_RELEASE_S,
-            most,
-            *tone,
+            *on_top,
         )
         self._publish = publish
 

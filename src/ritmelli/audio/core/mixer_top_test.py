@@ -76,3 +76,9 @@ def test_the_tone_never_plays_with_the_voice_cut_nor_its_rest_after() -> None:
     sounded = [bool(block.any()) for block in blocks]
     assert sounded == [False, False, True, True, False, False, True]
     assert (blocks[2] == blocks[6]).all()
+
+
+def test_the_tone_adds_to_the_music_in_float32_as_v0_7_0() -> None:
+    alone, under = Parts(Tone()), Parts(MusicGain(1.0), QuickSoundPlay(1, 1), Tone())
+    under.slots[1] = sound(BLOCK)
+    assert (under.mixer.render().game == 0.5 + alone.mixer.render().game).all()
