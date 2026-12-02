@@ -123,12 +123,12 @@ export function mount(root, tools) {
     if (stage.hasAttribute("data-open")) show(false);
     if (event.state && event.state.load !== LOAD) history.back();
   });
-  stage.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !stage.hasAttribute("data-open")) return;
     event.preventDefault();
     event.stopPropagation();
     shut();
-  });
+  }, true);
   close.addEventListener("click", shut);
   pulled(stage, shut);
 }
