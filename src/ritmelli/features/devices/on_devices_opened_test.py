@@ -2,11 +2,13 @@ from dataclasses import replace
 
 import pytest
 
-from ritmelli.features.devices.on_devices_opened import Chosen, devices_opened
+from ritmelli.features.devices.choose_devices import ChooseDevices
+from ritmelli.features.devices.on_devices_opened import devices_opened
 from ritmelli.features.devices.state import DevicesState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.sound_device.effects import DevicesOpened, OpenDevices
 from ritmelli.storage.effects import SaveSettings
+from ritmelli.testing import run
 
 GONE = DevicesState("Gone", "Phones", inputs=("Mic", "Usb"), outputs=("Buds",))
 OPEN = replace(GONE, active_mic="Mic", active_headphones="Buds")
@@ -17,26 +19,27 @@ def test_a_reopen_of_the_rule_changes_only_the_devices_open() -> None:
     assert devices_opened(State().put(GONE), opened) == Outcome(State().put(OPEN))
 
 
+def test_a_choice_that_names_no_device_opens_nothing() -> None:
+    assert run(GONE, ChooseDevices()) == Outcome(State().put(GONE))
+
+
 @pytest.mark.parametrize(
-    ("mic", "headphones", "chosen"),
+    ("sent", "mic", "headphones"),
     [
-        ("default", "default", Chosen("Gone", "Phones")),
-        ("Usb", "Buds", Chosen("Usb", "Buds")),
-        ("Usb", None, Chosen("Usb", "")),
+        (ChooseDevices("default"), "default", "Phones"),
+        (ChooseDevices(headphones="default"), "Gone", "default"),
+        (ChooseDevices("Usb", ""), "Usb", ""),
     ],
 )
 def test_a_choice_that_opens_saves_the_devices_named_and_keeps_those_left_out(
-    mic: str, headphones: str | None, chosen: Chosen
+    sent: ChooseDevices, mic: str, headphones: str
 ) -> None:
-    asked = OpenDevices(mic, headphones, lane="devices.choose")
-    after = replace(OPEN, chosen_mic=chosen.mic, chosen_headphones=chosen.headphones)
-    assert devices_opened(State().put(GONE), DevicesOpened(asked, "Mic", "Buds")) == (
-        Outcome(
-            State().put(after),
-            effects=(
-                SaveSettings("devices.chosen_mic", chosen.mic),
-                SaveSettings("devices.chosen_headphones", chosen.headphones),
-            ),
-            result=chosen,
-        )
+    asked = run(GONE, sent).reply_on
+    assert isinstance(asked, OpenDevices)
+    after = replace(OPEN, chosen_mic=mic, chosen_headphones=headphones)
+    saved = (
+        SaveSettings("devices.chosen_mic", mic),
+        SaveSettings("devices.chosen_headphones", headphones),
     )
+    opened = devices_opened(State().put(GONE), DevicesOpened(asked, "Mic", "Buds"))
+    assert opened == Outcome(State().put(after), effects=saved)

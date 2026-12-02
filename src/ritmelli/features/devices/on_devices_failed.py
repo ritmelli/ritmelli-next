@@ -8,7 +8,7 @@ from ritmelli.ports.sound_device.effects import DevicesFailed
 def devices_failed(state: State, event: DevicesFailed, /) -> Outcome[Result]:
     closed = unopened(state)
     match event.of.lane:
-        case "devices.choose":
+        case "devices.choose" | "devices.choose_mic" | "devices.choose_headphones":
             refused = Rejected("devices.not_opened", detail=event.reason)
             return Outcome(closed.state, effects=(wanted(state),), rejected=refused)
         case "devices.retry":

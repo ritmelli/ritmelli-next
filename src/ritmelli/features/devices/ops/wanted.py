@@ -7,10 +7,11 @@ DEFAULT = "default"
 
 def wanted(state: State, /) -> OpenDevices:
     devices = state[DevicesState]
+    connected = devices.inputs + devices.outputs
     mic = devices.chosen_mic
-    if devices.inputs and mic not in devices.inputs:
+    if connected and mic not in devices.inputs:
         mic = DEFAULT
     headphones = devices.chosen_headphones or None
-    if headphones and devices.outputs and headphones not in devices.outputs:
+    if headphones and connected and headphones not in devices.outputs:
         headphones = DEFAULT
     return OpenDevices(mic, headphones)

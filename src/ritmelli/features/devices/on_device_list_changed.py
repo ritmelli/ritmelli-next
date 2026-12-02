@@ -14,6 +14,7 @@ def device_list_changed(state: State, event: DeviceListChanged, /) -> Outcome[Re
     moved = (asked.mic == DEFAULT and event.default_input != before.default_input) or (
         asked.headphones == DEFAULT and event.default_output != before.default_output
     )
-    if not (before.inputs or before.outputs) or (asked == wanted(state) and not moved):
+    first = not (before.inputs or before.outputs)
+    if not event.inputs or (asked == wanted(state) and (first or not moved)):
         return Outcome(listed)
     return Outcome(listed, effects=(asked,))

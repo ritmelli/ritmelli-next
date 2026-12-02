@@ -23,11 +23,11 @@ def _listed(chosen: tuple[str, str], listed: DeviceListChanged) -> State:
     ("chosen", "before", "after", "opened"),
     [
         (("Usb", "default"), NONE_YET, DESK, ()),
-        (("Usb", "default"), DESK, NO_USB, (OpenDevices("default", "default"),)),
-        (("Usb", "default"), NO_USB, DESK, (OpenDevices("Usb", "default"),)),
+        (("default", "default"), DESK, NO_USB, ()),
         (("default", "default"), NO_MIC, NO_USB, (OpenDevices("default", "default"),)),
         (("Mic", "default"), NO_PHONES, NO_USB, (OpenDevices("Mic", "default"),)),
         (("Mic", "Phones"), DESK, BOTH_MOVED, ()),
+        (("default", "default"), NO_USB, NO_MIC, ()),
     ],
 )
 def test_a_list_opens_again_when_a_chosen_device_or_a_default_followed_changes(

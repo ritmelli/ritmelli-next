@@ -10,8 +10,13 @@ OPEN = State().put(DevicesState("Mic", "Phones", "Mic", "Phones"))
 CLOSED = State().put(DevicesState("Mic", "Phones"))
 
 
-def test_a_choice_that_fails_keeps_the_choice_unsaved_and_opens_it_again() -> None:
-    asked = OpenDevices("Usb", "Phones", lane="devices.choose")
+@pytest.mark.parametrize(
+    "lane", ["devices.choose", "devices.choose_mic", "devices.choose_headphones"]
+)
+def test_a_choice_that_fails_keeps_the_choice_unsaved_and_opens_it_again(
+    lane: str,
+) -> None:
+    asked = OpenDevices("Usb", "Phones", lane=lane)
     assert devices_failed(OPEN, DevicesFailed(asked, "no Usb")) == Outcome(
         CLOSED,
         effects=(OpenDevices("Mic", "Phones"),),
