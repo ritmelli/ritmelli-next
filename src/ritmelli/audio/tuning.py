@@ -75,3 +75,9 @@ TONE_S = Constant(0.4, "s", why="The test beep of v0.7.0 is short.")
 TONE_HZ = Constant(880.0, "Hz", why="The pitch of the test beep of v0.7.0.")
 TONE_DB = Constant(-18.0, "dBFS", why="The peak of the test beep of v0.7.0.")
 TONE_RAMP_S = Constant(0.02, "s", why="The beep fades in and out with no click.")
+QUICK_SOUND_CACHE = Constant(
+    24, "sounds", why="A quick sound played again starts at once, with no decode."
+)
+QUICK_SOUND_CACHE_MB = Constant(
+    512, "MiB", why="Eleven quick sounds of 2 min, the longest a record plays on top."
+)

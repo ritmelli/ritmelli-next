@@ -41,6 +41,8 @@ from ritmelli.audio.tuning import (
     LIMIT_RELEASE_S,
     M1_LOG_BYTES,
     PUMP_HZ,
+    QUICK_SOUND_CACHE,
+    QUICK_SOUND_CACHE_MB,
     QUICK_SOUND_MAX,
     STREAM_AHEAD,
     TONE_DB,
@@ -100,7 +102,12 @@ class Sound:
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
-        bank = self.bank = QuickSoundBank(open_decoder)
+        bank = self.bank = QuickSoundBank(
+            self._claimed,
+            self._claims,
+            int(QUICK_SOUND_CACHE),
+            int(QUICK_SOUND_CACHE_MB),
+        )
         mixer = self._mixer = Metered(self._deck, levels, bank.slots, self._publish)
         outbox = self._outbox = mixer.outbox
         self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
@@ -138,6 +145,8 @@ class Sound:
             done(None, "stopped")
         for thread in self._threads:
             thread.join(1.0)
+        for slot in [*self.bank.slots]:
+            self.bank.release(slot)
 
     def send(self, command: AudioCommand) -> None:
         self._mixer.inbox.append(command)
