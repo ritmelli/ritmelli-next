@@ -52,6 +52,9 @@ class Recorded:
     def set_repeat(self, on: bool) -> None:
         self.calls.append(f"repeat {on}")
 
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None:
+        self.calls.append((token, stream, seconds))
+
 
 @pytest.fixture(autouse=True)
 def detached(monkeypatch: pytest.MonkeyPatch) -> None:

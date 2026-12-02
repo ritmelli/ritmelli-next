@@ -17,6 +17,7 @@ from ritmelli.audio.effects import (
     DeckResumed,
     DeckStarted,
     DrawWaveform,
+    DuckMusic,
     FileReleased,
     FilterReaderBack,
     FilterReaderLost,
@@ -24,15 +25,21 @@ from ritmelli.audio.effects import (
     MicRateChanged,
     MuteVoice,
     PauseDeck,
+    PlayQuickSound,
     PositionRead,
+    QuickSoundEnded,
     ReadPosition,
     RepeatDeck,
     ResumeDeck,
     SeekDeck,
+    SendTestTone,
     SendVoicePreset,
+    SetMonitor,
+    SetMonitorGain,
     SetMusicGain,
     SetVoiceMonitor,
     SetVoiceMonitorGain,
+    SilenceQuickSounds,
     StopDeck,
     VoicePresetTaken,
     WaveformDrawn,
@@ -40,11 +47,13 @@ from ritmelli.audio.effects import (
 )
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
+    RATE,
     AudioCommand,
     AudioEvent,
     Continue,
     Continued,
     CutVoice,
+    DuckGame,
     Ended,
     Failed,
     Held,
@@ -53,14 +62,18 @@ from ritmelli.audio.messages import (
     Load,
     Loop,
     MicRate,
+    MonitorMusic,
     MonitorVoice,
     Moved,
     MusicGain,
     Preset,
     PresetTaken,
+    QuickSoundDone,
+    QuickSoundsQuiet,
     ReadersChanged,
     Released,
     Started,
+    Tone,
     Unload,
 )
 from ritmelli.audio.waveform import Done
@@ -83,6 +96,8 @@ class Controls(Protocol):
 
     def waveform(self, stream: str, done: Done) -> None: ...
 
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit) -> None:
@@ -94,6 +109,8 @@ class Attached:
         self.fed: Feed | None = None
         self.answers: dict[int, Callable[[int, float], Event]] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
+        self.monitor_music = MonitorMusic(on=False, level=0.0)
+        self.quick_sounds: dict[int, PlayQuickSound] = {}
         self.presets: dict[int, SendVoicePreset] = {}
         self.readers = 0
 
@@ -147,6 +164,16 @@ def on_event(event: AudioEvent) -> None:
                 attached.post(FilterReaderBack() if event.count else FilterReaderLost())
         case Released():
             attached.post(FileReleased(event.stream))
+        case _:
+            _on_quick_sound(attached, event)
+
+
+def _on_quick_sound(attached: Attached, event: AudioEvent) -> None:
+    match event:
+        case QuickSoundDone():
+            asked = attached.quick_sounds.pop(event.token)
+            if event.ended:
+                attached.post(QuickSoundEnded(asked))
         case _:
             pass
 
@@ -254,3 +281,40 @@ def set_voice_monitor_gain(gain: SetVoiceMonitorGain, _emit: Emit, /) -> None:
     attached = _sound()
     attached.monitor_voice = replace(attached.monitor_voice, level=gain.level)
     attached.sound.send(attached.monitor_voice)
+
+
+@runs(SetMonitor, rail="sound")
+def set_monitor(effect: SetMonitor, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_music = replace(attached.monitor_music, on=effect.on)
+    attached.sound.send(attached.monitor_music)
+
+
+@runs(SetMonitorGain, rail="sound")
+def set_monitor_gain(gain: SetMonitorGain, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_music = replace(attached.monitor_music, level=gain.level)
+    attached.sound.send(attached.monitor_music)
+
+
+@runs(DuckMusic, rail="sound")
+def duck_music(effect: DuckMusic, _emit: Emit, /) -> None:
+    _sound().sound.send(DuckGame(effect.db, effect.ms * RATE // 1000))
+
+
+@runs(SendTestTone, rail="sound")
+def send_test_tone(_effect: SendTestTone, _emit: Emit, /) -> None:
+    _sound().sound.send(Tone())
+
+
+@runs(PlayQuickSound, rail="sound")
+def play_quick_sound(effect: PlayQuickSound, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.quick_sounds[token] = effect
+    attached.sound.quick_sound(token, effect.stream, effect.seconds)
+
+
+@runs(SilenceQuickSounds, rail="sound")
+def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
+    _sound().sound.send(QuickSoundsQuiet())
