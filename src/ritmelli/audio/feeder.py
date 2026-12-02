@@ -227,18 +227,49 @@ class Feeder:
 
 
 class QuickSoundBank:
-    def __init__(self, open_decoder: OpenDecoder) -> None:
+    def __init__(
+        self, open_decoder: OpenDecoder, claims: Claims, cache: int, cache_mb: int
+    ) -> None:
         self._open = open_decoder
+        self._claims = claims
+        self._cache_sounds = cache
+        self._cache_bytes = cache_mb * 2**20
         self.slots: dict[int, Decoded] = {}
+        self._streams: dict[int, str] = {}
+        self._decoded = deque[tuple[str, float, NDArray[np.float32]]]()
+        self._cache = OrderedDict[tuple[str, float], NDArray[np.float32]]()
 
     def load(self, slot: int, stream: str, seconds: float) -> None:
-        decoded = self.slots[slot] = Decoded(None)
-        threading.Thread(
-            target=self._decode, args=(slot, decoded, stream, seconds), daemon=True
-        ).start()
+        self._claims.hold(stream)
+        self._streams[slot] = stream
+        audio = self._cached(stream, seconds)
+        decoded = self.slots[slot] = Decoded(audio)
+        if audio is None:
+            threading.Thread(
+                target=self._decode, args=(slot, decoded, stream, seconds), daemon=True
+            ).start()
 
     def release(self, slot: int) -> None:
         del self.slots[slot]
+        self._claims.drop(self._streams.pop(slot))
+
+    def keep(self, stream: str, seconds: float, audio: NDArray[np.float32]) -> None:
+        self._decoded.append((stream, seconds, audio))
+
+    def _cached(self, stream: str, seconds: float) -> NDArray[np.float32] | None:
+        cache = self._cache
+        while self._decoded:
+            kept_stream, kept_seconds, kept = self._decoded.popleft()
+            cache[kept_stream, kept_seconds] = kept
+        while (
+            len(cache) > self._cache_sounds
+            or sum(kept.nbytes for kept in cache.values()) > self._cache_bytes
+        ):
+            cache.popitem(last=False)
+        audio = cache.get((stream, seconds))
+        if audio is not None:
+            cache.move_to_end((stream, seconds))
+        return audio
 
     def _decode(self, slot: int, decoded: Decoded, stream: str, seconds: float) -> None:
         frames = int(seconds * RATE)
@@ -256,4 +287,7 @@ class QuickSoundBank:
                     got += len(block)
             finally:
                 decoder.close()
-        decoded.audio = np.concatenate(blocks)
+        audio = np.concatenate(blocks)
+        if got and self.slots.get(slot) is decoded:
+            self.keep(stream, seconds, audio)
+        decoded.audio = audio

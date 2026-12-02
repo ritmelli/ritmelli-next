@@ -7,7 +7,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.device import Memory
-from ritmelli.audio.feeder import QuickSoundBank
+from ritmelli.audio.feeder import Claims, QuickSoundBank
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.messages import (
     DuckGame,
@@ -79,7 +79,9 @@ def test_a_decode_reads_float32_from_0_to_its_seconds_a_failure_or_a_release() -
     assert done(heard) == {QuickSoundDone(4, 1, True), QuickSoundDone(5, 2, True)}
     assert decoded.audio is not None and decoded.audio.dtype == np.float32
     tape = Tape(music(0.5), None)
-    bank = QuickSoundBank(lambda stream, seconds: bank.release(1) or tape)
+    bank: QuickSoundBank = QuickSoundBank(
+        lambda stream, seconds: bank.release(1) or tape, Claims(), 24, 512
+    )
     bank.load(1, "a.webm", 15.0)
     assert tape.closed.wait(1) and not tape.reading.is_set()
 
@@ -91,11 +93,11 @@ def test_after_30_quick_sounds_end_the_bank_keeps_no_slot() -> None:
     )
     sound.start()
     for slot in range(30):
-        sound.bank.load(slot, "a.webm", 15.0)
+        sound.bank.load(slot, f"{slot}.webm", 15.0)
         sound.send(QuickSoundPlay(slot, slot))
         if slot % 6 == 5:
             assert heard.wait(QuickSoundDone, slot + 1)
+    assert sound.bank.slots == {}
     sound.stop()
     assert done(heard) == {QuickSoundDone(slot, slot, True) for slot in range(30)}
     assert all(tape.closed.is_set() for tape in tapes)
-    assert sound.bank.slots == {}
