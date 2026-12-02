@@ -72,7 +72,7 @@ def test_one_stream_at_15_s_and_at_120_s_is_two_sounds_in_either_order() -> None
     bank = idle().bank
     asked = [("a.webm", 15.0), ("a.webm", 120.0), ("b.webm", 120.0), ("b.webm", 15.0)]
     sounds = [np.zeros((1, 2), np.float32) for _ in asked]
-    for (stream, seconds), audio in zip(asked, sounds, strict=True):
+    for (stream, seconds), audio in reversed([*zip(asked, sounds, strict=True)]):
         bank.keep(stream, seconds, audio)
     for slot, (stream, seconds) in enumerate(asked):
         bank.load(slot, stream, seconds)
