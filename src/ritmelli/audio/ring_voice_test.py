@@ -21,17 +21,18 @@ def spans(
     ]
 
 
-def test_the_voice_read_starts_at_the_open_moves_on_and_nothing_new_gives_no_view(
+def test_each_voice_read_starts_at_the_open_moves_on_and_nothing_new_gives_no_view(
     text: str,
 ) -> None:
     _, record = opened(text)
-    record["voz_escrito"] = 7
+    record["voz_escrito"], record["fx_escrito"] = 7, 3
     ring = Ring(record.view(np.uint8), Layout.parse(text), lambda: 0)
     voice = record["voz"][0]
-    record["voz_taxa"], record["voz_escrito"] = 44100, 100
+    record["voz_taxa"], record["voz_escrito"], record["fx_escrito"] = 44100, 100, 40
     views, rate = ring.voice()
     assert (spans(views, voice), rate) == ([(7, 93)], 44100)
-    assert ring.voice()[0] == ()
+    assert spans(ring.voice_fx(), record["voz_fx"][0]) == [(3, 37)]
+    assert (ring.voice()[0], ring.voice_fx()) == ((), ())
 
 
 def test_a_voice_too_far_behind_or_counted_back_skips_and_a_whole_ring_wraps_in_order(

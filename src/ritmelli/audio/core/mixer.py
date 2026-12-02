@@ -30,6 +30,7 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    Preset,
     QuickSoundDone,
     QuickSoundPlay,
     QuickSoundsQuiet,
@@ -113,6 +114,7 @@ class Mixer:
         self._tone = tone.astype(np.float32)
         self._toned = len(self._tone)
         self.mute = False
+        self.preset: Preset | None = None
         self.frame = 0
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
@@ -210,6 +212,8 @@ class Mixer:
                 self.mute = command.on
                 if command.on:
                     self._toned = len(self._tone)
+            case Preset():
+                self.preset = command
             case _:
                 self._apply_top(command)
 
