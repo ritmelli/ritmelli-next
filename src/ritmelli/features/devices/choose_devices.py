@@ -7,10 +7,13 @@ See the POST /api/devices in `server.py:2323-2336` of `v0.7.0` and
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.devices.on_devices_opened import Chosen
+from ritmelli.features.devices.ops.wanted import wanted
+from ritmelli.kernel import Command, Outcome, Rejected, Role, State, command
+from ritmelli.ports.sound_device.effects import OpenDevices
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"mic": "default"})
 @dataclass(frozen=True)
 class ChooseDevices(Command):
     """mic is the name of a microphone, or default for the one Windows uses.
@@ -19,3 +22,12 @@ class ChooseDevices(Command):
 
     mic: str | None = None
     headphones: str | None = None
+
+    def apply(self, state: State, /) -> Outcome[Chosen]:
+        if self.mic == "":
+            return Outcome(state, rejected=Rejected("devices.no_mic"))
+        kept = wanted(state)
+        mic = kept.mic if self.mic is None else self.mic
+        headphones = kept.headphones if self.headphones is None else self.headphones
+        asked = OpenDevices(mic, headphones or None, lane="devices.choose")
+        return Outcome(state, reply_on=asked)
