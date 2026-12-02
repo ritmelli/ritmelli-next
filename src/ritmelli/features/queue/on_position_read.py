@@ -1,4 +1,8 @@
+from dataclasses import replace
+
 from ritmelli.audio.effects import PositionRead
+from ritmelli.features.library.ops.stopped_at import stopped_at
+from ritmelli.features.playback.ops.positioned import positioned
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.went_back import WentBack, went_back
 from ritmelli.kernel import Constant, Outcome, Rejected, State, on
@@ -12,7 +16,14 @@ RESTART = Constant(
 
 @on(PositionRead)
 def position_read(state: State, event: PositionRead, /) -> Outcome[WentBack]:
+    ref = event.of.tag.removeprefix("save:")
+    if ref != event.of.tag:
+        return Outcome(*stopped_at(state, ref, event.seconds))
     deck = state[PlaybackState]
-    if deck.starting or deck.track is None or deck.track.ref != event.of.tag:
+    if deck.starting or deck.track is None or deck.track.ref != ref:
         return Outcome(state, rejected=Rejected("queue.deck_changed"))
-    return went_back(state, event.seconds > RESTART)
+    done = went_back(state, event.seconds > RESTART)
+    if done.result == WentBack("start") or positioned(state) is None:
+        return done
+    swapped, save = stopped_at(done.state, ref, event.seconds)
+    return replace(done, state=swapped, effects=(*save, *done.effects))

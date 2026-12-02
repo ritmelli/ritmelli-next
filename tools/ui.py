@@ -8,6 +8,7 @@ from ritmelli.transports import contract
 
 STEPS = (("ci",), ("run", "types"), ("run", "lint"))
 LANGS = ("en", "pt")
+NPM_TIMEOUT = 120.0
 NO_NPM = "the ui step needs Node with npm on the PATH: see docs/CONTRIBUTING.md"
 
 
@@ -33,7 +34,7 @@ def main(root: Path) -> int:
         print(NO_NPM)
         return 1
     for step in STEPS:
-        if subprocess.run([npm, *step], cwd=ui).returncode:
+        if subprocess.run([npm, *step], cwd=ui, timeout=NPM_TIMEOUT).returncode:
             return 1
     return 0
 

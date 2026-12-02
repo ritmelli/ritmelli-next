@@ -62,7 +62,7 @@ def numbers(written: bytes) -> list[float]:
 
 
 def chain(*stages: Stage) -> VoiceEffectDefinition:
-    return VoiceEffectDefinition("test", 1, "radio", "Teste", "Test", 0, stages)
+    return VoiceEffectDefinition("test", 1, "radio", "Teste", "Test", 0, stages, ())
 
 
 @pytest.mark.parametrize("rate", [48000.0, 44100.0])
@@ -76,7 +76,8 @@ def test_each_stage_writes_the_numbers_of_v070_at_the_rate(rate: float) -> None:
 
 def test_a_filter_cut_at_049_of_the_rate_or_above_leaves_the_chain() -> None:
     high = Stage("peak", {"hz": 23520, "gain_db": 6, "q": 1})
-    assert preset(chain(high), 48000.0) == preset(chain(), 48000.0)
+    steep = Stage("butterworth_lowpass", {"hz": 23520, "order": 2})
+    assert preset(chain(high, steep), 48000.0) == preset(chain(), 48000.0)
 
 
 def test_a_chain_of_32_stages_fits_and_one_of_33_does_not() -> None:
@@ -90,6 +91,8 @@ def test_an_unknown_stage_or_one_with_other_numbers_raises_with_the_effect() -> 
         preset(chain(Stage("bandpass", {})), 48000.0)
     with pytest.raises(ValueError, match=r"^test: a gain stage takes db\.$"):
         preset(chain(Stage("gain", {"gain_db": 1})), 48000.0)
+    with pytest.raises(ValueError, match=r"^test: a radio stage takes no number\.$"):
+        preset(chain(Stage("radio", {"hz": 1})), 48000.0)
 
 
 def test_a_q_of_0_or_a_number_past_a_32_bit_float_raises_with_the_effect() -> None:

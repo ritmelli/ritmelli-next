@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -32,9 +33,18 @@ FLAGS = (
     "about:blank",
 )
 OPTIONS = ("--seed", "--role", "--size", "--out")
+TAKES = {"--touch": 0, "--offline": 0, "--send": 3}
 LISTENING = b"DevTools listening on "
 PAIR = re.compile(r"((?:[^=\[]|\[[^\]]*\])*)=(.*)")
 MOUSE = {"button": "left", "clickCount": 1}
+PRESS = ("mousePressed", "mouseMoved", "mouseReleased")
+TOUCH = ("touchStart", "touchMove", "touchEnd")
+KEYS = {
+    "Tab": ("Tab", "Tab", 9),
+    "Escape": ("Escape", "Escape", 27),
+    "Space": (" ", "Space", 32),
+    **{n: (n, f"Digit{n}", ord(n)) for n in "0123456789"},
+}
 SCREEN = {"deviceScaleFactor": 1, "mobile": False}
 LATER = "new Promise((done) => setTimeout(done, 50)).then(() => {})"
 LOADED = "() => document.body?.dataset.ready === '1'"
@@ -46,6 +56,10 @@ CENTER = """(selector) => {
   const box = element?.getBoundingClientRect() ?? {};
   const point = [box.x + box.width / 2, box.y + box.height / 2];
   return element?.contains(document.elementFromPoint(...point)) && point;
+}"""
+STYLED = """(selector, name, wanted) => {
+  const element = document.querySelector(selector);
+  return Boolean(element) && getComputedStyle(element).getPropertyValue(name) === wanted;
 }"""
 FOCUSED = """(selector) => {
   const field = document.querySelector(selector);
@@ -82,10 +96,19 @@ def fit(seen: dict[str, Any], width: int, height: int, /) -> bool:
 
 
 class Tab:
-    def __init__(self, socket: aiohttp.ClientWebSocketResponse, /) -> None:
+    def __init__(
+        self,
+        socket: aiohttp.ClientWebSocketResponse,
+        ports: Mapping[str, str],
+        mock: "subprocess.Popen[bytes]",
+        /,
+    ) -> None:
         self.socket = socket
+        self.ports = ports
+        self.mock = mock
         self.session: dict[str, str] = {}
         self.ids = itertools.count()
+        self.touch = False
 
     async def call(
         self, method: str, args: Mapping[str, object], /, seconds: float = READY
@@ -109,12 +132,42 @@ class Tab:
                 found = bool(await self.value(LATER.format(check), left))
         return found
 
+    def hand(
+        self, phase: int, x: float, y: float, /
+    ) -> tuple[str, Mapping[str, object]]:
+        if not self.touch:
+            mouse = {"type": PRESS[phase], "x": x, "y": y} | MOUSE
+            return "Input.dispatchMouseEvent", mouse
+        points = [{"x": x, "y": y}] if phase < 2 else []
+        return "Input.dispatchTouchEvent", {"type": TOUCH[phase], "touchPoints": points}
+
+    async def gesture(self, selector: str, moves: tuple[float, ...], /) -> bool:
+        if not (point := await self.value(called(CENTER, selector))):
+            return False
+        x, y = point
+        path = [(0, x), *((1, x + dx) for dx in moves), (2, x + sum(moves))]
+        for phase, at in path:
+            await self.call(*self.hand(phase, at, y))
+        return True
+
     async def click(self, selector: str, /) -> bool:
-        point = await self.value(called(CENTER, selector))
-        for kind in ("mousePressed", "mouseReleased") if point else ():
-            at = {"type": kind, "x": point[0], "y": point[1]}
-            await self.call("Input.dispatchMouseEvent", at | MOUSE)
-        return bool(point)
+        return await self.gesture(selector, ())
+
+    async def drag(self, value: str, /) -> bool:
+        selector, _, dx = value.rpartition(":")
+        return await self.gesture(selector, (float(dx),))
+
+    async def touched(self) -> bool:
+        await self.call("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        self.touch = True
+        return True
+
+    async def pressed(self, name: str, /) -> bool:
+        key, code, number = KEYS[name]
+        sent = {"key": key, "code": code, "windowsVirtualKeyCode": number}
+        for kind in ("keyDown", "keyUp"):
+            await self.call("Input.dispatchKeyEvent", {"type": kind, **sent})
+        return True
 
     async def typed(self, value: str, /) -> bool:
         selector, text = split(value)
@@ -122,11 +175,31 @@ class Tab:
             await self.call("Input.insertText", {"text": text})
         return found
 
+    async def sent(self, role: str, name: str, args: str, /) -> bool:
+        url = f"{self.ports[role]}/api/command/{name}"
+        async with aiohttp.ClientSession() as http, http.post(url, data=args) as reply:
+            return reply.ok
+
+    async def offline(self) -> bool:
+        cast(IO[bytes], self.mock.stdin).close()
+        return await asyncio.to_thread(self.mock.wait, READY) == 0
+
+    async def media(self, value: str, /) -> bool:
+        name, wanted = split(value)
+        features = [{"name": name, "value": wanted}]
+        await self.call("Emulation.setEmulatedMedia", {"features": features})
+        return True
+
     async def expect(self, value: str, /) -> bool:
         return await self.until(EXPECT, called(SEEN, *split(value)))
 
+    async def styled(self, value: str, /) -> bool:
+        left, wanted = split(value)
+        selector, _, name = left.rpartition(":")
+        return await self.until(EXPECT, called(STYLED, selector, name, wanted))
+
     async def shown(
-        self, url: str, given: dict[str, str], steps: list[tuple[str, str]], /
+        self, url: str, given: dict[str, str], steps: list[tuple[str, list[str]]], /
     ) -> int:
         width, height = map(int, given["--size"].split("x"))
         target = await self.call("Target.createTarget", {"url": "about:blank"})
@@ -139,8 +212,8 @@ class Tab:
         if not said(await self.until(READY, called(LOADED)), "ready"):
             return 1
         passed = [
-            said(await STEPS[word](self, value), f"{word} {value}".rstrip())
-            for word, value in steps
+            said(await STEPS[word](self, *values), " ".join([word, *values]))
+            for word, values in steps
         ]
         passed.append(fit(await self.value(called(FITS)), width, height))
         shot = await self.call("Page.captureScreenshot", {"format": "png"})
@@ -150,9 +223,21 @@ class Tab:
 
 STEPS = {
     "--click": Tab.click,
+    "--drag": Tab.drag,
+    "--touch": Tab.touched,
+    "--key": Tab.pressed,
     "--type": Tab.typed,
+    "--send": Tab.sent,
+    "--offline": Tab.offline,
+    "--media": Tab.media,
     "--expect": Tab.expect,
+    "--expect-style": Tab.styled,
 }
+
+
+def parsed(argv: list[str], /) -> list[tuple[str, list[str]]]:
+    words = iter(argv)
+    return [(word, [*itertools.islice(words, TAKES.get(word, 1))]) for word in words]
 
 
 def browser(profile: str, /) -> list[str]:
@@ -161,9 +246,9 @@ def browser(profile: str, /) -> list[str]:
 
 async def shoot(argv: list[str], /) -> int:
     cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
-    words = iter(argv)
-    pairs = [(word, next(words)) for word in words]
-    given, steps = dict(pairs), [pair for pair in pairs if pair[0] not in OPTIONS]
+    pairs = parsed(argv)
+    given = {word: values[0] for word, values in pairs if word in OPTIONS}
+    steps = [pair for pair in pairs if pair[0] not in OPTIONS]
     with (
         subprocess.Popen([*MOCK, given["--seed"]], stdin=PIPE, stdout=PIPE) as mock,
         tempfile.TemporaryDirectory() as profile,
@@ -175,13 +260,14 @@ async def shoot(argv: list[str], /) -> int:
             found = next((line for line in lines if line.startswith(LISTENING)), b"")
             if not said(bool(found), "browser"):
                 return 1
+            threading.Thread(target=lines.read).start()
             address = found.removeprefix(LISTENING).strip().decode()
             async with (
                 aiohttp.ClientSession() as session,
                 session.ws_connect(address, max_msg_size=0) as socket,
             ):
                 url = ports[given["--role"]] + PAGE
-                return await Tab(socket).shown(url, given, steps)
+                return await Tab(socket, ports, mock).shown(url, given, steps)
         finally:
             opened.kill()
             opened.communicate(timeout=READY)

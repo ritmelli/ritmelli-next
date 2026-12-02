@@ -18,6 +18,9 @@ CAUGHT = "elevator/caught"
 PR_FILES = ("--", ".", f":(exclude){CAUGHT}")
 DELETED = "0" * 40
 RECORD = "elevator-caught.jsonl"
+GIT_TIMEOUT = 60.0
+STEP_TIMEOUT = 900.0
+KILL_TIMEOUT = 60.0
 FLAGGED = 1
 PATTERNS = {
     "ruff format": re.compile(r" *--> (?P<file>.+):\d+:\d+$"),
@@ -34,7 +37,9 @@ DETACHED = f"HEAD is detached, so no branch names {CAUGHT}/<branch>.json: switch
 
 
 def git(root: Path, *args: str) -> str:
-    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=True)
+    done = subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, check=True, timeout=GIT_TIMEOUT
+    )
     return done.stdout.decode()
 
 
@@ -59,7 +64,17 @@ def tool(step: str) -> str:
 
 
 def ran(root: Path, command: list[str], stderr: int) -> CompletedProcess[bytes]:
-    return subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+    child = subprocess.Popen(command, cwd=root, stdout=subprocess.PIPE, stderr=stderr)
+    try:
+        out = child.communicate(timeout=STEP_TIMEOUT)[0]
+    except subprocess.TimeoutExpired:
+        if sys.platform == "win32":
+            tree = ["taskkill", "/T", "/F", "/PID", str(child.pid)]
+            subprocess.run(tree, capture_output=True, timeout=KILL_TIMEOUT)
+        child.kill()
+        child.wait()
+        raise
+    return CompletedProcess(command, child.returncode, out)
 
 
 def echoed(root: Path, command: list[str]) -> CompletedProcess[bytes]:

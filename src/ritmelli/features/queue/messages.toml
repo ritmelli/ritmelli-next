@@ -45,3 +45,7 @@ pt = "O disco ainda está carregando."
 ["queue.deck_changed"]
 en = "The record on the deck changed. Try again."
 pt = "O disco do prato mudou. Tente de novo."
+
+["queue.stream_refused"]
+en = "YouTube didn't allow the audio to play right away ({detail}). It will play as soon as the download finishes."
+pt = "O YouTube não liberou o áudio para tocar imediatamente. A música toca assim que o download terminar."

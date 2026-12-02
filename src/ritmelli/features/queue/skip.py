@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.ops.stopped import stopped
 from ritmelli.features.playback.state import PlaybackState
-from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.ops.retire import retire
+from ritmelli.features.queue.ops.went_ahead import went_ahead
 from ritmelli.kernel import (
     Command,
     Constant,
@@ -35,11 +35,11 @@ class Skip(Command):
     TIMEOUT = Constant(20.0, "s", why="Resolving a stream tries three times.")
 
     def apply(self, state: State, /) -> Outcome[NowPlaying | Stopped]:
-        advanced = advance(state)
-        if advanced is not None:
-            state, resolve = advanced
-            return Outcome(state, reply_on=resolve)
+        played = went_ahead(state)
+        if played is not None:
+            return played
         if state[PlaybackState].track is None:
             return Outcome(state, rejected=Rejected("queue.empty"))
-        state, effects = stopped(retire(state))
-        return Outcome(state, effects=effects, result=Stopped(stopped=True))
+        state, read = retire(state)
+        state, effects = stopped(state)
+        return Outcome(state, effects=(*read, *effects), result=Stopped(stopped=True))

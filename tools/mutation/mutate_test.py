@@ -3,7 +3,9 @@ import runpy
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import mutate
 import pytest
@@ -191,7 +193,16 @@ def test_tests_ruff_cases_and_removed_files_are_left_out(
     planted: tuple[Path, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert sorted(mutate.changed(*planted)) == ["bad/calls.py", "src/pkg/mod.py"]
+    limits: list[float] = []
+    real: Callable[..., Any] = subprocess.run
+
+    def run(*args: Any, timeout: float, **kwargs: Any) -> Any:
+        limits.append(timeout)
+        return real(*args, timeout=timeout, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    changed = sorted(mutate.changed(*planted))
+    assert (changed, limits) == (["bad/calls.py", "src/pkg/mod.py"], [60.0])
 
     def nothing(root: Path, base: str) -> dict[str, set[int]]:
         return {}
@@ -253,8 +264,8 @@ def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
 
 
 @pytest.mark.timeout(10)
-def test_a_test_slower_than_the_timeout_of_pytest_ini_passes_in_the_copy(
-    tmp_path: Path,
+def test_a_test_slower_than_pytest_ini_passes_and_a_run_past_the_limit_is_caught(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     files = {
         "pytest.ini": "[pytest]\npython_files = *_test.py\ntimeout = 0.1\n",
@@ -264,6 +275,13 @@ def test_a_test_slower_than_the_timeout_of_pytest_ini_passes_in_the_copy(
     for path, text in files.items():
         (tmp_path / path).write_text(text, "utf-8")
     assert mutate.survivors(tmp_path, "slow.py", set(), set()) == []
+
+    def stalled(command: list[str], timeout: float, **_: object) -> None:
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(subprocess, "run", stalled)
+    caught = mutate.failure(tmp_path, [tmp_path / "slow_test.py"])
+    assert caught == b"the tests ran past 120 s\n"
 
 
 @pytest.mark.timeout(10)
