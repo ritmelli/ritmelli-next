@@ -68,7 +68,7 @@ export function mount(root, { send, mirror, t }) {
   }
 
   /** @param {number} gain */
-  function loudness(gain) {
+  function gainDb(gain) {
     if (gain <= 0) return t("mix.gain_muted");
     return t("mix.gain_db", { db: decibels.format(20 * Math.log10(gain)).replace("-", MINUS) });
   }
@@ -89,7 +89,7 @@ export function mount(root, { send, mirror, t }) {
     const paint = (gain) => {
       shown.textContent = `${range.value}%`;
       range.style.setProperty("--p", `${range.value}%`);
-      if (cubed) range.setAttribute("aria-valuetext", `${range.value}%, ${loudness(gain)}`);
+      if (cubed) range.setAttribute("aria-valuetext", `${range.value}%, ${gainDb(gain)}`);
     };
     const fromState = () => {
       const gain = read();
