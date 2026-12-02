@@ -45,6 +45,19 @@
   }
   .desk #search .roll { max-height: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
+
+  /* The pixel art of desk-pixel.js: each title takes the size of its plate, and the real text of each host, still there
+     for screen readers, turns transparent once the canvas is drawn. */
+  .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
+  .desk #queue header:has(> h2 > canvas) { align-items: center; }
+  .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
+  .desk #queue .empty:has(> canvas) { position: relative; }
+  .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
+}
+
+/* Under 900 px the desk is one column, with no art. */
+@media (max-width: 899.98px) {
+  .desk :is(#shelf > h2, #queue h2, #queue .empty) > canvas { display: none; }
 }
 
 /* A low window, at least 900 px wide and under 500 px high: the receiver and the wall share the height, and each scrolls
