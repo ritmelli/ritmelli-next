@@ -46,12 +46,12 @@
   .desk #search .roll { max-height: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 
-  /* The pixel art of desk-pixel.js: each host takes the size of its art, and its real text, still there for screen
-     readers, turns transparent once the canvas is drawn. */
+  /* The pixel art of desk-pixel.js: each title takes the size of its plate, and the real text of each host, still there
+     for screen readers, turns transparent once the canvas is drawn. */
   .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
   .desk #queue header:has(> h2 > canvas) { align-items: center; }
-  .desk #queue h2:has(> canvas) { position: relative; flex: none; width: 302px; height: 34px; }
-  .desk #queue .empty:has(> canvas) { position: relative; min-height: 22px; }
+  .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
+  .desk #queue .empty:has(> canvas) { position: relative; }
   .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
 }
 
