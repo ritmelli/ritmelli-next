@@ -11,7 +11,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
 from ritmelli.audio.core.mixer import Mixer, Out
 from ritmelli.audio.device import Device
-from ritmelli.audio.feeder import Feed, Feeder, OpenDecoder
+from ritmelli.audio.feeder import Claims, Decoder, Feed, Feeder, OpenDecoder
 from ritmelli.audio.messages import (
     RATE,
     AudioCommand,
@@ -59,7 +59,9 @@ class Sound:
         m1_log: Path | None,
     ) -> None:
         self._deck = Deck(int(STREAM_AHEAD))
-        self._feeder = Feeder(self._deck, open_decoder, int(AHEAD), int(STREAM_AHEAD))
+        self._claims, self._open_decoder = Claims(), open_decoder
+        self._on_deck: tuple[str, ...] = ()
+        self._feeder = Feeder(self._deck, self._claimed, int(AHEAD), int(STREAM_AHEAD))
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
@@ -92,9 +94,11 @@ class Sound:
         self._mixer.inbox.append(command)
 
     def feed(self, feed: Feed) -> None:
+        self._deck_holds((feed.stream,))
         self._feeder.ask(feed)
 
     def halt(self) -> None:
+        self._deck_holds(())
         self._feeder.halt()
 
     def set_repeat(self, on: bool) -> None:
@@ -106,6 +110,16 @@ class Sound:
 
     def meter(self) -> Meter | None:
         return self._meter
+
+    def _claimed(self, stream: str, seconds: float) -> Decoder:
+        return self._claims.track(stream, self._open_decoder(stream, seconds))
+
+    def _deck_holds(self, streams: tuple[str, ...]) -> None:
+        for stream in streams:
+            self._claims.hold(stream)
+        for stream in self._on_deck:
+            self._claims.drop(stream)
+        self._on_deck = streams
 
     def _running(self) -> bool:
         return not self._stopped.is_set()
@@ -132,6 +146,8 @@ class Sound:
                 if self._m1_log is not None and isinstance(event, DryOut | RingFailed):
                     self._log(self._m1_log, event)
                 self._on_event(event)
+            for released in self._claims.released():
+                self._on_event(released)
 
     def _log(self, path: Path, event: DryOut | RingFailed) -> None:
         line = {"time": time.time(), "event": type(event).__name__, **asdict(event)}

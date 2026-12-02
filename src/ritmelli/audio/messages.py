@@ -168,3 +168,8 @@ class Measured(AudioEvent):
 @dataclass(frozen=True)
 class Loop(AudioCommand):
     on: bool
+
+
+@dataclass(frozen=True)
+class Released(AudioEvent):
+    stream: str

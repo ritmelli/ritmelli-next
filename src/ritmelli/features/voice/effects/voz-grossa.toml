@@ -1,0 +1,8 @@
+order = 8
+group = "personagem"
+compensation_db = 0
+name = {pt = "Voz grave", en = "Deep voice"}
+stage = [
+    {kind = "pitch", semitones = -5, window = 1536, crossfade = 768},
+    {kind = "low_shelf", hz = 180, gain_db = 3, q = 0.7071067811865476},
+]

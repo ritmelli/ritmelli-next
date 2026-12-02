@@ -13,6 +13,7 @@ from ritmelli.audio.effects import (
     DeckResumed,
     DeckStarted,
     DrawWaveform,
+    FileReleased,
     LoadDeck,
     MuteVoice,
     PauseDeck,
@@ -44,6 +45,7 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    Released,
     Started,
     Unload,
 )
@@ -116,6 +118,8 @@ def on_event(event: AudioEvent) -> None:
         case Held() | Continued() | Moved():
             answer = attached.answers.pop(event.token)
             attached.post(answer(event.frame, event.seconds))
+        case Released():
+            attached.post(FileReleased(event.stream))
         case _:
             pass
 
