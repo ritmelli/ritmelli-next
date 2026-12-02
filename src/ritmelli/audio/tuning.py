@@ -79,5 +79,5 @@ QUICK_SOUND_CACHE = Constant(
     24, "sounds", why="A quick sound played again starts at once, with no decode."
 )
 QUICK_SOUND_CACHE_MB = Constant(
-    512, "MiB", why="Eleven quick sounds of 2 min, the longest a record plays on top."
+    512, "MiB", why="A record put in the quick sounds by hand can be a whole song."
 )

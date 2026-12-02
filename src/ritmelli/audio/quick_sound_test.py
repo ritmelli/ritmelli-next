@@ -97,7 +97,7 @@ def test_after_30_quick_sounds_end_the_bank_keeps_no_slot() -> None:
         sound.send(QuickSoundPlay(slot, slot))
         if slot % 6 == 5:
             assert heard.wait(QuickSoundDone, slot + 1)
+    assert sound.bank.slots == {}
     sound.stop()
     assert done(heard) == {QuickSoundDone(slot, slot, True) for slot in range(30)}
     assert all(tape.closed.is_set() for tape in tapes)
-    assert sound.bank.slots == {}
