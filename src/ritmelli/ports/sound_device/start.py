@@ -12,10 +12,11 @@ from ritmelli.ports.ffmpeg.run import decoder, waveform_decoder
 from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
-from ritmelli.ports.sound_device.effects import DevicesNotOpened
+from ritmelli.ports.sound_device.effects import DeviceListChanged, DevicesNotOpened
 from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
-from ritmelli.ports.win_volume.run import start_volume
+from ritmelli.ports.sound_device.watch import watch
+from ritmelli.ports.win_volume.run import devices, start_volume
 
 
 class SoundSetup(NamedTuple):
@@ -79,14 +80,20 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
     attach(sound, post)
     sound.start()
     stop_volume = start_volume(_active_mic, post)
+    stop_watch = watch(devices, lambda listed: post(DeviceListChanged(*listed)))
 
     def stop() -> None:
+        stop_watch()
         stop_volume()
         sound.stop()
         if _opened is not None:
             _opened.close()
 
     return stop
+
+
+def started() -> bool:
+    return _sound is not None
 
 
 def reopen(mic: str, headphones: str | None) -> Opened:
