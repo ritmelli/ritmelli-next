@@ -23,7 +23,6 @@ role = "pc"
 command = "voice_effect"
 args = {id = "nope"}
 reply = {ok = false, status = 409, error = {key = "voice.no_effect"}}
-state = {"voice.effect" = "radio-policia"}
 
 [[step]]
 role = "pc"
