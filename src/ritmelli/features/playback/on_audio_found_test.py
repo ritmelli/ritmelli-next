@@ -1,4 +1,4 @@
-from ritmelli.audio.effects import PlayQuickSound
+from ritmelli.audio.effects import DrawWaveform, PlayQuickSound
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.on_audio_found import audio_found
 from ritmelli.features.playback.state import PlaybackState, QuickSound
@@ -30,3 +30,9 @@ def test_the_ninth_quick_sound_takes_the_oldest_off_the_top() -> None:
     assert audio_found(start, found("r2")) == Outcome(
         start.put(on_top), effects=(sound,)
     )
+
+
+def test_a_file_found_for_the_waveform_is_drawn_in_the_lane_of_the_waveform() -> None:
+    wanted = AudioFound(FindAudio("r2", lane="playback.waveform"), "memory:shelf:r2")
+    draw = DrawWaveform("memory:shelf:r2", lane="playback.waveform")
+    assert audio_found(State(), wanted) == Outcome(State(), reply_on=draw)

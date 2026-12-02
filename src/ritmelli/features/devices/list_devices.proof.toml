@@ -1,0 +1,10 @@
+[seed.devices]
+inputs = ["Desk mic", "Usb mic"]
+outputs = ["Desk phones"]
+default_input = "Usb mic"
+
+[[step]]
+role = "phone"
+command = "list_devices"
+args = {}
+reply = {ok = true, data = {inputs = ["Desk mic", "Usb mic"], outputs = ["Desk phones"], default_input = "Usb mic"}}

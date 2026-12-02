@@ -6,6 +6,8 @@ from typing import Any
 
 from aiohttp import web
 
+from ritmelli.features.voice.ops.effects import effects
+
 PAGE = "/t/ritmelli/"
 
 
@@ -18,9 +20,13 @@ def ui_folder() -> Path:
 def texts(contract: dict[str, Any], ui: Path, lang: str, /) -> dict[str, str]:
     files = (ui / "src").glob("**/texts.toml")
     tables = [tomllib.loads(path.read_text("utf-8")) for path in files]
+    named = {
+        f"effect.{each.id}.name": {"pt": each.name_pt, "en": each.name_en}
+        for each in effects()
+    }
     return {
         key: text[lang]
-        for table in [contract["messages"], *tables]
+        for table in [contract["messages"], named, *tables]
         for key, text in table.items()
     }
 

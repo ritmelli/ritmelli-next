@@ -13,6 +13,7 @@ select = [
 "**/*_measure.py" = ["ARG", "A002"]
 "src/ritmelli/app_test.py" = ["W505"]
 "src/ritmelli/machine/tasks.py" = ["W505"]
+"src/ritmelli/ports/sound_device/rescan.py" = ["SLF001"]
 
 [lint.mccabe]
 max-complexity = 10

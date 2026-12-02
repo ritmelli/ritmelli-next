@@ -56,6 +56,7 @@ def first(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
     monkeypatch.setattr(webbrowser, "open", done.append)
     monkeypatch.setattr(window, "show", show)
+    monkeypatch.setattr(run, "home_address", lambda: None)
     return done
 
 
@@ -80,6 +81,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     assert (contract.status, listening) == (200, [("127.0.0.1", running.port)])
     assert running.hosts == {address, f"localhost:{running.port}"}
     assert (caps["role"], now["state"]["queue"]["seed"]) == ("pc", 2**63 - 1)
+    assert len(now["state"]["voice"]["effects"]) == 12
     assert (events.read(), running.loop.is_closed()) == (b"", True)
     assert {(thread.daemon, thread.is_alive()) for thread in ours} == {(True, False)}
 

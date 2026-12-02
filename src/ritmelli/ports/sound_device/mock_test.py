@@ -1,7 +1,7 @@
 import pytest
 
 from ritmelli.kernel import Event
-from ritmelli.ports.sound_device import run
+from ritmelli.ports.sound_device import run, start
 from ritmelli.ports.sound_device.effects import (
     DevicesFailed,
     DevicesOpened,
@@ -33,7 +33,10 @@ def test_a_name_that_ends_in_broken_fails_for_either_device() -> None:
     ]
 
 
-def test_the_real_executor_raises_until_the_sound_starts() -> None:
+def test_the_real_executor_raises_until_the_sound_starts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(start, "_sound", None)
     with pytest.raises(RuntimeError) as error:
         run.open_devices(OpenDevices("default", "default"), print)
     assert str(error.value) == "the sound is not started"

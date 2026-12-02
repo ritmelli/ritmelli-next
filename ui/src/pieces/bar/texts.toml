@@ -1,0 +1,43 @@
+["bar.open"]
+en = "Open the turntable"
+pt = "Abrir o toca-discos"
+
+["bar.empty"]
+en = "No record on the platter"
+pt = "Nenhum disco no prato"
+
+["bar.hint"]
+en = "Tap a cover to play it"
+pt = "Toque em uma capa para ouvir"
+
+["bar.hint_empty"]
+en = "Use the search at the top"
+pt = "Use a busca no topo"
+
+["bar.no_channel"]
+en = "Unknown channel"
+pt = "Canal desconhecido"
+
+["bar.failed"]
+en = "Stopped due to an error"
+pt = "Interrompido por erro"
+
+["bar.mute"]
+en = "Mute voice"
+pt = "Silenciar voz"
+
+["bar.play"]
+en = "Play"
+pt = "Tocar"
+
+["bar.pause"]
+en = "Pause"
+pt = "Pausar"
+
+["bar.resume"]
+en = "Resume"
+pt = "Continuar"
+
+["bar.again"]
+en = "Play again"
+pt = "Tocar novamente"

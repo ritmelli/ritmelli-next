@@ -1,35 +1,89 @@
+from base64 import b64encode
+from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from itertools import count
 from typing import Protocol
 
+import numpy as np
+from numpy.typing import NDArray
+
 from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.effects import (
+    DeckEnded,
     DeckFailed,
+    DeckMoved,
+    DeckPaused,
+    DeckResumed,
     DeckStarted,
     DrawWaveform,
+    DuckMusic,
     FileReleased,
+    FilterReaderBack,
+    FilterReaderLost,
     LoadDeck,
+    LoudnessMeasured,
+    MicRateChanged,
     MuteVoice,
+    PauseDeck,
+    PlayQuickSound,
+    PositionRead,
+    QuickSoundEnded,
+    ReadPosition,
+    RepeatDeck,
+    ResumeDeck,
+    SeekDeck,
+    SendTestTone,
     SendVoicePreset,
+    SetAutoLevel,
+    SetMonitor,
+    SetMonitorGain,
     SetMusicGain,
     SetVoiceMonitor,
     SetVoiceMonitorGain,
+    SilenceQuickSounds,
     StopDeck,
+    VoicePresetTaken,
+    WaveformDrawn,
+    WaveformFailed,
 )
 from ritmelli.audio.feeder import Feed
+from ritmelli.audio.loudness.meter import gain_db
 from ritmelli.audio.messages import (
+    RATE,
     AudioCommand,
     AudioEvent,
+    AutoGain,
+    Continue,
+    Continued,
     CutVoice,
+    DeckGain,
+    DuckGame,
+    Ended,
     Failed,
+    Held,
+    Hold,
+    Jump,
     Load,
+    Loop,
+    Measured,
+    MicRate,
+    MonitorMusic,
     MonitorVoice,
+    Moved,
     MusicGain,
+    Preset,
+    PresetTaken,
+    QuickSoundDone,
+    QuickSoundsQuiet,
+    ReadersChanged,
     Released,
     Started,
+    Tone,
     Unload,
 )
-from ritmelli.kernel import Emit, runs
+from ritmelli.audio.waveform import Done
+from ritmelli.kernel import Emit, Event, runs
 
 
 class Controls(Protocol):
@@ -44,6 +98,12 @@ class Controls(Protocol):
 
     def meter(self) -> Meter | None: ...
 
+    def set_repeat(self, on: bool) -> None: ...
+
+    def waveform(self, stream: str, done: Done) -> None: ...
+
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit) -> None:
@@ -52,7 +112,19 @@ class Attached:
         self.tokens = count(1)
         self.generations = count(1)
         self.loads: dict[int, LoadDeck] = {}
+        self.fed: Feed | None = None
+        self.answers: dict[int, Callable[[int, float], Event]] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
+        self.monitor_music = MonitorMusic(on=False, level=0.0)
+        self.quick_sounds: dict[int, PlayQuickSound] = {}
+        self.presets: dict[int, SendVoicePreset] = {}
+        self.readers = 0
+        self.whole_token = 0
+
+    def ask(self, answer: Callable[[int, float], Event]) -> int:
+        token = next(self.tokens)
+        self.answers[token] = answer
+        return token
 
 
 _attached: Attached | None = None
@@ -77,15 +149,53 @@ def laps() -> Laps | None:
     return None if _attached is None else _attached.sound.laps
 
 
+def _of_load(
+    attached: Attached, load: LoadDeck, event: Started | Failed | Ended | Measured
+) -> None:
+    match event:
+        case Started():
+            attached.post(DeckStarted(load, event.frame, event.seconds))
+        case Failed():
+            attached.post(DeckFailed(load, event.reason))
+        case Ended():
+            attached.post(DeckEnded(load, event.frame, event.seconds))
+        case Measured(whole=True):
+            attached.whole_token = event.token
+            attached.post(LoudnessMeasured(load, event.lufs))
+        case Measured():
+            pass
+
+
 def on_event(event: AudioEvent) -> None:
     attached = _sound()
     match event:
-        case Started() if (load := attached.loads.get(event.token)) is not None:
-            attached.post(DeckStarted(load, event.frame, event.seconds))
-        case Failed() if (load := attached.loads.get(event.token)) is not None:
-            attached.post(DeckFailed(load, event.reason))
+        case Started() | Failed() | Ended() | Measured() if (
+            load := attached.loads.get(event.token)
+        ) is not None:
+            _of_load(attached, load, event)
+        case Held() | Continued() | Moved():
+            answer = attached.answers.pop(event.token)
+            attached.post(answer(event.frame, event.seconds))
+        case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
+            attached.post(VoicePresetTaken(sent, event.error))
+        case MicRate():
+            attached.post(MicRateChanged(event.hz))
+        case ReadersChanged():
+            before, attached.readers = attached.readers, event.count
+            if bool(before) != bool(event.count):
+                attached.post(FilterReaderBack() if event.count else FilterReaderLost())
         case Released():
             attached.post(FileReleased(event.stream))
+        case _:
+            _on_quick_sound(attached, event)
+
+
+def _on_quick_sound(attached: Attached, event: AudioEvent) -> None:
+    match event:
+        case QuickSoundDone():
+            asked = attached.quick_sounds.pop(event.token)
+            if event.ended:
+                attached.post(QuickSoundEnded(asked))
         case _:
             pass
 
@@ -95,33 +205,93 @@ def set_music_gain(effect: SetMusicGain, _emit: Emit, /) -> None:
     _sound().sound.send(MusicGain(effect.level))
 
 
+@runs(SetAutoLevel, rail="sound")
+def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
+    _sound().sound.send(AutoGain(effect.on))
+
+
 @runs(LoadDeck, rail="sound")
 def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token, generation = next(attached.tokens), next(attached.generations)
-    attached.loads = {token: effect}
-    attached.sound.feed(
-        Feed(generation, effect.stream, effect.start, measure=False, repeat=False)
-    )
+    measure = effect.lufs is None and effect.stream.startswith("http")
+    feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
+    attached.loads, attached.fed = {token: effect}, feed
+    attached.sound.feed(feed)
     attached.sound.send(Load(token, 0, generation, effect.start))
+    attached.sound.send(Loop(effect.repeat))
+    if effect.lufs is not None:
+        attached.sound.send(DeckGain(0, gain_db(effect.lufs)))
 
 
 @runs(StopDeck, rail="sound")
 def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    attached.loads = {}
+    attached.loads, attached.fed = {}, None
     attached.sound.halt()
     attached.sound.send(Unload(next(attached.tokens), 0))
 
 
+@runs(PauseDeck, rail="sound")
+def pause_deck(effect: PauseDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.sound.send(Hold(attached.ask(partial(DeckPaused, effect)), 0))
+
+
+@runs(ResumeDeck, rail="sound")
+def resume_deck(effect: ResumeDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.sound.send(Continue(attached.ask(partial(DeckResumed, effect)), 0))
+
+
+@runs(SeekDeck, rail="sound")
+def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = attached.ask(partial(DeckMoved, effect))
+    generation = next(attached.generations)
+    if attached.fed is not None:
+        attached.fed = attached.fed._replace(
+            generation=generation,
+            seconds=effect.seconds,
+            measure=attached.fed.measure and attached.whole_token not in attached.loads,
+        )
+        attached.sound.feed(attached.fed)
+    attached.sound.send(Jump(token, 0, generation, effect.seconds))
+
+
+@runs(RepeatDeck, rail="sound")
+def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    if attached.fed is not None:
+        attached.fed = attached.fed._replace(repeat=effect.on)
+    attached.sound.set_repeat(effect.on)
+
+
+@runs(ReadPosition, rail="sound")
+def read_position(effect: ReadPosition, emit: Emit, /) -> None:
+    attached = _sound()
+    now = attached.sound.meter()
+    seconds = now.seconds if now is not None and attached.fed is not None else 0.0
+    emit(PositionRead(effect, seconds))
+
+
 @runs(SendVoicePreset, rail="sound")
-def send_voice_preset(_effect: SendVoicePreset, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def send_voice_preset(effect: SendVoicePreset, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.presets = {token: effect}
+    attached.sound.send(Preset(token, effect.data))
 
 
 @runs(DrawWaveform, rail="general")
-def draw_waveform(_effect: DrawWaveform, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def draw_waveform(effect: DrawWaveform, emit: Emit, /) -> None:
+    def done(columns: NDArray[np.uint8] | None, reason: str) -> None:
+        if columns is None:
+            emit(WaveformFailed(effect, reason))
+        else:
+            emit(WaveformDrawn(effect, b64encode(columns).decode()))
+
+    _sound().sound.waveform(effect.stream, done)
 
 
 @runs(MuteVoice, rail="sound")
@@ -141,3 +311,40 @@ def set_voice_monitor_gain(gain: SetVoiceMonitorGain, _emit: Emit, /) -> None:
     attached = _sound()
     attached.monitor_voice = replace(attached.monitor_voice, level=gain.level)
     attached.sound.send(attached.monitor_voice)
+
+
+@runs(SetMonitor, rail="sound")
+def set_monitor(effect: SetMonitor, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_music = replace(attached.monitor_music, on=effect.on)
+    attached.sound.send(attached.monitor_music)
+
+
+@runs(SetMonitorGain, rail="sound")
+def set_monitor_gain(gain: SetMonitorGain, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.monitor_music = replace(attached.monitor_music, level=gain.level)
+    attached.sound.send(attached.monitor_music)
+
+
+@runs(DuckMusic, rail="sound")
+def duck_music(effect: DuckMusic, _emit: Emit, /) -> None:
+    _sound().sound.send(DuckGame(effect.db, effect.ms * RATE // 1000))
+
+
+@runs(SendTestTone, rail="sound")
+def send_test_tone(_effect: SendTestTone, _emit: Emit, /) -> None:
+    _sound().sound.send(Tone())
+
+
+@runs(PlayQuickSound, rail="sound")
+def play_quick_sound(effect: PlayQuickSound, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.quick_sounds[token] = effect
+    attached.sound.quick_sound(token, effect.stream, effect.seconds)
+
+
+@runs(SilenceQuickSounds, rail="sound")
+def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
+    _sound().sound.send(QuickSoundsQuiet())
