@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.features.playback.ops.clamped import clamped
+from ritmelli.features.playback.ops.find_stream import find_stream
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Resolve
@@ -19,7 +20,4 @@ def load(
         anchor=Anchor(0, clamped(start, track.duration)),
         starting=True,
     )
-    record = track.ref.removeprefix("shelf:")
-    if record != track.ref:
-        return state.put(deck), FindAudio(record, lane="deck.load")
-    return state.put(deck), Resolve(track.ref, lane="deck.load")
+    return state.put(deck), find_stream(track.ref, "deck.load")

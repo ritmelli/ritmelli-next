@@ -37,3 +37,8 @@ def test_the_video_past_two_thousand_drops_the_oldest() -> None:
 
 def test_a_record_that_ended_leaves_with_no_read() -> None:
     assert retire(SHELF.put(PlaybackState(ONE, "ended")))[1] == ()
+
+
+def test_a_record_deleted_on_the_deck_leaves_no_history_and_no_read() -> None:
+    gone = State().put(PlaybackState(ONE, "playing"))
+    assert retire(gone) == (gone, ())

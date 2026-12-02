@@ -16,6 +16,10 @@ inputs = {type = "tuple[str, ...]", default = "()", shown = ["phone"]}
 outputs = {type = "tuple[str, ...]", default = "()", shown = ["phone"]}
 default_input = {type = "str | None", default = "None", shown = ["phone"]}
 default_output = {type = "str | None", default = "None", shown = ["phone"]}
+reader_lost = {type = "bool", default = "False"}
+reader_reopens = {type = "int", default = "0"}
+list_read = {type = "bool", default = "False"}
+list_reopens = {type = "int", default = "0"}
 
 [type.FilterStatus]
 ring = {type = "bool"}

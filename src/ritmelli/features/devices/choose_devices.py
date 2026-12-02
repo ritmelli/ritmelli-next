@@ -1,4 +1,4 @@
-"""Choose the microphone and the headphones. The sound opens again on them, and both are
+"""Choose the microphone, the headphones or both. The sound opens again, and both are
 saved. Only a device the call names must be connected. When it does not open, the call
 refuses and the devices from before come back.
 See the POST /api/devices in `server.py:2323-2336` of `v0.7.0` and
@@ -7,10 +7,12 @@ See the POST /api/devices in `server.py:2323-2336` of `v0.7.0` and
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.devices.ops.wanted import wanted
+from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
+from ritmelli.ports.sound_device.effects import OpenDevices
 
 
-@command(roles={Role.PC, Role.PHONE}, example=None)
+@command(roles={Role.PC, Role.PHONE}, example={"mic": "default"})
 @dataclass(frozen=True)
 class ChooseDevices(Command):
     """mic is the name of a microphone, or default for the one Windows uses.
@@ -19,3 +21,17 @@ class ChooseDevices(Command):
 
     mic: str | None = None
     headphones: str | None = None
+
+    def apply(self, state: State, /) -> Outcome[Result]:
+        if self.mic == "":
+            return Outcome(state, rejected=Rejected("devices.no_mic"))
+        if self.mic is None and self.headphones is None:
+            return Outcome(state)
+        kept = wanted(state)
+        mic = kept.mic if self.mic is None else self.mic
+        headphones = kept.headphones if self.headphones is None else self.headphones
+        lane = "devices.choose_mic" if self.headphones is None else "devices.choose"
+        if self.mic is None:
+            lane = "devices.choose_headphones"
+        asked = OpenDevices(mic, headphones or None, lane=lane)
+        return Outcome(state, reply_on=asked)
