@@ -17,7 +17,7 @@ SENT = MicVolume(**json.loads(json.dumps(MicVolume.EXAMPLE)))
 def test_the_level_goes_to_windows_and_shows_at_once_and_past_an_end_is_that_end(
     level: float, kept: float
 ) -> None:
-    assert run(VoiceState(), MicVolume(level)) == Outcome(
-        State().put(VoiceState(mic_volume=kept)),
+    assert run(VoiceState(muted=True), MicVolume(level)) == Outcome(
+        State().put(VoiceState(mic_volume=kept, muted=True)),
         effects=(SetMicVolume(kept),),
     )
