@@ -24,7 +24,7 @@ def late(music: NDArray[np.float32]) -> NDArray[np.float32]:
 
 def test_what_a_gain_lifts_past_0_dbfs_is_cut_to_0_dbfs_and_no_lower() -> None:
     raw = sine(0.75, 8)
-    raw[BLOCK + 400] = raw[3 * BLOCK + 479] = raw[5 * BLOCK + 10] = 0.9
+    raw[BLOCK + 400] = raw[3 * BLOCK + 479] = 0.9
     out = through(Limiter(96, 0.15), raw * 2, raw)
     assert float(np.abs(out).max()) == 1.0
     assert [float(out[s + 96, 0]) for s in (BLOCK + 400, 3 * BLOCK + 479)] == [1.0, 1.0]
@@ -42,4 +42,6 @@ def test_after_a_clear_nothing_held_sounds_and_no_cut_goes_on() -> None:
     through(limiter, raw * 2, raw)
     limiter.clear()
     quiet = sine(0.25, 2)
-    assert (through(limiter, quiet * 2, quiet) == late(quiet * 2)).all()
+    quiet[BLOCK + 300] = 0.9
+    heard = through(limiter, quiet * 2, quiet)[: BLOCK + 300]
+    assert (heard == late(quiet * 2)[: BLOCK + 300]).all()

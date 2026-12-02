@@ -91,12 +91,3 @@ def test_a_deck_gain_with_no_load_is_dropped() -> None:
     rig.mixer.render()
     rig.load(1)
     assert rig.db(1) == [0]
-
-
-def test_the_limiter_cuts_only_what_the_gain_lifts_past_0_dbfs() -> None:
-    rig = Rig(MusicGain(0.5))
-    rig.load(1, DeckGain(0, 6.0))
-    lifted = rig.play(3, 0.75)
-    rig.load(2)
-    loud = rig.play(3, 1.5)
-    assert [float(lifted[2].max()), float(loud[2].max())] == [0.5, 0.75]

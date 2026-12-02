@@ -39,7 +39,7 @@ class Limiter:
         np.maximum(self._ceiling, 1.0, out=self._ceiling)
         np.maximum(self._peak, self._ceiling, out=self._peak)
         np.divide(self._ceiling, self._peak, out=asks[ahead:])
-        if min(self._gain[0], asks.min(), self._least[:ahead].min()) == NO_CUT:
+        if min(self._gain[0], asks.min()) == NO_CUT:
             music[:] = held[:BLOCK]
         else:
             self._cut(music)

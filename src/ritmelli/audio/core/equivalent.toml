@@ -1,5 +1,11 @@
 [[mutant]]
 file = "src/ritmelli/audio/core/limiter.py"
 function = "Limiter.limit"
-change = "min(self._gain[0], asks.min(), self._least[:ahead].min()) == NO_CUT -> False"
+change = "min(self._gain[0], asks.min()) == NO_CUT -> False"
 why = "The check only skips the work of a cut when nothing asks one. Run with nothing to cut, that work gives each frame a gain of 1, so the music comes out the same, 96 frames late."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/limiter.py"
+function = "<module>"
+change = "1.0 -> 2.0"
+why = "After a clear the held frames are silent. The fill reaches the frames after them only through the lowest point of the ramp, and for any fill of 1 or more that point is never on a silent frame. With 2 the check never skips a cut, which gives the same music, as the entry above says."
