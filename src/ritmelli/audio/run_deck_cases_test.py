@@ -44,7 +44,7 @@ class Bench(Recorded):
 
     def turn(self, *values: float) -> float:
         self.parts.put(*values)
-        heard = float(self.parts.mixer.render().game[0, 0])
+        heard = float(self.parts.mixer.render().game[-1, 0])
         while self.parts.outbox:
             run.on_event(self.parts.outbox.popleft())
         return heard
