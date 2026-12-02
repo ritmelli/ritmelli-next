@@ -24,7 +24,10 @@ from ritmelli.audio.ring import Lap, Ring, loop
 from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
+    GAIN_RAMP_DB_S,
     LAP_BUCKETS,
+    LIMIT_AHEAD,
+    LIMIT_RELEASE_S,
     M1_LOG_BYTES,
     PUMP_HZ,
     STREAM_AHEAD,
@@ -34,7 +37,15 @@ from ritmelli.audio.tuning import (
 class Metered(Mixer):
     def __init__(self, deck: Deck, levels: Levels, publish: Callable[[], None]) -> None:
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
-        super().__init__([deck], levels, self.inbox, self.outbox)
+        super().__init__(
+            [deck],
+            levels,
+            self.inbox,
+            self.outbox,
+            GAIN_RAMP_DB_S,
+            int(LIMIT_AHEAD),
+            LIMIT_RELEASE_S,
+        )
         self._publish = publish
 
     def render(self) -> Out:

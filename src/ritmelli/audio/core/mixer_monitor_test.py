@@ -7,8 +7,10 @@ from ritmelli.audio.messages import BLOCK, Load, MonitorMusic, MonitorVoice
 def test_the_music_reaches_the_headphones_at_its_level_with_the_game_at_0() -> None:
     parts = Parts(Load(1, 0, 1, 0.0))
     parts.mixer.render()
-    assert parts.deck.put(1, np.tile(np.array([4.0, -4.0], np.float32), (BLOCK, 1)))
+    loud = np.tile(np.array([4.0, -4.0], np.float32), (BLOCK, 1))
+    assert parts.deck.put(1, loud) and parts.deck.put(1, loud)
     parts.inbox.append(MonitorMusic(True, 0.5))
+    parts.mixer.render()
     game, headphones = parts.mixer.render()
     assert headphones is not None
     assert (headphones == [1.0, -1.0]).all()

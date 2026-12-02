@@ -185,3 +185,14 @@ class PresetTaken(AudioEvent):
 @dataclass(frozen=True)
 class Released(AudioEvent):
     stream: str
+
+
+@dataclass(frozen=True)
+class AutoGain(AudioCommand):
+    on: bool
+
+
+@dataclass(frozen=True)
+class DeckGain(AudioCommand):
+    deck: int
+    db: float
