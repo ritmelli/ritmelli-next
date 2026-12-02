@@ -40,7 +40,7 @@
   .desk > .top > #pairing { margin-left: auto; }
   .desk #search .found {
     position: absolute; grid-area: wall; inset: 0;
-    z-index: 1; margin: 0 -10px;
+    margin: 0 -10px;
     display: flex; flex-direction: column; background: Canvas;
   }
   .desk #search .roll { max-height: none; }
