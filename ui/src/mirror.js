@@ -28,7 +28,7 @@
 
 /** @import { Commands, State } from "./contract.js" */
 /** @typedef {"pc" | "phone" | "public"} Role */
-/** @typedef {{frame: number, seconds: number}} Meter */
+/** @typedef {{frame: number, seconds: number, readers: number}} Meter */
 
 const RETRY_MS = [1000, 2000, 4000, 8000];
 const OFFLINE_AFTER_MS = 2500;
