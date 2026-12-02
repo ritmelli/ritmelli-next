@@ -62,6 +62,9 @@ def test_each_port_answers_its_role_from_memory_and_closes_when_stdin_does(
         sent(phone, "search", {"text": "one"}, {})
         talked["skip"] = sent(pc, "skip", {}, {REMOTE: ports["remote"]})
         talked["open"] = phone
+        talked["effects"] = first_state(f"{phone.host}:{phone.port}")["voice"][
+            "effects"
+        ]
         return ""
 
     monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(pipe, "utf-8"))
@@ -69,6 +72,7 @@ def test_each_port_answers_its_role_from_memory_and_closes_when_stdin_does(
     assert mock.main(["--seed", str(seed)]) == 0
     assert talked["skip"] == {"ref": "mock:one", "title": "One"}
     assert talked["open"].sock.recv(1) == b""
+    assert len(talked["effects"]) == 12
 
 
 def test_with_no_seed_stdin_closed_at_once_exits_0_and_leaves_no_thread(
