@@ -1,4 +1,5 @@
 import io
+import os
 import runpy
 import subprocess
 import sys
@@ -16,6 +17,7 @@ OPTIONS = {
     "errors": "replace",
 }
 KILLED = {"capture_output": True, "timeout": 300.0}
+TEMP = ("TMP", "TEMP", "TMPDIR")
 LIST = """seed = '{"note": "Café"}'
 role = "pc"
 size = "1366x768"
@@ -72,6 +74,8 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
         def __init__(self, command: list[str], **options: Any) -> None:
             seed = Path(command[command.index("--seed") + 1]).read_text("utf-8")
             calls.append((command, options, seed))
+            Path(options["env"]["TMP"], "profile").mkdir()
+            self.held = Path(options["env"]["TMP"], "held").open("w")
             self.command = command
             self.returncode = int("#gone" in command or "#slow" in command)
 
@@ -89,15 +93,10 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
     return calls
 
 
-def listed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
-    (tmp_path / "theme.toml").write_text(text, "utf-8")
-    monkeypatch.setattr(theme, "LIST", tmp_path / "theme.toml")
-
-
 def shot(folder: Path, name: str, role: str, size: str, *steps: str) -> list[str]:
     seed, picture = str(folder / f"{name}.json"), str(folder / f"{name}-{size}.png")
     options = ["--seed", seed, "--role", role, "--size", size, "--out", picture]
-    return [sys.executable, SHOT, *options, *steps]
+    return [sys.executable, "-u", SHOT, *options, *steps]
 
 
 def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pass(
@@ -106,7 +105,8 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
     capsys: pytest.CaptureFixture[str],
     ran: Ran,
 ) -> None:
-    listed(tmp_path, monkeypatch, LIST)
+    (tmp_path / "theme.toml").write_text(LIST, "utf-8")
+    monkeypatch.setattr(theme, "LIST", tmp_path / "theme.toml")
     cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="cp1252")
     folder = tmp_path / "shots" / "new"
     assert (theme.main(folder), capsys.readouterr().out) == (1, SAID)
@@ -118,8 +118,12 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
         shot(folder, "slow", "pc", "1366x768", "--click", "#slow"),
         ["taskkill", "/T", "/F", "/PID", "4321"],
     ]
+    temps = [options.pop("env") for _, options, _ in ran[:5]]
     shots = [(OPTIONS, '{"note": "Café"}')] * 5 + [(KILLED, "")]
     assert [(options, seed) for _, options, seed in ran] == shots
+    assert temps == [os.environ | dict.fromkeys(TEMP, env["TMP"]) for env in temps]
+    assert {Path(env["TMP"]).parent for env in temps} == {folder}
+    assert not any(Path(env["TMP"], "profile").exists() for env in temps)
 
 
 def test_a_list_that_only_passes_waits_or_is_out_ends_with_0(
@@ -129,7 +133,8 @@ def test_a_list_that_only_passes_waits_or_is_out_ends_with_0(
     ran: Ran,
 ) -> None:
     later = '[line.later]\nwaits = "#2"\n'
-    listed(tmp_path, monkeypatch, LIST.split("[line.gone]")[0] + later)
+    (tmp_path / "theme.toml").write_text(LIST.split("[line.gone]")[0] + later, "utf-8")
+    monkeypatch.setattr(theme, "LIST", tmp_path / "theme.toml")
     said = "PASS shown 1366x768\nWAITS later #2\n"
     assert (theme.main(tmp_path), capsys.readouterr().out) == (0, said)
 
@@ -141,5 +146,5 @@ def test_the_list_of_v070_runs_through_the_shot_tool_into_the_given_folder(
     with pytest.raises(SystemExit) as ended:
         runpy.run_path(str(Path(__file__).with_name("theme.py")), run_name="__main__")
     assert ended.value.code == 1
-    shots = {(command[1], Path(command[3]).parent) for command, _, _ in ran}
+    shots = {(command[2], Path(command[4]).parent) for command, _, _ in ran}
     assert shots == {(SHOT, tmp_path)}

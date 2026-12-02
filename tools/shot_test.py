@@ -54,6 +54,7 @@ def started(monkeypatch: pytest.MonkeyPatch, fake: str, chrome: str | None) -> S
 
     def popen(command: list[str], **options: Any) -> subprocess.Popen[Any]:
         faked = [sys.executable, "-c", fakes[command[0]], *command[1:]]
+        assert command[0] == sys.executable or options["stdout"] == subprocess.DEVNULL
         made.append((command, real(faked, **options)))
         return made[-1][1]
 

@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import Mapping
 from pathlib import Path
-from subprocess import PIPE
+from subprocess import DEVNULL, PIPE
 from typing import IO, Any, cast
 
 import aiohttp
@@ -258,7 +258,7 @@ async def shoot(argv: list[str], /) -> int:
     with (
         subprocess.Popen([*MOCK, given["--seed"]], stdin=PIPE, stdout=PIPE) as mock,
         tempfile.TemporaryDirectory() as profile,
-        subprocess.Popen(browser(profile), stderr=PIPE) as opened,
+        subprocess.Popen(browser(profile), stdout=DEVNULL, stderr=PIPE) as opened,
     ):
         try:
             ports = json.loads(cast(IO[bytes], mock.stdout).readline())

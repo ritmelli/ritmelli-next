@@ -1,6 +1,8 @@
 import io
+import os
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any, cast
@@ -15,20 +17,22 @@ def shot(name: str, size: str, line: dict[str, Any], folder: Path, /) -> str:
     seed.write_text(line["seed"], "utf-8")
     given = ["--seed", str(seed), "--role", line["role"], "--size", size]
     out = ["--out", str(folder / f"{name}-{size}.png")]
-    command = [sys.executable, str(SHOT), *given, *out, *line["steps"]]
-    child = subprocess.Popen(
-        command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding="utf-8",
-        errors="replace",
-    )
-    try:
-        output = child.communicate(timeout=SHOT_TIMEOUT)[0]
-    except subprocess.TimeoutExpired:
-        tree = ["taskkill", "/T", "/F", "/PID", str(child.pid)]
-        subprocess.run(tree, capture_output=True, timeout=SHOT_TIMEOUT)
-        output = child.communicate()[0] + "FAIL timed out\n"
+    command = [sys.executable, "-u", str(SHOT), *given, *out, *line["steps"]]
+    with tempfile.TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as scratch:
+        child = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            encoding="utf-8",
+            errors="replace",
+            env=os.environ | dict.fromkeys(("TMP", "TEMP", "TMPDIR"), scratch),
+        )
+        try:
+            output = child.communicate(timeout=SHOT_TIMEOUT)[0]
+        except subprocess.TimeoutExpired:
+            tree = ["taskkill", "/T", "/F", "/PID", str(child.pid)]
+            subprocess.run(tree, capture_output=True, timeout=SHOT_TIMEOUT)
+            output = child.communicate()[0] + "FAIL timed out\n"
     if not child.returncode:
         return f"PASS {name} {size}"
     said = output.splitlines()
