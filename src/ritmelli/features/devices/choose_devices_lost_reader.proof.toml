@@ -1,0 +1,10 @@
+[seed.devices]
+reader_lost = true
+reader_reopens = 2
+
+[[step]]
+role = "pc"
+command = "choose_devices"
+args = {mic = "Usb mic"}
+reply = {ok = true}
+state = {"devices.active_mic" = "Usb mic", "devices.reader_lost" = false, "devices.reader_reopens" = 0}

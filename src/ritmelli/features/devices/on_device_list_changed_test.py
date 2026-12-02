@@ -1,4 +1,4 @@
-from dataclasses import astuple
+from dataclasses import astuple, replace
 
 import pytest
 
@@ -15,8 +15,11 @@ NO_PHONES = DeviceListChanged(("Mic",), (), "Mic", None)
 BOTH_MOVED = DeviceListChanged(("Mic", "Usb"), ("Phones", "Buds"), "Usb", "Buds")
 
 
-def _listed(chosen: tuple[str, str], listed: DeviceListChanged) -> State:
-    return State().put(DevicesState(*chosen, None, None, None, *astuple(listed)))
+def _listed(chosen: tuple[str, str], listed: DeviceListChanged, tries: int) -> State:
+    read = listed != NONE_YET
+    fields = astuple(listed)
+    devices = DevicesState(*chosen, None, None, None, *fields, list_read=read)
+    return State().put(replace(devices, list_reopens=tries))
 
 
 @pytest.mark.parametrize(
@@ -36,6 +39,6 @@ def test_a_list_opens_again_when_a_chosen_device_or_a_default_followed_changes(
     after: DeviceListChanged,
     opened: tuple[OpenDevices, ...],
 ) -> None:
-    assert device_list_changed(_listed(chosen, before), after) == Outcome(
-        _listed(chosen, after), effects=opened
+    assert device_list_changed(_listed(chosen, before, 0), after) == Outcome(
+        _listed(chosen, after, len(opened)), effects=opened
     )

@@ -25,11 +25,19 @@ def test_a_choice_that_fails_keeps_the_choice_unsaved_and_opens_it_again(
 
 
 @pytest.mark.parametrize(
-    ("lane", "again"),
-    [(None, (Wait(2.0, lane="devices.again"),)), ("devices.retry", ())],
+    ("lane", "tried", "again"),
+    [
+        (None, 2, (Wait(2.0, lane="devices.again"),)),
+        ("devices.retry", 3, ()),
+        ("devices.reader_reopen", 0, ()),
+    ],
 )
-def test_a_reopen_of_the_rule_that_fails_is_tried_once_more_after_a_turn(
-    lane: str | None, again: tuple[Wait, ...]
+def test_a_reopen_that_fails_waits_a_turn_while_the_list_change_has_tries_left(
+    lane: str | None, tried: int, again: tuple[Wait, ...]
 ) -> None:
     failed = DevicesFailed(OpenDevices("Mic", "Phones", lane=lane), "no Mic")
-    assert devices_failed(OPEN, failed) == Outcome(CLOSED, effects=again)
+    counted = State().put(
+        DevicesState("Mic", "Phones", "Mic", "Phones", list_reopens=tried)
+    )
+    closed = State().put(DevicesState("Mic", "Phones", list_reopens=tried))
+    assert devices_failed(counted, failed) == Outcome(closed, effects=again)
