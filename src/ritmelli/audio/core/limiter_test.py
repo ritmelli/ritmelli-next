@@ -36,6 +36,12 @@ def test_music_with_no_gain_passes_96_frames_late_also_past_0_dbfs() -> None:
     assert (through(Limiter(96, 0.15), music, music) == late(music)).all()
 
 
+def test_a_cut_asks_in_float32_as_v0_7_0_so_1_7_sounds_a_step_under_0_dbfs() -> None:
+    raw = np.full((3 * BLOCK, CHANNELS), 0.85, np.float32)
+    out = through(Limiter(96, 0.15), raw * 2, raw)
+    assert (out[-BLOCK:] == np.nextafter(np.float32(1.0), np.float32(0.0))).all()
+
+
 def test_after_a_clear_nothing_held_sounds_and_no_cut_goes_on() -> None:
     limiter, raw = Limiter(96, 0.15), sine(0.75, 2)
     raw[BLOCK + 470] = 0.9
