@@ -28,9 +28,9 @@ const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
 const PLACE = `<form role="search"><button class="back" type="button" hidden>
 <svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg></button>
-<input type="search" autocomplete="off" enterkeyhint="search"></form>
-<div class="found" hidden><h2></h2><p class="status"></p><p class="error" role="alert"></p>
-<div class="roll"><ul></ul><p class="more"></p></div></div>`;
+<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
+<div class="found" hidden><h2></h2><p class="status" role="status"></p><p class="error" role="alert"></p>
+<div class="roll"><ul></ul><p class="more" aria-live="polite"></p></div></div>`;
 
 /** @param {number} seconds */
 function clock(seconds) {
@@ -163,7 +163,7 @@ export function mount(root, { send, mirror, t }) {
     found.hidden = back.hidden = !looked;
     if (!looked) return;
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
-    heading.textContent = link ? t("search.pastedLink") : t("search.resultsFor", { query: text });
+    heading.title = heading.textContent = link ? t("search.pastedLink") : t("search.resultsFor", { query: text });
     const empty = failed || hits.length ? "" : t("search.noResults");
     status.textContent = busy ? t("search.searching") : link ? t("search.linkHint") : empty;
     error.textContent = failed;
