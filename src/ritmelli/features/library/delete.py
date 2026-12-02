@@ -1,7 +1,8 @@
 """Delete a record from the shelf, and its file. The deck, or a quick sound on top,
 keeps playing it, and the file goes when the sound lets go of it, unless the record is
-saved again first. The record leaves the queue and the history too. A record that left
-the shelf refuses, and so does a delete while the shelf file did not open. As the
+saved again first or the library of v0.7.0 lists the file. The record leaves the queue
+and the history, and stays out of both when it leaves the deck. A record off the shelf
+refuses, and so does a delete while the shelf file did not open. As the
 DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
