@@ -34,16 +34,23 @@ function Get-Runs { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.ex
 function Read-Rite { if (Test-Path -LiteralPath $RiteFile) { Get-Content -LiteralPath $RiteFile -Raw -Encoding UTF8 | ConvertFrom-Json } }
 function Save-Rite($Rite) { $Rite | ConvertTo-Json | Set-Content -LiteralPath $RiteFile -Encoding UTF8 }
 
-# The PC lock, open with no sharing, which Windows closes when this process dies. A failed undo in rito.json holds the
-# PC as the lock does.
+# Windows closes the lock when this process dies.
 function Lock-Pc {
   while ($true) {
     try { $held = [IO.File]::Open($LockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
     catch { if ($_.Exception.InnerException.HResult -ne $SharingViolation) { throw }; $held = $null }
     if ($held -and -not (Read-Rite).failed) { return $held }
     if ($held) { $held.Close() }
-    'waiting: the PC lock is taken, or rito.json holds an undo that failed; again in 1 min'
+    Write-Host "waiting: $(if ($held) { 'rito.json holds an undo that failed' } else { 'the PC lock is taken' }); again in 1 min"
     Start-Sleep 60
+  }
+}
+
+# Before an install, a window, the close of v0.7.0 or a change to the sound: no VR, and nothing that $Plays sees.
+function Wait-Quiet([scriptblock]$Plays = { $false }) {
+  while (($vr = @(Get-Process VRChat, vrserver, vrmonitor, vrcompositor -ErrorAction SilentlyContinue).Name) -or (& $Plays)) {
+    Write-Host "waiting: $(if ($vr) { "VR runs ($vr)" } else { 'v0.7.0 plays' }); again in 5 min"
+    Start-Sleep 300
   }
 }
 
@@ -133,6 +140,7 @@ function Read-Page([string]$Url, [string]$Name) {
 
 # Every process with the folder on its command line: Edge by its profile, and the task with its .cmd.
 function Stop-Under([string]$Folder) {
+  if (-not $Folder) { throw 'Stop-Under needs a folder: an empty one matches every process' }
   Get-CimInstance Win32_Process | Where-Object CommandLine -like "*$Folder*" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
@@ -156,6 +164,7 @@ function Undo-Run($Rite) {
   try { if ($photo) { Copy-Item -Path "$($Rite.draft)\local\Ritmelli\logs\run.*" -Destination $Proof } } catch { $bad += "the copy of run.log: $_" }
   try {
     if ($photo) {
+      Wait-Quiet
       Invoke-Finish | Write-Host
       $now = [ordered]@{}
       Add-Hashes $now 'local|' $Local
@@ -182,7 +191,8 @@ function Undo-Run($Rite) {
         Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object ExecutablePath -eq $Rite.reopen | Sort-Object CreationDate | Select-Object -First 1
       }
       Unregister-ScheduledTask -TaskName "$($Rite.task)-0.7.0" -Confirm:$false
-      if (-not $opened -or (Test-Elevated $opened.ProcessId)) { throw "$($Rite.reopen) did not open in 60 s, or runs elevated" }
+      if (-not $opened) { throw "$($Rite.reopen) did not open in 60 s" }
+      if (Test-Elevated $opened.ProcessId) { throw "$($Rite.reopen) opened elevated, pid $($opened.ProcessId)" }
       Write-Host "v0.7.0 is open again, pid $($opened.ProcessId), not elevated"
     }
   } catch { $bad += "the reopening of v0.7.0: $_" }
@@ -194,7 +204,7 @@ Start-Transcript -LiteralPath $early | Out-Null
 $failed, $rite, $held = $null, $null, $null
 try {
   $at = 'R1'
-  while (Get-Process VRChat, vrserver, vrmonitor, vrcompositor -ErrorAction SilentlyContinue) { 'waiting: VR runs on the PC; again in 5 min'; Start-Sleep 300 }
+  Wait-Quiet
   $held = Lock-Pc
   $note = [Text.Encoding]::UTF8.GetBytes((@{ id = "run_mode.ps1 -Proof $Proof"; pid = $PID; start = (Get-Date).ToString('s') } | ConvertTo-Json -Compress))
   $held.SetLength(0); $held.Write($note, 0, $note.Length); $held.Flush()
@@ -224,7 +234,7 @@ try {
     if ($open.Count -gt 1 -or $old.Name -ne 'ritmelli.exe' -or (Get-Item -LiteralPath $old.ExecutablePath).VersionInfo.ProductVersion -ne '0.7.0') {
       throw "8799 listens by $($old.ExecutablePath), not by v0.7.0 alone"
     }
-    while ((Invoke-RestMethod "$Pc/api/state" -TimeoutSec 5).status -in 'playing', 'buffering') { 'waiting: v0.7.0 plays; again in 5 min'; Start-Sleep 300 }
+    Wait-Quiet { (Invoke-RestMethod "$Pc/api/state" -TimeoutSec 5).status -in 'playing', 'buffering' }
     $rite.reopen = $old.ExecutablePath
     Save-Rite $rite
     $null = Invoke-RestMethod "$Pc/api/shutdown" -Method Post -ContentType 'application/json' -Body '{}'
@@ -243,6 +253,7 @@ try {
   $at = 'R2'
   if (-not (Test-Path -LiteralPath $HookKey)) { $null = New-Item -Path $HookKey }
   $null = New-ItemProperty -LiteralPath $HookKey -Name Manifesto -Value $Hook -PropertyType String -Force
+  Wait-Quiet
   Install $testSetup 0 (Join-Path $Proof 'R2.log')
   $version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
   if ($version -ne $info.version) { throw "after the setup of $($info.version), $exe is $version" }
@@ -261,15 +272,15 @@ try {
   $exits = Join-Path $rite.draft 'exits.txt'
   Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
   $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
+  Wait-Quiet
   Start-AsUser $rite.task $cmd
   $run = Wait-Until 30 { Get-Runs | Where-Object ExecutablePath -eq $exe }
   if (@($run).Count -ne 1) { throw "$(@($run).Count) ritmelli.exe --run of $exe in 30 s, not one" }
   $owner = (Wait-Until 30 { Get-Listeners '127.0.0.1' }).OwningProcess
-  $runs = (Get-Item -LiteralPath $run.ExecutablePath).VersionInfo.ProductVersion
-  if ($owner -ne $run.ProcessId -or $runs -ne $info.version -or (Test-Elevated $run.ProcessId)) {
-    throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe --run is pid $($run.ProcessId), $runs, elevated or not"
+  if ($owner -ne $run.ProcessId -or (Test-Elevated $run.ProcessId)) {
+    throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe --run is pid $($run.ProcessId), elevated: $(Test-Elevated $run.ProcessId)"
   }
-  "R3: PASS: the task opened $exe --run, $runs, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799"
+  "R3: PASS: the task opened $exe --run, $version, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799"
 
   $at = 'R4'
   $caps = Get-Caps $Pc
@@ -282,7 +293,7 @@ try {
   if ($dom -notmatch '<body[^>]* data-role="pc"[^>]* data-ready="1"') { throw 'Edge did not get the page ready as pc in 10 s' }
   $files = @(Get-ChildItem -Path (Join-Path (Split-Path $exe) '_internal\ritmelli\features\voice\effects\*.toml') | ForEach-Object BaseName | Sort-Object)
   $shown = @((Get-PcState).voice.effects.id | Sort-Object)
-  if (-not $files -or "$files" -ne "$shown") { throw "the exe has the voice effects $files, and the state shows $shown" }
+  if ($files.Count -ne 12 -or "$files" -ne "$shown") { throw "the exe has the voice effects $files, and the state shows $shown" }
   $log = Get-Content -LiteralPath "$($rite.draft)\local\Ritmelli\logs\run.log" -TotalCount 1
   if ($log -ne "in memory: $Memory") { throw "run.log begins with '$log', not 'in memory: $Memory'" }
   $window = Find-Window $run.ProcessId
@@ -292,7 +303,7 @@ try {
     "the exe and in the state, run.log '$log', the window '$($window.Current.Name)' in R4-window.png"
 
   $at = 'R5'
-  $url = Wait-Until 10 { (Get-PcState).pairing.home_url }
+  $url = (Get-PcState).pairing.home_url
   if (-not $url) { throw 'the app shows no address on the home network' }
   $site, $ip = ([uri]$url).GetLeftPart('Authority'), ([uri]$url).Host
   $owner = @(Get-Listeners $ip).OwningProcess
@@ -314,6 +325,7 @@ try {
   $caps = Get-Caps $site '-H', $cookie
   $alerts = @(Get-Event -SourceIdentifier alert -ErrorAction SilentlyContinue |
     Where-Object { "$($_.SourceEventArgs.NewEvent.TargetInstance.CommandLine)" -like '*FirewallControlPanel.dll*' })
+  Unregister-Event -SourceIdentifier alert
   if ($caps.role -ne 'phone' -or $alerts) { throw "with the cookie the app answers as $($caps.role); firewall alerts: $($alerts.Count)" }
   "R5: PASS: $site answers as public with only pair, Edge shows the code field in R5-public.png, pair gave the " +
     "HttpOnly cookie, which answers as phone, $exe listens on $ip, and no firewall alert opened"
@@ -325,8 +337,8 @@ try {
   $null = $reading.Handle
   if (-not (Wait-Until 10 { Select-String -LiteralPath $stream -Pattern '^event: state' -Quiet })) { throw 'the phone got no state' }
   $null = Send-Command $Pc 'disconnect' @{ id = $id }
-  if (-not $reading.WaitForExit(10000) -or -not (Select-String -LiteralPath $stream -Pattern '^event: disconnected$' -Quiet)) {
-    throw "the events of the phone did not end with disconnected: $((Get-Content -LiteralPath $stream) -match '^event: ')"
+  if (-not $reading.WaitForExit(10000) -or $reading.ExitCode -ne 0 -or -not (Select-String -LiteralPath $stream -Pattern '^event: disconnected$' -Quiet)) {
+    throw "the events of the phone did not end with disconnected: curl exit $($reading.ExitCode), $((Get-Content -LiteralPath $stream) -match '^event: ')"
   }
   'R6: PASS: disconnect from the pc ended the events of the phone with disconnected'
 

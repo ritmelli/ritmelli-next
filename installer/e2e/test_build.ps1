@@ -11,7 +11,6 @@ function Get-Build([string]$Build) {
   Read-Build $Build
 }
 
-# build-info.json of the build folder, and the path of its setup, refused when the setup is not the one it names.
 function Read-Build([string]$Build) {
   $info = Get-Content -LiteralPath (Join-Path $Build 'build-info.json') -Raw | ConvertFrom-Json
   $name = "Ritmelli-$($info.version)-setup.exe"
