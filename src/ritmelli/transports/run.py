@@ -13,6 +13,8 @@ from aiohttp import web
 
 import ritmelli.features
 from ritmelli.features.queue.state import QueueState
+from ritmelli.features.voice.ops.options import options
+from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Effect, State
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.contract import contract
@@ -59,7 +61,8 @@ async def _closed(runner: web.AppRunner, closing: asyncio.Future[None], /) -> No
 
 def served(port: int, /) -> Served:
     registry = discover(ritmelli.features)
-    state = State().put(QueueState(seed=secrets.randbits(63)))
+    seeded = QueueState(seed=secrets.randbits(63))
+    state = State().put(seeded).put(VoiceState(effects=options()))
     keeper = Keeper(registry, mixed_executors(), state)
     hosts: set[str] = set()
     made = app(keeper, contract(registry), by_address(keeper), hosts)
