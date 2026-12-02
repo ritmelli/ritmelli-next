@@ -1,0 +1,133 @@
+import { said } from "../../texts.js";
+
+/** @import { Commands } from "../../contract.js" */
+/** @import { Tools } from "../../main.js" */
+/** @import { Reply } from "../../send.js" */
+
+const DEFAULT = "default";
+const CABLE = /cable/i;
+const TEXT_VERSION = 2;
+const NO_DEVICES = {
+  chosen_mic: DEFAULT,
+  chosen_headphones: DEFAULT,
+  active_mic: null,
+  active_headphones: null,
+  inputs: [],
+  outputs: [],
+  default_input: null,
+  default_output: null,
+};
+const MARKUP = `
+<button class="open" type="button" data-text="devices.button"></button>
+<dialog aria-labelledby="devices-title"><form method="dialog">
+<h2 id="devices-title" data-text="devices.button"></h2>
+<label><span data-text="devices.mic"></span><select class="mic"></select><small></small></label>
+<label><span data-text="devices.headphones"></span><select class="headphones"></select><small></small></label>
+<p class="tips"><span data-text="devices.same_mic"></span> <span data-text="devices.discordHint"></span>
+<span data-text="welcome.game.push_to_talk"></span></p>
+<div class="usage"><h3 data-text="usage.title"></h3><small></small><button type="button"></button></div>
+<p class="said" role="status"></p>
+<button class="close" data-text="devices.close"></button>
+</form></dialog>`;
+
+/** @param {string} name */
+function real(name) {
+  return !CABLE.test(name);
+}
+
+/**
+ * @param {HTMLSelectElement} select
+ * @param {HTMLOptionElement[]} options
+ * @param {string} chosen
+ * @param {string | null} used
+ */
+function choices(select, options, chosen, used) {
+  select.replaceChildren(...options);
+  select.value = [chosen, used].find((value) => options.some((each) => each.value === value)) ?? DEFAULT;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {Tools} tools
+ */
+export function mount(root, { send, mirror, t }) {
+  const sheet = { rel: "stylesheet", href: new URL("piece.css", import.meta.url).href };
+  document.head.append(Object.assign(document.createElement("link"), sheet));
+  root.innerHTML = MARKUP;
+  for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
+    each.prepend(t(/** @type {string} */ (each.dataset.text)));
+  }
+  const open = /** @type {HTMLButtonElement} */ (root.querySelector(".open"));
+  const dialog = /** @type {HTMLDialogElement} */ (root.querySelector("dialog"));
+  const usage = /** @type {HTMLElement} */ (root.querySelector(".usage"));
+  const toggle = /** @type {HTMLButtonElement} */ (usage.querySelector("button"));
+  const status = /** @type {HTMLElement} */ (root.querySelector(".said"));
+  const [mic, headphones] = root.querySelectorAll("select");
+  const [micUsed, headphonesUsed, usageSaid] = root.querySelectorAll("small");
+  let drawn = "";
+
+  /**
+   * @param {Reply | null} reply
+   * @param {string} done
+   * @param {string} lost
+   */
+  function answered(reply, done, lost) {
+    status.textContent = !reply ? lost : reply.ok ? done : said(reply.error);
+    status.classList.toggle("refused", !reply?.ok);
+  }
+
+  function draw() {
+    const now = mirror.state.devices ?? NO_DEVICES;
+    const seen = JSON.stringify(now);
+    if (seen !== drawn) {
+      drawn = seen;
+      const nothing = t("devices.none");
+      const inputs = now.inputs.filter(real);
+      const own = now.default_input && !real(now.default_input) ? inputs[0] : now.default_input;
+      const ownMic = new Option(t("devices.windows_default", { name: own ?? nothing }), DEFAULT);
+      choices(mic, [ownMic, ...inputs.map((name) => new Option(name))], now.chosen_mic, now.active_mic);
+      const ownOut = new Option(t("devices.windows_default", { name: now.default_output ?? nothing }), DEFAULT);
+      const outputs = now.outputs.filter(real).map((name) => new Option(name));
+      const none = new Option(t("devices.no_headphones"), "");
+      choices(headphones, [ownOut, ...outputs, none], now.chosen_headphones, now.active_headphones);
+      micUsed.textContent = t("devices.in_use", { name: now.active_mic ?? nothing });
+      headphonesUsed.textContent = now.active_headphones
+        ? t("devices.in_use", { name: now.active_headphones })
+        : t("devices.in_use_no_headphones");
+    }
+    const { choice } = mirror.state.telemetry ?? {};
+    usage.hidden = !choice;
+    usageSaid.textContent = t(choice === "on" ? "devices.usage_on" : "devices.usage_off");
+    toggle.textContent = t(choice === "on" ? "devices.usage_stop" : "devices.usage_start");
+  }
+
+  /** @param {Commands["choose_devices"]["args"]} args */
+  async function choose(args) {
+    mic.disabled = headphones.disabled = true;
+    status.textContent = t("devices.switching");
+    status.classList.remove("refused");
+    const reply = await send("choose_devices", args).catch(() => null);
+    mic.disabled = headphones.disabled = false;
+    drawn = "";
+    draw();
+    answered(reply, t("devices.switched"), t("devices.no_reply"));
+  }
+
+  open.addEventListener("click", () => {
+    status.textContent = "";
+    dialog.showModal();
+  });
+  mic.addEventListener("change", () => choose({ mic: mic.value }));
+  headphones.addEventListener("change", () => choose({ headphones: headphones.value }));
+  toggle.addEventListener("click", async () => {
+    const { choice, text_version: version } = mirror.state.telemetry ?? {};
+    const on = choice !== "on";
+    if (on && Number(version) < TEXT_VERSION) {
+      /** @type {HTMLDialogElement} */ (document.querySelector("#usage")).showModal();
+      return;
+    }
+    answered(await send("telemetry", { on }).catch(() => null), "", t("devices.usage_no_reply"));
+  });
+  mirror.subscribe(draw);
+  draw();
+}

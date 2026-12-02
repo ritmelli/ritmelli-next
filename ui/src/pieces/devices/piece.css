@@ -1,0 +1,23 @@
+#devices > button {
+  min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px;
+  background: rgba(255,240,220,.04); border: 1px solid rgba(238,227,207,.28); font-weight: 500;
+}
+#devices dialog {
+  width: min(520px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 0; border-radius: 4px;
+  color-scheme: light; background: #EFE4CB; color: var(--ink);
+}
+#devices dialog::backdrop { background: rgba(20,10,6,.62); }
+#devices form { display: grid; gap: 14px; }
+#devices label, #devices .usage { display: grid; gap: 6px; }
+#devices h2, #devices label > span, #devices h3 { font-family: "Jersey 10", "Archivo", sans-serif; font-weight: 400; }
+#devices h2 { font-size: 37.333px; line-height: 36px; }
+#devices label > span, #devices h3 { font-size: 18.667px; line-height: 1.1; }
+#devices select, #devices dialog button { min-height: 2.75rem; padding: 0 .75rem; }
+#devices select { min-width: 0; }
+#devices small { font-size: .8125rem; color: var(--ink-2); }
+#devices .tips { padding: 10px 12px; font-size: .875rem; background: #E2D3B3; }
+#devices .usage button { justify-self: start; }
+#devices .close { justify-self: end; }
+#devices .said { font-size: .875rem; }
+#devices .said:empty { display: none; }
+#devices .refused { color: #8E1E14; }
