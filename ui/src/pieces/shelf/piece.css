@@ -1,0 +1,46 @@
+#shelf { display: grid; gap: 12px; padding: 16px; }
+#shelf > h2, #shelf .quick h2 {
+  font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ivory-2);
+}
+#shelf .quick { display: grid; gap: 8px; }
+#shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
+#shelf .sound {
+  display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+  border: 1px solid var(--aluminium-dark); border-radius: 999px; background: var(--rosewood-2);
+}
+#shelf .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+#shelf [data-playing] .lamp { background: var(--amber-light); box-shadow: 0 0 6px var(--amber); }
+#shelf .records {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 12px;
+  margin: 0; padding: 0; list-style: none;
+}
+#shelf li { position: relative; }
+#shelf .play {
+  display: grid; align-content: end; gap: 2px; width: 100%; min-height: 6.5rem; padding: 28px 10px 10px;
+  border: 0; border-radius: 6px; text-align: left; background: var(--rosewood-2);
+}
+#shelf [data-on-deck] .play { box-shadow: inset 0 0 0 2px var(--amber); }
+#shelf .key { position: absolute; top: 8px; left: 10px; font-size: .75rem; color: var(--ivory-2); }
+#shelf .title { font-weight: 700; overflow-wrap: anywhere; }
+#shelf .time { font-size: .8125rem; color: var(--ivory-2); }
+#shelf .on-deck { display: none; font-size: .75rem; color: var(--amber); }
+#shelf [data-on-deck] .on-deck { display: block; }
+#shelf .more {
+  position: absolute; top: 2px; right: 2px; width: 36px; height: 36px;
+  border: 0; border-radius: 50%; background: none;
+}
+#shelf .empty { color: var(--ivory-2); }
+#shelf .menu {
+  position-area: bottom span-left; position-try-fallbacks: flip-block; margin: 4px 0; padding: 4px;
+  border: 1px solid var(--aluminium-dark); border-radius: 6px; color: var(--ivory); background: var(--rosewood);
+}
+#shelf .menu button { display: block; width: 100%; padding: 8px 14px; border: 0; text-align: left; background: none; }
+#shelf .delete { color: var(--signal); }
+#shelf dialog {
+  max-width: min(28rem, calc(100vw - 32px)); border: 0; border-radius: 6px;
+  color: var(--ivory); background: var(--rosewood);
+}
+#shelf form { display: grid; gap: 12px; }
+#shelf label { display: grid; gap: 4px; }
+#shelf input { padding: 6px 8px; }
+#shelf form p:last-child { display: flex; justify-content: end; gap: 8px; }

@@ -21,7 +21,10 @@ class Fake(Ring):
         self.calls: list[tuple[str, object]] = []
         self.beat = threading.Event()
         self.spoken: tuple[NDArray[np.float32], ...] = ()
+        self.fx_spoken: tuple[NDArray[np.float32], ...] = ()
         self.hz = 0
+        self.seq = 0
+        self.answer: tuple[int, int] = (0, 0)
 
     def readers(self) -> tuple[int, ...]:
         if self.broken:
@@ -34,6 +37,18 @@ class Fake(Ring):
     def voice(self) -> tuple[tuple[NDArray[np.float32], ...], int]:
         spoken, self.spoken = self.spoken, ()
         return spoken, self.hz
+
+    def voice_fx(self) -> tuple[NDArray[np.float32], ...]:
+        fx_spoken, self.fx_spoken = self.fx_spoken, ()
+        return fx_spoken
+
+    def preset(self, data: bytes) -> int:
+        self.calls.append(("preset", data))
+        self.seq += 2
+        return self.seq
+
+    def preset_state(self) -> tuple[int, int]:
+        return self.answer
 
     def write(self, block: NDArray[np.float32]) -> int:
         self.calls.append(("write", float(block[0, 0])))
@@ -70,6 +85,7 @@ class Render(Mixer):
         self.game = np.zeros((480, 2), np.float32)
         self.headphones: NDArray[np.float32] | None = np.zeros((480, 2), np.float32)
         self.mute = False
+        self.preset = None
         self.broken = False
 
     def render(self) -> Out:

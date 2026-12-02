@@ -30,7 +30,7 @@ def mixed(
 ) -> tuple[Mixer, deque[AudioCommand], deque[AudioEvent]]:
     inbox: deque[AudioCommand] = deque(commands)
     outbox: deque[AudioEvent] = deque()
-    return Mixer([deck], Levels(0.5), inbox, outbox), inbox, outbox
+    return Mixer([deck], Levels(0.5), inbox, outbox, 6.0, 96, 0.15), inbox, outbox
 
 
 def test_a_hundred_blocks_of_480_by_2_from_second_0_reach_second_1() -> None:
@@ -49,7 +49,7 @@ def test_a_load_and_a_gain_by_name_give_started_then_ended_by_name() -> None:
     mixer.render()
     assert deck.put(3, np.ones((480, 2), np.float32))
     deck.end(3, 480)
-    assert float(mixer.render().game[0, 0]) == 0.5
+    assert float(mixer.render().game[-1, 0]) == 0.5
     mixer.render()
     started, ended = outbox
     assert isinstance(started, Started) and isinstance(ended, Ended)

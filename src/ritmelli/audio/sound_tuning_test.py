@@ -58,7 +58,8 @@ def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
     [started] = [event for event, _ in heard if isinstance(event, Started)]
     assert meter is not None and (meter.seconds, meter.ring) == (0.01, False)
     blocks = (meter.frame - started.frame) // BLOCK - 1
-    assert meter.track == pytest.approx(0.5 * 0.85**blocks)
+    first = 0.5 * ((BLOCK - 96) / BLOCK) ** 0.5
+    assert meter.track == pytest.approx(first * 0.85**blocks)
     assert meter.mic == pytest.approx(0.25 * 0.85 ** (meter.frame // BLOCK - 3))
 
 

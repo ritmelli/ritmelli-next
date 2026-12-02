@@ -1,0 +1,9 @@
+order = 7
+group = "personagem"
+compensation_db = 2.2
+name = {pt = "Robô", en = "Robot"}
+stage = [
+    {kind = "ring_mod", hz = 48, mix = 1.0},
+    {kind = "chorus", rate_hz = 0.6, depth = 0.15, delay_ms = 7.0, feedback = 0.0, mix = 0.3},
+    {kind = "gain", db = 3},
+]

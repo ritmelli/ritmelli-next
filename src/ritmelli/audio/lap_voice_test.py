@@ -26,7 +26,7 @@ class Bench:
         self.events = deque[AudioEvent]()
         self.deck = Deck(4)
         levels = Levels(0.5)
-        mixer = Mixer([self.deck], levels, self.inbox, self.events)
+        mixer = Mixer([self.deck], levels, self.inbox, self.events, 6.0, 96, 0.15)
         self.lap = Lap(
             Opener(*rings),
             mixer,
@@ -40,7 +40,7 @@ class Bench:
         self.lap.port = (self.device, 7)
 
     def heard(self) -> list[float]:
-        return [float(block[0, 0]) for block in self.device.blocks if block.any()]
+        return [float(block[-1, 0]) for block in self.device.blocks if block.any()]
 
 
 def test_the_fallback_voice_comes_in_0_2_s_after_the_last_ring_voice() -> None:
