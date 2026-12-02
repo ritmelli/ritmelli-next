@@ -1,0 +1,67 @@
+["deck.no_record"]
+en = "No record on the platter"
+pt = "Nenhum disco no prato"
+
+["deck.status.idle"]
+en = "Stopped"
+pt = "Parado"
+
+["deck.status.loading"]
+en = "Loading"
+pt = "Carregando"
+
+["deck.status.playing"]
+en = "Playing"
+pt = "Tocando"
+
+["deck.status.paused"]
+en = "Paused"
+pt = "Pausado"
+
+["deck.status.ended"]
+en = "Ended"
+pt = "Fim da faixa"
+
+["deck.status.error"]
+en = "Stopped due to an error"
+pt = "Interrompido por erro"
+
+["deck.position"]
+en = "Track position"
+pt = "Posição na faixa"
+
+["deck.play"]
+en = "Play"
+pt = "Tocar"
+
+["deck.pause"]
+en = "Pause"
+pt = "Pausar"
+
+["deck.resume"]
+en = "Resume"
+pt = "Continuar"
+
+["deck.play_again"]
+en = "Play again"
+pt = "Tocar novamente"
+
+["deck.with_space"]
+en = "{action} (Space)"
+pt = "{action} (Espaço)"
+
+["deck.previous"]
+en = "Previous"
+pt = "Anterior"
+
+["deck.next"]
+en = "Next"
+pt = "Próxima"
+
+["deck.shuffle"]
+en = "Shuffle"
+pt = "Aleatório"
+
+["deck.repeat"]
+en = "Repeat"
+pt = "Repetir"
