@@ -1,4 +1,5 @@
 import threading
+import weakref
 
 from ritmelli.audio import run
 from ritmelli.audio.core.mixer import Decoded
@@ -54,12 +55,15 @@ def test_a_quick_sound_that_ends_at_its_seconds_comes_back_with_its_tag() -> Non
 
 def test_the_ninth_and_silence_stop_quick_sounds_with_no_quick_sound_ended() -> None:
     bench = QuickSoundBench()
+    asked = [PlayQuickSound(f"{n}.webm", 15.0, f"shelf:{n}") for n in range(9)]
+    held = [weakref.ref(each) for each in asked]
     for n in range(9):
-        asked = PlayQuickSound(f"{n}.webm", 15.0, f"shelf:{n}")
-        run.play_quick_sound(asked, bench.posted.append)
+        run.play_quick_sound(asked[n], bench.posted.append)
+    asked.clear()
     playing = bench.turn()
     run.silence_quick_sounds(SilenceQuickSounds(), bench.posted.append)
     assert (playing, bench.turn(), bench.posted) == (0.5, 0.0, [])
+    assert [ref() for ref in held] == [None] * 9
 
 
 def test_a_duck_of_37_ms_lasts_1776_frames_of_the_sound() -> None:
