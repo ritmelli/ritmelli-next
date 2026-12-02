@@ -173,6 +173,7 @@ def test_a_mic_that_fails_is_looked_up_again_and_no_pointer_outlives_the_thread(
     first, active = pc.mics[FIRST], list[str | None]([None])
     pc.laps(
         monkeypatch,
+        lambda: None,
         lambda: (active.append(FIRST), setattr(first, "unplugged", True)),
         lambda: setattr(first, "unplugged", False),
         lambda: active.append(SECOND),
