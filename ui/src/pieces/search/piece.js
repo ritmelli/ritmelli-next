@@ -16,8 +16,8 @@ const FEWEST = 3;
 const PAGE = 20;
 const LAST = 200;
 const DRY = 2;
-const LINK = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
-const VIDEO = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
+const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
+const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const SAVE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
@@ -26,13 +26,15 @@ const SAVED = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="1
 <path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#2A1812" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
-const PLACE = `<form role="search"><input type="search" autocomplete="off" enterkeyhint="search"></form>
+const PLACE = `<form role="search"><button class="back" type="button" hidden>
+<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg></button>
+<input type="search" autocomplete="off" enterkeyhint="search"></form>
 <div class="found" hidden><h2></h2><p class="status"></p><p class="error" role="alert"></p>
 <div class="roll"><ul></ul><p class="more"></p></div></div>`;
 
 /** @param {number} seconds */
 function clock(seconds) {
-  const whole = Math.max(0, Math.floor(seconds));
+  const whole = Math.floor(seconds);
   const two = (/** @type {number} */ part) => String(part).padStart(2, "0");
   const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
   return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
@@ -57,7 +59,7 @@ function told(reply) {
  * @returns {Hit}
  */
 function pasted(link) {
-  const video = VIDEO.exec(link)?.[1] ?? link;
+  const video = LINK.exec(link)?.[1] ?? link;
   return { ref: `youtube:${video}`, title: link, duration: null, channel: null, thumb: null };
 }
 
@@ -72,6 +74,7 @@ export function mount(root, { send, mirror, t }) {
   const pick = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
   const input = /** @type {HTMLInputElement} */ (pick("input"));
   const [found, heading, status, error, list, tail] = [".found", "h2", ".status", ".error", "ul", ".more"].map(pick);
+  const [roll, back] = [".roll", ".back"].map(pick);
   const watcher = new IntersectionObserver(
     (seen) => {
       if (seen.some((each) => each.isIntersecting)) next();
@@ -105,13 +108,14 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {string} text */
   async function look(text) {
-    const link = LINK.test(text) ? text : null;
+    const link = PASTED.test(text) ? text : null;
     const hits = link ? [pasted(link)] : looked && !looked.link ? looked.hits : [];
     /** @type {Looked} */
     const now = {
       text, link, hits, busy: !link, failed: "", asked: PAGE, dry: 0, more: false, stuck: false, end: false,
     };
     looked = now;
+    roll.scrollTop = 0;
     draw();
     if (link) return;
     const first = await ask(text, 0);
@@ -125,7 +129,7 @@ export function mount(root, { send, mirror, t }) {
 
   async function next() {
     const now = looked;
-    if (!now || now.link || now.busy || now.more || now.end || now.failed || !now.hits.length) return;
+    if (!now || now.link || now.busy || now.more || now.end || now.failed) return;
     Object.assign(now, { more: true, stuck: false });
     draw();
     const page = await ask(now.text, now.asked);
@@ -148,15 +152,22 @@ export function mount(root, { send, mirror, t }) {
     watcher.observe(tail);
   }
 
+  function close() {
+    clearTimeout(timer);
+    input.value = "";
+    looked = null;
+    draw();
+  }
+
   function draw() {
-    found.hidden = !looked;
+    found.hidden = back.hidden = !looked;
     if (!looked) return;
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
     heading.textContent = link ? t("search.pastedLink") : t("search.resultsFor", { query: text });
     const empty = failed || hits.length ? "" : t("search.noResults");
     status.textContent = busy ? t("search.searching") : link ? t("search.linkHint") : empty;
     error.textContent = failed;
-    const over = end && hits.length && !link && !failed ? t("search.end") : "";
+    const over = end && hits.length ? t("search.end") : "";
     tail.textContent = more ? t("search.loadingMore") : stuck ? t("search.moreFailed") : over;
     if (hits !== drawn) {
       const grown = drawn.length > 0 && drawn.every((hit, at) => hits[at] === hit);
@@ -216,10 +227,11 @@ export function mount(root, { send, mirror, t }) {
 
   input.placeholder = t(mirror.role === "phone" ? "search.promptShort" : "search.prompt");
   input.setAttribute("aria-label", t("search.prompt"));
+  back.setAttribute("aria-label", t("search.backToShelf"));
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const text = input.value.trim();
-    if (LINK.test(text)) look(text);
+    if (PASTED.test(text)) look(text);
     else if (text.length >= FEWEST) {
       timer = setTimeout(() => {
         if (fresh(text)) look(text);
@@ -235,11 +247,8 @@ export function mount(root, { send, mirror, t }) {
     else if (fresh(text)) look(text);
   });
   input.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !looked) return;
-    event.preventDefault();
-    looked = null;
-    draw();
+    if (event.key === "Escape") close();
   });
+  back.addEventListener("click", close);
   mirror.subscribe(mark);
-  watcher.observe(tail);
 }

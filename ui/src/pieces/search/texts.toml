@@ -26,6 +26,10 @@ pt = "Nenhum resultado. Tente outras palavras ou cole o link do vídeo."
 en = "Save the audio from this link to the shelf, or play it now."
 pt = "Salve o áudio deste link na prateleira ou toque-o para ouvir agora."
 
+["search.backToShelf"]
+en = "Back to the shelf"
+pt = "Voltar para a prateleira"
+
 ["search.loadingMore"]
 en = "Loading more results."
 pt = "Carregando mais resultados."

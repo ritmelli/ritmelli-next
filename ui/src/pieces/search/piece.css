@@ -1,5 +1,5 @@
 #search { padding: 12px 16px; }
-#search form { display: flex; max-width: 600px; }
+#search form { display: flex; align-items: center; gap: 4px; max-width: 600px; }
 #search input {
   flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--aluminium-dark); border-radius: 8px;
   background: var(--vinyl); color: var(--ivory); font-size: .9375rem;
@@ -29,19 +29,18 @@
   display: block; overflow: hidden; margin-top: 3px; color: var(--ivory-2); font-size: .8125rem;
   text-overflow: ellipsis; white-space: nowrap;
 }
-#search .save, #search .queue {
+#search .save, #search .queue, #search .back {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
   background: none; color: var(--ivory-2);
 }
-#search li svg { width: 22px; height: 22px; }
+#search li svg, #search .back svg { width: 22px; height: 22px; }
 #search .saved { color: var(--amber); }
 @media (hover: hover) {
-  #search button.line:hover, #search .save:not(:disabled):hover, #search .queue:hover {
+  #search button.line:hover, #search .save:not(:disabled):hover, #search .queue:hover, #search .back:hover {
     background: rgba(255, 240, 220, .06);
   }
 }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
-#search .more:empty { min-height: 0; padding: 0; }
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
 @media (max-width: 720px) {
   #search .line { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: 60px; gap: 12px; }
