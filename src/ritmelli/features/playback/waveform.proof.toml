@@ -1,0 +1,29 @@
+[[step]]
+role = "pc"
+command = "waveform"
+args = {ref = "shelf:r1"}
+reply = {ok = true, data = {columns = ""}}
+
+[[step]]
+role = "pc"
+command = "waveform"
+args = {ref = "youtube:dQw4w9WgXcQ"}
+reply = {ok = true, data = {columns = ""}}
+
+[[step]]
+role = "pc"
+command = "waveform"
+args = {ref = "shelf:mock:missing"}
+reply = {ok = false, status = 409, error = {key = "playback.no_audio_file"}}
+
+[[step]]
+role = "pc"
+command = "waveform"
+args = {ref = "mock:refuse"}
+reply = {ok = false, status = 409, error = {key = "playback.no_waveform", params = {detail = "mock refused"}}}
+
+[[step]]
+role = "pc"
+command = "waveform"
+args = {ref = "mock:broken"}
+reply = {ok = false, status = 409, error = {key = "playback.no_waveform", params = {detail = "mock stream broken"}}}

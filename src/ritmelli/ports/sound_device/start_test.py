@@ -19,9 +19,11 @@ from ritmelli.audio.sound_test import drawer
 from ritmelli.audio.waveform import columns
 from ritmelli.kernel import Event
 from ritmelli.ports.sound_device import start
-from ritmelli.ports.sound_device.effects import DevicesNotOpened
+from ritmelli.ports.sound_device.effects import DeviceListChanged, DevicesNotOpened
 from ritmelli.ports.sound_device.start import SoundSetup
 from ritmelli.ports.sound_device.wasapi import Opened, Wasapi
+from ritmelli.ports.sound_device.watch_test import PLUGGED
+from ritmelli.ports.win_volume.run import devices
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows audio devices")
 
@@ -58,6 +60,7 @@ class Pc:
         self.open_devices = mock.Mock(side_effect=[opened])
         self.target_of_mic = mock.Mock(side_effect=[target])
         self.start_volume = mock.Mock(return_value=mock.Mock())
+        self.watch = mock.Mock(return_value=mock.Mock())
         for name, fake in vars(self).items():
             monkeypatch.setattr(start, name, fake)
         monkeypatch.setattr(start, "_opened", None)
@@ -105,8 +108,13 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     assert until(lambda: bool(drawn))
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
     [(active_mic, post)] = [each.args for each in pc.start_volume.call_args_list]
+    [(read, told)] = [each.args for each in pc.watch.call_args_list]
     active = active_mic()
     stop()
+    told(PLUGGED)
+    listed = DeviceListChanged(**PLUGGED._asdict())
+    watched = (read, posted[-1], pc.watch.return_value.call_count)
+    assert watched == (devices, listed, 1)
     assert isinstance(posted[0], DeckStarted) and posted[0].of is load
     at_12_khz = encoded(columns(music(0.5).mean(axis=1), 12000))
     assert drawn == [WaveformDrawn(DrawWaveform("b.webm"), at_12_khz)]

@@ -29,6 +29,7 @@ from ritmelli.audio.messages import (
     DryOut,
     Loop,
     QuickSoundDone,
+    QuickSoundPlay,
     RingFailed,
 )
 from ritmelli.audio.ring import Lap, Ring, loop
@@ -173,6 +174,10 @@ class Sound:
         with self._asking:
             self._asked.append((stream, done))
             self._asking.notify()
+
+    def quick_sound(self, token: int, stream: str, seconds: float) -> None:
+        self.bank.load(token, stream, seconds)
+        self.send(QuickSoundPlay(token, token))
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))

@@ -1,0 +1,13 @@
+[[step]]
+role = "phone"
+command = "mic_volume"
+args = {level = -0.5}
+reply = {ok = true}
+state = {"voice.mic_volume" = 0.0}
+
+[[step]]
+role = "pc"
+command = "mic_volume"
+args = {level = 2.0}
+reply = {ok = true}
+state = {"voice.mic_volume" = 1.0}
