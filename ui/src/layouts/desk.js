@@ -8,15 +8,37 @@ import { mount as shutdown } from "../pieces/shutdown/piece.js";
 
 /** @import { Tools } from "../main.js" */
 
-const PLACES = ["deck", "queue", "search", "mix", "shelf", "pairing", "welcome", "usage", "offline", "shutdown"];
+const AREAS = {
+  top: ["search", "pairing", "shutdown"],
+  turntable: ["deck"],
+  receiver: ["mix"],
+  wall: ["queue", "shelf"],
+};
+const OVER = ["welcome", "usage", "offline"];
+
+const sheet = Object.assign(document.createElement("link"), {
+  rel: "stylesheet",
+  href: new URL("desk.css", import.meta.url).href,
+});
+document.head.append(sheet);
+await new Promise((done) => {
+  sheet.onload = sheet.onerror = done;
+});
 
 /**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
 export function mount(root, tools) {
-  const places = Object.fromEntries(PLACES.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
-  root.append(...Object.values(places));
+  const ids = [...Object.values(AREAS).flat(), ...OVER];
+  const places = Object.fromEntries(ids.map((id) => [id, Object.assign(document.createElement("section"), { id })]));
+  const desk = Object.assign(document.createElement("div"), { className: "desk" });
+  for (const [name, inside] of Object.entries(AREAS)) {
+    const area = Object.assign(document.createElement("div"), { className: name });
+    area.append(...inside.map((id) => places[id]));
+    desk.append(area);
+  }
+  root.append(desk, ...OVER.map((id) => places[id]));
   mix(places.mix, tools);
   offline(places.offline, tools);
   pairing(places.pairing, tools);
