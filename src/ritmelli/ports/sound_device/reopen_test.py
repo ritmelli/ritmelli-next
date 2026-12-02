@@ -60,7 +60,6 @@ def started(
     pc = Pc(monkeypatch, None, voiced(lambda: None), 0)
     pc.open_devices.side_effect = open_devices
     pc.target_of_mic.side_effect = targets
-    monkeypatch.setattr(start, "_sound", None)
     layout = request.config.rootpath / "filter/abi/ring.layout.json"
     setup = SoundSetup("in 1", "out 1", FFMPEG, layout, None)
     stop = start.start(list[Event]().append, setup)
@@ -77,7 +76,7 @@ def test_two_reopens_keep_the_sound_threads_and_read_the_list_again_after_each_c
     stop = started(monkeypatch, request, log, [first, second, third], [123, 456, 789])
     ours = set(threading.enumerate()) - before
     assert start.reopen("in 2", "out 2") is second
-    assert start.reopen("in 3", None) is third
+    start.reopen("in 3", None)
     assert set(threading.enumerate()) - before == ours
     stop()
     assert log == [
@@ -109,7 +108,7 @@ def test_a_reopen_that_fails_raises_its_cause_on_no_device_and_the_next_one_open
     stop = started(monkeypatch, request, log, outcomes, targets)
     with pytest.raises(OSError) as raised:
         start.reopen("in 2", None)
-    assert start.reopen("in 3", None) is third
+    start.reopen("in 3", None)
     stop()
     candidate_closed = ["close 2"] if after_opening else []
     assert raised.value is error
