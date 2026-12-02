@@ -4,6 +4,9 @@ from mutate_test import every_change
 
 ARGUMENTS = """TEXT = raw.decode("utf-8", errors="replace")
 NAMES = tuple(name for name in names)
+ROW = Row(
+    abc, d
+)
 
 
 class Progressed(Event, feature="library"):
@@ -15,7 +18,10 @@ planted.py:1: <module>: 'utf-8' -> *()
 planted.py:1: <module>: errors='replace' -> **{}
 planted.py:2: <module>: NAMES = tuple((name for name in names)) -> pass
 planted.py:2: <module>: (name for name in names) -> ()
-planted.py:5: Progressed: feature='library' -> **{}
+planted.py:3: <module>: ROW = Row(abc, d) -> pass
+planted.py:4: <module>: abc -> *()
+planted.py:4: <module>: d -> *()
+planted.py:8: Progressed: feature='library' -> **{}
 """
 CHAIN = """NAME = name.replace("-", "_").lower()
 log.append(NAME)

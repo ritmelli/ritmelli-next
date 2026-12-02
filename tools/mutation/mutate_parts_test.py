@@ -4,7 +4,7 @@ from mutate_test import every_change
 
 PATTERNS = r"""SEPARATOR = re.compile(r"\s[-\u2014]\s|\|")
 VERSION = re.compile(r"\b(?:live|remix|8d)\b")
-SWAPPED = re.sub("x|[^y]", "a|b", TEXT)
+SWAPPED = re.sub("x|[^y]|[^)z]", "a|b", TEXT)
 OTHER = other("a|b")
 NAMED = re.compile(PATTERN)
 """
@@ -21,11 +21,14 @@ planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> *()
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:remix|8d)\\b'
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:live|8d)\\b'
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:live|remix)\\b'
-planted.py:3: <module>: SWAPPED = re.sub('x|[^y]', 'a|b', TEXT) -> pass
-planted.py:3: <module>: re.sub('x|[^y]', 'a|b', TEXT) -> re
-planted.py:3: <module>: 'x|[^y]' -> *()
-planted.py:3: <module>: 'x|[^y]' -> '[^y]'
-planted.py:3: <module>: 'x|[^y]' -> 'x'
+planted.py:3: <module>: SWAPPED = re.sub('x|[^y]|[^)z]', 'a|b', TEXT) -> pass
+planted.py:3: <module>: re.sub('x|[^y]|[^)z]', 'a|b', TEXT) -> re
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> *()
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> 'x|[^y]|[^z]'
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> 'x|[^y]|[^)]'
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> '[^y]|[^)z]'
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> 'x|[^)z]'
+planted.py:3: <module>: 'x|[^y]|[^)z]' -> 'x|[^y]'
 planted.py:3: <module>: 'a|b' -> *()
 planted.py:3: <module>: TEXT -> *()
 planted.py:4: <module>: OTHER = other('a|b') -> pass

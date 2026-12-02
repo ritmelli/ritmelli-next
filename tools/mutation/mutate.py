@@ -131,7 +131,7 @@ def calls(parent: ast.AST, field: str, node: Node) -> Iterator[ast.AST]:
     if field == "args":
         func = cast(ast.Call, parent).func
         sole = (node.lineno, node.col_offset) == (func.end_lineno, func.end_col_offset)
-        yield ast.Tuple([], ast.Load()) if sole else NO_ARGUMENTS.args[0]
+        yield ast.Tuple([]) if sole else NO_ARGUMENTS.args[0]
     if field == "keywords":
         yield NO_ARGUMENTS.keywords[0]
     if isinstance(node, ast.Call) and not isinstance(parent, ast.Expr):
