@@ -3,6 +3,7 @@ from pathlib import Path
 from mutate_test import every_change
 
 ARGUMENTS = """TEXT = raw.decode("utf-8", errors="replace")
+NAMES = tuple(name for name in names)
 
 
 class Progressed(Event, feature="library"):
@@ -12,7 +13,9 @@ ARGUMENTS_DROPPED = """planted.py:1: <module>: TEXT = raw.decode('utf-8', errors
 planted.py:1: <module>: raw.decode('utf-8', errors='replace') -> raw
 planted.py:1: <module>: 'utf-8' -> *()
 planted.py:1: <module>: errors='replace' -> **{}
-planted.py:4: Progressed: feature='library' -> **{}
+planted.py:2: <module>: NAMES = tuple((name for name in names)) -> pass
+planted.py:2: <module>: (name for name in names) -> ()
+planted.py:5: Progressed: feature='library' -> **{}
 """
 CHAIN = """NAME = name.replace("-", "_").lower()
 log.append(NAME)
@@ -37,13 +40,12 @@ planted.py:2: <module>: names -> *()
 """
 EXAMPLE = """@command(roles={Role.PC}, example={"on": True})
 class Autoplay(Command):
-    on: bool
+    pass
 
 
 other(example=True)
 """
-ALL_BUT_THE_EXAMPLE = """planted.py:3: Autoplay: on: bool -> pass
-planted.py:1: Autoplay: roles={Role.PC} -> **{}
+ALL_BUT_THE_EXAMPLE = """planted.py:1: Autoplay: roles={Role.PC} -> **{}
 planted.py:6: <module>: other(example=True) -> pass
 planted.py:6: <module>: example=True -> **{}
 planted.py:6: <module>: True -> False

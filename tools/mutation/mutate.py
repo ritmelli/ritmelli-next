@@ -26,7 +26,7 @@ SWAP: dict[Comparison, Comparison] = {**dict(PAIRS), **{b: a for a, b in PAIRS}}
 NO_CONTEXT = ast.parse("__import__('contextlib').nullcontext()", mode="eval").body
 NO_ARGUMENTS = cast(ast.Call, ast.parse("f(*(), **{})", mode="eval").body)
 LIST = ast.parse("list", mode="eval").body
-SYMBOL = re.compile(r"\\(?:u....|.)|\(\?:|.")
+SYMBOL = re.compile(r"\\(?:u....|.)|\(\?:|\[\^?|.")
 Node = ast.stmt | ast.expr | ast.keyword | ast.pattern
 Site = tuple[str, ast.AST, str, Node]
 GIT_TIMEOUT = 60.0
@@ -129,7 +129,9 @@ def entries(field: str, node: ast.AST, lines: set[int]) -> Iterator[ast.AST]:
 
 def calls(parent: ast.AST, field: str, node: Node) -> Iterator[ast.AST]:
     if field == "args":
-        yield NO_ARGUMENTS.args[0]
+        func = cast(ast.Call, parent).func
+        sole = (node.lineno, node.col_offset) == (func.end_lineno, func.end_col_offset)
+        yield ast.Tuple([], ast.Load()) if sole else NO_ARGUMENTS.args[0]
     if field == "keywords":
         yield NO_ARGUMENTS.keywords[0]
     if isinstance(node, ast.Call) and not isinstance(parent, ast.Expr):
@@ -139,7 +141,7 @@ def calls(parent: ast.AST, field: str, node: Node) -> Iterator[ast.AST]:
             yield ast.Call(LIST, [node.args[0]], [])
 
 
-def pairs(node: Node) -> Iterator[ast.AST]:
+def subpatterns(node: Node) -> Iterator[ast.AST]:
     if isinstance(node, ast.MatchClass):
         for i in range(len(node.kwd_attrs)):
             names = [*node.kwd_attrs[:i], *node.kwd_attrs[i + 1 :]]
@@ -169,7 +171,7 @@ def cuts(pattern: str) -> list[tuple[int, int]]:
         elif members is not None:
             found += members if len(members) > 1 else []
             members = None
-        elif text == "[":
+        elif text[0] == "[":
             members = []
         elif text[0] == "(":
             groups.append([span[1]])
@@ -245,7 +247,7 @@ def survivors(
             *swaps(node),
             *entries(field, node, lines),
             *calls(parent, field, node),
-            *pairs(node),
+            *subpatterns(node),
             *parts(parent, node),
         ]
         for new in map(ast.unparse, made):

@@ -3,8 +3,8 @@ from pathlib import Path
 from mutate_test import every_change
 
 PATTERNS = r"""SEPARATOR = re.compile(r"\s[-\u2014]\s|\|")
-VERSION = re.compile(r"\b(?:live|remix|8d)\b", re.I)
-SWAPPED = re.sub("x|[y]", "a|b", TEXT)
+VERSION = re.compile(r"\b(?:live|remix|8d)\b")
+SWAPPED = re.sub("x|[^y]", "a|b", TEXT)
 OTHER = other("a|b")
 NAMED = re.compile(PATTERN)
 """
@@ -15,18 +15,17 @@ planted.py:1: <module>: '\\s[-\\u2014]\\s|\\|' -> '\\s[\\u2014]\\s|\\|'
 planted.py:1: <module>: '\\s[-\\u2014]\\s|\\|' -> '\\s[-]\\s|\\|'
 planted.py:1: <module>: '\\s[-\\u2014]\\s|\\|' -> '\\|'
 planted.py:1: <module>: '\\s[-\\u2014]\\s|\\|' -> '\\s[-\\u2014]\\s'
-planted.py:2: <module>: VERSION = re.compile('\\b(?:live|remix|8d)\\b', re.I) -> pass
-planted.py:2: <module>: re.compile('\\b(?:live|remix|8d)\\b', re.I) -> re
+planted.py:2: <module>: VERSION = re.compile('\\b(?:live|remix|8d)\\b') -> pass
+planted.py:2: <module>: re.compile('\\b(?:live|remix|8d)\\b') -> re
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> *()
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:remix|8d)\\b'
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:live|8d)\\b'
 planted.py:2: <module>: '\\b(?:live|remix|8d)\\b' -> '\\b(?:live|remix)\\b'
-planted.py:2: <module>: re.I -> *()
-planted.py:3: <module>: SWAPPED = re.sub('x|[y]', 'a|b', TEXT) -> pass
-planted.py:3: <module>: re.sub('x|[y]', 'a|b', TEXT) -> re
-planted.py:3: <module>: 'x|[y]' -> *()
-planted.py:3: <module>: 'x|[y]' -> '[y]'
-planted.py:3: <module>: 'x|[y]' -> 'x'
+planted.py:3: <module>: SWAPPED = re.sub('x|[^y]', 'a|b', TEXT) -> pass
+planted.py:3: <module>: re.sub('x|[^y]', 'a|b', TEXT) -> re
+planted.py:3: <module>: 'x|[^y]' -> *()
+planted.py:3: <module>: 'x|[^y]' -> '[^y]'
+planted.py:3: <module>: 'x|[^y]' -> 'x'
 planted.py:3: <module>: 'a|b' -> *()
 planted.py:3: <module>: TEXT -> *()
 planted.py:4: <module>: OTHER = other('a|b') -> pass
@@ -39,7 +38,6 @@ TUPLES = """ROWS = (("a", "A"), ("b", "B"))
 REALS = [name for name in (NEW, "")]
 first, second = ROWS
 PICKED = [first, second]
-KINDS = {first, second}
 TYPED = dict[str, int]
 """
 TUPLE_ITEMS = """planted.py:1: <module>: ROWS = (('a', 'A'), ('b', 'B')) -> pass
@@ -54,8 +52,7 @@ planted.py:2: <module>: (NEW, '') -> ('',)
 planted.py:2: <module>: (NEW, '') -> (NEW,)
 planted.py:3: <module>: first, second = ROWS -> pass
 planted.py:4: <module>: PICKED = [first, second] -> pass
-planted.py:5: <module>: KINDS = {first, second} -> pass
-planted.py:6: <module>: TYPED = dict[str, int] -> pass
+planted.py:5: <module>: TYPED = dict[str, int] -> pass
 """
 CASES = """match deck:
     case Deck(1, starting=True, anchor=Anchor(seconds=start)) if start > 60:

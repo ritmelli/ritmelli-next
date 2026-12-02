@@ -57,3 +57,15 @@ file = "src/ritmelli/audio/core/mixer.py"
 function = "Mixer.__init__"
 change = "False -> True"
 why = "Only _play reads _loop, and only for a deck that Load filled, after Load set it to False."
+
+[[mutant]]
+file = "tools/mutation/mutate.py"
+function = "calls"
+change = "ast.Load() -> *()"
+why = "The empty tuple only goes to ast.unparse, which never reads its ctx."
+
+[[mutant]]
+file = "tools/mutation/mutate.py"
+function = "calls"
+change = "ast.Load() -> ast"
+why = "The empty tuple only goes to ast.unparse, which never reads its ctx."
