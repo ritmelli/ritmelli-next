@@ -26,7 +26,7 @@ def test_a_quick_sound_plays_over_the_music_once_ready_then_is_done() -> None:
     parts.slots.update({3: Decoded(None), 4: sound(0)})
     parts.mixer.render()
     parts.put(0.25, 0.25, 0.25, 0.25)
-    heard = [float(parts.mixer.render().game[0, 0])]
+    heard = [float(parts.mixer.render().game[-1, 0])]
     parts.slots[3].audio = sound(720).audio
     heard.append(float(parts.mixer.render().game[479, 0]))
     game = parts.mixer.render().game
@@ -39,10 +39,12 @@ def test_a_quick_sound_plays_over_the_music_once_ready_then_is_done() -> None:
 
 
 def test_a_duck_ramps_down_in_a_block_and_back_at_its_frame_with_no_event() -> None:
-    parts = Parts(MusicGain(1.0), Load(1, 0, 1, 0.0))
+    parts = Parts(Load(1, 0, 1, 0.0))
     parts.mixer.render()
     parts.put(1.0, 1.0, 1.0, 1.0)
-    parts.inbox.append(DuckGame(20.0, 2 * BLOCK))
+    parts.mixer.render()
+    parts.put(1.0)
+    parts.inbox.extend([MusicGain(1.0), DuckGame(20.0, 2 * BLOCK)])
     heard = list[tuple[float, float, float]]()
     for _ in range(4):
         game = parts.mixer.render().game
