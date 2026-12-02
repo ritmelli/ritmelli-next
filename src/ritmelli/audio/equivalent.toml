@@ -15,3 +15,9 @@ file = "src/ritmelli/audio/ring.py"
 function = "Lap.__init__"
 change = "False -> True"
 why = "_listen and _fallback read _fx_on only with a ring, and the first lap with a ring sets it to False before: _aimed starts at None, so target != self._aimed holds."
+
+[[mutant]]
+file = "src/ritmelli/audio/sound.py"
+function = "Sound._decoded"
+change = "0.0 -> 1.0"
+why = "A file is read from its start, and the write keeps the columns in the order they come and leaves out the number of the first one, the only thing a start of 1.0 changes."

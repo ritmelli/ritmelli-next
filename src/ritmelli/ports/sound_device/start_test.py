@@ -51,6 +51,7 @@ class Pc:
         self.sound_thread = mock.Mock(return_value=mock.Mock())
         self.open_existing = mock.Mock(return_value=mapping)
         self.decoder = mock.Mock(return_value=opener(Tape(music(0.5), None)))
+        self.waveform_decoder = mock.Mock()
         self.open_devices = mock.Mock(side_effect=[opened])
         self.target_of_mic = mock.Mock(side_effect=[target])
         for name, fake in vars(self).items():
@@ -103,7 +104,8 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     sd = sys.modules["sounddevice"]
     assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", "out 1", 8)]
     assert pc.target_of_mic.call_args_list == [mock.call(UMC)]
-    assert pc.decoder.call_args_list == [mock.call(FFMPEG)]
+    ffmpeg = [mock.call(FFMPEG)]
+    assert pc.decoder.call_args_list == pc.waveform_decoder.call_args_list == ffmpeg
     ring = mock.call(mapping.layout.map, mapping.layout.size)
     assert pc.open_existing.call_args_list == [ring]
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1

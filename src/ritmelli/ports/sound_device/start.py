@@ -7,7 +7,8 @@ from ritmelli.audio.run import attach, on_event
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.tuning import MIC_MAX
 from ritmelli.kernel import Emit
-from ritmelli.ports.ffmpeg.run import decoder
+from ritmelli.ports.ffmpeg.run import decoder, waveform_decoder
+from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
 from ritmelli.ports.sound_device.effects import DevicesNotOpened
@@ -50,7 +51,13 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
             raise
 
     sound = Sound(
-        open_ring, decoder(setup.ffmpeg), sound_thread, on_event, setup.m1_log
+        open_ring,
+        decoder(setup.ffmpeg),
+        waveform_decoder(setup.ffmpeg),
+        int(WAVE_RATE),
+        sound_thread,
+        on_event,
+        setup.m1_log,
     )
     import sounddevice as sd
 

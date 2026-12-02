@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.device import Memory
-from ritmelli.audio.feeder import Feed
+from ritmelli.audio.feeder import Decoder, Feed
 from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
 from ritmelli.audio.messages import (
     BLOCK,
@@ -51,6 +51,11 @@ class Realtime(list[str]):
         return lambda: self.append("undo")
 
 
+def drawer(*decoders: Decoder | Exception) -> Callable[[str], Decoder]:
+    open_decoder = opener(*decoders)
+    return lambda stream: open_decoder(stream, 0.0)
+
+
 def reading(
     text: str, behind: int
 ) -> tuple[Callable[[], tuple[Ring, Callable[[], None]]], NDArray[np.void]]:
@@ -70,7 +75,7 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
     open_ring, record = reading(text, BLOCK)
     heard = Heard()
     tape = opener(Tape(np.full((3000 * BLOCK, 2), 0.5, np.float32), None))
-    sound = Sound(open_ring, tape, Realtime(), heard, None)
+    sound = Sound(open_ring, tape, drawer(), 12000, Realtime(), heard, None)
     assert sound.meter() is None
     sound.use(Memory(), 123)
     sound.start()
@@ -93,7 +98,9 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
 def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -> None:
     first, second, realtime = Frozen(), Frozen(), Realtime()
     tape = opener(first, second)
-    sound = Sound(reading(text, BLOCK)[0], tape, realtime, Heard(), None)
+    sound = Sound(
+        reading(text, BLOCK)[0], tape, drawer(), 12000, realtime, Heard(), None
+    )
     sound.start()
     ours = [t for t in threading.enumerate() if t.name.startswith("ritmelli-")]
     sound.feed(Feed(1, "a.webm", 0.0, False, False))
@@ -106,8 +113,8 @@ def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -
     sound.stop()
     assert (time.monotonic() - began < 1, second.closed.is_set()) == (True, True)
     names = sorted(t.name for t in ours)
-    assert names == ["ritmelli-feeder", "ritmelli-pump", "ritmelli-sound"]
-    assert [(t.daemon, t.is_alive()) for t in ours] == [(True, False)] * 3
+    assert names == [f"ritmelli-{n}" for n in ("feeder", "pump", "sound", "waveform")]
+    assert [(t.daemon, t.is_alive()) for t in ours] == [(True, False)] * 4
     assert realtime == ["enter", "undo"]
 
 
@@ -117,7 +124,9 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
     began, kept, said = time.time(), tmp_path / "m1.jsonl", dict[Path, int]()
     for log in (kept, tmp_path / "gone" / "m1.jsonl"):
         heard, tape = Heard(), opener(Tape(music(0.5), None))
-        sound = Sound(reading(text, 0)[0], tape, Realtime(), heard, log)
+        sound = Sound(
+            reading(text, 0)[0], tape, drawer(), 12000, Realtime(), heard, log
+        )
         sound.start()
         assert heard.wait(DryOut, 2)
         sound.feed(Feed(1, "a.webm", 0.0, False, False))

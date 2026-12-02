@@ -61,7 +61,9 @@ def test_the_columns_are_worked_out_one_second_at_a_time(
 def test_the_accumulator_writes_the_columns_each_second_from_its_start() -> None:
     sound = noise(2.5, 4)
     written: list[tuple[int, NDArray[np.uint8]]] = []
-    accumulator = Accumulator(3.19, lambda first, found: written.append((first, found)))
+    accumulator = Accumulator(
+        3.19, RATE, lambda first, found: written.append((first, found))
+    )
     for block in np.split(sound, len(sound) // BLOCK):
         accumulator.add(block)
     accumulator.flush()

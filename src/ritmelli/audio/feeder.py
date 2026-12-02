@@ -170,7 +170,7 @@ class Feeder:
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
         write = partial(self._write, feed.stream)
-        accumulator = Accumulator(feed.seconds, write) if http else None
+        accumulator = Accumulator(feed.seconds, RATE, write) if http else None
         measuring = Measuring(self._deck, feed)
         frames = 0
         reason = "the decoder gave no audio"
