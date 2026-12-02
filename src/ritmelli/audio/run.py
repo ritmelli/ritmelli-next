@@ -232,7 +232,7 @@ def draw_waveform(effect: DrawWaveform, emit: Emit, /) -> None:
         if columns is None:
             emit(WaveformFailed(effect, reason))
         else:
-            emit(WaveformDrawn(effect, b64encode(columns.tobytes()).decode("ascii")))
+            emit(WaveformDrawn(effect, b64encode(columns).decode()))
 
     _sound().sound.waveform(effect.stream, done)
 
