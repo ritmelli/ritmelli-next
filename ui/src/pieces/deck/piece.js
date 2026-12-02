@@ -46,7 +46,7 @@ function clock(seconds) {
 /** @param {EventTarget | null} target */
 function typing(target) {
   if (!(target instanceof Element)) return false;
-  if (target.closest("textarea, select, [contenteditable='true'], dialog")) return true;
+  if (target.closest("textarea, select, [contenteditable='true']")) return true;
   const field = target.closest("input");
   return field !== null && !UNTYPED.includes(field.type);
 }
@@ -71,6 +71,9 @@ export function mount(root, { send, mirror, t }) {
   let named = "";
   let seen = "";
   let since = 0;
+  let base = 0;
+  let looping = false;
+  let settle = 0;
   let grabbed = true;
   let dragging = false;
 
@@ -93,8 +96,8 @@ export function mount(root, { send, mirror, t }) {
     const deck = mirror.state.playback;
     const length = deck?.track?.duration ?? 0;
     const moving = deck?.status === "playing" && !deck.starting;
-    const seconds = (deck?.anchor?.seconds ?? 0) + (moving ? (performance.now() - since) / 1000 : 0);
-    return deck?.repeat && length ? seconds % length : Math.min(seconds, length);
+    const seconds = base + (moving ? (performance.now() - since) / 1000 : 0);
+    return looping && length ? seconds % length : Math.min(seconds, length);
   }
 
   function tick() {
@@ -109,7 +112,8 @@ export function mount(root, { send, mirror, t }) {
     const deck = mirror.state.playback;
     const status = deck?.status ?? "idle";
     const key = JSON.stringify([deck?.track?.ref, status, deck?.starting, deck?.anchor]);
-    if (key !== seen) [seen, since, dragging] = [key, performance.now(), false];
+    if (key !== seen) [seen, since, base, dragging] = [key, performance.now(), deck?.anchor?.seconds ?? 0, false];
+    if (looping !== Boolean(deck?.repeat)) [base, since, looping] = [position(), performance.now(), Boolean(deck?.repeat)];
     const shown = deck?.error && status !== "playing" ? "error" : status;
     root.dataset.status = shown;
     part("status").textContent = t(`deck.status.${shown}`);
@@ -160,6 +164,7 @@ export function mount(root, { send, mirror, t }) {
     grabbed = true;
   });
   bar.addEventListener("input", () => {
+    clearTimeout(settle);
     dragging = grabbed;
     if (grabbed) elapsed.textContent = clock(bar.valueAsNumber);
     else tick();
@@ -167,12 +172,12 @@ export function mount(root, { send, mirror, t }) {
   bar.addEventListener("change", () => {
     if (!grabbed) return;
     send("seek", { seconds: bar.valueAsNumber }).then(told);
-    setTimeout(() => {
+    settle = setTimeout(() => {
       dragging = false;
     }, SETTLE_MS);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
     if (event.code === "Space") {
       event.preventDefault();
       if (!event.repeat) toggle();
