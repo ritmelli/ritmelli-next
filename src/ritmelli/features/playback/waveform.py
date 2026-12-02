@@ -1,17 +1,23 @@
 """Waveform: the low, mid and high bands of a track, for the DJ visor of the pc.
 A record of the shelf is drawn from its file, and any other track from what the deck
 has read of its stream. The reply holds the columns in base64, and a track with no
-waveform is refused. As `server.py:1978-1985` of `v0.7.0`."""
+waveform is refused. A newer request drops the one still waiting. As
+`server.py:1978-1985` of `v0.7.0`."""
 
 from dataclasses import dataclass
 
-from ritmelli.kernel import Command, Role, command
+from ritmelli.features.playback.on_waveform_drawn import Columns
+from ritmelli.features.playback.ops.find_stream import find_stream
+from ritmelli.kernel import Command, Outcome, Role, State, command
 
 
-@command(roles={Role.PC}, example=None)
+@command(roles={Role.PC}, example={"ref": "shelf:r1"})
 @dataclass(frozen=True)
 class Waveform(Command):
     """ref names the track as the deck and the queue name it: shelf:<id> for a record of
     the shelf, or the ref of a source."""
 
     ref: str
+
+    def apply(self, state: State, /) -> Outcome[Columns]:
+        return Outcome(state, reply_on=find_stream(self.ref, "playback.waveform"))
