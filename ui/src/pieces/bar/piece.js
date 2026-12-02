@@ -60,7 +60,6 @@ export function mount(root, { send, mirror, t }) {
   let thumb = "";
   let ticking = 0;
   mute.title = t("bar.mute");
-  mute.setAttribute("aria-label", mute.title);
 
   function drawTime() {
     const playback = mirror.state.playback;
@@ -78,9 +77,9 @@ export function mount(root, { send, mirror, t }) {
     const over = Boolean(playback?.on_top.length);
     const failed = playback?.error && status !== "playing";
     title.textContent = track?.title ?? t("bar.empty");
-    sub.textContent = !track
-      ? t(library?.shelf.length ? "bar.hint" : "bar.hint_empty")
-      : failed ? t("bar.failed") : track.channel || t("bar.no_channel");
+    sub.textContent = failed ? t("bar.failed")
+      : !track ? t(library?.shelf.length ? "bar.hint" : "bar.hint_empty")
+      : track.channel || t("bar.no_channel");
     open.setAttribute("aria-label", `${t("bar.open")}: ${title.textContent}, ${sub.textContent}`);
     if ((track?.thumb ?? "") !== thumb) {
       thumb = track?.thumb ?? "";
@@ -91,7 +90,6 @@ export function mount(root, { send, mirror, t }) {
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
     play.disabled = !track && !over;
     play.title = t(word);
-    play.setAttribute("aria-label", play.title);
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
     const anchored = `${status} ${playback?.anchor?.frame} ${playback?.anchor?.seconds}`;
     if (anchored !== mark) {
@@ -99,7 +97,7 @@ export function mount(root, { send, mirror, t }) {
       since = performance.now();
     }
     clearInterval(ticking);
-    ticking = status === "playing" ? setInterval(drawTime, TICK_MS) : 0;
+    ticking = status === "playing" && track?.duration ? setInterval(drawTime, TICK_MS) : 0;
     drawTime();
   }
 

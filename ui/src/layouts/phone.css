@@ -17,5 +17,6 @@
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
 body:has(#stage[data-open]) { overflow: hidden; }
+[data-role="phone"]:not(:has(#stage[data-open])) #notice { bottom: calc(var(--bar-height) + 14px + env(safe-area-inset-bottom)); }
 :root:has(#stage[data-open]) { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { #stage { transition: none; } }

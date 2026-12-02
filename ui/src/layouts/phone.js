@@ -9,6 +9,7 @@ const PULL_PX = 160;
 const PULL_SHARE = 0.22;
 const FLICK_PX = 40;
 const FLICK_PX_PER_MS = 0.5;
+const LOAD = performance.timeOrigin;
 const DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
 stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>`;
 
@@ -61,11 +62,22 @@ function pulled(stage, shut) {
     if (!pull || event.pointerId !== pull.id) return;
     const down = event.clientY - pull.y;
     const far = down > Math.min(PULL_PX, innerHeight * PULL_SHARE) || (down > FLICK_PX && pull.speed > FLICK_PX_PER_MS);
-    const pulling = stage.hasAttribute("data-pulling");
     settle();
-    if (pulling && far) shut();
+    if (far) shut();
   });
   stage.addEventListener("pointercancel", settle);
+  /** @param {TouchEvent} event */
+  const swallow = (event) => {
+    if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
+  };
+  const top = () => {
+    const at = stage.scrollTop <= 0;
+    stage.toggleAttribute("data-top", at);
+    if (at) stage.addEventListener("touchmove", swallow, { passive: false });
+    else stage.removeEventListener("touchmove", swallow);
+  };
+  stage.addEventListener("scroll", top, { passive: true });
+  top();
 }
 
 /**
@@ -80,7 +92,6 @@ export function mount(root, tools) {
   stage.setAttribute("aria-label", tools.t("stage.label"));
   const close = Object.assign(document.createElement("button"), { className: "close", type: "button", innerHTML: DOWN });
   close.title = tools.t("stage.close");
-  close.setAttribute("aria-label", close.title);
   const head = document.createElement("header");
   head.append(close);
   stage.append(head, ...STAGE.map(place));
@@ -90,7 +101,6 @@ export function mount(root, tools) {
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");
 
-  let leaving = false;
   /** @param {boolean} on */
   function show(on) {
     stage.toggleAttribute("data-open", on);
@@ -101,22 +111,23 @@ export function mount(root, tools) {
   function shut() {
     if (!stage.hasAttribute("data-open")) return;
     show(false);
-    leaving = true;
     history.back();
   }
+  history.replaceState({ load: LOAD }, "");
   open.addEventListener("click", () => {
-    if (leaving) return;
     stage.scrollTop = 0;
-    history.pushState(null, "");
+    history.pushState({ load: LOAD }, "");
     show(true);
   });
-  addEventListener("popstate", () => {
+  addEventListener("popstate", (event) => {
     if (stage.hasAttribute("data-open")) show(false);
-    leaving = false;
+    if (event.state && event.state.load !== LOAD) history.back();
+  });
+  stage.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    shut();
   });
   close.addEventListener("click", shut);
   pulled(stage, shut);
-  const top = () => stage.toggleAttribute("data-top", stage.scrollTop <= 0);
-  stage.addEventListener("scroll", top, { passive: true });
-  top();
 }
