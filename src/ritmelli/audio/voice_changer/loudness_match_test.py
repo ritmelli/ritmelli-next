@@ -48,6 +48,8 @@ def test_the_gain_climbs_to_the_ceiling_and_a_peak_over_it_cuts_its_block() -> N
     gain = gains(tone(1.0, 3.2), converted)
     assert gain[center(249)] * 0.3 == pytest.approx(0.89)
     assert gain[center(250)] * 0.6 == pytest.approx(0.89)
+    before, cut, after = db(gain[[center(249), center(250), center(251)]])
+    assert after == pytest.approx(cut + 0.4 * (before - cut))
 
 
 def test_a_quiet_converted_voice_under_a_loud_speaker_stays_at_0_db_at_most() -> None:
@@ -56,8 +58,9 @@ def test_a_quiet_converted_voice_under_a_loud_speaker_stays_at_0_db_at_most() ->
 
 
 def test_an_all_zero_converted_batch_stays_at_0_db_with_no_float_error() -> None:
+    silence = np.zeros(int(BATCH), np.float32)
     with np.errstate(all="raise"):
-        gain = gains(tone(0.1, 0.08), np.zeros(int(BATCH), np.float32))
+        gain = gains(silence, silence)
     assert gain.min() == gain.max() == 1.0
 
 
