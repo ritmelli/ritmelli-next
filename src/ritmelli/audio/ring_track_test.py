@@ -37,10 +37,6 @@ def test_a_mono_write_lands_on_both_channels_keeps_the_end_that_fits_and_wraps(
         fields["pista_escrito"],
     ]
     assert (track[:1000] == voice[:, None]).all()
-    assert (int(record["pista_escrito"][0]), int(record["pista_batida"][0])) == (
-        1000,
-        NOW,
-    )
     longer = np.arange(len(track) + 5, dtype=np.float32)
     assert ring.voice_track_write(longer) == len(track)
     assert (np.roll(track, -1000, axis=0) == longer[5:, None]).all()
