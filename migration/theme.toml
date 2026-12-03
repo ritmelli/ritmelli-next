@@ -125,6 +125,10 @@ steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#sear
 role = "phone"
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
+[line.fits-phone-results]
+role = "phone"
+size = "915x412"
+steps = ["--type", "#search input=one", "--expect-style", "#queue:height=32px"]
 [line.fits-long-queue]
 fails = "#838"
 [line.focus]
