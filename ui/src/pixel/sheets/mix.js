@@ -37,7 +37,7 @@ const SCREW_COLORS = {
   d: rgb(120, 112, 104),
   x: rgb(96, 90, 84),
 };
-const MARK = { dark: rgb(80, 74, 68), light: rgb(226, 223, 216) };
+const NOTCH = { dark: rgb(80, 74, 68), light: rgb(226, 223, 216) };
 const RAIL = [rgb(40, 28, 22), rgb(48, 34, 26), rgb(58, 42, 34)];
 const AMBER = [rgb(255, 214, 110), rgb(252, 186, 72), rgb(224, 148, 46)];
 const KNOB = {
@@ -211,8 +211,8 @@ function rail(brush, { column, top, foot }) {
     const y = first + 5 * k;
     for (const [a, b] of [[column - 16, column - 11], [column + 12, column + 17]]) {
       for (let x = a; x < b; x++) {
-        dot(brush, x, y, MARK.dark);
-        dot(brush, x, y + 1, MARK.light);
+        dot(brush, x, y, NOTCH.dark);
+        dot(brush, x, y + 1, NOTCH.light);
       }
     }
   }
