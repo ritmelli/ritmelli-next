@@ -1,11 +1,12 @@
 """Clear: the queue and the built order of shuffle empty. The similar entries of
-autoplay that were in it do not come back in this session.
-See `server.py:1402-1406` of `v0.7.0`.
+autoplay that were in it do not come back in this session, and autoplay asks again for
+the similar tracks of the deck. See `server.py:1402-1406` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.autoplay.state import SimilarAsked
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
@@ -16,4 +17,4 @@ class Clear(Command):
     def apply(self, state: State, /) -> Outcome[Result]:
         queue = state[QueueState]
         left = replace(queue, items=(), built_order=())
-        return Outcome(refuse(state.put(left), queue.items))
+        return Outcome(refuse(state.put(left), queue.items), events=(SimilarAsked(),))

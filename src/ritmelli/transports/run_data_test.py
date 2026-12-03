@@ -17,7 +17,8 @@ from ritmelli.kernel.effect import Executor
 from ritmelli.kernel.keeper import Keeper, Reply
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
-from ritmelli.sources import children
+from ritmelli.sources import children, mock
+from ritmelli.sources.effects import FindSimilar
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
 from ritmelli.transports.run_test import asked, cold, heard
@@ -71,7 +72,12 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
 
     def mixed() -> dict[type[Effect], Executor]:
         made = real_mixed()
-        return {**made, ReadPosition: made[ReadPosition]._replace(run=late)}
+        similar = made[FindSimilar]._replace(run=mock.find_similar)
+        return {
+            **made,
+            ReadPosition: made[ReadPosition]._replace(run=late),
+            FindSimilar: similar,
+        }
 
     def submit(
         keeper: Keeper, name: str, args: Mapping[str, Json], role: Role, id_: str, /

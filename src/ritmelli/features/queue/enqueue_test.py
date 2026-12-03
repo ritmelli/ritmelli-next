@@ -70,7 +70,9 @@ def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -
     video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
     track = Track("youtube:abcdefghijk", "X", 200.0)
     loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
-    left = replace(queue, next_qid=4, seed=6912158355717386040)
+    left = QueueState(
+        (Q1,), shuffle=True, built_order=("q1",), next_qid=4, seed=6912158355717386040
+    )
     assert run(queue, video) == Outcome(
         State().put(left).put(loading),
         effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
