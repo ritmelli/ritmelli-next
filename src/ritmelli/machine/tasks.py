@@ -7,12 +7,21 @@ with v0.7.0 have, and the crossing compares them field by field.
 
 import os
 import tempfile
+import time
 from xml.sax.saxutils import escape
 
+from ritmelli.machine.filter_dll import POWERSHELL
 from ritmelli.machine.installed import MIC_TASK, UPDATE_TASK, system32
 from ritmelli.ports.process.run import run
 
 TIMEOUT_S = 30.0
+RUN_S = 92.0
+POLL_S = 0.5
+STATUS = (
+    "$task = Get-ScheduledTask -TaskPath '{folder}\\' -TaskName '{leaf}'"
+    " -ErrorAction Stop; $info = $task | Get-ScheduledTaskInfo;"
+    ' "$($task.State)|$($info.LastRunTime.Ticks)"'
+)
 
 UPDATE_XML = """<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -99,6 +108,35 @@ def delete(name: str, *, end: bool = False) -> None:
 
 def exists(name: str) -> bool:
     return _schtasks("/query", "/tn", name) == 0
+
+
+def _status(name: str, timeout: float) -> list[str]:
+    folder, _, leaf = name.rpartition("\\")
+    command = STATUS.format(folder=folder, leaf=leaf)
+    code, out = run([system32(POWERSHELL), "-NoProfile", "-Command", command], timeout)
+    if code:
+        raise OSError(f"the task {name} can't be read ({code}): {out.strip()}")
+    return out.split("|")
+
+
+def run_to_end(name: str) -> str | None:
+    end = time.monotonic() + RUN_S
+    try:
+        _, before = _status(name, TIMEOUT_S)
+        code, out = run([system32("schtasks.exe"), "/run", "/tn", name], TIMEOUT_S)
+        if code:
+            return f"schtasks /run failed ({code}): {out.strip()}"
+        while (left := end - time.monotonic()) > 0:
+            try:
+                state, last = _status(name, left)
+            except TimeoutError:
+                break
+            if last != before and state != "Running":
+                return None
+            time.sleep(min(POLL_S, max(end - time.monotonic(), 0)))
+    except OSError as error:
+        return str(error)
+    return f"the task ran past {RUN_S:.0f} s"
 
 
 def disarm(running: str) -> list[str]:

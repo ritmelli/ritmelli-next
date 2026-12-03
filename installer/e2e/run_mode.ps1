@@ -381,6 +381,7 @@ try {
   $library = "$($rite.draft)\local\Ritmelli\library"
   $null = Send-Command $Pc 'play_now' @{ youtube_id = $Video }
   $deck = Wait-Until 60 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "youtube:$Video" } }
+  $played = [DateTime]::UtcNow
   $record = Wait-Until 300 { (Get-PcState).library.shelf | Where-Object youtube_id -eq $Video }
   $file = Get-ChildItem -Path "$library\$Video.*" -ErrorAction SilentlyContinue
   $listed = Select-String -LiteralPath "$library\shelf.json" -Pattern $Video -SimpleMatch -Quiet -ErrorAction SilentlyContinue
@@ -391,14 +392,26 @@ try {
 
   $at = 'R10'
   $link = "https://www.youtube.com/live/$Video"
+  $queued = "youtube:$link shelf:$($record.id)"
+  # Whether the video of R9 still plays or ended, resume and pause leave it paused, so only the two skips move the queue.
+  # An end that the app takes after the resume can leave it ended, or loading the next entry when it comes just after the pause: unless it is paused, the pair goes once more.
+  $null = Send-Command $Pc 'resume'
+  $null = Send-Command $Pc 'pause'
+  if ((Get-PcState).playback.status -ne 'paused') { $null = Send-Command $Pc 'resume'; $null = Send-Command $Pc 'pause' }
   $null = Send-Command $Pc 'save' @{ url = $link }
   $null = Send-Command $Pc 'enqueue' @{ url = $link }
   $null = Send-Command $Pc 'enqueue' @{ id = $record.id }
   $saved = Wait-Until 300 { (Get-PcState).library.downloads | Where-Object { $_.id -eq "youtube:$link" -and $_.status -eq 'done' } }
   if ($saved.record_id -ne $Video) { throw "the save of $link did not end with the record $Video in 300 s" }
+  $before = Get-PcState
+  $front = "$(@($before.queue.items.ref)[0..1])"
+  if ($before.playback.status -ne 'paused' -or $front -ne $queued) {
+    throw "before the skip the deck is $($before.playback.status) and the queue begins with '$front', not paused with '$queued'"
+  }
   $client, $body = [Net.Http.HttpClient]::new(), (@{ text = $Video } | ConvertTo-Json -Compress)
   $searches = foreach ($n in 1, 2) { $client.PostAsync("$Pc/api/command/search", [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')) }
   Start-Sleep -Milliseconds 200
+  $skipped = [DateTime]::UtcNow
   $clock = [Diagnostics.Stopwatch]::StartNew()
   $skip = try { (Send-Command $Pc 'skip').StatusCode } catch { "$_" }
   $took = [math]::Round($clock.Elapsed.TotalSeconds, 1)
@@ -407,7 +420,9 @@ try {
   $shelved = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "shelf:$($record.id)" } }
   if (-not ($linked -and $shelved)) { throw "youtube:$link played: $([bool]$linked); shelf:$($record.id) played: $([bool]$shelved)" }
   "R10: PASS: the save of $link ended with the record $Video, and skip played youtube:$link, then shelf:$($record.id). The " +
-    "skip sent 0.2 s after two searches took $took s and answered $skip"
+    "skip sent 0.2 s after two searches took $took s and answered $skip. R9 saw its deck playing at $($played.ToString('HH:mm:ss')) " +
+    "UTC and that skip at $($skipped.ToString('HH:mm:ss')) UTC, $([math]::Round(($skipped - $played).TotalSeconds)) s later, " +
+    "for a video of $($record.duration) s"
 
   $at = 'R11'
   $shape = $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)

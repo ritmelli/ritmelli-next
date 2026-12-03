@@ -33,13 +33,17 @@ def test_the_texts_of_a_language_are_the_contract_messages_and_each_texts_toml(
     ]
 
 
-def test_the_texts_of_a_language_name_each_voice_effect_from_its_toml(
+def test_the_texts_of_a_language_name_and_describe_each_voice_effect_from_its_toml(
     tmp_path: Path,
 ) -> None:
     worded = [texts({"messages": {}}, tmp_path, lang) for lang in ("en", "pt")]
-    named = {f"effect.{each.id}.name" for each in effects()}
-    assert [set(each) for each in worded] == [named, named]
+    keys = {f"effect.{each.id}.{key}" for each in effects() for key in ("name", "desc")}
+    assert [set(each) for each in worded] == [keys, keys]
     assert [each["effect.radio-policia.name"] for each in worded] == [
         "Police radio",
         "Rádio de polícia",
+    ]
+    assert [each["effect.eco.desc"] for each in worded] == [
+        "Repeats the end of your sentences.",
+        "Repete o final das suas frases.",
     ]

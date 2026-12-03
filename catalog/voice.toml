@@ -30,14 +30,29 @@ monitor_volume = {type = "float", default = "0.8", shown = ["phone"]}
 effect = {type = "str", default = "'none'", shown = ["phone"]}
 effects = {type = "tuple[VoiceEffectOption, ...]", default = "()", shown = ["phone"]}
 pedal = {type = "Pedal | None", default = "None", shown = ["phone"]}
+pedal_voice = {type = "str | None", default = "None", shown = ["phone"]}
+speaker_hz = {type = "float | None", default = "None"}
 rate = {type = "int", default = "48000"}
 asked = {type = "str | None", default = "None"}
 
+[type.EffectLook]
+color = {type = "str"}
+ink = {type = "str"}
+label = {type = "str"}
+font = {type = "Literal['normal', 'narrow', 'wide', 'italic']"}
+finish = {type = "Literal['plain', 'hammered']"}
+icon = {type = "str"}
+enamel = {type = "str"}
+
 [type.Pedal]
-voice = {type = "str"}
+voices = {type = "tuple[str, ...]"}
+step = {type = "Literal['say', 'listening', 'ready'] | None"}
 progress = {type = "float | None"}
+error = {type = "Message | None"}
 
 [type.VoiceEffectOption]
 id = {type = "str"}
 name = {type = "str"}
 group = {type = "str"}
+look = {type = "EffectLook | None", default = "None"}
+latency_ms = {type = "float", default = "0.0"}
