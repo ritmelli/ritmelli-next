@@ -10,6 +10,7 @@ from ritmelli.features.pairing.state import PairingState, Phone, PhoneSeen
 from ritmelli.kernel import Role, State
 from ritmelli.kernel.command import Registry
 from ritmelli.kernel.contract import contract
+from ritmelli.kernel.effect import executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.kernel.keeper_test import started
 from ritmelli.transports import phone
@@ -83,7 +84,8 @@ def test_the_events_of_a_disconnected_phone_say_so_and_end_and_another_phones_go
 ) -> None:
     registry = Registry({"disconnect": Disconnect}, (PairingState,), {})
     state = State().put(PairingState(phones=TWO))
-    keeper = started(request, Keeper(registry, {}, state))
+    found = executors("mock", ("ritmelli.storage",))
+    keeper = started(request, Keeper(registry, found, state))
 
     async def talk(client: Client) -> list[object]:
         url = client.make_url(EVENTS)

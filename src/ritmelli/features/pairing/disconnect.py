@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.features.pairing.state import PairingState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
+from ritmelli.storage.effects import SavePhones
 
 
 @command(roles={Role.PC}, example={"id": "a1b2c3d4"})
@@ -21,4 +22,6 @@ class Disconnect(Command):
         kept = tuple(phone for phone in pairing.phones if phone.id != self.id)
         if kept == pairing.phones:
             return Outcome(state, rejected=Rejected("pairing.already_disconnected"))
-        return Outcome(state.put(replace(pairing, phones=kept)))
+        return Outcome(
+            state.put(replace(pairing, phones=kept)), effects=(SavePhones(kept),)
+        )
