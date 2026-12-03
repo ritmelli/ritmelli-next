@@ -88,9 +88,11 @@ steps = ["--key", "2", "--expect", "#deck .title=Two"]
 [line.8-escape]
 steps = ["--key", "Escape", "--expect", "#deck .status=Stopped"]
 [line.8-escape-results]
-fails = "#860"
-"failing 1366x768" = ["--expect #search .found[hidden]", "--expect #deck .status=Playing"]
-steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing"]
+steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing", "--expect", "#search input:not(:focus)", "--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--key", "Tab", "--key", "Escape", "--expect", "#search input:focus"]
+[line.8-escape-over-results]
+role = "phone"
+size = "390x844"
+steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#shelf li[data-id=r2] .more", "--key", "Escape", "--expect", "#shelf .menu:not(:popover-open)", "--click", "#devices .open", "--key", "Escape", "--expect", "#devices dialog:not([open])", "--click", "#bar .open", "--key", "Escape", "--expect", "#stage:not([data-open])", "--expect", "#search .found:not([hidden])"]
 [line.8-zero]
 waits = "the voice effects piece"
 [line.9-offline]
@@ -102,7 +104,10 @@ steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#dec
 [line.9-deck-error-what-to-do]
 steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Delete the record and download it again."]
 [line.10-turn-off]
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off"]
+[line.10-turn-off-offline]
+steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off", "--offline", "--expect", "#offline:not([hidden]) h2=Ritmelli is off", "--expect", "#shutdown .closing[hidden]"]
 [line.11-voice-effects]
 waits = "the voice effects piece"
 [line.12-panel]
@@ -123,14 +128,20 @@ size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 
 steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mix .mute", "--expect", "#shelf .records li"]
 [line.fits-phone]
 role = "phone"
-fails = "#895"
-"failing 1024x600" = ["fits 1024x600: body goes past the screen"]
-"failing 915x412" = ["fits 915x412: body goes past the screen"]
-"failing 932x430" = ["fits 932x430: body goes past the screen"]
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
+[line.fits-phone-results]
+role = "phone"
+size = "915x412"
+steps = ["--type", "#search input=one", "--expect-style", "#queue:height=32px"]
 [line.fits-long-queue]
-fails = "#838"
+seed = '''{"queue": {"items": [
+  {"qid": "q0", "ref": "mock:one", "title": "One"}, {"qid": "q1", "ref": "mock:one", "title": "One"}, {"qid": "q2", "ref": "mock:one", "title": "One"}, {"qid": "q3", "ref": "mock:one", "title": "One"},
+  {"qid": "q4", "ref": "mock:one", "title": "One"}, {"qid": "q5", "ref": "mock:one", "title": "One"}, {"qid": "q6", "ref": "mock:one", "title": "One"}, {"qid": "q7", "ref": "mock:one", "title": "One"},
+  {"qid": "q8", "ref": "mock:one", "title": "One"}, {"qid": "q9", "ref": "mock:one", "title": "One"}, {"qid": "q10", "ref": "mock:one", "title": "One"}
+]}}'''
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
+steps = ["--expect", "#queue li:nth-child(11)"]
 [line.focus]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
@@ -147,7 +158,7 @@ steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait",
 [line.phone-bar]
 role = "phone"
 size = "390x844"
-steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]"]
+steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect-style", "#app:display=block"]
 [line.phone-volume]
 role = "phone"
 size = "390x844"

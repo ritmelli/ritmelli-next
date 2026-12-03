@@ -86,7 +86,7 @@ const SMALL = {
   ".": [".", ".", ".", ".", ".", ".", "#"],
 };
 /** @type {Readonly<Record<string, readonly string[]>>} */
-const MARKS = { "́": ["..#", ".#."] };
+const DIACRITICS = { "́": ["..#", ".#."] };
 /** @type {Readonly<Record<string, string>>} */
 const ACCENTED = { "á": "á" };
 
@@ -122,7 +122,7 @@ function small(letter) {
   const accented = own(ACCENTED, letter) ?? "";
   const rows = own(SMALL, accented[0] ?? letter);
   if (!rows) return undefined;
-  const mark = own(MARKS, accented[1] ?? "");
+  const mark = own(DIACRITICS, accented[1] ?? "");
   const width = rows[0].length + 1;
   const bits = new Uint8Array(width * rows.length);
   rows.forEach((row, j) => {

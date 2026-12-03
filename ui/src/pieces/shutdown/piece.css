@@ -15,3 +15,15 @@
 #confirm .choices { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
 #confirm button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 7px; font-weight: 600; }
 #confirm .yes { color: #fff; background: #97301F; }
+/* The app is off: the card of v0.7.0 over the whole page, as the offline piece shows it once the connection drops.
+   Out of the flow, it never makes the page taller than the screen. */
+#shutdown .closing {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgba(20, 10, 6, .78);
+}
+#shutdown .card {
+  width: min(560px, 100%); padding: 20px 22px; display: grid; gap: 12px;
+  color: var(--ink); background: #EFE4CB;
+  border: 8px solid #74391A; border-radius: 4px; box-shadow: inset 0 0 0 2px #1A0B04;
+}
+#shutdown .card p { font-size: .9375rem; color: #3f2f24; }

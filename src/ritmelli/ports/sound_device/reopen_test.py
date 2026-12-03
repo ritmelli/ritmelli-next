@@ -76,7 +76,7 @@ def test_two_reopens_keep_the_sound_threads_and_read_the_list_again_after_each_c
     before = set(threading.enumerate())
     stop = started(monkeypatch, request, log, [first, second, third], [123, 456, 789])
     ours = set(threading.enumerate()) - before
-    assert start.reopen("in 2", "out 2") is second
+    assert start.reopen("in 2", "out 2") == (second, 456)
     start.reopen("in 3", None)
     assert set(threading.enumerate()) - before == ours
     stop()

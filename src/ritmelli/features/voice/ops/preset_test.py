@@ -10,6 +10,7 @@ order = 1
 group = "radio"
 compensation_db = -8.6
 name = {pt = "Todas", en = "All"}
+desc = {pt = "Todas", en = "All"}
 stage = [
     {kind = "peak", hz = 1800, gain_db = 6.4, q = 1.2},
     {kind = "low_shelf", hz = 180, gain_db = 3, q = 0.7},
@@ -62,9 +63,8 @@ def numbers(written: bytes) -> list[float]:
 
 
 def chain(*stages: Stage) -> VoiceEffectDefinition:
-    return VoiceEffectDefinition(
-        "test", 1, "radio", "Teste", "Test", 0, stages, (), None
-    )
+    words = ("Teste", "Test", "Teste", "Test")
+    return VoiceEffectDefinition("test", 1, "radio", *words, 0, stages, (), None)
 
 
 @pytest.mark.parametrize("rate", [48000.0, 44100.0])

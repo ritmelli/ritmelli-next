@@ -2,6 +2,7 @@ order = 10
 group = "personagem"
 compensation_db = -10.2
 name = {pt = "Demônio", en = "Demon"}
+desc = {pt = "A sua voz muito mais grave (dez semitons abaixo), com distorção e reverberação.", en = "Your voice, much deeper (ten semitones down), with distortion and reverb."}
 stage = [
     {kind = "pitch", semitones = -10, window = 2048, crossfade = 1024},
     {kind = "distortion", drive_db = 8},

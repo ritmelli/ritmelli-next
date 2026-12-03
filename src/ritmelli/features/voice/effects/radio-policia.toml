@@ -2,6 +2,7 @@ order = 1
 group = "radio"
 compensation_db = -8.6
 name = {pt = "Rádio de polícia", en = "Police radio"}
+desc = {pt = "Voz de rádio com chiado e o bipe de câmbio quando você para de falar.", en = "Radio voice with static and a roger beep when you stop talking."}
 stage = [
     {kind = "radio"},
     {kind = "compressor", threshold_db = -32, ratio = 12, attack_ms = 2, release_ms = 60},

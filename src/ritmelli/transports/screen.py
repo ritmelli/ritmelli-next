@@ -24,9 +24,13 @@ def texts(contract: dict[str, Any], ui: Path, lang: str, /) -> dict[str, str]:
         f"effect.{each.id}.name": {"pt": each.name_pt, "en": each.name_en}
         for each in effects()
     }
+    described = {
+        f"effect.{each.id}.desc": {"pt": each.desc_pt, "en": each.desc_en}
+        for each in effects()
+    }
     return {
         key: text[lang]
-        for table in [contract["messages"], named, *tables]
+        for table in [contract["messages"], named, described, *tables]
         for key, text in table.items()
     }
 
