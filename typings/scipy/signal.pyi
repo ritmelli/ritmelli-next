@@ -24,3 +24,9 @@ def firwin2(
 def minimum_phase(
     h: NDArray[np.float64], method: str, *, half: bool
 ) -> NDArray[np.float64]: ...
+def stft(
+    x: NDArray[np.float32], *, nperseg: int, noverlap: int, boundary: None, padded: bool
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.complex64]]: ...
+def get_window(
+    window: tuple[str, float], Nx: int, fftbins: bool
+) -> NDArray[np.float64]: ...
