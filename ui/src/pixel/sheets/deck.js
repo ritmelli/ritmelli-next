@@ -6,14 +6,19 @@
  * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
  * the screen of the title, the times, the bar and the keys. The texts are in a 5x7 bitmap face, and a letter the face
  * lacks is read from VT323 on its grid.
+ * The label of the record is plain wine, or the cover of the track once its picture loads. The cover sits on a canvas
+ * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
+ * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
+ * loads, and stands when the deck does neither and with reduced motion; it is not painted while the page is hidden.
  * The real elements of the piece stay over the canvas, with the click, the focus, the state and the text: the
  * piece.css makes them transparent once the canvas has data-drawn, and leaves room for the lid. The sheet reads their
- * place and their text, the record and the state from the mirror, and where the arm sits from tonearm.js of the piece.
+ * place and their text, the record, its cover and the state from the mirror, and where the arm sits from tonearm.js of
+ * the piece.
  * dress(root, mirror) draws it on the desk only, and again when the piece changes.
  */
 
 import { needle } from "../../pieces/deck/tonearm.js";
-import { CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
+import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Brush } from "../engine.js" */
@@ -27,6 +32,11 @@ import { CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, do
 /**
  * @typedef {{status: HTMLElement, title: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
  *   keys: HTMLButtonElement[]}} Parts
+ */
+/** @typedef {{src: string, image: HTMLImageElement | null, readable: boolean}} Cover */
+/**
+ * @typedef {{image: HTMLImageElement, radius: number, size: number, big: HTMLCanvasElement, plain: HTMLCanvasElement,
+ *   palette: number[][] | null, frames: ImageData[]}} Label
  */
 
 const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
@@ -47,6 +57,14 @@ const SCROLL_PAUSE_S = 2;
 const BLINK_MS = 450;
 const SCROLL_MS = 1000 / SCROLL_CELLS_S;
 const GRID = { font: '300px "VT323"', unit: 24 };
+const TURN_MS = 1800;
+const TURN_STEPS = 64;
+const TURNING = ["playing", "loading"];
+const COVER_CROP = 0.7;
+const PALETTE = 10;
+const PALETTE_PASSES = 8;
+const RIM_LIGHT = [198, 186, 166];
+const LABEL_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
@@ -696,14 +714,16 @@ function zoomed(brush, zoom, draw) {
 
 /**
  * What does not move: the shadow of the case, the case and the plate, the screws and the knob of the corners when the
- * lid and the keys leave them room, and the platter when the lid has room for it.
+ * lid and the keys leave them room, and the platter when the lid has room for it. Under the canvas of the cover, the
+ * cells of the plain label stay clear.
  * @param {number} W
  * @param {number} H
  * @param {Turntable | null} g
  * @param {number} zoom
  * @param {boolean} corners
+ * @param {Box | null} hole the canvas of the cover, in cells of the turntable
  */
-function still(W, H, g, zoom, corners) {
+function still(W, H, g, zoom, corners, hole) {
   const brush = { cells: new Uint32Array(W * H), width: W, height: H };
   const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
@@ -716,7 +736,134 @@ function still(W, H, g, zoom, corners) {
       r < 1.5 ? OUTLINE : sphere(rgb(228, 222, 210), rgb(255, 252, 244), rgb(176, 168, 154), 4.5, 1.1, 0.42)(dx, dy, r), [1, 2]);
   }
   if (g) zoomed(brush, zoom, (big) => platter(big, g));
+  if (hole) for (let y = hole.y0 * zoom; y < hole.y1 * zoom; y++) for (let x = hole.x0 * zoom; x < hole.x1 * zoom; x++) {
+    if (brush.cells[y * W + x] === LABEL) brush.cells[y * W + x] = 0;
+  }
   return brush.cells;
+}
+
+/**
+ * @param {number} size
+ */
+const square = (size) => Object.assign(document.createElement("canvas"), { width: size, height: size });
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {boolean} [reads]
+ */
+const context = (canvas, reads = false) =>
+  /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d", { willReadFrequently: reads }));
+
+/**
+ * The color of the palette nearest to the pixel at `at`, by a distance that weighs green most and blue least.
+ * @param {Uint8ClampedArray} pixels
+ * @param {number} at
+ * @param {number[][]} palette
+ */
+function nearest(pixels, at, palette) {
+  let best = 0, least = Infinity;
+  palette.forEach(([r, g, b], k) => {
+    const dr = pixels[at] - r, dg = pixels[at + 1] - g, db = pixels[at + 2] - b, d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
+    if (d < least) [least, best] = [d, k];
+  });
+  return best;
+}
+
+/**
+ * The palette of a cover: 10 colors by k-means, from 10 pixels spread over the label, in 8 passes; then each color a
+ * fifth of the way to the light of the rim of the label.
+ * @param {Uint8ClampedArray} pixels
+ */
+function paletteOf(pixels) {
+  const n = pixels.length / 4;
+  const palette = Array.from({ length: PALETTE }, (_, k) => {
+    const at = Math.floor((k + 0.5) / PALETTE * n) * 4;
+    return [pixels[at], pixels[at + 1], pixels[at + 2]];
+  });
+  for (let pass = 0; pass < PALETTE_PASSES; pass++) {
+    const sums = palette.map(() => [0, 0, 0, 0]);
+    for (let at = 0; at < pixels.length; at += 4) {
+      const sum = sums[nearest(pixels, at, palette)];
+      for (let q = 0; q < 3; q++) sum[q] += pixels[at + q];
+      sum[3]++;
+    }
+    sums.forEach(([r, g, b, count], k) => {
+      if (count) palette[k] = [r / count, g / count, b / count];
+    });
+  }
+  return palette.map((color) => color.map((value, q) => value * 0.8 + RIM_LIGHT[q] * 0.2));
+}
+
+/**
+ * The label of a cover: the middle square of the picture, 0.7 of its shorter side, drawn at 4 times the size of the
+ * label, then at 2 times, then at its size with more contrast and saturation; and its palette when the picture lets
+ * its pixels be read.
+ * @param {HTMLImageElement} image
+ * @param {boolean} readable
+ * @param {number} radius the radius of the label, in cells
+ * @returns {Label}
+ */
+function labelOf(image, readable, radius) {
+  const size = Math.ceil(2 * radius) + 2, side = Math.min(image.naturalWidth, image.naturalHeight) * COVER_CROP;
+  const big = square(4 * size), half = square(2 * size), plain = square(size);
+  const [bigPen, halfPen, plainPen] = [context(big), context(half), context(plain, true)];
+  bigPen.imageSmoothingQuality = "high";
+  bigPen.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 4 * size, 4 * size);
+  halfPen.imageSmoothingQuality = "high";
+  halfPen.drawImage(big, 0, 0, 2 * size, 2 * size);
+  plainPen.imageSmoothingQuality = "high";
+  plainPen.filter = "contrast(1.2) saturate(1.3)";
+  plainPen.drawImage(half, 0, 0, size, size);
+  const palette = readable ? paletteOf(plainPen.getImageData(0, 0, size, size).data) : null;
+  return { image, radius, size, big, plain, palette, frames: [] };
+}
+
+/**
+ * Each cell with fewer than 2 of its 8 neighbours in its color takes the color most of them have; the cells of the
+ * edge stay.
+ * @param {Uint8Array} colors
+ * @param {number} size
+ */
+function despeckle(colors, size) {
+  const kept = colors.slice();
+  for (let y = 1; y < size - 1; y++) for (let x = 1; x < size - 1; x++) {
+    const at = y * size + x, around = [];
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) around.push(colors[at + a * size + b]);
+    if (around.filter((color) => color === colors[at]).length >= 2) continue;
+    const count = new Uint8Array(PALETTE);
+    let most = around[0];
+    for (const color of around) if (++count[color] > count[most]) most = color;
+    kept[at] = most;
+  }
+  return kept;
+}
+
+/**
+ * The label with its palette, turned by `step` of the 64 steps of a turn: the big drawing of the cover turned and
+ * brought to the size of the label with more contrast and saturation, each pixel in its nearest color of the palette,
+ * the lone ones in the color around them, and the rim of the label in the mean color at 0.6.
+ * @param {Label} label
+ * @param {number[][]} palette
+ * @param {number} step
+ */
+function frameOf({ big, size, radius }, palette, step) {
+  const pen = context(square(size), true);
+  pen.imageSmoothingQuality = "high";
+  pen.filter = "contrast(1.35) saturate(1.3)";
+  pen.translate(size / 2, size / 2);
+  pen.rotate(step * 2 * Math.PI / TURN_STEPS);
+  pen.drawImage(big, -size / 2, -size / 2, size, size);
+  const image = pen.getImageData(0, 0, size, size), pixels = image.data, n = size * size, mean = [0, 0, 0];
+  despeckle(Uint8Array.from({ length: n }, (_, i) => nearest(pixels, 4 * i, palette)), size).forEach((k, i) => {
+    pixels.set([...palette[k], 255], 4 * i);
+    for (let q = 0; q < 3; q++) mean[q] += palette[k][q];
+  });
+  const rim = mean.map((sum) => sum / n * 0.6);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+    if (r > radius - 1 && r <= radius) pixels.set(rim, 4 * (y * size + x));
+  }
+  return image;
 }
 
 /**
@@ -1074,6 +1221,83 @@ export function dress(root, mirror) {
   let since = 0;
   let ticker = 0;
   let pace = 0;
+  let turns = 0;
+  let turnStart = -1;
+  let step = -1;
+  let spinning = 0;
+  /** @type {Cover} */
+  let cover = { src: "", image: null, readable: false };
+  /** @type {Label | null} */
+  let label = null;
+  let center = [0, 0];
+  const labelCanvas = Object.assign(document.createElement("canvas"), { hidden: true });
+  labelCanvas.setAttribute("aria-hidden", "true");
+  labelCanvas.style.cssText = LABEL_CANVAS;
+
+  /**
+   * Loads the cover as a picture whose pixels can be read, and as a plain picture when that fails.
+   * @param {string} src
+   */
+  function load(src) {
+    cover = { src, image: null, readable: false };
+    /** @param {boolean} readable */
+    const take = (readable) => {
+      const image = Object.assign(new Image(), { crossOrigin: readable ? "anonymous" : null, referrerPolicy: "no-referrer" });
+      image.addEventListener("load", () => {
+        if (cover.src !== src) return;
+        cover = { src, image, readable };
+        redraw();
+      });
+      if (readable) image.addEventListener("error", () => take(false));
+      image.src = src;
+    };
+    if (src) take(true);
+  }
+
+  /** @param {number} now */
+  const turnsAt = (now) => turnStart < 0 ? turns : turns + (now - turnStart) / TURN_MS;
+
+  /**
+   * Starts the turn of the label while the deck plays or loads, and stops it where it is when the deck does neither or
+   * the motion is reduced.
+   * @param {number} now
+   */
+  function steer(now) {
+    const on = TURNING.includes(mirror.state.playback?.status ?? "idle") && !reducedMotion.matches;
+    if (on !== turnStart >= 0) [turns, turnStart] = [turnsAt(now), on ? now : -1];
+  }
+
+  /**
+   * Paints the canvas of the cover when the turn reaches another of its 64 steps, or `again`: with the palette, the
+   * frame of that step; without it, the label turned as a whole, cell by cell.
+   * @param {number} now
+   * @param {boolean} again
+   */
+  function show(now, again) {
+    if (!label) return;
+    const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
+    if (at === step && !again) return;
+    step = at;
+    const pen = context(labelCanvas);
+    if (label.palette) {
+      label.frames[at] ??= frameOf(label, label.palette, at);
+      pen.putImageData(label.frames[at], 0, 0);
+      return;
+    }
+    pen.imageSmoothingEnabled = false;
+    pen.clearRect(0, 0, label.size, label.size);
+    pen.translate(center[0], center[1]);
+    pen.rotate(at * 2 * Math.PI / TURN_STEPS);
+    pen.drawImage(label.plain, -label.size / 2, -label.size / 2);
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  function spin() {
+    const now = performance.now();
+    steer(now);
+    spinning = turnStart >= 0 && label ? requestAnimationFrame(spin) : 0;
+    show(now, false);
+  }
 
   function snap() {
     const r = root.getBoundingClientRect(), x = r.left + scrollX - shiftX, y = r.top + scrollY - shiftY;
@@ -1096,11 +1320,27 @@ export function dress(root, mirror) {
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
+    const thumb = deck?.track?.thumb || "";
+    if (thumb !== cover.src) load(thumb);
+    /** @type {Box | null} */
+    let box = null;
+    if (g?.record && cover.image) {
+      if (label?.image !== cover.image || label.radius !== g.Ri) label = labelOf(cover.image, cover.readable, g.Ri);
+      const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
+      [box, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
+      if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
+      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
+    } else label = null;
+    labelCanvas.hidden = !label;
+    const now = performance.now();
+    steer(now);
+    show(now, true);
+    if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
-    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners].join();
-    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners)];
+    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box)].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box)];
     brush.cells.set(base);
     const title = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     if (title !== named) [named, since] = [title, performance.now()];
@@ -1131,6 +1371,8 @@ export function dress(root, mirror) {
 
   const watcher = new MutationObserver(redraw);
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
+  root.prepend(labelCanvas);
+  reducedMotion.addEventListener("change", redraw);
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   document.fonts.load(GRID.font).then(() => {
