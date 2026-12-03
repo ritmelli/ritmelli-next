@@ -3,9 +3,8 @@
 # are the start of many malware files, and antivirus marks the app with them. First it
 # builds the filter with the same version and writes its sources digest next to it. Then
 # it downloads deno.exe, the ffmpeg.exe that v0.7.0 ships, built for audio alone, and the
-# downbeat model of v0.7.0 into installer\vendor, each checked against its sha256 below:
-# the spec puts the two programs in _internal\bin and the model, as downbeat.onnx, in
-# _internal\models. After the freeze, third_party.py writes the third-party notices into
+# downbeat model of v0.7.0 into installer\vendor, each checked against its sha256 below.
+# After the freeze, third_party.py writes the third-party notices into
 # dist\TERCEIROS.txt. Last, it compiles ritmelli.iss into dist\Ritmelli-<version>-setup.exe.
 # Usage: build.ps1 -Version <x.y.z> [-Channel test]
 #   -Channel test makes a test build, 0.900.N, whose setup refuses a PC without the hook
