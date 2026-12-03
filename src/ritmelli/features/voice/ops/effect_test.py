@@ -3,6 +3,7 @@ from typing import Any
 import pytest
 
 from ritmelli.features.voice.ops.effect import Stage, VoiceEffectDefinition, effect
+from ritmelli.features.voice.state import EffectLook
 
 ECHO = """
 order = 4
@@ -12,19 +13,25 @@ name = {pt = "Eco", en = "Echo"}
 """
 TWO_STAGES = """
 stage = [{kind = "peak", hz = 1800, gain_db = 6, q = 1.2}, {kind = "gain", db = -4}]
-look = {color = "red"}
 """
+LOOK = (
+    'look = {color = "#3B563B", ink = "#EAE0C8", label = "DELAY", font = "wide",'
+    ' finish = "hammered", icon = "spiral", enamel = "#1E642E"}'
+)
 
 
-def test_an_effect_with_no_stage_has_an_empty_chain() -> None:
-    echo = VoiceEffectDefinition("eco", 4, "ambiente", "Eco", "Echo", 2.7, (), ())
+def test_an_effect_with_no_stage_has_an_empty_chain_and_with_no_look_none() -> None:
+    echo = VoiceEffectDefinition("eco", 4, "ambiente", "Eco", "Echo", 2.7, (), (), None)
     assert effect(ECHO, "eco") == echo
 
 
 def test_an_effect_keeps_its_stages_frozen_in_order_and_takes_a_look() -> None:
     peak = Stage("peak", {"hz": 1800, "gain_db": 6, "q": 1.2})
-    echo = effect(ECHO.replace('"ambiente"', '"personagem"') + TWO_STAGES, "eco")
+    echo = effect(ECHO.replace('"ambiente"', '"personagem"') + TWO_STAGES + LOOK, "eco")
     assert echo.stages == (peak, Stage("gain", {"db": -4}))
+    assert echo.look == EffectLook(
+        "#3B563B", "#EAE0C8", "DELAY", "wide", "hammered", "spiral", "#1E642E"
+    )
     for each, field in ((echo, "order"), (echo.stages[0], "kind")):
         with pytest.raises(AttributeError, match="cannot delete field"):
             delattr(each, field)
@@ -49,6 +56,14 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
         ECHO.replace('"Echo"', '"Echo", es = "Eco"'),
         ECHO + "stage = 1",
         ECHO + "extra = 1",
+        ECHO + 'look = {color = "#3B563B"}',
+        ECHO + LOOK.replace('"wide"', '"bold"'),
+        ECHO + LOOK.replace('"hammered"', '"matte"'),
+        ECHO + LOOK.replace('"#3B563B"', '"green"'),
+        ECHO + LOOK.replace('"#EAE0C8"', '"#eae0c8"'),
+        ECHO + LOOK.replace('"#1E642E"', '"#1E642"'),
+        ECHO + LOOK.replace('"spiral"', "1"),
+        ECHO + LOOK.replace("}", ', size = "big"}'),
     )
     for text in broken:
         with pytest.raises(ValueError, match=r"^eco: "):
