@@ -2,6 +2,7 @@ from ritmelli.features.library.state import LibraryState
 from ritmelli.features.playback.ops.errored import errored
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.no_retries import no_retries
 from ritmelli.features.queue.ops.play_failed import play_failed
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.ops.went_on import went_on
@@ -24,4 +25,5 @@ def stream_failed(
         case _:
             if retrying:
                 state, _ = retire(state)
+                state = no_retries(state)
             return play_failed(state, "queue.play_failed", detail=reason)

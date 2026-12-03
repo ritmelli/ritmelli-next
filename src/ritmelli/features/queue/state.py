@@ -39,3 +39,9 @@ class DeckAsked(Event, feature="queue"):
     track: Track
     start: float
     repeat: bool
+
+
+@dataclass(frozen=True)
+class DownloadLost(Event, feature="queue"):
+    ref: str
+    reason: str
