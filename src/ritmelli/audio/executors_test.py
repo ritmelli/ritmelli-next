@@ -23,6 +23,10 @@ RAIL_OF = {
     effects.MuteVoice: "sound",
     effects.SetVoiceMonitor: "sound",
     effects.SetVoiceMonitorGain: "sound",
+    effects.AdoptDeck: "sound",
+    effects.PrepareTransition: "sound",
+    effects.ArmTransition: "sound",
+    effects.DropTransition: "sound",
 }
 FEATURE_OF = {
     effects.DeckStarted: None,
@@ -41,6 +45,11 @@ FEATURE_OF = {
     effects.FileReleased: "library",
     effects.LoudnessMeasured: "library",
     effects.QuickSoundEnded: None,
+    effects.TransitionPlanned: None,
+    effects.TransitionFailed: None,
+    effects.DeckHandedOver: "transition",
+    effects.TransitionEnded: "transition",
+    effects.TransitionMissed: None,
 }
 
 
