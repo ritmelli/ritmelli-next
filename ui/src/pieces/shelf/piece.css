@@ -49,3 +49,20 @@
 #shelf label { display: grid; gap: 4px; }
 #shelf input { padding: 6px 8px; }
 #shelf form p:last-child { display: flex; justify-content: end; gap: 8px; }
+
+/* The wooden box of ui/src/pixel/sheets/quick.js, once piece.js laid its canvas in the quick sounds on the desk: three
+   pads of 50 px to a row, each over the plate of its name, as in v0.7.0. The canvas sits under the HTML; the title and
+   the lamps it draws are transparent, and each name shows on its plate. The section is 4 px wider and taller than the
+   box, for the shadow of the box. */
+#shelf .quick:has(> canvas) { position: relative; isolation: isolate; justify-self: start; padding: 60px 26px 32px 22px; }
+#shelf .quick > canvas { z-index: -1; }
+#shelf .quick:has(> canvas) h2 { position: absolute; opacity: 0; pointer-events: none; }
+#shelf .quick:has(> canvas) .sounds { display: grid; grid-template-columns: repeat(3, 50px); gap: 8px 6px; }
+#shelf .quick:has(> canvas) .sound {
+  display: grid; grid-template: 50px 20px / minmax(0, 1fr); gap: 4px; padding: 0; border: 0; border-radius: 0; background: none;
+}
+#shelf .quick:has(> canvas) .lamp { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; }
+#shelf .quick:has(> canvas) .title {
+  padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+  font-size: 12px; font-stretch: 70%; line-height: 20px; letter-spacing: -.01em; color: var(--ink);
+}
