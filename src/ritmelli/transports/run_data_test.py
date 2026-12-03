@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 import pytest
 
 from ritmelli.audio.effects import PositionRead, ReadPosition
-from ritmelli.kernel import Effect, Emit, Role
+from ritmelli.features.library.state import CoversDue
+from ritmelli.kernel import Effect, Emit, Event, Role
 from ritmelli.kernel.codec import Json
 from ritmelli.kernel.effect import Executor
 from ritmelli.kernel.keeper import Keeper, Reply
@@ -140,3 +141,25 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
         "keeper stopped",
         "closed",
     ]
+
+
+def test_the_covers_are_due_once_after_the_keeper_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    happened: list[object] = []
+    real_start, real_post = Keeper.start, Keeper.post
+
+    def start(keeper: Keeper) -> None:
+        happened.append("keeper started")
+        real_start(keeper)
+
+    def post(keeper: Keeper, event: Event, /) -> None:
+        happened.append(event)
+        real_post(keeper, event)
+
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
+    monkeypatch.setattr(Keeper, "start", start)
+    monkeypatch.setattr(Keeper, "post", post)
+    run.served(0).close()
+    assert happened == ["keeper started", CoversDue()]

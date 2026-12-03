@@ -16,6 +16,7 @@ from typing import NamedTuple, TextIO, cast
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.features.library.state import CoversDue
 from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.voice.ops.options import options
@@ -100,6 +101,7 @@ def served(port: int, /) -> Served:
     )
     keeper.start()
     gc.freeze()
+    keeper.post(CoversDue())
     thread.start()
 
     def close() -> None:
