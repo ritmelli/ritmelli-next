@@ -13,3 +13,7 @@ pt = "Preparando o microfone \"{name}\" para o Ritmelli: o som do computador é 
 ["devices.mic_not_ready"]
 en = "Couldn't prepare the microphone \"{name}\" for Ritmelli, so the music can't reach it. Try reinstalling Ritmelli."
 pt = "O microfone \"{name}\" não ficou pronto para o Ritmelli, e a música não chega a ele. Tente reinstalar o Ritmelli."
+
+["devices.silent"]
+en = "Windows stopped receiving sound from the device \"{name}\". Unplug its USB cable and plug it back in."
+pt = "O Windows parou de receber som do dispositivo \"{name}\". Desconecte o cabo USB dele e conecte novamente."

@@ -159,3 +159,20 @@ def test_a_check_stuck_in_a_driver_ends_the_process_after_the_result(
         "aparelhos": [],
     }
     assert (json.loads(result.read_bytes()), pc.calls[-1]) == (want, ("exit", 1))
+
+
+def test_the_check_of_the_app_runs_on_the_devices_named(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[object] = []
+    found = {"checked": [UMC_IN], "silent": [UMC_IN], "failed": []}
+
+    def run(names: list[str] | None) -> dict[str, list[str]]:
+        asked.append(names)
+        return found
+
+    monkeypatch.setattr(mic_check, "run", run)
+    assert mic_setup.main(["confere", f"--aparelho={UMC_IN}", "--aparelho=-x"]) == 0
+    assert mic_setup.main(["confere"]) == 0
+    assert asked == [[UMC_IN, "-x"], None]
+    assert capsys.readouterr().out == f"{json.dumps(found)}\n" * 2

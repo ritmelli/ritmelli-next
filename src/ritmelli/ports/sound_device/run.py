@@ -1,9 +1,16 @@
+import json
+import sys
 import threading
 
 from ritmelli.kernel import Emit, runs
-from ritmelli.machine.installed import MIC_TASK
+from ritmelli.machine.installed import MIC_MODE, MIC_TASK
+from ritmelli.machine.mic_check import CHECK_MAX_S, recorded
+from ritmelli.machine.mic_setup import device_of
 from ritmelli.machine.tasks import run_to_end
+from ritmelli.ports.process.run import run
 from ritmelli.ports.sound_device.effects import (
+    CheckDevices,
+    DevicesChecked,
     DevicesFailed,
     DevicesOpened,
     MicSetupEnded,
@@ -38,3 +45,32 @@ def run_mic_setup(effect: RunMicSetup, emit: Emit, /) -> None:
         emit(MicSetupEnded(effect, error))
 
     threading.Thread(target=setup, daemon=True).start()
+
+
+def _check_apart(effect: CheckDevices, names: list[str], emit: Emit) -> None:
+    frozen = getattr(sys, "frozen", False)
+    app = [sys.executable] if frozen else [sys.executable, "-m", "ritmelli.app"]
+    named = [f"--aparelho={name}" for name in names]
+    try:
+        _, out = run([*app, MIC_MODE, "confere", *named], CHECK_MAX_S)
+        found = json.loads(out.splitlines()[-1])["silent"]
+        silent = tuple(dict.fromkeys(map(device_of, found)))
+    except Exception as error:
+        print(f"devices: not checked ({error!a})")
+    else:
+        if silent:
+            print(f"devices: silent: {'; '.join(silent)!a}")
+        emit(DevicesChecked(effect, silent))
+
+
+@runs(CheckDevices, rail="devices")
+def check_devices(effect: CheckDevices, emit: Emit, /) -> None:
+    names: list[str] = []
+    if effect.only_recorded:
+        names = recorded()
+        print(f"devices: {len(names)} recorded silent")
+        if not names:
+            return
+    apart = threading.Thread(target=_check_apart, args=(effect, names, emit))
+    apart.daemon = True
+    apart.start()
