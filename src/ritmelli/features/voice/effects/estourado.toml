@@ -2,6 +2,7 @@ order = 12
 group = "personagem"
 compensation_db = -7.4
 name = {pt = "Alto-falante estourado", en = "Blown speaker"}
+desc = {pt = "Distorção intensa, como uma caixa de som no volume máximo.", en = "Heavy distortion, like a speaker turned all the way up."}
 stage = [
     {kind = "half_band_distortion", drive_db = 32, doublings = 2, taps = 63},
     {kind = "lowpass", hz = 5000},

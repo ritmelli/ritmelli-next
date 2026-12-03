@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import cast
 
 CASES = "tools/lint/ruff/*"
+BUILT = "filter/apo/saida/*.dll"
 PAIRS = (
     (ast.Lt, ast.LtE),
     (ast.Gt, ast.GtE),
@@ -263,7 +264,8 @@ def survivors(
 def copied(root: Path, into: Path) -> Path:
     git = ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]
     listed = subprocess.run(git, cwd=root, capture_output=True, timeout=GIT_TIMEOUT)
-    for name in listed.stdout.decode().split("\0"):
+    built = [each.relative_to(root) for each in root.glob(BUILT)]
+    for name in [*listed.stdout.decode().split("\0"), *built]:
         if (root / name).is_file():
             (into / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, into / name)

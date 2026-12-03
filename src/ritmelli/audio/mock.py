@@ -1,17 +1,26 @@
+from dataclasses import replace
+
 from ritmelli.audio.effects import (
+    AdoptDeck,
+    ArmTransition,
     DeckEnded,
     DeckFailed,
+    DeckHandedOver,
     DeckMoved,
     DeckPaused,
     DeckResumed,
     DeckStarted,
     DrawWaveform,
+    DropTransition,
     DuckMusic,
+    Grid,
     LoadDeck,
     MuteVoice,
     PauseDeck,
+    Plan,
     PlayQuickSound,
     PositionRead,
+    PrepareTransition,
     QuickSoundEnded,
     ReadPosition,
     RepeatDeck,
@@ -27,6 +36,9 @@ from ritmelli.audio.effects import (
     SetVoiceMonitorGain,
     SilenceQuickSounds,
     StopDeck,
+    TransitionEnded,
+    TransitionFailed,
+    TransitionPlanned,
     VoicePresetTaken,
     WaveformDrawn,
     WaveformFailed,
@@ -37,6 +49,27 @@ gains: dict[str, float] = {}
 stops: list[StopDeck] = []
 repeats: list[RepeatDeck] = []
 sent: list[Effect] = []
+prepared: list[PrepareTransition] = []
+GRID = Grid(bpm=120.0, period=0.5, phase=0.0, start=0.0, end=20.0)
+FADE = Plan(
+    beat=False,
+    at=0.0,
+    start=0.0,
+    cross=0.0,
+    speed=1.0,
+    held=0.0,
+    ramp=0.0,
+    lift=0.0,
+    fade_out=6.0,
+    fade_in=6.0,
+    hold_out=0.0,
+    in_level=1.0,
+    full_at=6.0,
+    bass=None,
+    grid_out=None,
+    grid_in=None,
+    reason=None,
+)
 
 
 @runs(SetMusicGain, rail="sound")
@@ -147,3 +180,32 @@ def set_voice_monitor(effect: SetVoiceMonitor, _emit: Emit, /) -> None:
 @runs(SetVoiceMonitorGain, rail="sound")
 def set_voice_monitor_gain(effect: SetVoiceMonitorGain, _emit: Emit, /) -> None:
     sent.append(effect)
+
+
+@runs(PrepareTransition, rail="sound")
+def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
+    prepared.append(effect)
+    if effect.load.stream.endswith(":broken"):
+        emit(TransitionFailed(effect, "mock stream broken"))
+    elif effect.load.stream.endswith(":beat"):
+        beat = replace(FADE, beat=True, grid_out=GRID, grid_in=GRID)
+        emit(TransitionPlanned(effect, beat))
+    else:
+        emit(TransitionPlanned(effect, FADE))
+
+
+@runs(ArmTransition, rail="sound")
+def arm_transition(effect: ArmTransition, emit: Emit, /) -> None:
+    if prepared[-1].load.stream.endswith(":handover"):
+        emit(DeckHandedOver(effect, 0, 0.0, 0.0))
+        emit(TransitionEnded(effect, 0, 0.0, True))
+
+
+@runs(DropTransition, rail="sound")
+def drop_transition(effect: DropTransition, _emit: Emit, /) -> None:
+    sent.append(effect)
+
+
+@runs(AdoptDeck, rail="sound")
+def adopt_deck(_effect: AdoptDeck, _emit: Emit, /) -> None:
+    pass

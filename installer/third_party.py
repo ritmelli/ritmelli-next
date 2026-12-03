@@ -18,12 +18,14 @@ freezes the exe, with the python of the build venv:
 A name of no package in the venv and of no folder of COMPONENTS, a package with no
 license text, a folder with a font and no license text, or a library of Python in
 _internal\\ whose text that LICENSE.txt lacks, stops the build rather than ship a
-setup that lacks a notice. The repo keeps a third-party license text only for a part
-that ships without one.
+setup that lacks a notice. A DirectML.dll in _internal\\onnxruntime\\capi of a version
+other than DIRECTML stops it too, rather than ship the terms of another version. The
+repo keeps a third-party license text only for a part that ships without one.
 """
 
 import csv
 import re
+import struct
 import sys
 from collections.abc import Iterable
 from importlib.metadata import (
@@ -36,6 +38,9 @@ from pathlib import Path, PureWindowsPath
 
 OURS = {"ritmelli", "icone", "microfone", "ui"}
 LICENSES = Path(__file__).parent / "licenses"
+DIRECTML = "1.15.4"
+FIXED_FILE_INFO_SIGNATURE = b"\xbd\x04\xef\xfe"
+VERSION_INFO_KEY = "VS_VERSION_INFO".encode("utf-16-le")
 COMPONENTS = (
     (
         "webview/lib",
@@ -51,6 +56,13 @@ COMPONENTS = (
         "FFmpeg",
         "LGPL-2.1-or-later",
         ("ffmpeg-LICENSE.txt", "ffmpeg-SOURCE.txt"),
+    ),
+    (
+        "onnxruntime/capi",
+        "DirectML.dll",
+        "DirectML",
+        "Microsoft DirectML license",
+        ("directml-LICENSE.txt", "directml-NOTICE.txt"),
     ),
     ("models", "downbeat.onnx", "beat_this", "MIT", ("beat_this-LICENSE.txt",)),
 )
@@ -196,7 +208,24 @@ def package_sections(names: set[str]) -> list[Section]:
     return sections
 
 
+def file_version(dll: Path) -> str:
+    data = dll.read_bytes()
+    _signature, _struct_version, minor, major, _revision, build = struct.unpack_from(
+        "<2I4H",
+        data,
+        data.index(FIXED_FILE_INFO_SIGNATURE, data.index(VERSION_INFO_KEY)),
+    )
+    return f"{major}.{minor}.{build}"
+
+
 def component_sections(app: Path) -> list[Section]:
+    directml = app / "_internal" / "onnxruntime" / "capi" / "DirectML.dll"
+    if directml.exists() and (version := file_version(directml)) != DIRECTML:
+        sys.exit(
+            f"{directml} is DirectML {version}, and installer/licenses/directml-* "
+            f"hold the terms of DirectML {DIRECTML}: put there those of the NuGet "
+            f"package Microsoft.AI.DirectML {version}, and set DIRECTML to {version}"
+        )
     return [
         (
             f"{title} ({PureWindowsPath('_internal', folder)})",

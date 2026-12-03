@@ -29,7 +29,7 @@ a = Analysis(
     datas=[(version_file, "."), (icon, "icone"), (os.path.join(ui, "index.html"), "ui"), *filter_files, *data],
     hiddenimports=collect_submodules(
         "ritmelli", filter=lambda name: not any(fnmatchcase(f"{name.split('.')[-1]}.py", t) for t in tests)
-    ),
+    ) + ["pedalboard"],
 )
 numbers = (*map(int, VERSION.split(".")), 0)
 version = VSVersionInfo(

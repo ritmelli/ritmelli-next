@@ -16,6 +16,7 @@ UNFIT_AT_16000 = effect(
     group = "radio"
     compensation_db = 0
     name = {pt = "Teste", en = "Test"}
+    desc = {pt = "Teste", en = "Test"}
     stage = [{kind = "butterworth_highpass", hz = 8000, order = 2}]
     """,
     "locutor",
