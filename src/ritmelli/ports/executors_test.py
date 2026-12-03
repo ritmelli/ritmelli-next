@@ -2,6 +2,7 @@ import pytest
 
 from ritmelli.kernel import Event
 from ritmelli.kernel.effect import executors
+from ritmelli.ports.analysis import effects as analysis
 from ritmelli.ports.clock import effects as clock
 from ritmelli.ports.http import effects as http
 from ritmelli.ports.secret import effects as secret
@@ -10,6 +11,8 @@ from ritmelli.ports.win_volume import effects as win_volume
 from ritmelli.ports.window import effects as window
 
 RAIL_OF = {
+    analysis.AnalyzeTrack: "general",
+    analysis.StopAnalysis: "general",
     clock.Wait: "general",
     http.Post: "general",
     secret.Draw: "general",
@@ -20,6 +23,8 @@ RAIL_OF = {
     window.CloseWindow: "general",
 }
 FEATURE_OF = {
+    analysis.TrackAnalyzed: None,
+    analysis.AnalysisFailed: None,
     clock.Waited: None,
     http.Posted: None,
     http.PostFailed: None,
