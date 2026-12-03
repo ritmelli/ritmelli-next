@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import gc
 import logging
 import secrets
 import socket
@@ -87,6 +88,7 @@ def served(port: int, /) -> Served:
         target=loop.run_until_complete, args=(serving,), daemon=True
     )
     keeper.start()
+    gc.freeze()
     thread.start()
 
     def close() -> None:

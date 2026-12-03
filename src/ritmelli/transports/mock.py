@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import json
 import secrets
 import sys
@@ -127,6 +128,7 @@ def main(args: Sequence[str]) -> int:
     listed = replace(begun[VoiceState], effects=options())
     keeper = Keeper(registry, run, begun.put(listed))
     keeper.start()
+    gc.freeze()
     asyncio.run(_serve(keeper, contract(registry)))
     keeper.stop()
     return 0
