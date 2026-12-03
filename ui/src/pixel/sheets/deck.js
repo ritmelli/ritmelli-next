@@ -407,7 +407,7 @@ function box(brush, x0, y0, x1, y1, face, light, shade, step = 1) {
  * @param {number} dy
  * @param {number} [step]
  */
-function boxShadow(brush, x0, y0, x1, y1, dx, dy, step = 1) {
+export function boxShadow(brush, x0, y0, x1, y1, dx, dy, step = 1) {
   for (let y = y0 + dy; y < y1 + dy; y++) for (let x = x0 + dx; x < x1 + dx; x++) {
     const qx = x - dx, qy = y - dy;
     if (Math.min(qx - x0, x1 - 1 - qx) + Math.min(qy - y0, y1 - 1 - qy) < step) continue;
@@ -496,7 +496,7 @@ function turntableOf(lid, record) {
  * @param {number} b
  * @param {number} [c]
  */
-const hash = (a, b, c = 0) => {
+export const hash = (a, b, c = 0) => {
   const h = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
   return h - Math.floor(h);
 };
@@ -871,7 +871,7 @@ function frameOf({ big, size, radius }, palette, step) {
  * @param {DOMRect} D
  * @returns {Box}
  */
-function rel(element, D) {
+export function rel(element, D) {
   const r = element.getBoundingClientRect();
   return { x0: Math.round((r.left - D.left) / 2), y0: Math.round((r.top - D.top) / 2), x1: Math.round((r.right - D.left) / 2), y1: Math.round((r.bottom - D.top) / 2) };
 }
