@@ -37,7 +37,7 @@ def shot(name: str, size: str, line: dict[str, Any], folder: Path, /) -> str:
         return f"PASS {name} {size}"
     said = output.splitlines()
     failed = [each.removeprefix("FAIL ") for each in said if each.startswith("FAIL ")]
-    issue = line["fails"] if failed == line.get("failing") else ""
+    issue = line["fails"] if failed == line.get(f"failing {size}") else ""
     steps = "".join(f"\n  {each}" for each in said)
     return f"FAIL {name} {size} {issue}".rstrip() + steps
 

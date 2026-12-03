@@ -69,14 +69,16 @@ steps = ["--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--click", "#se
 [line.5-play-now]
 steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--click", "#search button.line", "--expect", "#deck .title=Five"]
 [line.5-save]
-fails = "no ring while the record downloads"
+waits = "a ring on the save button while the save command downloads"
 [line.6-downloads]
-fails = "no piece shows a download"
+waits = "a piece that shows the downloads of the save command"
 [line.7-devices]
 seed = '{"devices": {"inputs": ["Usb mic"], "outputs": ["Speakers"], "default_input": "Usb mic", "default_output": "Speakers", "active_mic": "Usb mic", "active_headphones": "Speakers"}, "telemetry": {"choice": "off", "text_version": "2"}, "window": {"welcome_seen": true}}'
 steps = ["--click", "#devices .open", "--expect", "#devices dialog[open] .mic option=Windows default (Usb mic)", "--expect", "#devices .mic + small=In use: Usb mic", "--expect", "#devices .headphones option:nth-child(2)=Speakers", "--expect", "#devices .headphones option:last-child=None", "--expect", "#devices .headphones + small=In use: Speakers", "--expect", "#devices .tips=choose the same microphone"]
 [line.7-music-reaches-mic]
-fails = "the devices dialog does not say whether the music reaches the microphone"
+fails = "#880"
+"failing 1366x768" = ["--expect #devices .mic + small=The music plays through this microphone."]
+steps = ["--send", "pc", "choose_devices", '{"mic": "Usb mic"}', "--click", "#devices .open", "--expect", "#devices .mic + small=In use: Usb mic", "--expect", "#devices .mic + small=The music plays through this microphone."]
 [line.7-usage-choice]
 steps = ["--click", "#devices .open", "--expect", "#devices .usage small=Ritmelli doesn't send", "--expect", "#devices .usage button=Start sending", "--click", "#devices .usage button", "--expect", "#devices .usage small=Ritmelli sends anonymous", "--expect", "#devices .usage button=Stop sending"]
 [line.8-space]
@@ -87,7 +89,7 @@ steps = ["--key", "2", "--expect", "#deck .title=Two"]
 steps = ["--key", "Escape", "--expect", "#deck .status=Stopped"]
 [line.8-escape-results]
 fails = "#860"
-failing = ["--expect #search .found[hidden]", "--expect #deck .status=Playing"]
+"failing 1366x768" = ["--expect #search .found[hidden]", "--expect #deck .status=Playing"]
 steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing"]
 [line.8-zero]
 waits = "the voice effects piece"
@@ -98,7 +100,7 @@ steps = ["--type", "#search input=mock:fail", "--expect", "#search .error=Check 
 [line.9-deck-error]
 steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Couldn't play \"Gone\" (no audio file).", "--expect", "#deck .status=Stopped due to an error"]
 [line.9-deck-error-what-to-do]
-fails = "the error of a record with no audio file does not say what to do"
+fails = "#894"
 [line.10-turn-off]
 steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off"]
 [line.11-voice-effects]
@@ -121,6 +123,10 @@ size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 
 steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mix .mute", "--expect", "#shelf .records li"]
 [line.fits-phone]
 role = "phone"
+fails = "#895"
+"failing 1024x600" = ["fits 1024x600: body goes past the screen"]
+"failing 915x412" = ["fits 915x412: body goes past the screen"]
+"failing 932x430" = ["fits 932x430: body goes past the screen"]
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
 [line.fits-long-queue]
@@ -129,7 +135,7 @@ fails = "#838"
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
 fails = "#833"
-failing = ["--expect-style #usage :focus-visible:outline-color=rgb(143, 74, 12)"]
+"failing 1366x768" = ["--expect-style #usage :focus-visible:outline-color=rgb(143, 74, 12)"]
 seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "window": {"welcome_seen": true}}'
 steps = ["--expect", "#usage[open]", "--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)"]
 [line.smooth-scroll]

@@ -27,14 +27,12 @@ steps = ["--expect", "#deck .title=Three"]
 [line.gone]
 role = "phone"
 size = "390x844 1024x600"
-steps = ["--click", "#gone"]
-[line.known]
 fails = "#1"
-failing = ["--click #gone 曲"]
+"failing 1024x600" = ["--click #gone 曲"]
 steps = ["--click", "#gone"]
 [line.slow]
 fails = "#4"
-failing = ["--click #gone 曲"]
+"failing 1366x768" = ["--click #gone 曲"]
 steps = ["--click", "#slow"]
 [line.later]
 waits = "the devices dialog, #2"
@@ -47,10 +45,7 @@ SAID = """PASS shown 1366x768
 FAIL gone 390x844
   PASS ready
   FAIL --click #gone 曲
-FAIL gone 1024x600
-  PASS ready
-  FAIL --click #gone 曲
-FAIL known 1366x768 #1
+FAIL gone 1024x600 #1
   PASS ready
   FAIL --click #gone 曲
 FAIL slow 1366x768
@@ -114,12 +109,11 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
         shot(folder, "shown", "pc", "1366x768", "--expect", "#deck .title=Three"),
         shot(folder, "gone", "phone", "390x844", "--click", "#gone"),
         shot(folder, "gone", "phone", "1024x600", "--click", "#gone"),
-        shot(folder, "known", "pc", "1366x768", "--click", "#gone"),
         shot(folder, "slow", "pc", "1366x768", "--click", "#slow"),
         ["taskkill", "/T", "/F", "/PID", "4321"],
     ]
-    temps = [options.pop("env") for _, options, _ in ran[:5]]
-    shots = [(OPTIONS, '{"note": "Café"}')] * 5 + [(KILLED, "")]
+    temps = [options.pop("env") for _, options, _ in ran[:4]]
+    shots = [(OPTIONS, '{"note": "Café"}')] * 4 + [(KILLED, "")]
     assert [(options, seed) for _, options, seed in ran] == shots
     assert temps == [os.environ | dict.fromkeys(TEMP, env["TMP"]) for env in temps]
     assert {Path(env["TMP"]).parent for env in temps} == {folder}
