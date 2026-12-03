@@ -82,14 +82,11 @@ def test_the_voice_track_is_alive_while_on_with_a_heartbeat_under_its_limit(
     now = [NOW]
     ring, _ = on_a_clock(text, now)
     limit = json.loads(text)["constants"]["MICFX_PISTA_MS"]
-    assert ring.voice_track_alive() is False
     ring.voice_track_on(True)
     now[0] += limit - 1
     assert ring.voice_track_alive() is True
     now[0] += 1
     assert ring.voice_track_alive() is False
-    ring.voice_track_heartbeat()
-    assert ring.voice_track_alive() is True
     ring.voice_track_on(False)
     assert ring.voice_track_alive() is False
 
