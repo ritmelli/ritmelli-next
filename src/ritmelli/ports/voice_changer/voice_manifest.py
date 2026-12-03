@@ -42,7 +42,7 @@ def parse(text: str) -> VoiceManifest:
         _release(data["voice_engine"], "voice_engine"),
         tuple(
             Voice(
-                _formed(voice["id"], NAME, f"voices[{n}].id"),
+                voice["id"],
                 _release(voice, f"voices[{n}]"),
             )
             for n, voice in enumerate(data["voices"])
@@ -77,7 +77,7 @@ def _release(data: Any, where: str) -> Release:
 def _file(data: Any, where: str) -> File:
     return File(
         _formed(data["name"], NAME, f"{where}.name"),
-        int(data["size"]),
+        data["size"],
         _formed(data["sha256"], SHA256, f"{where}.sha256"),
     )
 
