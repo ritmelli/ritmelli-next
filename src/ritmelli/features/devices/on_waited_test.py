@@ -2,7 +2,8 @@ from ritmelli.features.devices.on_device_list_changed import device_list_changed
 from ritmelli.features.devices.on_devices_not_opened import devices_not_opened
 from ritmelli.features.devices.on_waited import waited
 from ritmelli.features.devices.state import DevicesState
-from ritmelli.kernel import Outcome, State
+from ritmelli.features.playback.state import PlaybackState
+from ritmelli.kernel import Message, Outcome, State
 from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.ports.sound_device.effects import (
     DeviceListChanged,
@@ -14,11 +15,19 @@ CHOSEN = State().put(DevicesState("Mic", ""))
 ENDED = Waited(Wait(2.0, lane="devices.again"), "2026-01-01T00:00:00+00:00")
 
 
-def test_a_start_with_no_device_asks_for_the_chosen_ones_after_a_turn() -> None:
+def test_a_start_with_no_device_says_so_and_asks_for_the_chosen_ones_after_a_turn() -> (
+    None
+):
+    said = Message(
+        "devices.unopened",
+        {"detail": "no microphone"},
+        "Couldn't start the audio (no microphone). Make sure the microphone and headphones are connected. If the problem continues, close and reopen Ritmelli.",
+    )
+    shown = CHOSEN.put(PlaybackState(error=said))
     started = devices_not_opened(CHOSEN, DevicesNotOpened("no microphone"))
-    assert started == Outcome(CHOSEN, effects=(ENDED.of,))
+    assert started == Outcome(shown, effects=(ENDED.of,))
     assert waited(started.state, ENDED) == Outcome(
-        State().put(DevicesState("Mic", "", list_reopens=1)),
+        shown.put(DevicesState("Mic", "", list_reopens=1)),
         effects=(OpenDevices("Mic", None, lane="devices.retry"),),
     )
 
