@@ -10,6 +10,8 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.effects import (
+    AdoptDeck,
+    ArmTransition,
     DeckEnded,
     DeckFailed,
     DeckMoved,
@@ -17,6 +19,7 @@ from ritmelli.audio.effects import (
     DeckResumed,
     DeckStarted,
     DrawWaveform,
+    DropTransition,
     DuckMusic,
     FileReleased,
     FilterReaderBack,
@@ -28,6 +31,7 @@ from ritmelli.audio.effects import (
     PauseDeck,
     PlayQuickSound,
     PositionRead,
+    PrepareTransition,
     QuickSoundEnded,
     ReadPosition,
     RepeatDeck,
@@ -43,6 +47,7 @@ from ritmelli.audio.effects import (
     SetVoiceMonitorGain,
     SilenceQuickSounds,
     StopDeck,
+    TransitionFailed,
     VoicePresetTaken,
     WaveformDrawn,
     WaveformFailed,
@@ -111,7 +116,7 @@ class Attached:
         self.post = post
         self.tokens = count(1)
         self.generations = count(1)
-        self.loads: dict[int, LoadDeck] = {}
+        self.loads: dict[int, LoadDeck | AdoptDeck] = {}
         self.fed: Feed | None = None
         self.answers: dict[int, Callable[[int, float], Event]] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
@@ -150,19 +155,21 @@ def laps() -> Laps | None:
 
 
 def _of_load(
-    attached: Attached, load: LoadDeck, event: Started | Failed | Ended | Measured
+    attached: Attached,
+    load: LoadDeck | AdoptDeck,
+    event: Started | Failed | Ended | Measured,
 ) -> None:
     match event:
-        case Started():
+        case Started() if isinstance(load, LoadDeck):
             attached.post(DeckStarted(load, event.frame, event.seconds))
-        case Failed():
+        case Failed() if isinstance(load, LoadDeck):
             attached.post(DeckFailed(load, event.reason))
         case Ended():
             attached.post(DeckEnded(load, event.frame, event.seconds))
         case Measured(whole=True):
             attached.whole_token = event.token
             attached.post(LoudnessMeasured(load, event.lufs))
-        case Measured():
+        case _:
             pass
 
 
@@ -348,3 +355,24 @@ def play_quick_sound(effect: PlayQuickSound, _emit: Emit, /) -> None:
 @runs(SilenceQuickSounds, rail="sound")
 def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
     _sound().sound.send(QuickSoundsQuiet())
+
+
+@runs(PrepareTransition, rail="sound")
+def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
+    emit(TransitionFailed(effect, "the sound has no planner"))
+
+
+@runs(ArmTransition, rail="sound")
+def arm_transition(_effect: ArmTransition, _emit: Emit, /) -> None:
+    raise RuntimeError("the sound is not started")
+
+
+@runs(DropTransition, rail="sound")
+def drop_transition(_effect: DropTransition, _emit: Emit, /) -> None:
+    pass
+
+
+@runs(AdoptDeck, rail="sound")
+def adopt_deck(effect: AdoptDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    attached.loads = dict.fromkeys(attached.loads, effect)

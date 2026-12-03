@@ -2,6 +2,7 @@ order = 3
 group = "radio"
 compensation_db = -10.0
 name = {pt = "Locutor FM", en = "FM voice"}
+desc = {pt = "Voz densa e encorpada de rádio FM, sem perder o seu timbre.", en = "Rich, full FM radio voice that still sounds like you."}
 stage = [
     {kind = "sm58", taps = 1023},
     {kind = "noise_gate", floor_db = -24},

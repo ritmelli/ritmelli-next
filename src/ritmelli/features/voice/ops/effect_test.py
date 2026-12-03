@@ -9,6 +9,7 @@ order = 4
 group = "ambiente"
 compensation_db = 2.7
 name = {pt = "Eco", en = "Echo"}
+desc = {pt = "Repete o final.", en = "Repeats the end."}
 """
 TWO_STAGES = """
 stage = [{kind = "peak", hz = 1800, gain_db = 6, q = 1.2}, {kind = "gain", db = -4}]
@@ -17,7 +18,8 @@ look = {color = "red"}
 
 
 def test_an_effect_with_no_stage_has_an_empty_chain() -> None:
-    echo = VoiceEffectDefinition("eco", 4, "ambiente", "Eco", "Echo", 2.7, (), ())
+    words = ("Eco", "Echo", "Repete o final.", "Repeats the end.")
+    echo = VoiceEffectDefinition("eco", 4, "ambiente", *words, 2.7, (), ())
     assert effect(ECHO, "eco") == echo
 
 
@@ -47,6 +49,10 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
         ECHO + '[[stage]]\nkind = "gain"\ndb = true',
         ECHO + "[[stage]]\nkind = 1\ndb = -4",
         ECHO.replace('"Echo"', '"Echo", es = "Eco"'),
+        ECHO.replace("desc =", "# desc ="),
+        ECHO.replace('"Repeats the end."', '"Repeats the end.", es = "Repite"'),
+        ECHO.replace('"Repete o final."', "1"),
+        ECHO.replace('"Repeats the end."', "1"),
         ECHO + "stage = 1",
         ECHO + "extra = 1",
     )

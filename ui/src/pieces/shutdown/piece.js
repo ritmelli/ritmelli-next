@@ -32,10 +32,12 @@ export function mount(root, { send, mirror, t }) {
   dialog.append(form);
   const closing = Object.assign(document.createElement("div"), { className: "closing", hidden: true });
   closing.setAttribute("role", "status");
-  closing.append(
+  const card = Object.assign(document.createElement("div"), { className: "card" });
+  card.append(
     Object.assign(document.createElement("h2"), { textContent: t("shutdown.off") }),
     Object.assign(document.createElement("p"), { textContent: t("shutdown.offText") }),
   );
+  closing.append(card);
   root.append(button, dialog, closing);
 
   button.addEventListener("click", () => {
@@ -49,7 +51,7 @@ export function mount(root, { send, mirror, t }) {
   });
 
   function draw() {
-    closing.hidden = !mirror.state.window?.closing;
+    closing.hidden = !mirror.state.window?.closing || !mirror.online;
   }
   mirror.subscribe(draw);
   draw();

@@ -2,7 +2,9 @@ from ritmelli.kernel import Emit, runs
 from ritmelli.ports.sound_device.effects import (
     DevicesFailed,
     DevicesOpened,
+    MicSetupEnded,
     OpenDevices,
+    RunMicSetup,
 )
 
 DEFAULT = "Mock device"
@@ -21,3 +23,8 @@ def open_devices(effect: OpenDevices, emit: Emit, /) -> None:
                 DEFAULT if headphones == "default" else headphones,
             )
         )
+
+
+@runs(RunMicSetup, rail="devices")
+def run_mic_setup(effect: RunMicSetup, emit: Emit, /) -> None:
+    emit(MicSetupEnded(effect, None))

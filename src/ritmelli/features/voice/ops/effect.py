@@ -18,6 +18,8 @@ class VoiceEffectDefinition:
     group: str
     name_pt: str
     name_en: str
+    desc_pt: str
+    desc_en: str
     compensation_db: float
     stages: tuple[Stage, ...]
     extra: tuple[Stage, ...]
@@ -34,13 +36,21 @@ def effect(text: str, name: str, /) -> VoiceEffectDefinition:
             "group": "radio" | "ambiente" | "personagem" as group,
             "compensation_db": int() | float() as db,
             "name": {"pt": str(pt), "en": str(en), **names},
+            "desc": {"pt": str(desc_pt), "en": str(desc_en), **descs},
             "stage": [*stages],
             "extra": [*extra],
             **rest,
-        } if not names and {*rest} <= {"look"} and bool not in {type(order), type(db)}:
+        } if (
+            not names
+            and not descs
+            and {*rest} <= {"look"}
+            and bool not in {type(order), type(db)}
+        ):
             chain = tuple(_stage(each, name) for each in stages)
             after = tuple(_stage(each, name) for each in extra)
-            return VoiceEffectDefinition(name, order, group, pt, en, db, chain, after)
+            return VoiceEffectDefinition(
+                name, order, group, pt, en, desc_pt, desc_en, db, chain, after
+            )
         case _:
             raise ValueError(f"{name}: out of the shape that effects/README.md gives")
 
