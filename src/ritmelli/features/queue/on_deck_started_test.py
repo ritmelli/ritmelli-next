@@ -1,4 +1,5 @@
 from ritmelli.audio.effects import DeckStarted, LoadDeck, PauseDeck
+from ritmelli.features.autoplay.state import SimilarAsked
 from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
@@ -17,7 +18,7 @@ def test_the_started_deck_plays_from_the_anchor_of_the_event() -> None:
     playing = PlaybackState(ONE, "playing", anchor=Anchor(7, 30.0))
     heard = DeckHeard("mock:one", 30.0, True)
     assert deck_started(State().put(loading), event) == Outcome(
-        State().put(playing), events=(heard,), result=NOW
+        State().put(playing), events=(heard, SimilarAsked()), result=NOW
     )
 
 
@@ -28,5 +29,8 @@ def test_a_record_paused_while_it_loaded_is_paused_once_it_starts() -> None:
     held = PlaybackState(ONE, "paused", anchor=Anchor(0, 42.0), starting=True)
     paused = PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0))
     assert deck_started(State().put(held), event) == Outcome(
-        State().put(paused), effects=(PauseDeck(),), result=NOW
+        State().put(paused),
+        effects=(PauseDeck(),),
+        events=(SimilarAsked(),),
+        result=NOW,
     )

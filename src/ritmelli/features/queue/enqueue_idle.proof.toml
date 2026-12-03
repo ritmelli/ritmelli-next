@@ -1,3 +1,6 @@
+[seed.autoplay]
+on = false
+
 [seed.library]
 unread = ["library/shelf.json"]
 

@@ -1,7 +1,9 @@
 from ritmelli.features.autoplay.autoplay import Autoplay
 from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindSimilar
 from ritmelli.storage.effects import SaveSettings
 from ritmelli.testing import run
 
@@ -27,4 +29,14 @@ def test_on_leaves_the_queue_as_it_is_and_saves_it_on() -> None:
     assert run(start, Autoplay(on)) == Outcome(
         State().put(QUEUE).put(AutoplayState(on=True)),
         effects=(SaveSettings("autoplay.on", True),),
+    )
+
+
+def test_on_while_on_asks_for_the_similar_tracks_of_the_video_on_the_deck() -> None:
+    deck = PlaybackState(Track("youtube:abcdefghijk", "Video"), "playing")
+    start = State().put(QUEUE).put(deck)
+    asked = FindSimilar("youtube:abcdefghijk", 50, 60.0, 600.0, lane="autoplay.similar")
+    assert run(start, Autoplay(on=True)) == Outcome(
+        start.put(AutoplayState()),
+        effects=(SaveSettings("autoplay.on", True), asked),
     )

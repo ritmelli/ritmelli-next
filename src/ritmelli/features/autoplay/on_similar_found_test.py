@@ -1,0 +1,46 @@
+from ritmelli.features.autoplay.on_similar_found import similar_found
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindSimilar, Hit, Similar, SimilarFound
+
+ASKED = FindSimilar("youtube:seed0000000", 50, 60.0, 600.0, lane="autoplay.similar")
+ADDED = "2026-01-01T00:00:00+00:00"
+RECORD = Record("r1", "One", 200.0, "onshelf0000", None, None, ADDED)
+MINE = Entry("q1", "shelf:r1", "One")
+TAIL = (
+    Entry("q2", "mock:two", "Two", similar=True),
+    Entry("q3", "mock:three", "Three", similar=True),
+    Entry("q4", "mock:four", "Four", similar=True),
+)
+VIDEOS = ("onshelf0000", "refused0000", "played00000", "fits0000001", "fits0000002")
+
+
+def similar(video: str, /) -> Similar:
+    return Similar(Hit(f"youtube:{video}", video, 200.0, "Channel", None), "song")
+
+
+FOUND = SimilarFound(ASKED, tuple(map(similar, (*VIDEOS, "past0000003"))))
+
+
+def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() -> None:
+    played = ("youtube:played00000",)
+    queue = QueueState(items=(MINE, *TAIL), played=played, next_qid=5)
+    autoplay = AutoplayState(refused=("youtube:refused0000",))
+    start = State().put(LibraryState(shelf=(RECORD,))).put(autoplay).put(queue)
+    added = (
+        Entry(
+            "q5", "youtube:fits0000001", "fits0000001", 200.0, "Channel", similar=True
+        ),
+        Entry(
+            "q6", "youtube:fits0000002", "fits0000002", 200.0, "Channel", similar=True
+        ),
+    )
+    filled = QueueState(items=(MINE, *TAIL, *added), played=played, next_qid=7)
+    assert similar_found(start, FOUND) == Outcome(start.put(filled))
+
+
+def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
+    start = State().put(AutoplayState(on=False)).put(QueueState(items=(MINE,)))
+    assert similar_found(start, FOUND) == Outcome(start)

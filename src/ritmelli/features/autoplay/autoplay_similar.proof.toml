@@ -1,0 +1,34 @@
+[seed.queue]
+next_qid = 6
+items = [
+    {qid = "q1", ref = "youtube:dQw4w9WgXcQ", title = "Mine"},
+    {qid = "q2", ref = "mock:one", title = "One", similar = true},
+    {qid = "q3", ref = "mock:six", title = "Six", similar = true},
+    {qid = "q4", ref = "mock:seven", title = "Seven", similar = true},
+    {qid = "q5", ref = "mock:eight", title = "Eight", similar = true},
+]
+played = ["mock:three"]
+
+[seed.autoplay]
+refused = ["mock:two"]
+
+[[step]]
+role = "pc"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "youtube:dQw4w9WgXcQ", title = "Mine"}}
+state = {"queue.items" = [{qid = "q2"}, {qid = "q3"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6", ref = "mock:four", similar = true}]}
+
+[[step]]
+role = "phone"
+command = "autoplay"
+args = {on = false}
+reply = {ok = true}
+state = {"queue.items" = []}
+
+[[step]]
+role = "pc"
+command = "autoplay"
+args = {on = true}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q7", ref = "mock:one"}, {qid = "q8", ref = "mock:four"}, {qid = "q9", ref = "mock:five"}]}
