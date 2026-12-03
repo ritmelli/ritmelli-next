@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import Mapping
 from pathlib import Path
-from subprocess import PIPE
+from subprocess import DEVNULL, PIPE
 from typing import IO, Any, cast
 
 import aiohttp
@@ -47,6 +47,7 @@ KEYS = {
 }
 SCREEN = {"deviceScaleFactor": 1, "mobile": False}
 LATER = "new Promise((done) => setTimeout(done, 50)).then(() => {})"
+WAIT = "new Promise((done) => setTimeout(done, {}))"
 LOADED = "() => document.body?.dataset.ready === '1'"
 SEEN = """(selector, text) =>
   document.querySelector(selector)?.textContent.includes(text)"""
@@ -184,6 +185,10 @@ class Tab:
         cast(IO[bytes], self.mock.stdin).close()
         return await asyncio.to_thread(self.mock.wait, READY) == 0
 
+    async def waited(self, ms: str, /) -> bool:
+        await self.value(WAIT.format(int(ms)))
+        return True
+
     async def media(self, value: str, /) -> bool:
         name, wanted = split(value)
         features = [{"name": name, "value": wanted}]
@@ -229,6 +234,7 @@ STEPS = {
     "--type": Tab.typed,
     "--send": Tab.sent,
     "--offline": Tab.offline,
+    "--wait": Tab.waited,
     "--media": Tab.media,
     "--expect": Tab.expect,
     "--expect-style": Tab.styled,
@@ -252,7 +258,7 @@ async def shoot(argv: list[str], /) -> int:
     with (
         subprocess.Popen([*MOCK, given["--seed"]], stdin=PIPE, stdout=PIPE) as mock,
         tempfile.TemporaryDirectory() as profile,
-        subprocess.Popen(browser(profile), stderr=PIPE) as opened,
+        subprocess.Popen(browser(profile), stdout=DEVNULL, stderr=PIPE) as opened,
     ):
         try:
             ports = json.loads(cast(IO[bytes], mock.stdout).readline())
