@@ -147,7 +147,7 @@ class MarkDeck(Effect):
 
 @dataclass(frozen=True)
 class DeckMarked(Event):
-    """The deck played the second of the MarkDeck in `of`, at `frame` of the sound."""
+    """The deck is past the second of the MarkDeck in `of`, at `frame` of the sound."""
 
     of: MarkDeck
     frame: int

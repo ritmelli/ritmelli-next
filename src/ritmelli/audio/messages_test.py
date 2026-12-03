@@ -114,6 +114,7 @@ def test_a_mark_by_name_gives_reached_mark_by_name() -> None:
     mixer.render()
     assert deck.put(1, np.ones((480, 2), np.float32))
     mixer.render()
-    _, reached = outbox
-    assert isinstance(reached, ReachedMark)
-    assert (reached.token, reached.frame) == (13, 480)
+    assert list(outbox) == [
+        Started(token=12, frame=480, seconds=0.0),
+        ReachedMark(token=13, frame=480),
+    ]
