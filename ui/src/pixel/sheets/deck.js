@@ -1086,6 +1086,8 @@ export function dress(root, mirror) {
   /** @param {Brush} brush */
   function sheet(brush) {
     snap();
+    const errorHeight = /** @type {HTMLElement} */ (root.querySelector(".error")).offsetHeight;
+    root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
     const D = root.getBoundingClientRect(), W = brush.width, H = brush.height;
     const deck = mirror.state.playback, status = root.dataset.status ?? "idle";
     const screen = rel(parts.title, D), lidY1 = rel(parts.status, D).y0 - LID_GAP;
