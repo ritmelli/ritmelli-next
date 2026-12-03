@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 import pytest
 
 from ritmelli.audio.effects import PositionRead, ReadPosition
-from ritmelli.kernel import Effect, Emit, Role
+from ritmelli.features.library.state import CoversDue
+from ritmelli.kernel import Effect, Emit, Event, Role
 from ritmelli.kernel.codec import Json
 from ritmelli.kernel.effect import Executor
 from ritmelli.kernel.keeper import Keeper, Reply
@@ -115,7 +116,7 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     happened: list[object] = []
-    real_start, real_stop = Keeper.start, Keeper.stop
+    real_start, real_stop, real_post = Keeper.start, Keeper.stop, Keeper.post
 
     def start(keeper: Keeper) -> None:
         happened.append("keeper started")
@@ -125,18 +126,24 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
         happened.append("keeper stopped")
         real_stop(keeper)
 
+    def post(keeper: Keeper, event: Event, /) -> None:
+        happened.append(event)
+        real_post(keeper, event)
+
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(run, "download_into", happened.append)
     monkeypatch.setattr(children, "warm", happened.append)
     monkeypatch.setattr(children, "close", lambda: happened.append("closed"))
     monkeypatch.setattr(Keeper, "start", start)
     monkeypatch.setattr(Keeper, "stop", stop)
+    monkeypatch.setattr(Keeper, "post", post)
     run.served(0).close()
     library = tmp_path / "Ritmelli" / "library"
     assert happened == [
         library,
         "youtube",
         "keeper started",
+        CoversDue(),
         "keeper stopped",
         "closed",
     ]

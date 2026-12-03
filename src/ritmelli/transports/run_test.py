@@ -78,7 +78,8 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     monkeypatch.setattr(children, "warm", cold)
     before = set(threading.enumerate())
     running = run.served(0)
-    ours = set(threading.enumerate()) - before
+    started = set(threading.enumerate()) - before
+    ours = {each for each in started if not isinstance(each, threading.Timer)}
     try:
         address = f"127.0.0.1:{running.port}"
         contract = asked(address, "GET", "/api/contract")

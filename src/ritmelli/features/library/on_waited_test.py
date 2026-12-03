@@ -7,6 +7,7 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.clock.effects import Wait, Waited
+from ritmelli.sources.effects import FindAlbumTrack, Hit
 from ritmelli.storage.effects import SaveShelf
 
 ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
@@ -14,6 +15,14 @@ TWO = Record("r2", "Two", None, None, None, None, "2000-01-01T00:00:00")
 LISTEN = LibraryState(shelf=(ONE, TWO), listen_from=10.0, listen_left=30.0)
 WAIT = Wait(30.0, lane="library.listen")
 LAP = Wait(200.0, lane="library.listen")
+THUMB = "https://i.ytimg.com/vi/eeeeeeeeeee/mqdefault.jpg"
+DUE = Record("r5", "Five", 190.0, "eeeeeeeeeee", THUMB, "Band", "2000-01-01T00:00:00")
+NOT_DUE = (
+    replace(DUE, id="r3", youtube_id="ccccccccccc", cover_looked_up=True),
+    replace(DUE, id="r4", youtube_id="ddddddddddd", duration=None),
+    ONE,
+)
+COVERS = Wait(2.0, lane="library.covers")
 
 
 def _ended(wait: Wait) -> Waited:
@@ -66,3 +75,18 @@ def test_a_paused_deck_or_another_record_counts_nothing(
 ) -> None:
     start = _start(deck, ref)
     assert waited(start, _ended(WAIT)) == Outcome(start)
+
+
+def test_the_covers_wait_asks_the_album_track_of_the_first_record_due() -> None:
+    start = State().put(LibraryState(shelf=(*NOT_DUE, DUE)))
+    hit = Hit("youtube:eeeeeeeeeee", "Five", 190.0, "Band", THUMB)
+    assert waited(start, _ended(COVERS)) == Outcome(
+        start, effects=(FindAlbumTrack(hit, None),)
+    )
+
+
+def test_the_covers_wait_with_no_record_due_waits_one_more_step() -> None:
+    start = State().put(LibraryState(shelf=NOT_DUE))
+    assert waited(start, _ended(COVERS)) == Outcome(
+        start, effects=(Wait(2.0, lane="library.covers"),)
+    )

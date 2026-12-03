@@ -60,3 +60,7 @@ class DeckHeard(Event, feature="library"):
     ref: str
     seconds: float
     playing: bool
+
+
+@dataclass(frozen=True)
+class CoversDue(Event, feature="library"): ...
