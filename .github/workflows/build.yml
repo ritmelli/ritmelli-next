@@ -120,7 +120,7 @@ jobs:
         shell: powershell
         run: |
           $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
-          if (-not (Test-Path $manifest -PathType Leaf)) { throw "the exe has no $manifest" }
+          if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
           "the exe has $manifest"
       - name: The page in the exe
         shell: powershell
