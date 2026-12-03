@@ -40,18 +40,16 @@ def adapters() -> list[tuple[str, int, int]]:
     factory = ctypes.c_void_p()
     ctypes.WinDLL("dxgi").CreateDXGIFactory1(IID_IDXGI_FACTORY1, ctypes.byref(factory))
     found: list[tuple[str, int, int]] = []
-    try:
-        for index in itertools.count():
-            adapter = ctypes.c_void_p()
-            enum = enum_adapters1(method(factory, ENUM_ADAPTERS1))
-            if enum(factory, index, ctypes.byref(adapter)):
-                break
-            desc = AdapterDesc1()
-            get_desc1(method(adapter, GET_DESC1))(adapter, ctypes.byref(desc))
-            release(method(adapter, RELEASE))(adapter)
-            found.append((desc.description, desc.flags, desc.vendor_id))
-    finally:
-        release(method(factory, RELEASE))(factory)
+    for index in itertools.count():
+        adapter = ctypes.c_void_p()
+        enum = enum_adapters1(method(factory, ENUM_ADAPTERS1))
+        if enum(factory, index, ctypes.byref(adapter)):
+            break
+        desc = AdapterDesc1()
+        get_desc1(method(adapter, GET_DESC1))(adapter, ctypes.byref(desc))
+        release(method(adapter, RELEASE))(adapter)
+        found.append((desc.description, desc.flags, desc.vendor_id))
+    release(method(factory, RELEASE))(factory)
     return found
 
 
