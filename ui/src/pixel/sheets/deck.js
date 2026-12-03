@@ -1371,7 +1371,6 @@ export function dress(root, mirror) {
   const watcher = new MutationObserver(redraw);
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
   root.prepend(labelCanvas);
-  document.addEventListener("visibilitychange", () => show(performance.now(), true));
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   document.fonts.load(GRID.font).then(() => {
