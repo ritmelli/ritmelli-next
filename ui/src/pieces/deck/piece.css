@@ -16,3 +16,24 @@
 #deck .toggle .pause, #deck[data-pausing] .toggle .play { display: none; }
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
+/* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
+   5 by 4, as wide as the column, or as the height that --rest of the desk leaves, and none when that is under 200 px.
+   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its end.
+   The parts stay over the canvas, see through, with their click and their focus. */
+#deck:has(> canvas[data-drawn]) {
+  --lid: min(100%, (100dvh - var(--rest, 0px) - var(--error-room, 0px)) * 1.25);
+  position: relative; gap: 4px; padding: 26px 30px 28px 26px; background: none;
+}
+#deck:has(> canvas[data-drawn])::before {
+  content: ""; justify-self: center; aspect-ratio: 5 / 4; margin-bottom: 8px;
+  width: min(var(--lid), max(0px, (var(--lid) - 199px) * 1000));
+}
+#deck:has(> canvas[data-drawn]) > :not(canvas) { position: relative; z-index: 1; }
+#deck:has(> canvas[data-drawn]) :is(.status, .title, .elapsed, .length, .buttons button) { color: transparent; background: none; }
+#deck:has(> canvas[data-drawn]) .status::before { visibility: hidden; }
+#deck:has(> canvas[data-drawn]) .title { padding: 4px 0; }
+#deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
+#deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
+#deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
+@media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+#deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
