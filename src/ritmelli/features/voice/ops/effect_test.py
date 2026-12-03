@@ -51,6 +51,8 @@ def test_a_toml_out_of_shape_raises_with_the_name_of_the_effect() -> None:
         ECHO.replace('"Echo"', '"Echo", es = "Eco"'),
         ECHO.replace("desc =", "# desc ="),
         ECHO.replace('"Repeats the end."', '"Repeats the end.", es = "Repite"'),
+        ECHO.replace('"Repete o final."', "1"),
+        ECHO.replace('"Repeats the end."', "1"),
         ECHO + "stage = 1",
         ECHO + "extra = 1",
     )
