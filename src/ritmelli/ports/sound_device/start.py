@@ -16,6 +16,7 @@ from ritmelli.ports.sound_device.effects import (
     DeviceListChanged,
     DevicesNotOpened,
     DevicesOpenedAtStart,
+    MicChecked,
 )
 from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
@@ -46,6 +47,12 @@ def _open(sd: Any, mic: str, headphones: str | None) -> tuple[Opened, int]:
     except Exception:
         opened.close()
         raise
+
+
+def report_filter(post: Emit, mic: str, target: int) -> None:
+    filtered = target != 0
+    print(f"microphone {mic!a}: filter ready: {filtered}")
+    post(MicChecked(mic, filtered))
 
 
 def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
@@ -82,6 +89,7 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         _opened = opened
         sound.use(opened.device, target)
         post(DevicesOpenedAtStart(opened.mic, opened.headphones))
+        report_filter(post, opened.mic, target)
     attach(sound, post)
     sound.start()
     stop_volume = start_volume(_active_mic, post)
@@ -103,7 +111,7 @@ def started() -> bool:
     return _sound is not None
 
 
-def reopen(mic: str, headphones: str | None) -> Opened:
+def reopen(mic: str, headphones: str | None) -> tuple[Opened, int]:
     global _opened
     if _sound is None:
         raise RuntimeError("the sound is not started")
@@ -117,4 +125,4 @@ def reopen(mic: str, headphones: str | None) -> Opened:
     opened, target = _open(sd, mic, headphones)
     _opened = opened
     _sound.use(opened.device, target)
-    return opened
+    return opened, target

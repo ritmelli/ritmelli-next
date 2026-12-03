@@ -30,3 +30,4 @@ class DevicesState:
     reader_reopens: int = 0
     list_read: bool = False
     list_reopens: int = 0
+    mic_setup_for: tuple[str, ...] = ()
