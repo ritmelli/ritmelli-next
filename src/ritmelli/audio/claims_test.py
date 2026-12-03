@@ -8,6 +8,7 @@ from ritmelli.audio import run
 from ritmelli.audio.effects import FileReleased, LoadDeck, StopDeck
 from ritmelli.audio.feeder import Claims
 from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import Released
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.sound_test import Realtime, drawer
@@ -80,7 +81,9 @@ def test_a_reload_of_the_stream_on_the_deck_holds_it_until_the_stop_closed_it(
         arrived.set()
 
     tape, waveforms = opener(first, second), drawer()
-    sound = Sound(lambda: None, tape, waveforms, 12000, Realtime(), run.on_event, None)
+    sound = Sound(
+        lambda: None, no_dll, tape, waveforms, 12000, Realtime(), run.on_event, None
+    )
     run.attach(sound, post)
     sound.start()
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)

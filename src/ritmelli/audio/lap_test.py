@@ -79,6 +79,10 @@ class Opener:
         return None if ring is None else (ring, ring.shut)
 
 
+def no_dll(_app: bytes) -> str:
+    return "missing"
+
+
 class Render(Mixer):
     def __init__(self) -> None:
         self.count = 0
@@ -103,7 +107,7 @@ class Bench:
         render, levels, laps = Render(), Levels(0.85), Laps(200)
         headroom, events = Headroom(48000), deque[AudioEvent]()
         self.lap = Lap(
-            opener, render, levels, laps, headroom, events, lambda: "playing"
+            opener, render, levels, laps, headroom, events, lambda: "playing", no_dll
         )
         self.render, self.levels, self.laps = render, levels, laps
         self.headroom, self.events = headroom, events
