@@ -2,9 +2,10 @@
 # build group, with our bootloaders in place of the ones it ships: the ready-made ones
 # are the start of many malware files, and antivirus marks the app with them. First it
 # builds the filter with the same version and writes its sources digest next to it. Then
-# it downloads deno.exe and the ffmpeg.exe that v0.7.0 ships, built for audio alone, into
-# installer\vendor, each checked against its sha256 below: the spec puts both in
-# _internal\bin. After the freeze, third_party.py writes the third-party notices into
+# it downloads deno.exe, the ffmpeg.exe that v0.7.0 ships, built for audio alone, and the
+# downbeat model of v0.7.0 into installer\vendor, each checked against its sha256 below:
+# the spec puts the two programs in _internal\bin and the model, as downbeat.onnx, in
+# _internal\models. After the freeze, third_party.py writes the third-party notices into
 # dist\TERCEIROS.txt. Last, it compiles ritmelli.iss into dist\Ritmelli-<version>-setup.exe.
 # Usage: build.ps1 -Version <x.y.z> [-Channel test]
 #   -Channel test makes a test build, 0.900.N, whose setup refuses a PC without the hook
@@ -20,7 +21,9 @@ if ($Channel -ne 'test' -and $Version -match '^0\.900\.\d+$') { throw "$Version 
 $Pinned = @{ Url = 'https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip'
              Sha = 'cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf' },
           @{ Url = 'https://raw.githubusercontent.com/ritmelli/ritmelli/v0.7.0/instalador/ffmpeg/bin/ffmpeg.exe'
-             Sha = 'ff8374f4d9830ac757ad478fb268c2cb051578ef2d69ffca005667ef1b5c728a' }
+             Sha = 'ff8374f4d9830ac757ad478fb268c2cb051578ef2d69ffca005667ef1b5c728a' },
+          @{ Url = 'https://raw.githubusercontent.com/ritmelli/ritmelli/v0.7.0/modelos/compasso.onnx'
+             Sha = 'd2d833aecbc7dbd0da3bf7d519b32bffbc6673a6713cb8854333de4484e9cd5d' }
 # without the progress bar, Invoke-WebRequest of PowerShell 5 downloads many times faster
 $ProgressPreference = 'SilentlyContinue'
 
@@ -52,6 +55,7 @@ try {
   $vendor = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'vendor')
   foreach ($p in $Pinned) { $null = Baixa $p $vendor }
   Expand-Archive (Join-Path $vendor (Split-Path $Pinned[0].Url -Leaf)) $vendor -Force
+  Copy-Item (Join-Path $vendor (Split-Path $Pinned[2].Url -Leaf)) (Join-Path $vendor 'downbeat.onnx')
   Run 'pyinstaller' { uv run --no-sync pyinstaller --noconfirm --log-level ERROR installer\ritmelli.spec }
   & filter\apo\check_version.ps1 -Folder dist\ritmelli\_internal\microfone -Version $Version
   Run 'third_party.py' { uv run --no-sync python installer\third_party.py dist\ritmelli dist\TERCEIROS.txt }

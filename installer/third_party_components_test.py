@@ -39,16 +39,21 @@ def test_a_part_of_components_gets_its_section_only_when_its_marker_is_in_the_ap
     assert "--- installer/licenses/webview2-NOTICE.txt\n\nNOTICES AND" in written
 
 
-def test_deno_and_ffmpeg_in_the_bin_folder_get_the_texts_the_repo_keeps(
+def test_deno_ffmpeg_and_the_downbeat_model_get_the_texts_the_repo_keeps(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     app, out = app_with_python(tmp_path, monkeypatch), tmp_path / "TERCEIROS.txt"
     for name in ("deno.exe", "ffmpeg.exe"):
         (app / "_internal" / "bin" / name).write_bytes(b"")
+    (app / "_internal" / "models").mkdir()
+    (app / "_internal" / "models" / "downbeat.onnx").write_bytes(b"")
     third_party.main([str(app), str(out)])
     written = out.read_text(encoding="utf-8-sig")
     assert "\nDeno (_internal\\bin) (MIT)\n" in written
     assert "\nFFmpeg (_internal\\bin) (LGPL-2.1-or-later)\n" in written
+    assert "\nbeat_this (_internal\\models) (MIT)\n" in written
     assert "--- installer/licenses/deno-LICENSE.md\n\nMIT License" in written
     assert "--- installer/licenses/ffmpeg-LICENSE.txt\n\nGNU LESSER" in written
     assert "--- installer/licenses/ffmpeg-SOURCE.txt\n\nffmpeg 9.0.2" in written
+    assert "--- installer/licenses/beat_this-LICENSE.txt\n\ndownbeat.onnx:" in written
+    assert "for v0.7.0.\n\nMIT License\n\nCopyright (c) 2024 Institute" in written
