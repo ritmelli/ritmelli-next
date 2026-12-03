@@ -102,7 +102,10 @@ steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#dec
 [line.9-deck-error-what-to-do]
 steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Delete the record and download it again."]
 [line.10-turn-off]
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off"]
+[line.10-turn-off-offline]
+steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off", "--offline", "--expect", "#offline:not([hidden]) h2=Ritmelli is off", "--expect", "#shutdown .closing[hidden]"]
 [line.11-voice-effects]
 waits = "the voice effects piece"
 [line.12-panel]
@@ -130,7 +133,13 @@ fails = "#895"
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
 [line.fits-long-queue]
-fails = "#838"
+seed = '''{"queue": {"items": [
+  {"qid": "q0", "ref": "mock:one", "title": "One"}, {"qid": "q1", "ref": "mock:one", "title": "One"}, {"qid": "q2", "ref": "mock:one", "title": "One"}, {"qid": "q3", "ref": "mock:one", "title": "One"},
+  {"qid": "q4", "ref": "mock:one", "title": "One"}, {"qid": "q5", "ref": "mock:one", "title": "One"}, {"qid": "q6", "ref": "mock:one", "title": "One"}, {"qid": "q7", "ref": "mock:one", "title": "One"},
+  {"qid": "q8", "ref": "mock:one", "title": "One"}, {"qid": "q9", "ref": "mock:one", "title": "One"}, {"qid": "q10", "ref": "mock:one", "title": "One"}
+]}}'''
+size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
+steps = ["--expect", "#queue li:nth-child(11)"]
 [line.focus]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
