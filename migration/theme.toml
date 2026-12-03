@@ -145,7 +145,7 @@ steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait",
 [line.phone-bar]
 role = "phone"
 size = "390x844"
-steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]"]
+steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect-style", "#app:display=block"]
 [line.phone-volume]
 role = "phone"
 size = "390x844"
