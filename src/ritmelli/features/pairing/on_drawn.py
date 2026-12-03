@@ -6,6 +6,7 @@ from ritmelli.features.pairing.state import PairingState, Phone
 from ritmelli.kernel import Constant, Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.ports.secret.effects import Drawn
+from ritmelli.storage.effects import SavePhones
 
 VALID = Constant(
     300.0, "s", why="Someone who once saw the screen could pair a phone long after."
@@ -28,4 +29,8 @@ def drawn(state: State, event: Drawn, /) -> Outcome[Paired | Pairing]:
     key_hash = hashed(event.value)
     phone = Phone(key_hash[:8], event.of.tag, event.at, event.at, key_hash)
     paired = replace(pairing, phones=(*pairing.phones, phone))
-    return Outcome(state.put(paired), result=Paired(phone.id, event.value))
+    return Outcome(
+        state.put(paired),
+        effects=(SavePhones(paired.phones),),
+        result=Paired(phone.id, event.value),
+    )

@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/transports/phone_test.py", "rule": "uv run pytest", "time": "2026-12-03T09:18:00+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "41fbf23c17c6d540cd7c16b0b31d5df094a81bd65b7573288a529376eb78d5b1"
+}

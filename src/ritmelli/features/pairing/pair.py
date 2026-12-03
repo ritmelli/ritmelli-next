@@ -1,6 +1,7 @@
 """Pair a phone: the code the pc shows, typed on the phone, gives the phone a key in a
-cookie. A code is good once, for 5 minutes. The fifth wrong code burns it, and only the
-pc makes another. As `server.py:2461-2477` of `v0.7.0` and
+cookie, and the phone stays paired, also after a restart, until the pc disconnects it.
+A code is good once, for 5 minutes. The fifth wrong code burns it, and only the pc
+makes another. As `server.py:2461-2477` of `v0.7.0` and
 `pareamento.py:107-125` of `v0.7.0`."""
 
 import hmac

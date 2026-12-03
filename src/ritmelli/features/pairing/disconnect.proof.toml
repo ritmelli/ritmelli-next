@@ -25,3 +25,9 @@ command = "disconnect"
 args = {id = "a1b2c3d4"}
 reply = {ok = false, status = 409, error = {key = "pairing.already_disconnected"}}
 state = {"pairing.phones" = [{id = "f6e5d4c3"}]}
+
+[[step]]
+restart = true
+
+[[step]]
+state = {"pairing.phones" = [{id = "f6e5d4c3"}]}

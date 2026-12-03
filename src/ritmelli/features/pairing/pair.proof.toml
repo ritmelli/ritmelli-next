@@ -13,3 +13,9 @@ role = "phone"
 command = "pair"
 args = {code = "123456"}
 reply = {ok = false, status = 409, error = {key = "pairing.invalid"}}
+
+[[step]]
+restart = true
+
+[[step]]
+state = {"pairing.phones" = [{id = "0e8e958f"}]}
