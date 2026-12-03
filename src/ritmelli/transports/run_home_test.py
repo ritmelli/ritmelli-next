@@ -177,11 +177,11 @@ def test_the_run_mode_watches_the_home_network_and_stops_before_the_site_closes(
     def claim(name: str, /) -> str:
         return name
 
-    def show(_url: str, _title: str, /) -> None:
+    def show(_url: str, _title: str, _data_folder: Path, /) -> None:
         slept.wait(1)
 
-    monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(window, "show", show)
     monkeypatch.setattr(run, "home_address", lambda: None)

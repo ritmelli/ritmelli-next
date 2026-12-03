@@ -6,7 +6,7 @@
 #     -Lock <folder of pc-8799.lock> [-Memory <what runs in memory, as run.log says it>]
 # It alone holds pc-8799.lock, open with no sharing. Before a change it writes to rito.json, beside it, what R15 undoes.
 # A run that died leaves that file, and the next run undoes it first; an undo that failed stays in it and holds the PC.
-# The log is %TEMP%\run_mode.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
+# The log is %TEMP%\run_mode-<pid>.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
   [Parameter(Mandatory)][string]$Lock, [string]$Memory = 'audio, storage, sources')
@@ -161,7 +161,11 @@ function Undo-Run($Rite) {
     Stop-Under $Rite.draft
     if (-not (Wait-Until 30 { -not (Get-Runs) })) { throw 'a ritmelli.exe --run, and so its port 8799, is still there after 30 s' }
   } catch { $bad += "the stop of ritmelli.exe --run: $_" }
-  try { if ($photo) { Copy-Item -Path "$($Rite.draft)\local\Ritmelli\logs\run.*" -Destination $Proof } } catch { $bad += "the copy of run.log: $_" }
+  try {
+    $logs = "$($Rite.draft)\local\Ritmelli\logs\run.*"
+    if ($photo -and (Test-Path -Path $logs)) { Copy-Item -Path $logs -Destination $Proof }
+    elseif ($photo) { Write-Host 'no run.log: the app did not write one' }
+  } catch { $bad += "the copy of run.log: $_" }
   try {
     if ($photo) {
       Wait-Quiet
@@ -200,7 +204,7 @@ function Undo-Run($Rite) {
   $bad
 }
 
-$early = Join-Path $env:TEMP 'run_mode.log'
+$early = Join-Path $env:TEMP "run_mode-$PID.log"
 Start-Transcript -LiteralPath $early | Out-Null
 $failed, $rite, $held = $null, $null, $null
 try {
