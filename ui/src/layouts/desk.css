@@ -53,11 +53,26 @@
   .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
   .desk #queue .empty:has(> canvas) { position: relative; }
   .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
+
+  /* The boards of the shelf and the body of the case lie under their pieces, with room for their shadow. The records
+     stand inside the posts of the boards and on their bottom board, and the art draws the edge and the key of each,
+     and the tag of the one on the deck. The case is as wide and at least as high as in v0.7.0, and its plate, its
+     list and its handle sit where they sat there. */
+  .desk :is(#shelf, #queue):has(> canvas) { position: relative; isolation: isolate; }
+  .desk :is(#shelf, #queue) > canvas { z-index: -1; }
+  .desk #shelf:has(> canvas) { padding-bottom: 32px; }
+  .desk #shelf:has(> canvas) > :is(h2, .records, .empty) { margin-inline: 24px 20px; }
+  .desk #shelf:has(> canvas[data-drawn]) .play { border-radius: 0; background: none; }
+  .desk #shelf:has(> canvas) .key { width: 14px; height: 14px; }
+  .desk #shelf:has(> canvas[data-drawn]) :is(.key, .on-deck[data-drawn]) { color: transparent; }
+  .desk #queue:has(> canvas) {
+    width: calc(366px + round(down, 100% - 366px, 20px)); min-height: 248px; padding: 28px 38px 42px 34px;
+  }
 }
 
 /* Under 900 px the desk is one column, with no art. */
 @media (max-width: 899.98px) {
-  .desk :is(#shelf > h2, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
 }
 
 /* A low window, at least 900 px wide and under 500 px high: the receiver and the wall share the height, and each scrolls
