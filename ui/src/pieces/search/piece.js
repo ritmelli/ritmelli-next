@@ -249,6 +249,14 @@ export function mount(root, { send, mirror, t }) {
   input.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !looked || root.inert || document.querySelector("dialog[open], :popover-open")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const inside = root.contains(document.activeElement);
+    close();
+    if (inside) input.focus();
+  }, true);
   back.addEventListener("click", close);
   mirror.subscribe(mark);
 }
