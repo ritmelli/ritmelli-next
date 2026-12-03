@@ -36,9 +36,15 @@ def test_a_new_volume_over_a_shelf_of_2000_records_encodes_again_only_the_mix(
         again.append([*value])
         return encode(value)
 
+    def looked(state: State, role: Role, /) -> dict[str, dict[str, object]]:
+        seen = visible(state, role)
+        again.append([*seen])
+        return seen
+
     monkeypatch.setattr(http_local, "encode", counted)
+    monkeypatch.setattr(http_local, "visible", looked)
     assert encoded.state(after, Role.PC) == whole(after, Role.PC)
-    assert again == [["volume"]]
+    assert again == [["mix"], ["volume"]]
 
 
 def test_the_pc_and_the_phone_each_get_the_bytes_of_what_they_see() -> None:
