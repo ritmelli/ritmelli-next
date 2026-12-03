@@ -134,10 +134,8 @@ fails = "#838"
 [line.focus]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
-fails = "#833"
-"failing 1366x768" = ["--expect-style #usage :focus-visible:outline-color=rgb(143, 74, 12)"]
-seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "window": {"welcome_seen": true}}'
-steps = ["--expect", "#usage[open]", "--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)"]
+seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "library": {"shelf": [{"id": "r2", "title": "Two", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}]}}'
+steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu button:nth-child(2)", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(243, 167, 60)"]
 [line.smooth-scroll]
 out = "the pixel art"
 [line.reduced-motion]
