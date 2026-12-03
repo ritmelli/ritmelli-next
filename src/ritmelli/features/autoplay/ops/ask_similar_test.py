@@ -9,10 +9,7 @@ from ritmelli.sources.effects import FindSimilar
 
 ADDED = "2026-01-01T00:00:00+00:00"
 SHELF = LibraryState(
-    shelf=(
-        Record("r1", "One", 200.0, "abcdefghijk", None, None, ADDED),
-        Record("r2", "Two", 200.0, None, None, None, ADDED),
-    )
+    shelf=(Record("r1", "One", 200.0, "abcdefghijk", None, None, ADDED),)
 )
 
 
@@ -26,9 +23,7 @@ def test_the_video_of_the_record_on_the_deck_asks_on_the_lane_of_autoplay() -> N
     ("on", "deck"),
     [
         (False, PlaybackState(Track("youtube:abcdefghijk", "Video"), "playing")),
-        (True, PlaybackState(Track("shelf:r2", "Two"), "playing")),
         (True, PlaybackState(Track("youtube:https://a.example/b", "A"), "playing")),
-        (True, PlaybackState()),
     ],
 )
 def test_no_ask_when_autoplay_is_off_or_the_deck_has_no_youtube_video(

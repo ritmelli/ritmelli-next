@@ -36,3 +36,12 @@ def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> 
     one = Track("mock:one", "One", 200.0, "Channel", "mock:cover")
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)
+
+
+def test_a_chosen_entry_takes_the_similar_entries_out_and_a_similar_one_not() -> None:
+    similar = Entry("q2", "mock:two", "Two", similar=True)
+    chosen = advance(State().put(QueueState(items=(Q1, similar))))
+    assert chosen == (State().put(QueueState()).put(LOADING), (), RESOLVE)
+    taken = advance(State().put(QueueState(items=(similar, Q1))))
+    assert taken is not None
+    assert taken[0][QueueState] == QueueState(items=(Q1,))

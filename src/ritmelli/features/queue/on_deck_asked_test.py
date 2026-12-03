@@ -4,7 +4,7 @@ from ritmelli.audio.effects import ReadPosition
 from ritmelli.features.library.state import Download, LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_asked import deck_asked
-from ritmelli.features.queue.state import DeckAsked, QueueState
+from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
 from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import FindAudio
 
@@ -18,7 +18,7 @@ def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
     loading = PlaybackState(
         one, "loading", repeat=True, anchor=Anchor(0, 30.0), starting=True
     )
-    assert asked == Outcome(State().put(loading), effects=(FIND,))
+    assert asked == Outcome(State().put(QueueState()).put(loading), effects=(FIND,))
 
 
 def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> None:
@@ -42,3 +42,15 @@ def test_the_song_on_the_deck_asked_again_stays_out_of_the_history(ref: str) -> 
     asked = deck_asked(start, DeckAsked(one, 5.0, False))
     read = ReadPosition(f"save:{ref}")
     assert asked == Outcome(start.put(deck), effects=(read, FIND))
+
+
+def test_a_new_track_takes_the_similar_entries_out_and_the_same_track_not() -> None:
+    similar = QueueState(items=(Entry("q1", "mock:two", "Two", similar=True),))
+    one = Track("shelf:r1", "One")
+    deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
+    asked = DeckAsked(one, 0.0, False)
+    assert deck_asked(State().put(similar), asked) == Outcome(
+        State().put(QueueState()).put(deck), effects=(FIND,)
+    )
+    again = State().put(similar).put(PlaybackState(one, "playing"))
+    assert deck_asked(again, asked).state[QueueState] == similar

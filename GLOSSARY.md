@@ -14,7 +14,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - arquivado = archived (a finding whose issue is closed other than as completed, as the owner's triage closes it as not planned: it stays closed when it comes back)
 - arquivo antigo = old file (a data file that v0.3.0 to v0.7.0 wrote; the new line may read it and never writes it, except `janela.json`, which it writes in the shape of v0.7.0)
 - arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
-- automático = autoplay (while it is on, the similar tracks of the last track a person chose sit at the end of the queue, so it never runs out)
+- automático = autoplay (while it is on, similar tracks sit at the end of the queue: those of the last track a person chose, and those of each similar track that starts after it)
 - biblioteca = library (the feature that holds the shelf, the downloads and the search)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox

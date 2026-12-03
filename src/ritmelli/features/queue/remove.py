@@ -1,12 +1,13 @@
 """Remove: the entry leaves the queue and the built order of shuffle. A similar entry of
-autoplay that a person removed does not come back in this session. An entry that already
-left refuses. See `server.py:1358-1365` of `v0.7.0` and
-`automatico.py:71-74` of `v0.7.0`.
+autoplay that a person removed does not come back in this session, and autoplay asks
+again for the similar tracks of the deck. An entry that already left refuses. See
+`server.py:1358-1365` of `v0.7.0` and `automatico.py:71-74` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.autoplay.state import SimilarAsked
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
@@ -26,4 +27,5 @@ class Remove(Command):
         items = tuple(item for item in queue.items if item.qid != self.qid)
         order = tuple(qid for qid in queue.built_order if qid != self.qid)
         left = replace(queue, items=items, built_order=order)
-        return Outcome(refuse(state.put(left), gone))
+        asked = (SimilarAsked(),) if gone[0].similar else ()
+        return Outcome(refuse(state.put(left), gone), events=asked)

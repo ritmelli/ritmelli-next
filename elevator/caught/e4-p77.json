@@ -1,6 +1,7 @@
 {
   "caught": [
-    {"file": "src/ritmelli/transports/run_data_test.py", "rule": "uv run pytest", "time": "2026-12-03T12:30:52+00:00", "tool": "pytest"}
+    {"file": "src/ritmelli/transports/run_data_test.py", "rule": "uv run pytest", "time": "2026-12-03T12:30:52+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/features/queue/on_deck_asked_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-03T13:20:56+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "466fda238328759edee0ffce647d2fde3a0574e16139bb0cc212c89b8900adb0"
+  "fingerprint": "69a30c41c67898703c3df3dd41af1c51f242683eaa3d092453609680a0820d5c"
 }

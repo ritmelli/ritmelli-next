@@ -1,11 +1,12 @@
 [seed.queue]
-next_qid = 6
+next_qid = 7
 items = [
     {qid = "q1", ref = "youtube:dQw4w9WgXcQ", title = "Mine"},
-    {qid = "q2", ref = "mock:one", title = "One", similar = true},
-    {qid = "q3", ref = "mock:six", title = "Six", similar = true},
-    {qid = "q4", ref = "mock:seven", title = "Seven", similar = true},
-    {qid = "q5", ref = "mock:eight", title = "Eight", similar = true},
+    {qid = "q2", ref = "youtube:abcdefghijk", title = "Similar", similar = true},
+    {qid = "q3", ref = "mock:one", title = "One", similar = true},
+    {qid = "q4", ref = "mock:six", title = "Six", similar = true},
+    {qid = "q5", ref = "mock:seven", title = "Seven", similar = true},
+    {qid = "q6", ref = "mock:eight", title = "Eight", similar = true},
 ]
 played = ["mock:three"]
 
@@ -14,10 +15,17 @@ refused = ["mock:two"]
 
 [[step]]
 role = "pc"
+command = "play_queued"
+args = {qid = "q2"}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q1"}, {qid = "q3"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6"}, {qid = "q7", ref = "mock:four", similar = true}]}
+
+[[step]]
+role = "pc"
 command = "skip"
 args = {}
-reply = {ok = true, data = {ref = "youtube:dQw4w9WgXcQ", title = "Mine"}}
-state = {"queue.items" = [{qid = "q2"}, {qid = "q3"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6", ref = "mock:four", similar = true}]}
+reply = {ok = true}
+state = {"queue.items" = [{qid = "q8", ref = "mock:one"}, {qid = "q9", ref = "mock:four"}, {qid = "q10", ref = "mock:five"}]}
 
 [[step]]
 role = "phone"
@@ -31,4 +39,4 @@ role = "pc"
 command = "autoplay"
 args = {on = true}
 reply = {ok = true}
-state = {"queue.items" = [{qid = "q7", ref = "mock:one"}, {qid = "q8", ref = "mock:four"}, {qid = "q9", ref = "mock:five"}]}
+state = {"queue.items" = [{qid = "q11", ref = "mock:one"}, {qid = "q12", ref = "mock:four"}, {qid = "q13", ref = "mock:five"}]}

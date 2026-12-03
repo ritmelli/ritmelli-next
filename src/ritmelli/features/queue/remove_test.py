@@ -1,4 +1,4 @@
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.queue.remove import Remove
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Rejected, State
@@ -13,7 +13,9 @@ START = State().put(QUEUE).put(AutoplayState())
 def test_a_similar_entry_leaves_the_queue_and_the_built_order_and_stays_out() -> None:
     left = QueueState(items=(ONE,), built_order=("q1",))
     refused = AutoplayState(refused=("mock:two",))
-    assert run(START, Remove("q2")) == Outcome(START.put(left).put(refused))
+    assert run(START, Remove("q2")) == Outcome(
+        START.put(left).put(refused), events=(SimilarAsked(),)
+    )
 
 
 def test_a_common_entry_leaves_and_is_not_refused() -> None:
