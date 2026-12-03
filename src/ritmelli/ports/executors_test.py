@@ -6,6 +6,7 @@ from ritmelli.ports.clock import effects as clock
 from ritmelli.ports.http import effects as http
 from ritmelli.ports.secret import effects as secret
 from ritmelli.ports.sound_device import effects as sound_device
+from ritmelli.ports.voice_changer import effects as voice_changer
 from ritmelli.ports.win_volume import effects as win_volume
 from ritmelli.ports.window import effects as window
 
@@ -14,6 +15,8 @@ RAIL_OF = {
     http.Post: "general",
     secret.Draw: "general",
     sound_device.OpenDevices: "devices",
+    voice_changer.StartVoiceChanger: "general",
+    voice_changer.StopVoiceChanger: "general",
     win_volume.SetMicVolume: "devices",
     window.RaiseWindow: "general",
     window.CloseWindow: "general",
@@ -28,6 +31,9 @@ FEATURE_OF = {
     sound_device.DevicesOpenedAtStart: "devices",
     sound_device.DevicesNotOpened: "devices",
     sound_device.DeviceListChanged: "devices",
+    voice_changer.VoiceChangerListening: "voice",
+    voice_changer.VoiceChangerMeasured: "voice",
+    voice_changer.VoiceChangerFailed: "voice",
     win_volume.MicVolumeRead: "voice",
     window.WindowRaised: None,
     window.WindowMissing: None,
