@@ -1,7 +1,7 @@
 import contextlib
 import threading
 from collections import OrderedDict, deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 from queue import Empty, SimpleQueue
 from time import sleep
@@ -77,12 +77,22 @@ class Feed(NamedTuple):
     repeat: bool
 
 
+class Kept(NamedTuple):
+    generation: int
+    seconds: float
+    first: int
+    blocks: Sequence[NDArray[np.float32]]
+    ended: bool
+    lufs: float | None
+
+
 class Measuring:
     def __init__(self, deck: Deck, feed: Feed) -> None:
         self._deck = deck
         self._feed = feed
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
+        self.lufs: float | None = None
 
     def hear(self, block: NDArray[np.float32]) -> None:
         if not self._feed.measure:
@@ -90,16 +100,27 @@ class Measuring:
         self._loudness.hear(block)
         if self._guesses and self._loudness.seconds >= self._guesses[0]:
             del self._guesses[0]
-            self._mark(False)
+            self._report(False)
 
     def stop(self, whole: bool) -> None:
         if whole or self._guesses:
-            self._mark(whole)
+            self._report(whole)
 
-    def _mark(self, whole: bool) -> None:
+    def _report(self, whole: bool) -> None:
         lufs = self._loudness.lufs()
         if lufs is not None:
+            self.lufs = lufs
             self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
+
+
+class Reading:
+    def __init__(self, deck: Deck, feed: Feed) -> None:
+        self.feed = feed
+        self.measuring = Measuring(deck, feed)
+        self.waiting = deque[NDArray[np.float32]]()
+        self.count = 0
+        self.kept: tuple[int, list[NDArray[np.float32]]] | None = None
+        self.ended = False
 
 
 class Feeder:
@@ -116,6 +137,8 @@ class Feeder:
         self._running: Callable[[], bool] = lambda: False
         self._decoder: Decoder | None = None
         self._waves: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
+        self._keeping: int | None = None
+        self._reading: Reading | None = None
 
     def ask(self, feed: Feed) -> None:
         self._wanted = (feed.generation, feed.repeat)
@@ -130,6 +153,23 @@ class Feeder:
         wanted = self._wanted
         if wanted is not None:
             self._wanted = (wanted[0], on)
+
+    def keep(self, generation: int) -> None:
+        self._keeping = generation
+
+    def kept(self) -> Kept | None:
+        reading = self._reading
+        if reading is None or reading.feed.generation != self._keeping:
+            return None
+        ended, kept = reading.ended, reading.kept
+        if kept is None:
+            return None
+        first, blocks = kept
+        feed, lufs = reading.feed, reading.measuring.lufs
+        return Kept(feed.generation, feed.seconds, first, [*blocks], ended, lufs)
+
+    def forget(self) -> None:
+        self._keeping = None
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -149,8 +189,10 @@ class Feeder:
         while self._wants(feed) and self._pass(feed):
             self._deck.again(feed.generation)
             feed = feed._replace(seconds=0.0, measure=False)
+        self._reading = None
 
     def _pass(self, feed: Feed) -> bool:
+        reading = self._reading = Reading(self._deck, feed)
         try:
             decoder = self._open(feed.stream, feed.seconds)
         except Exception as error:
@@ -158,21 +200,21 @@ class Feeder:
             return False
         self._decoder = decoder
         try:
-            frames, reason = self._read(feed, decoder)
+            frames, reason = self._read(reading, decoder)
             if frames and self._wanted == (feed.generation, True):
                 return True
             self._publish(feed, frames, reason)
         finally:
             self._decoder = None
             decoder.close()
-        return bool(frames) and self._until(feed, self._deck.clear_end)
+        return bool(frames) and self._until(feed, partial(self._rewound, reading))
 
-    def _read(self, feed: Feed, decoder: Decoder) -> tuple[int, str]:
+    def _read(self, reading: Reading, decoder: Decoder) -> tuple[int, str]:
+        feed = reading.feed
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
         write = partial(self._write, feed.stream)
         accumulator = Accumulator(feed.seconds, write) if http else None
-        measuring = Measuring(self._deck, feed)
         frames = 0
         reason = "the decoder gave no audio"
         whole = feed.seconds == 0
@@ -180,9 +222,10 @@ class Feeder:
             while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
                 if accumulator is not None:
                     accumulator.add(block)
-                self._until(feed, partial(self._put, feed.generation, block, limit))
+                self._hold(reading, block)
+                self._until(feed, partial(self._may_read, reading, limit))
                 frames += len(block)
-                measuring.hear(block)
+                reading.measuring.hear(block)
         except Exception as error:
             reason = str(error)
             whole = False
@@ -190,8 +233,39 @@ class Feeder:
             if accumulator is not None:
                 accumulator.flush()
         if self._wants(feed):
-            measuring.stop(whole)
+            reading.measuring.stop(whole)
+        reading.ended = True
+        self._until(feed, partial(self._fill, reading, limit))
         return frames, reason
+
+    def _hold(self, reading: Reading, block: NDArray[np.float32]) -> None:
+        reading.waiting.append(block)
+        reading.count += 1
+        kept = reading.kept
+        if kept is not None:
+            kept[1].append(block)
+
+    def _may_read(self, reading: Reading, limit: int) -> bool:
+        return self._fill(reading, limit) or reading.kept is not None
+
+    def _fill(self, reading: Reading, limit: int) -> bool:
+        self._serve(reading)
+        waiting = reading.waiting
+        while waiting and self._put(reading.feed.generation, waiting[0], limit):
+            waiting.popleft()
+        return not waiting
+
+    def _rewound(self, reading: Reading) -> bool:
+        self._serve(reading)
+        return self._deck.clear_end()
+
+    def _serve(self, reading: Reading) -> None:
+        generation = reading.feed.generation
+        if self._keeping != generation:
+            reading.kept = None
+        elif reading.kept is None:
+            blocks = [*self._deck.pending(generation), *reading.waiting]
+            reading.kept = (reading.count - len(blocks), blocks)
 
     def _write(self, stream: str, first: int, found: NDArray[np.uint8]) -> None:
         kept = self._waves.get(stream, np.zeros((first, 3), np.uint8))
@@ -253,7 +327,7 @@ class QuickSoundBank:
         del self.slots[slot]
         self._claims.drop(self._streams.pop(slot))
 
-    def keep(self, stream: str, seconds: float, audio: NDArray[np.float32]) -> None:
+    def cache(self, stream: str, seconds: float, audio: NDArray[np.float32]) -> None:
         self._decoded.append((stream, seconds, audio))
 
     def _cached(self, stream: str, seconds: float) -> NDArray[np.float32] | None:
@@ -289,5 +363,5 @@ class QuickSoundBank:
                 decoder.close()
         audio = np.concatenate(blocks)
         if got and self.slots.get(slot) is decoded:
-            self.keep(stream, seconds, audio)
+            self.cache(stream, seconds, audio)
         decoded.audio = audio

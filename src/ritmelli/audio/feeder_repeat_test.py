@@ -7,7 +7,7 @@ from ritmelli.audio.core.deck_test import value
 from ritmelli.audio.feeder import Decoder, Feed, Feeder
 from ritmelli.audio.feeder_test import Tape, feeding, music, opener
 from ritmelli.audio.loudness.meter_test import tone
-from ritmelli.audio.loudness_level_test import Marks
+from ritmelli.audio.loudness_level_test import Measures
 from ritmelli.audio.messages import BLOCK, RATE
 
 
@@ -93,7 +93,7 @@ def test_the_rewind_of_one_end_leaves_the_next_end_marked() -> None:
 
 
 def test_a_pass_from_0_does_not_measure_the_track_again() -> None:
-    deck = Marks(250)
+    deck = Measures(250)
     deck.switch(1, 0.0)
     last = Tape(music(), None)
     passes = [Tape(tone(1.0, 0.5), None) for _ in range(2)]
@@ -101,4 +101,4 @@ def test_a_pass_from_0_does_not_measure_the_track_again() -> None:
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, True, True))
         assert last.closed.wait(1)
-    assert [(n, whole) for n, _, _, whole in deck.marks] == [(100, True)]
+    assert [(n, whole) for n, _, _, whole in deck.measures] == [(100, True)]
