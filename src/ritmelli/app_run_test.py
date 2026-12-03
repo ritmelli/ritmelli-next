@@ -36,3 +36,10 @@ def test_a_second_run_asks_the_lock_and_the_port_of_v0_7_0(
 ) -> None:
     assert app.main(["--run"]) == 0
     assert second == [r"Local\Ritmelli-8799", 8799]
+
+
+def test_with_no_argument_the_exe_runs_the_app_as_the_shortcut_does(
+    second: list[object],
+) -> None:
+    assert app.main([]) == 0
+    assert second == [r"Local\Ritmelli-8799", 8799]
