@@ -32,7 +32,7 @@ proof = "Runs the new run.py once against the real library, on the Windows job w
 name = "voice-effect"
 title = "Voice effect, new or tuned, with primitives that exist"
 paths = ["src/ritmelli/features/voice/effects/**"]
-proof = "Runs the effect conformance and attaches a screenshot of the pedal in --mock."
+proof = "Runs the effect conformance and attaches a screenshot of its stompbox in --mock."
 
 [[kind]]
 name = "source"
