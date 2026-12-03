@@ -93,7 +93,6 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
             pass
         if shut_down:
             posted(address, "shutdown", {})
-            window.close_asked.wait(1)
 
     monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(run, "home_address", lambda: None)
@@ -101,7 +100,6 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(window, "show", show)
-    monkeypatch.setattr(window, "close_asked", threading.Event())
     monkeypatch.setattr(Keeper, "submit", submit)
     monkeypatch.setattr(Keeper, "stop", stop)
     assert run.main([]) == 0
