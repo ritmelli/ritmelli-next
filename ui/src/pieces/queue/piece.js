@@ -1,16 +1,10 @@
 import { notice } from "../../notice.js";
+import { cover } from "../cover.js";
 
 /** @import { QueueEntry } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
-const COLORS = [
-  ["#F3A73C", "#2A1812"],
-  ["#23382E", "#EEE3CF"],
-  ["#5E1C25", "#EEE3CF"],
-  ["#CFC7B8", "#2A1812"],
-  ["#1E4A52", "#EEE3CF"],
-];
 const DRAWN_CROSS_PX = 10;
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
@@ -27,38 +21,12 @@ const WORDS = [
   ["[value=yes]", "queue.clear"],
 ];
 
-/** @param {string} text */
-function hashed(text) {
-  let hash = 2166136261;
-  for (const sign of text) hash = Math.imul(hash ^ (sign.codePointAt(0) ?? 0), 16777619);
-  return hash >>> 0;
-}
-
 /** @param {number} seconds */
 function clock(seconds) {
   const whole = Math.max(0, Math.floor(seconds));
   const two = (/** @type {number} */ part) => String(part).padStart(2, "0");
   const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60), whole % 60];
   return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
-}
-
-/** @param {QueueEntry} entry */
-function cover(entry) {
-  const box = Object.assign(document.createElement("span"), { className: "cover" });
-  const lettered = () => {
-    const [back, front] = COLORS[hashed(entry.ref.slice(entry.ref.indexOf(":") + 1)) % COLORS.length];
-    Object.assign(box.style, { background: back, color: front });
-    box.textContent = entry.title.trim().charAt(0).toUpperCase();
-  };
-  if (!entry.thumb) {
-    lettered();
-    return box;
-  }
-  const image = Object.assign(new Image(), { alt: "", decoding: "async", referrerPolicy: "no-referrer" });
-  image.addEventListener("error", lettered, { once: true });
-  image.src = entry.thumb;
-  box.append(image);
-  return box;
 }
 
 /**
@@ -90,7 +58,7 @@ function row(entry, t) {
   li.dataset.qid = entry.qid;
   const about = [entry.similar && t("queue.similar"), entry.channel, entry.duration !== null && clock(entry.duration)];
   const play = button("play", t("queue.play", { title }), "");
-  play.append(cover(entry), line("title", title), line("about", about.filter(Boolean).join(" · ")));
+  play.append(cover(entry, true), line("title", title), line("about", about.filter(Boolean).join(" · ")));
   li.append(play, button("remove", t("queue.remove", { title }), CROSS), button("handle", t("queue.move", { title }), GRIP));
   return li;
 }
