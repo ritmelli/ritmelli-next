@@ -26,9 +26,9 @@ def test_an_effect_with_no_stage_has_an_empty_chain_and_with_no_look_none() -> N
     assert effect(ECHO, "eco") == echo
 
 
-def test_an_effect_keeps_its_stages_frozen_in_order_and_takes_a_look() -> None:
+def test_an_effect_keeps_its_stages_frozen_in_order() -> None:
     peak = Stage("peak", {"hz": 1800, "gain_db": 6, "q": 1.2})
-    echo = effect(ECHO.replace('"ambiente"', '"personagem"') + TWO_STAGES + LOOK, "eco")
+    echo = effect(ECHO.replace('"ambiente"', '"personagem"') + TWO_STAGES, "eco")
     assert echo.stages == (peak, Stage("gain", {"db": -4}))
     for each, field in ((echo, "order"), (echo.stages[0], "kind")):
         with pytest.raises(AttributeError, match="cannot delete field"):

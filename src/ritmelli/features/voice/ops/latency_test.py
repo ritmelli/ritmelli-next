@@ -22,6 +22,7 @@ def test_a_pitch_stage_delays_three_quarters_of_its_window() -> None:
 def test_a_half_band_distortion_delays_its_fir_on_the_way_up_and_down() -> None:
     assert latency_ms((half_band(63, 2),)) == 1
     assert latency_ms((half_band(632, 3),)) == 12
+    assert latency_ms((half_band(28, 3),)) == 0
 
 
 def test_the_other_stages_add_nothing_and_the_sum_rounds_to_the_ms() -> None:
