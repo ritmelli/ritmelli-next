@@ -1,6 +1,7 @@
 from ritmelli.audio.effects import (
     DeckEnded,
     DeckFailed,
+    DeckMarked,
     DeckMoved,
     DeckPaused,
     DeckResumed,
@@ -8,6 +9,7 @@ from ritmelli.audio.effects import (
     DrawWaveform,
     DuckMusic,
     LoadDeck,
+    MarkDeck,
     MuteVoice,
     PauseDeck,
     PlayQuickSound,
@@ -72,6 +74,11 @@ def resume_deck(effect: ResumeDeck, emit: Emit, /) -> None:
 @runs(SeekDeck, rail="sound")
 def seek_deck(effect: SeekDeck, emit: Emit, /) -> None:
     emit(DeckMoved(effect, 0, effect.seconds))
+
+
+@runs(MarkDeck, rail="sound")
+def mark_deck(effect: MarkDeck, emit: Emit, /) -> None:
+    emit(DeckMarked(effect, 0))
 
 
 @runs(ReadPosition, rail="sound")

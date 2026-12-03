@@ -20,6 +20,8 @@ from ritmelli.audio.messages import (
     Loop,
     Moved,
     MusicGain,
+    NotifyAt,
+    ReachedMark,
     Started,
     Starved,
     Unload,
@@ -103,3 +105,15 @@ def test_a_loop_by_name_keeps_the_end_from_saying_ended() -> None:
     mixer.render()
     mixer.render()
     assert list(outbox) == [Started(token=11, frame=480, seconds=0.0)]
+
+
+def test_a_mark_by_name_gives_reached_mark_by_name() -> None:
+    deck = Deck(2)
+    load = Load(token=12, deck=0, generation=1, seconds=0.0)
+    mixer, _, outbox = mixed(deck, load, NotifyAt(token=13, deck=0, seconds=0.0))
+    mixer.render()
+    assert deck.put(1, np.ones((480, 2), np.float32))
+    mixer.render()
+    _, reached = outbox
+    assert isinstance(reached, ReachedMark)
+    assert (reached.token, reached.frame) == (13, 480)

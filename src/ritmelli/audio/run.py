@@ -12,6 +12,7 @@ from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.effects import (
     DeckEnded,
     DeckFailed,
+    DeckMarked,
     DeckMoved,
     DeckPaused,
     DeckResumed,
@@ -23,6 +24,7 @@ from ritmelli.audio.effects import (
     FilterReaderLost,
     LoadDeck,
     LoudnessMeasured,
+    MarkDeck,
     MicRateChanged,
     MuteVoice,
     PauseDeck,
@@ -72,10 +74,12 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    NotifyAt,
     Preset,
     PresetTaken,
     QuickSoundDone,
     QuickSoundsQuiet,
+    ReachedMark,
     ReadersChanged,
     Released,
     Started,
@@ -114,6 +118,7 @@ class Attached:
         self.loads: dict[int, LoadDeck] = {}
         self.fed: Feed | None = None
         self.answers: dict[int, Callable[[int, float], Event]] = {}
+        self.marks: dict[int, MarkDeck] = {}
         self.monitor_voice = MonitorVoice(on=False, level=0.0)
         self.monitor_music = MonitorMusic(on=False, level=0.0)
         self.quick_sounds: dict[int, PlayQuickSound] = {}
@@ -176,6 +181,8 @@ def on_event(event: AudioEvent) -> None:
         case Held() | Continued() | Moved():
             answer = attached.answers.pop(event.token)
             attached.post(answer(event.frame, event.seconds))
+        case ReachedMark():
+            attached.post(DeckMarked(attached.marks.pop(event.token), event.frame))
         case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
             attached.post(VoicePresetTaken(sent, event.error))
         case MicRate():
@@ -265,6 +272,14 @@ def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
     if attached.fed is not None:
         attached.fed = attached.fed._replace(repeat=effect.on)
     attached.sound.set_repeat(effect.on)
+
+
+@runs(MarkDeck, rail="sound")
+def mark_deck(effect: MarkDeck, _emit: Emit, /) -> None:
+    attached = _sound()
+    token = next(attached.tokens)
+    attached.marks[token] = effect
+    attached.sound.send(NotifyAt(token, 0, effect.seconds))
 
 
 @runs(ReadPosition, rail="sound")
