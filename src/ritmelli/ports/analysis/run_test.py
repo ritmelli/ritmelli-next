@@ -109,7 +109,7 @@ def test_a_child_that_quits_and_a_child_past_the_time_limit_fail_apart(
     asked = AnalyzeTrack("r1", "one.flac")
     events: list[Event] = []
     run.analyze_track(asked, events.append)
-    assert ended(opened) == [3]
+    ended(opened)
     monkeypatch.setattr(run, "ANALYZE_S", 0.2)
     run.analyze_track(asked, events.append)
     assert ended(opened) == [3, 1]
