@@ -112,25 +112,57 @@ def _refused(keeper: Keeper, key: str, /) -> web.Response:
     return _replied(keeper.snapshot().rev, None, message("ritmelli.kernel", key))
 
 
-def _event(name: str, data: object, /) -> bytes:
-    return f"event: {name}\ndata: {encode(data)}\n\n".encode()
+def _event(name: str, text: str, /) -> bytes:
+    return f"event: {name}\ndata: {text}\n\n".encode()
+
+
+def _part(
+    kept: tuple[object, str] | None, part: object, role: Role, /
+) -> tuple[object, str]:
+    if kept is not None and kept[0] is part:
+        return kept
+    return part, encode(visible(State().put(part), role))[1:-1]
+
+
+class Encoded:
+    def __init__(self) -> None:
+        self._parts: dict[Role, dict[type[object], tuple[object, str]]] = {}
+        self._events: dict[Role, tuple[Snapshot, bytes]] = {}
+
+    def state(self, now: Snapshot, role: Role, /) -> bytes:
+        last = self._events.get(role)
+        if last is not None and last[0] is now:
+            return last[1]
+        kept = self._parts.get(role, {})
+        parts = {
+            kind: _part(kept.get(kind), part, role)
+            for kind, part in now.state.slices.items()
+        }
+        self._parts[role] = parts
+        texts = ", ".join(text for _, text in parts.values())
+        made = _event("state", f'{{"rev": {now.rev}, "state": {{{texts}}}}}')
+        self._events[role] = now, made
+        return made
 
 
 async def _stream(
-    request: web.Request, response: web.StreamResponse, newest: Newest, role_of: RoleOf
+    request: web.Request,
+    response: web.StreamResponse,
+    newest: Newest,
+    role_of: RoleOf,
+    encoded: Encoded,
 ) -> None:
     role = request[ROLE]
     written: Snapshot | None = None
     while now := await newest.take():
         if role_of(request) is not role:
-            await response.write(_event("disconnected", {}))
+            await response.write(_event("disconnected", encode({})))
             return
         if now is not written:
             written = now
-            seen = {"rev": now.rev, "state": visible(now.state, role)}
-            await response.write(_event("state", seen))
+            await response.write(encoded.state(now, role))
         if (fresh := newest.sampled()) is not None:
-            await response.write(_event("meter", fresh))
+            await response.write(_event("meter", encode(fresh)))
 
 
 async def _ticks(newest: Newest, /) -> None:
@@ -169,6 +201,7 @@ def app(
     keeper: Keeper, contract: dict[str, Any], role_of: RoleOf, hosts: Container[str], /
 ) -> web.Application:
     readers: weakref.WeakSet[Newest] = weakref.WeakSet()
+    encoded = Encoded()
 
     async def command(request: web.Request) -> web.Response:
         try:
@@ -196,8 +229,8 @@ def app(
         try:
             await response.prepare(request)
             can = {"role": role.value, "commands": caps(contract, role)}
-            await response.write(_event("caps", can))
-            streamed = _stream(request, response, newest, role_of)
+            await response.write(_event("caps", encode(can)))
+            streamed = _stream(request, response, newest, role_of, encoded)
             metered = role in METERED and meter() is not None
             await (_metered(newest, streamed) if metered else streamed)
         finally:
