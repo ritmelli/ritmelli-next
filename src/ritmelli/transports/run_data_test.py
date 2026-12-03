@@ -116,7 +116,7 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     happened: list[object] = []
-    real_start, real_stop = Keeper.start, Keeper.stop
+    real_start, real_stop, real_post = Keeper.start, Keeper.stop, Keeper.post
 
     def start(keeper: Keeper) -> None:
         happened.append("keeper started")
@@ -126,40 +126,24 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
         happened.append("keeper stopped")
         real_stop(keeper)
 
+    def post(keeper: Keeper, event: Event, /) -> None:
+        happened.append(event)
+        real_post(keeper, event)
+
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(run, "download_into", happened.append)
     monkeypatch.setattr(children, "warm", happened.append)
     monkeypatch.setattr(children, "close", lambda: happened.append("closed"))
     monkeypatch.setattr(Keeper, "start", start)
     monkeypatch.setattr(Keeper, "stop", stop)
+    monkeypatch.setattr(Keeper, "post", post)
     run.served(0).close()
     library = tmp_path / "Ritmelli" / "library"
     assert happened == [
         library,
         "youtube",
         "keeper started",
+        CoversDue(),
         "keeper stopped",
         "closed",
     ]
-
-
-def test_the_covers_are_due_once_after_the_keeper_starts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    happened: list[object] = []
-    real_start, real_post = Keeper.start, Keeper.post
-
-    def start(keeper: Keeper) -> None:
-        happened.append("keeper started")
-        real_start(keeper)
-
-    def post(keeper: Keeper, event: Event, /) -> None:
-        happened.append(event)
-        real_post(keeper, event)
-
-    monkeypatch.setattr(folder, "base", lambda: tmp_path)
-    monkeypatch.setattr(children, "warm", cold)
-    monkeypatch.setattr(Keeper, "start", start)
-    monkeypatch.setattr(Keeper, "post", post)
-    run.served(0).close()
-    assert happened == ["keeper started", CoversDue()]

@@ -18,8 +18,8 @@ def album_track_found(state: State, event: AlbumTrackFound, /) -> Outcome[Result
     looked = replace(record, cover_looked_up=True)
     if (track := event.track) is not None:
         looked = replace(looked, album_title=track.title, album_artist=track.artist)
-    if track is not None and track.cover is not None:
-        looked = replace(looked, thumb=track.cover, video_thumb=record.thumb)
+        if track.cover is not None:
+            looked = replace(looked, thumb=track.cover, video_thumb=record.thumb)
     shelf = tuple(looked if each is record else each for each in library.shelf)
     kept = state.put(replace(library, shelf=shelf))
     return Outcome(kept, effects=(SaveShelf(shelf), wait))
