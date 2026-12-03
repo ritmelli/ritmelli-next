@@ -39,7 +39,7 @@ def heard(events: HTTPResponse) -> Any:
 
 
 @pytest.fixture
-def first(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+def first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:
     done: list[object] = []
 
     def claim(name: str, /) -> str:
@@ -48,9 +48,10 @@ def first(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     def bring_forward(port: int, /) -> bool:
         raise AssertionError(f"the first app asked port {port} for a window")
 
-    def show(url: str, title: str, /) -> None:
-        done.append((urlsplit(url).path, title))
+    def show(url: str, title: str, data_folder: Path, /) -> None:
+        done.append((urlsplit(url).path, title, data_folder))
 
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
@@ -150,8 +151,10 @@ def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
         reply = asked(address, "POST", "/api/command/shutdown")
         replies.put((reply.status, json.loads(reply.read())))
 
-    def show(url: str, title: str, /) -> None:
-        first.append((urlsplit(url).path, title, output.read_text("utf-8")))
+    def show(url: str, title: str, data_folder: Path, /) -> None:
+        first.append(
+            (urlsplit(url).path, title, data_folder, output.read_text("utf-8"))
+        )
         threading.Thread(target=shut_down, args=(urlsplit(url).netloc,)).start()
         window.close_asked.wait(1)
 
@@ -168,7 +171,7 @@ def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
     assert (happened, waited, first) == (
         ["replied", "stopped"],
         [2.0],
-        [("/t/ritmelli/", "Ritmelli", MEMORY_LINE)],
+        [("/t/ritmelli/", "Ritmelli", tmp_path / "Ritmelli", MEMORY_LINE)],
     )
 
 
@@ -178,7 +181,6 @@ def test_with_no_console_the_output_and_the_errors_go_to_the_logs_of_the_data_fo
     logs = tmp_path / "Ritmelli" / "logs"
     written: list[str] = []
     pywebview = logging.getLogger("pywebview")
-    monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(sys, "__stdout__", None)
     for _ in range(2):
         with open(os.devnull, "w") as swapped_by_pywebview:

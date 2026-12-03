@@ -1,9 +1,12 @@
 import ctypes
+import json
 import sys
 import threading
 import webbrowser
 from collections.abc import Callable
 from contextlib import nullcontext
+from ctypes import wintypes
+from pathlib import Path
 from queue import SimpleQueue
 from types import ModuleType, SimpleNamespace
 
@@ -30,6 +33,21 @@ CHANNELS = (
     "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}",
     "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",
 )
+NAMES = "shown maximized restored closing closed"
+DISPLAY_WIDTH = 1920
+
+
+def opened_at(
+    width: int, height: int, x: int | None, y: int | None, *, maximized: bool
+) -> dict[str, object]:
+    return {
+        "width": width,
+        "height": height,
+        "x": x,
+        "y": y,
+        "min_size": (720, 540),
+        "maximized": maximized,
+    }
 
 
 class Registry(ModuleType):
@@ -65,9 +83,12 @@ class Waiting(threading.Event):
 
 class Window:
     def __init__(self, done: list[object]) -> None:
-        self.events = SimpleNamespace(shown=Fired(self, True), closed=Fired(self, True))
+        self.events = SimpleNamespace(
+            **{name: Fired(self, True) for name in NAMES.split()}
+        )
         self.native = SimpleNamespace(Handle=SimpleNamespace(ToInt64=lambda: HWND))
         self.done = done
+        self.width, self.height, self.x, self.y = 1920, 1032, -8, -8
 
     def restore(self) -> None:
         self.done.append("restore")
@@ -77,17 +98,18 @@ class Window:
 
     def destroy(self) -> None:
         self.done.append("destroy")
+        self.events.closing.set()
         self.events.closed.set()
 
 
 def lived(
-    monkeypatch: pytest.MonkeyPatch, life: Callable[[Window], None]
+    monkeypatch: pytest.MonkeyPatch, folder: Path, life: Callable[[Window], None]
 ) -> list[object]:
     done: list[object] = []
     window = Window(done)
 
-    def create_window(title: str, url: str, *, maximized: bool) -> Window:
-        done.append((title, url, maximized))
+    def create_window(title: str, url: str, **options: object) -> Window:
+        done.append((title, url, options))
         return window
 
     def start(**options: object) -> None:
@@ -104,6 +126,10 @@ def lived(
         def SetForegroundWindow(self, hwnd: ctypes.c_void_p) -> None:
             done.append(hwnd.value)
 
+        def MonitorFromPoint(self, point: wintypes.POINT, flags: int) -> int:
+            done.append((point.x, point.y, flags))
+            return int(point.x < DISPLAY_WIDTH)
+
     canary = rf"HKCU\{CLIENTS}\{CHANNELS[3]}"
     monkeypatch.setitem(sys.modules, "winreg", Registry({canary: "120.0.2210.91"}))
     monkeypatch.setattr(webview, "create_window", create_window)
@@ -112,12 +138,12 @@ def lived(
     monkeypatch.setattr(ctypes, "WinDLL", User32, raising=False)
     monkeypatch.setattr(run, "windows", [])
     monkeypatch.setattr(run, "close_asked", threading.Event())
-    run.show(URL, "Ritmelli")
+    run.show(URL, "Ritmelli", folder)
     return done
 
 
 def test_with_no_webview2_the_browser_opens_and_show_waits_for_close_window(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     registry = Registry({rf"HKLM\{WOW64}\{CHANNELS[0]}": "0.0.0.0"})
     opened: SimpleQueue[str] = SimpleQueue()
@@ -133,7 +159,9 @@ def test_with_no_webview2_the_browser_opens_and_show_waits_for_close_window(
     monkeypatch.setattr(webview, "create_window", create_window)
     monkeypatch.setattr(run, "windows", [])
     monkeypatch.setattr(run, "close_asked", waiting)
-    shown = threading.Thread(target=run.show, args=(URL, "Ritmelli"), daemon=True)
+    shown = threading.Thread(
+        target=run.show, args=(URL, "Ritmelli", tmp_path), daemon=True
+    )
     shown.start()
     assert opened.get(timeout=1) == URL
     assert waiting.entered.get(timeout=1) and shown.is_alive()
@@ -144,8 +172,8 @@ def test_with_no_webview2_the_browser_opens_and_show_waits_for_close_window(
     assert registry.opened == [rf"{p}\{c}" for p in places for c in CHANNELS]
 
 
-def test_with_webview2_one_maximized_private_window_lives_until_close_window(
-    monkeypatch: pytest.MonkeyPatch,
+def test_with_nothing_saved_a_maximized_window_of_1280_by_820_lives_until_close_window(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     events: list[Event] = []
 
@@ -153,15 +181,15 @@ def test_with_webview2_one_maximized_private_window_lives_until_close_window(
         window.events.shown.set()
         run.close_window(CloseWindow(), events.append)
 
-    assert lived(monkeypatch, life) == [
-        ("Ritmelli", URL, True),
+    assert lived(monkeypatch, tmp_path, life) == [
+        ("Ritmelli", URL, opened_at(1280, 820, None, None, maximized=True)),
         {"gui": "edgechromium", "private_mode": True},
         "destroy",
     ]
 
 
 def test_only_a_shown_window_comes_to_the_front_by_its_handle(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asked = (RaiseWindow(), RaiseWindow(), RaiseWindow())
     events: list[Event] = []
@@ -173,9 +201,67 @@ def test_only_a_shown_window_comes_to_the_front_by_its_handle(
         window.events.closed.set()
         run.raise_window(asked[2], events.append)
 
-    assert lived(monkeypatch, life)[2:] == ["restore", "show", "user32", HWND]
+    assert lived(monkeypatch, tmp_path, life)[2:] == ["restore", "show", "user32", HWND]
     assert events == [
         WindowMissing(asked[0], "no window"),
         WindowRaised(asked[1]),
         WindowMissing(asked[2], "no window"),
     ]
+
+
+def test_a_window_opens_where_it_was_and_saves_where_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = tmp_path / "janela.json"
+    file.write_bytes(
+        b'{"largura": 1000, "altura": 700, "x": 40, "y": 50, "maximizada": false}'
+    )
+    events: list[Event] = []
+
+    def life(window: Window) -> None:
+        window.events.shown.set()
+        window.events.maximized.set()
+        window.events.restored.set()
+        window.events.restored.set()
+        window.width, window.height, window.x, window.y = 900, 600, 10, 20
+        run.close_window(CloseWindow(), events.append)
+
+    assert lived(monkeypatch, tmp_path, life)[:3] == [
+        "user32",
+        (540, 70, 0),
+        ("Ritmelli", URL, opened_at(1000, 700, 40, 50, maximized=False)),
+    ]
+    assert json.loads(file.read_bytes()) == {
+        "largura": 900,
+        "altura": 600,
+        "x": 10,
+        "y": 20,
+        "maximizada": False,
+    }
+
+
+def test_a_place_on_no_display_is_dropped_and_a_maximized_window_keeps_its_size(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = tmp_path / "janela.json"
+    file.write_bytes(
+        b'{"largura": 1000, "altura": 700, "x": 3000, "y": 50, "maximizada": false}'
+    )
+    events: list[Event] = []
+
+    def life(window: Window) -> None:
+        window.events.shown.set()
+        window.events.maximized.set()
+        window.events.maximized.set()
+        run.close_window(CloseWindow(), events.append)
+
+    assert lived(monkeypatch, tmp_path, life)[:3] == [
+        "user32",
+        (3500, 70, 0),
+        ("Ritmelli", URL, opened_at(1000, 700, None, None, maximized=False)),
+    ]
+    assert json.loads(file.read_bytes()) == {
+        "largura": 1000,
+        "altura": 700,
+        "maximizada": True,
+    }

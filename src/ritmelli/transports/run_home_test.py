@@ -1,6 +1,7 @@
 import asyncio
 import socket
 import threading
+from pathlib import Path
 
 import pytest
 from aiohttp import web
@@ -8,6 +9,7 @@ from aiohttp import web
 from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
+from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
 
 LOCAL = {"127.0.0.1:8799", "localhost:8799"}
@@ -159,7 +161,7 @@ def test_a_home_site_listens_on_its_address_and_falls_once_its_socket_closed() -
 
 
 def test_the_run_mode_watches_the_home_network_and_stops_before_the_site_closes(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     slept = threading.Event()
     done: list[str] = []
@@ -175,9 +177,10 @@ def test_the_run_mode_watches_the_home_network_and_stops_before_the_site_closes(
     def claim(name: str, /) -> str:
         return name
 
-    def show(_url: str, _title: str, /) -> None:
+    def show(_url: str, _title: str, _data_folder: Path, /) -> None:
         slept.wait(1)
 
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(window, "show", show)
