@@ -394,7 +394,7 @@ try {
   $link = "https://www.youtube.com/live/$Video"
   $queued = "youtube:$link shelf:$($record.id)"
   # Whether the video of R9 still plays or ended, resume and pause leave it paused, so only the two skips move the queue.
-  # An end that lands between the two leaves it ended, and the pair goes once more.
+  # An end that the app takes after the resume can leave it ended, or loading the next entry when it comes just after the pause: unless it is paused, the pair goes once more.
   $null = Send-Command $Pc 'resume'
   $null = Send-Command $Pc 'pause'
   if ((Get-PcState).playback.status -ne 'paused') { $null = Send-Command $Pc 'resume'; $null = Send-Command $Pc 'pause' }
