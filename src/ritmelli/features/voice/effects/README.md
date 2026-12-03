@@ -8,6 +8,7 @@ order = 4
 group = "ambiente"
 compensation_db = 2.7
 name = {pt = "Eco", en = "Echo"}
+desc = {pt = "Repete o final das suas frases.", en = "Repeats the end of your sentences."}
 stage = [{kind = "delay", seconds = 0.28, feedback = 0.45, mix = 0.4}]
 ```
 
@@ -16,6 +17,7 @@ stage = [{kind = "delay", seconds = 0.28, feedback = 0.45, mix = 0.4}]
 - `compensation_db`: the gain after the chain, in dB, so that the effect neither drops nor blows up the voice. Then the
   filter levels the voice to the loudness it had before the effect, by 20 dB at most.
 - `name`: the name on the screen, in `pt` and `en`.
+- `desc`: what the effect does, in one sentence, in `pt` and `en`.
 - `stage`: the chain, one table per stage in the order the voice goes through them, with its `kind` and its numbers.
 - `extra`: optional, a second chain, written as `stage` is. The noise of the `radio` stage, its hiss, crackles and beep,
   goes through it and joins the voice after the leveler. An effect with `extra` has a `radio` stage in `stage`.

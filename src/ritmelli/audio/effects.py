@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Literal
 
 from ritmelli.kernel import Effect, Event
 
@@ -124,13 +125,19 @@ class RepeatDeck(Effect):
 
 
 @dataclass(frozen=True)
+class AdoptDeck(Effect):
+    """After a handover, the track that came on air takes the place of the load the
+    sound holds for the deck, and gives no DeckStarted or DeckFailed."""
+
+
+@dataclass(frozen=True)
 class DeckEnded(Event, feature="queue"):
     """The track that the LoadDeck in `of` put on the deck ended, repeat off, at
     `frame` of the sound and second `seconds`. `of` stays that LoadDeck after a
     SeekDeck: two DeckEnded with one `of` are two ends, as a SeekDeck at the end
-    plays it again."""
+    plays it again. After an AdoptDeck, `of` is the AdoptDeck."""
 
-    of: LoadDeck
+    of: LoadDeck | AdoptDeck
     frame: int
     seconds: float
 
@@ -221,9 +228,9 @@ class FileReleased(Event, feature="library"):
 @dataclass(frozen=True)
 class LoudnessMeasured(Event, feature="library"):
     """The loudness in LUFS of the whole track the LoadDeck put on the deck, read from
-    second 0 to its end."""
+    second 0 to its end. After an AdoptDeck, `of` is the AdoptDeck."""
 
-    of: LoadDeck
+    of: LoadDeck | AdoptDeck
     lufs: float
 
 
@@ -315,3 +322,131 @@ class SetVoiceMonitorGain(Effect):
     SetVoiceMonitor is off."""
 
     level: float
+
+
+@dataclass(frozen=True)
+class Grid:
+    """The beats of a stretch of a track, in seconds of the track: `bpm` a minute, one
+    every `period`, one of them at `phase`, from `start` to `end`."""
+
+    bpm: float
+    period: float
+    phase: float
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class Plan:
+    """How a transition plays, in seconds. With `beat`, the first beat of the next
+    track falls on a beat of the one going out; without it, only the volumes cross, and
+    `reason`, when set, says why the beat was not used. The next track starts at `at`
+    of the one going out, from its own `start`, at `speed` for `held`, then back to 1
+    from 1 + `lift` on a half cosine of `ramp`. From `cross`, the one going out stays
+    full for `hold_out` and is silent at `fade_out`; the next one rises in `fade_in` to
+    `in_level`, and is full at `full_at`. `bass` holds the start and the end of the
+    bass swap."""
+
+    beat: bool
+    at: float
+    start: float
+    cross: float
+    speed: float
+    held: float
+    ramp: float
+    lift: float
+    fade_out: float
+    fade_in: float
+    hold_out: float
+    in_level: float
+    full_at: float
+    bass: tuple[float, ...] | None
+    grid_out: Grid | None
+    grid_in: Grid | None
+    reason: (
+        Literal[
+            "no_end",
+            "short_end",
+            "short_start",
+            "unsteady_end",
+            "unsteady_start",
+            "far_tempos",
+            "no_phase",
+            "failed",
+        ]
+        | None
+    )
+
+
+@dataclass(frozen=True)
+class PrepareTransition(Effect):
+    """The sound opens the stream of `load` for the deck not on air, without playing
+    it, and plans off the sound thread the transition from the track on air to it."""
+
+    load: LoadDeck
+
+
+@dataclass(frozen=True)
+class TransitionPlanned(Event):
+    """The transition is planned, and `plan` says how it plays."""
+
+    of: PrepareTransition
+    plan: Plan
+
+
+@dataclass(frozen=True)
+class TransitionFailed(Event):
+    """No transition was planned, and `reason` says why. The track on air plays on to
+    its end."""
+
+    of: PrepareTransition
+    reason: str
+
+
+@dataclass(frozen=True)
+class ArmTransition(Effect):
+    """The planned transition plays, and DeckHandedOver, TransitionEnded or
+    TransitionMissed say how it went. `qid`, the entry that comes on air, comes back in
+    `of`."""
+
+    qid: str
+
+
+@dataclass(frozen=True)
+class DeckHandedOver(Event, feature="transition"):
+    """The next track went on air at `frame` of the sound, at its second `seconds`, with
+    the track going out at second `out_seconds`. The one going out plays on under it
+    to the end of the transition, and gives no DeckEnded. It comes also after a
+    DropTransition that reached the sound too late."""
+
+    of: ArmTransition
+    frame: int
+    seconds: float
+    out_seconds: float
+
+
+@dataclass(frozen=True)
+class TransitionEnded(Event, feature="transition"):
+    """The transition ended at `frame` of the sound, with the next track at second
+    `seconds` right after it, or where it stopped. `whole` is False when a command to a
+    deck cut it, or when it was cancelled before the handover."""
+
+    of: ArmTransition
+    frame: int
+    seconds: float
+    whole: bool
+
+
+@dataclass(frozen=True)
+class TransitionMissed(Event):
+    """The deck on air had already passed the last block the plan could start from.
+    Nothing changed, and the track on air plays on to its end."""
+
+    of: ArmTransition
+
+
+@dataclass(frozen=True)
+class DropTransition(Effect):
+    """The next track and its plan go. An armed transition the sound has not handed
+    over yet ends with TransitionEnded, `whole` False; one handed over plays on to its
+    end."""
