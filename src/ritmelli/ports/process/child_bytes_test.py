@@ -20,7 +20,6 @@ HOLD = "import os; os.read(0, 1)"
 PRIORITY = """
 import ctypes
 kernel = ctypes.windll.kernel32
-kernel.GetCurrentProcess.restype = ctypes.c_void_p
 print(kernel.GetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess())))
 """
 OPENED = {"win32": (0x08000000, 0x80), "linux": (0, None)}

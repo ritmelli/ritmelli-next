@@ -33,6 +33,7 @@ import sys
 sys.stdin.read()
 print('{"error": "ffmpeg found no audio"}')
 """
+QUITS = "import sys; sys.stdin.read(); sys.exit(3)"
 SLEEPS = "import time; time.sleep(30)"
 MEASURED = (-9.5, 96.0, None)
 
@@ -101,16 +102,21 @@ def test_an_error_line_fails_with_its_text(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 @pytest.mark.timeout(5)
-def test_a_child_past_the_time_limit_dies_and_fails(
+def test_a_child_that_quits_and_a_child_past_the_time_limit_fail_apart(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    opened = faked(monkeypatch, SLEEPS)
-    monkeypatch.setattr(run, "ANALYZE_S", 0.2)
+    opened = faked(monkeypatch, QUITS, SLEEPS)
     asked = AnalyzeTrack("r1", "one.flac")
     events: list[Event] = []
     run.analyze_track(asked, events.append)
-    assert ended(opened) == [1]
-    assert events == [AnalysisFailed(asked, "the analysis ended with no answer")]
+    assert ended(opened) == [3]
+    monkeypatch.setattr(run, "ANALYZE_S", 0.2)
+    run.analyze_track(asked, events.append)
+    assert ended(opened) == [3, 1]
+    assert events == [
+        AnalysisFailed(asked, "the analysis ended with no answer"),
+        AnalysisFailed(asked, "the analysis passed 0.2 s"),
+    ]
 
 
 @pytest.mark.timeout(5)

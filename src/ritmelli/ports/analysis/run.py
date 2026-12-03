@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 from pathlib import Path
 
 from ritmelli.kernel import Emit, runs
@@ -33,8 +34,12 @@ def close() -> None:
     _stop()
 
 
-def _answer(effect: AnalyzeTrack, line: str | None) -> AnalysisFailed | TrackAnalyzed:
+def _answer(
+    effect: AnalyzeTrack, line: str | None, began: float
+) -> AnalysisFailed | TrackAnalyzed:
     if line is None:
+        if time.perf_counter() - began >= ANALYZE_S:
+            return AnalysisFailed(effect, f"the analysis passed {ANALYZE_S:g} s")
         return AnalysisFailed(effect, "the analysis ended with no answer")
     answer = json.loads(line)
     if "error" in answer:
@@ -51,10 +56,11 @@ def analyze_track(effect: AnalyzeTrack, emit: Emit, /) -> None:
 
     def heard(line: str | None) -> None:
         if _running.pop(child, None) is not None:
-            emit(_answer(effect, line))
+            emit(_answer(effect, line, began))
 
     frozen = getattr(sys, "frozen", False)
     app = [sys.executable] if frozen else [sys.executable, "-m", "ritmelli.app"]
+    began = time.perf_counter()
     child = open_below_normal([*app, "--analyze"], heard, lambda _: None, ANALYZE_S)
     _running[child] = effect
     child.send(json.dumps({"stream": effect.stream, **_paths}, default=str))
