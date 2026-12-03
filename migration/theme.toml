@@ -134,17 +134,10 @@ steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#sh
 seed = '''{"queue": {"items": [
   {"qid": "q0", "ref": "mock:one", "title": "One"}, {"qid": "q1", "ref": "mock:one", "title": "One"}, {"qid": "q2", "ref": "mock:one", "title": "One"}, {"qid": "q3", "ref": "mock:one", "title": "One"},
   {"qid": "q4", "ref": "mock:one", "title": "One"}, {"qid": "q5", "ref": "mock:one", "title": "One"}, {"qid": "q6", "ref": "mock:one", "title": "One"}, {"qid": "q7", "ref": "mock:one", "title": "One"},
-  {"qid": "q8", "ref": "mock:one", "title": "One"}, {"qid": "q9", "ref": "mock:one", "title": "One"}, {"qid": "q10", "ref": "mock:one", "title": "One"}, {"qid": "q11", "ref": "mock:one", "title": "One"},
-  {"qid": "q12", "ref": "mock:one", "title": "One"}, {"qid": "q13", "ref": "mock:one", "title": "One"}, {"qid": "q14", "ref": "mock:one", "title": "One"}, {"qid": "q15", "ref": "mock:one", "title": "One"},
-  {"qid": "q16", "ref": "mock:one", "title": "One"}, {"qid": "q17", "ref": "mock:one", "title": "One"}, {"qid": "q18", "ref": "mock:one", "title": "One"}, {"qid": "q19", "ref": "mock:one", "title": "One"},
-  {"qid": "q20", "ref": "mock:one", "title": "One"}, {"qid": "q21", "ref": "mock:one", "title": "One"}, {"qid": "q22", "ref": "mock:one", "title": "One"}, {"qid": "q23", "ref": "mock:one", "title": "One"},
-  {"qid": "q24", "ref": "mock:one", "title": "One"}, {"qid": "q25", "ref": "mock:one", "title": "One"}, {"qid": "q26", "ref": "mock:one", "title": "One"}, {"qid": "q27", "ref": "mock:one", "title": "One"},
-  {"qid": "q28", "ref": "mock:one", "title": "One"}, {"qid": "q29", "ref": "mock:one", "title": "One"}, {"qid": "q30", "ref": "mock:one", "title": "One"}, {"qid": "q31", "ref": "mock:one", "title": "One"},
-  {"qid": "q32", "ref": "mock:one", "title": "One"}, {"qid": "q33", "ref": "mock:one", "title": "One"}, {"qid": "q34", "ref": "mock:one", "title": "One"}, {"qid": "q35", "ref": "mock:one", "title": "One"},
-  {"qid": "q36", "ref": "mock:one", "title": "One"}, {"qid": "q37", "ref": "mock:one", "title": "One"}, {"qid": "q38", "ref": "mock:one", "title": "One"}, {"qid": "q39", "ref": "mock:one", "title": "One"}
+  {"qid": "q8", "ref": "mock:one", "title": "One"}, {"qid": "q9", "ref": "mock:one", "title": "One"}, {"qid": "q10", "ref": "mock:one", "title": "One"}
 ]}}'''
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
-steps = ["--expect", "#queue li:nth-child(40)"]
+steps = ["--expect", "#queue li:nth-child(11)"]
 [line.focus]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]

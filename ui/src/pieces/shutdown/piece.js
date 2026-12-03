@@ -51,7 +51,7 @@ export function mount(root, { send, mirror, t }) {
   });
 
   function draw() {
-    closing.hidden = !mirror.state.window?.closing;
+    closing.hidden = !mirror.state.window?.closing || !mirror.online;
   }
   mirror.subscribe(draw);
   draw();
