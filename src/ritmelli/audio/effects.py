@@ -127,8 +127,7 @@ class RepeatDeck(Effect):
 @dataclass(frozen=True)
 class AdoptDeck(Effect):
     """After a handover, the track that came on air takes the place of the load the
-    sound holds for the deck: its DeckEnded and LoudnessMeasured come with this effect
-    in `of`, and never a DeckStarted or a DeckFailed."""
+    sound holds for the deck, and gives no DeckStarted or DeckFailed."""
 
 
 @dataclass(frozen=True)
@@ -322,11 +321,12 @@ class Grid:
 class Plan:
     """How a transition plays, in seconds. With `beat`, the first beat of the next
     track falls on a beat of the one going out; without it, only the volumes cross, and
-    `reason` says why. The next track starts at `at` of the one going out, from its own
-    `start`, at `speed` for `held`, then back to 1 from 1 + `lift` on a half cosine of
-    `ramp`. From `cross`, the one going out stays full for `hold_out` and is silent at
-    `fade_out`; the next one rises in `fade_in` to `in_level`, and is full at `full_at`.
-    `bass` holds the start and the end of the bass swap."""
+    `reason`, when set, says why the beat was not used. The next track starts at `at`
+    of the one going out, from its own `start`, at `speed` for `held`, then back to 1
+    from 1 + `lift` on a half cosine of `ramp`. From `cross`, the one going out stays
+    full for `hold_out` and is silent at `fade_out`; the next one rises in `fade_in` to
+    `in_level`, and is full at `full_at`. `bass` holds the start and the end of the
+    bass swap."""
 
     beat: bool
     at: float
@@ -386,10 +386,9 @@ class TransitionFailed(Event):
 
 @dataclass(frozen=True)
 class ArmTransition(Effect):
-    """The planned transition plays: DeckHandedOver at the handover, then
-    TransitionEnded; only TransitionEnded, `whole` False, when cancelled before the
-    handover; TransitionMissed when the deck on air already passed the last block the
-    plan can start from. `qid`, the entry that comes on air, comes back in `of`."""
+    """The planned transition plays, and DeckHandedOver, TransitionEnded or
+    TransitionMissed say how it went. `qid`, the entry that comes on air, comes back in
+    `of`."""
 
     qid: str
 

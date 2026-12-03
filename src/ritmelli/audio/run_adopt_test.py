@@ -1,11 +1,8 @@
 from ritmelli.audio import run
-from ritmelli.audio.effects import AdoptDeck, DeckEnded, LoadDeck, LoudnessMeasured
+from ritmelli.audio.effects import AdoptDeck, DeckEnded, LoudnessMeasured
 from ritmelli.audio.messages import Ended, Failed, Measured, Started
-from ritmelli.audio.run_test import attached
+from ritmelli.audio.run_test import A, B, attached
 from ritmelli.audio.run_test import detached as detached
-
-A = LoadDeck("https://a", 0.0, False, None)
-B = LoadDeck("https://b", 0.0, False, None)
 
 
 def test_the_adopted_load_ends_and_is_measured_with_the_adopt_until_a_load() -> None:

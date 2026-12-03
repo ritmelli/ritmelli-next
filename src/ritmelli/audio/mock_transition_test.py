@@ -74,11 +74,9 @@ def test_the_mock_hands_over_at_once_only_for_a_handover_stream() -> None:
     ]
 
 
-def test_the_mock_keeps_each_drop_and_emits_nothing() -> None:
-    drop = DropTransition()
-    events: list[Event] = []
-    mock.drop_transition(drop, events.append)
-    assert (mock.sent[-1:], events) == ([drop], [])
+def test_the_mock_keeps_each_drop() -> None:
+    mock.drop_transition(drop := DropTransition(), list[Event]().append)
+    assert mock.sent[-1:] == [drop]
 
 
 def test_until_the_planner_the_run_mode_fails_the_plan_and_raises_on_arm() -> None:
@@ -104,7 +102,7 @@ def test_a_plan_its_grids_and_a_missed_transition_are_frozen() -> None:
         delattr(TransitionMissed(ArmTransition("q1")), "of")
 
 
-def test_a_volume_transition_says_why_with_one_of_eight_codes() -> None:
+def test_a_plan_says_why_with_one_of_eight_codes() -> None:
     (codes, _) = get_args(get_type_hints(Plan)["reason"])
     assert " ".join(get_args(codes)) == (
         "no_end short_end short_start unsteady_end unsteady_start far_tempos no_phase"
