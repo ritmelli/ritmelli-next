@@ -1,8 +1,12 @@
+from dataclasses import replace
+
 from ritmelli.audio.effects import DeckStarted
+from ritmelli.features.autoplay.state import SimilarAsked
 from ritmelli.features.playback.ops.started import NowPlaying, started
 from ritmelli.kernel import Outcome, State, on
 
 
 @on(DeckStarted)
 def deck_started(state: State, event: DeckStarted, /) -> Outcome[NowPlaying]:
-    return started(state, event.frame, event.seconds)
+    done = started(state, event.frame, event.seconds)
+    return replace(done, events=(*done.events, SimilarAsked()))
