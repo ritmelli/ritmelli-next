@@ -7,8 +7,8 @@ en = "Couldn't play \"{title}\" ({detail})."
 pt = "Não foi possível tocar \"{title}\"."
 
 ["queue.audio_missing"]
-en = "Couldn't play \"{title}\" (no audio file)."
-pt = "Não foi possível tocar \"{title}\" (sem arquivo de áudio)."
+en = "Couldn't play \"{title}\" (no audio file). Delete the record and download it again."
+pt = "Não foi possível tocar \"{title}\" (sem arquivo de áudio): exclua o disco e baixe-o novamente."
 
 ["queue.gone"]
 en = "That record has already left the queue."

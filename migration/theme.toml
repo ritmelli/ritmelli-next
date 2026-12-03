@@ -100,7 +100,7 @@ steps = ["--type", "#search input=mock:fail", "--expect", "#search .error=Check 
 [line.9-deck-error]
 steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Couldn't play \"Gone\" (no audio file).", "--expect", "#deck .status=Stopped due to an error"]
 [line.9-deck-error-what-to-do]
-fails = "#894"
+steps = ["--click", '#shelf li[data-id="mock:missing"] .play', "--expect", "#deck .error=Delete the record and download it again."]
 [line.10-turn-off]
 steps = ["--click", "#shutdown > button", "--expect", "#confirm[open]", "--click", "#confirm .yes", "--expect", "#shutdown .closing:not([hidden])=Ritmelli is off"]
 [line.11-voice-effects]
