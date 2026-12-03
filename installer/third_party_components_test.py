@@ -12,7 +12,7 @@ def frozen(_app: Path) -> set[str]:
 
 def dll(major: int, minor: int, build: int) -> bytes:
     fixed = struct.pack("<4I", 0xFEEF04BD, 0x10000, major << 16 | minor, build << 16)
-    return b"MZ" + fixed
+    return b"MZ" + fixed[:4] + "VS_VERSION_INFO".encode("utf-16-le") + fixed
 
 
 def app_with_python(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
