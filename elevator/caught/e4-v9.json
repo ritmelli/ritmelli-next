@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/ports/voice_dll/run_test.py", "rule": "uv run pytest", "time": "2026-12-03T19:44:08+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "6a353c3339f3eb3e6aaa6670f3893a1e7fe9a1e281277b58af2df2c544262961"
+}
