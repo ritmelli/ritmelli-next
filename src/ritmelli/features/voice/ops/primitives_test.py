@@ -12,6 +12,7 @@ order = 1
 group = "radio"
 compensation_db = 0
 name = {pt = "Todas", en = "All"}
+desc = {pt = "Todas", en = "All"}
 extra = [{kind = "decimator", hz = 8000}]
 stage = [
     {kind = "radio"},
@@ -73,9 +74,8 @@ def test_a_highpass_a_band_or_a_multiband_cut_at_049_of_the_rate_does_not_fit() 
     highpass = Stage("butterworth_highpass", {"hz": 23520, "order": 2})
     band = Stage("butterworth_band", {"low_hz": 23520, "high_hz": 24000, "order": 2})
     multiband = Stage("multiband", dict.fromkeys(NUMBERS, 1) | {"cut_3_hz": 23520})
+    words = ("Teste", "Test", "Teste", "Test")
     for each in (highpass, band, multiband):
-        alone = VoiceEffectDefinition(
-            "test", 1, "radio", "Teste", "Test", 0, (each,), ()
-        )
+        alone = VoiceEffectDefinition("test", 1, "radio", *words, 0, (each,), ())
         with pytest.raises(DoesNotFit, match=f"test: a {each.kind} stage does not fit"):
             preset(alone, 48000.0)

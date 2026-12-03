@@ -2,6 +2,7 @@ order = 11
 group = "personagem"
 compensation_db = 5
 name = {pt = "Alienígena", en = "Alien"}
+desc = {pt = "A sua voz um pouco mais aguda, com ondulação.", en = "Your voice, slightly higher, with a wobble."}
 stage = [
     {kind = "pitch", semitones = 4, window = 1024, crossfade = 512},
     {kind = "phaser", rate_hz = 1.2, depth = 0.8, hz = 1300, feedback = 0.0, mix = 0.6},
