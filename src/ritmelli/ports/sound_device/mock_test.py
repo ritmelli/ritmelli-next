@@ -5,9 +5,11 @@ from ritmelli.ports.sound_device import run, start
 from ritmelli.ports.sound_device.effects import (
     DevicesFailed,
     DevicesOpened,
+    MicSetupEnded,
     OpenDevices,
+    RunMicSetup,
 )
-from ritmelli.ports.sound_device.mock import open_devices
+from ritmelli.ports.sound_device.mock import open_devices, run_mic_setup
 
 
 def opened(*asked: OpenDevices) -> list[Event]:
@@ -31,6 +33,12 @@ def test_a_name_that_ends_in_broken_fails_for_either_device() -> None:
         DevicesFailed(of=mic, reason="mock device broken"),
         DevicesFailed(of=out, reason="mock device broken"),
     ]
+
+
+def test_the_mock_mic_setup_ends_with_no_error() -> None:
+    asked, told = RunMicSetup("IN 1"), list[Event]()
+    run_mic_setup(asked, told.append)
+    assert told == [MicSetupEnded(asked, None)]
 
 
 def test_the_real_executor_raises_until_the_sound_starts(
