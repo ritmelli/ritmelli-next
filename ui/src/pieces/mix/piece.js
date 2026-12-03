@@ -1,4 +1,6 @@
 import { notice } from "../../notice.js";
+import * as pixel from "../../pixel/engine.js";
+import { mixer } from "../../pixel/sheets/mix.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -6,6 +8,7 @@ import { notice } from "../../notice.js";
 const HOLD_MS = 900;
 const EVERY_MS = 110;
 const THUMB_PX = 16;
+const UPRIGHT_THUMB_PX = 24;
 const FINGER_PX = 24;
 const MINUS = "−";
 const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true, auto_level: true };
@@ -39,6 +42,7 @@ export function mount(root, { send, mirror, t }) {
   for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
     each.prepend(t(/** @type {string} */ (each.dataset.text)));
   }
+  const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
   const decibels = new Intl.NumberFormat(document.documentElement.lang, {
@@ -98,8 +102,11 @@ export function mount(root, { send, mirror, t }) {
     };
     range.addEventListener("pointerdown", (event) => {
       const box = range.getBoundingClientRect();
-      const thumb = box.left + THUMB_PX / 2 + (Number(range.value) / 100) * (box.width - THUMB_PX);
-      offThumb = event.pointerType === "touch" && Math.abs(event.clientX - thumb) > FINGER_PX;
+      const upright = box.height > box.width;
+      const along = upright ? box.bottom - event.clientY : event.clientX - box.left;
+      const size = upright ? UPRIGHT_THUMB_PX : THUMB_PX;
+      const thumb = size / 2 + (Number(range.value) / 100) * ((upright ? box.height : box.width) - size);
+      offThumb = event.pointerType === "touch" && Math.abs(along - thumb) > FINGER_PX;
     });
     range.addEventListener("keydown", () => {
       offThumb = false;
@@ -121,6 +128,7 @@ export function mount(root, { send, mirror, t }) {
       const gain = (Number(range.value) / 100) ** (cubed ? 3 : 1);
       paint(gain);
       moved(gain);
+      art();
     });
     faders.push(() => {
       if (!held) fromState();
@@ -133,6 +141,7 @@ export function mount(root, { send, mirror, t }) {
     mute.setAttribute("aria-pressed", String(voice.muted));
     autoLevel.setAttribute("aria-pressed", String(mix.auto_level));
     autoLevelSaid.textContent = t(mix.auto_level ? "mix.auto_level_on" : "mix.auto_level_off");
+    art();
   }
 
   fader("volume", true, () => now().mix.volume, (level) => {
@@ -152,6 +161,8 @@ export function mount(root, { send, mirror, t }) {
   });
   mute.addEventListener("click", () => send("mute", { on: !now().voice.muted }).then(answered));
   autoLevel.addEventListener("click", () => send("auto_level", { on: !now().mix.auto_level }).then(answered));
+  root.addEventListener("focusin", art);
+  root.addEventListener("focusout", art);
   mirror.subscribe(draw);
   draw();
 }
