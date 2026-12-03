@@ -1,0 +1,9 @@
+[seed.queue]
+items = [{qid = "q1", ref = "youtube:dropped:ends", title = "Dropped", duration = 300.0}]
+
+[[step]]
+role = "pc"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "youtube:dropped:ends", title = "Dropped"}}
+state = {"playback.status" = "ended", "queue.retrying" = "youtube:dropped:ends", "queue.retries" = 2}
