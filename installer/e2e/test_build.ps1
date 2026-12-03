@@ -8,6 +8,10 @@ function Get-Build([string]$Build) {
   if ((Test-Path -LiteralPath $Is1) -or (Test-Path -LiteralPath $RitmelliKey) -or (Test-Path "$env:ProgramFiles\Ritmelli*")) {
     throw 'Ritmelli is on this PC: run this on a clean machine'
   }
+  Read-Build $Build
+}
+
+function Read-Build([string]$Build) {
   $info = Get-Content -LiteralPath (Join-Path $Build 'build-info.json') -Raw | ConvertFrom-Json
   $name = "Ritmelli-$($info.version)-setup.exe"
   $setup = Join-Path $Build $name
