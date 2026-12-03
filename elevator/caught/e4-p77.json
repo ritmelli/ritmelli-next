@@ -3,5 +3,5 @@
     {"file": "src/ritmelli/transports/run_data_test.py", "rule": "uv run pytest", "time": "2026-12-03T12:30:52+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/features/queue/on_deck_asked_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-03T13:20:56+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "69a30c41c67898703c3df3dd41af1c51f242683eaa3d092453609680a0820d5c"
+  "fingerprint": "bac5102686af782ed197683b8251e4b9e0a54cddce1dfa9be7fefd5ffc470fff"
 }

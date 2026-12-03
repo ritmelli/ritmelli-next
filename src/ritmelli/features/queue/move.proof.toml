@@ -32,4 +32,4 @@ role = "pc"
 command = "move"
 args = {qid = "q2", to = 0}
 reply = {ok = false, status = 409, error = {key = "queue.gone"}}
-state = {"queue.items" = [{qid = "q1"}]}
+state = {"queue.items" = [{qid = "q3"}, {qid = "q1"}]}

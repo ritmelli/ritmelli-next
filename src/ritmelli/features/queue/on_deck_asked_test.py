@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.audio.effects import ReadPosition
@@ -18,7 +20,7 @@ def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
     loading = PlaybackState(
         one, "loading", repeat=True, anchor=Anchor(0, 30.0), starting=True
     )
-    assert asked == Outcome(State().put(QueueState()).put(loading), effects=(FIND,))
+    assert asked == Outcome(State().put(loading), effects=(FIND,))
 
 
 def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> None:
@@ -44,13 +46,11 @@ def test_the_song_on_the_deck_asked_again_stays_out_of_the_history(ref: str) -> 
     assert asked == Outcome(start.put(deck), effects=(read, FIND))
 
 
-def test_a_new_track_takes_the_similar_entries_out_and_the_same_track_not() -> None:
+def test_a_new_video_takes_the_similar_out_and_the_last_video_or_a_link_not() -> None:
     similar = QueueState(items=(Entry("q1", "mock:two", "Two", similar=True),))
-    one = Track("shelf:r1", "One")
-    deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
-    asked = DeckAsked(one, 0.0, False)
-    assert deck_asked(State().put(similar), asked) == Outcome(
-        State().put(QueueState()).put(deck), effects=(FIND,)
-    )
-    again = State().put(similar).put(PlaybackState(one, "playing"))
-    assert deck_asked(again, asked).state[QueueState] == similar
+    stopped = replace(similar, played=("youtube:bbbbbbbbbbb", "youtube:aaaaaaaaaaa"))
+    video, link = Track("youtube:aaaaaaaaaaa", "One"), Track(LINK, "One")
+    starts = ((similar, video), (stopped, video), (similar, link))
+    asked = [deck_asked(State().put(q), DeckAsked(t, 0.0, False)) for q, t in starts]
+    left = [each.state[QueueState] for each in asked]
+    assert left == [QueueState(), stopped, similar]
