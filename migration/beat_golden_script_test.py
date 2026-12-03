@@ -29,9 +29,11 @@ def test_run_on_a_copy_of_v0_7_0_it_writes_what_each_function_returns_by_key(
     monkeypatch.setattr(golden_test, "GOLDEN", tmp_path / "golden.npz")
     monkeypatch.setattr(sys, "argv", ["beat_golden.py", str(tmp_path)])
     path = [*sys.path]
-    runpy.run_path(beat_golden.__file__, run_name="__main__")
-    sys.path[:] = path
-    sys.modules.pop("batida")
+    try:
+        runpy.run_path(beat_golden.__file__, run_name="__main__")
+    finally:
+        sys.path[:] = path
+        sys.modules.pop("batida", None)
     calls = [*golden_test.onset_calls(), *golden_test.period_calls()]
     expected: dict[str, object] = {key: len(args) for key, _, args in calls}
     for name in golden_test.signals():

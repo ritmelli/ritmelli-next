@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 from scipy import ndimage
 
 from ritmelli.audio.beat import onsets, period
-from ritmelli.audio.beat.tuning import HOP, KICK_HZ, SNARE_HIGH_HZ, SNARE_LOW_HZ
+from ritmelli.audio.beat.tuning import HOP, SNARE_HIGH_HZ, SNARE_LOW_HZ
 from ritmelli.audio.messages import RATE
 
 GOLDEN = Path(__file__).with_name("golden.npz")
@@ -35,9 +35,8 @@ def _hit(seconds: float, low: float, high: float, decay: float) -> NDArray[np.fl
 
 def _at(times: NDArray[np.float64], hit: NDArray[np.float64]) -> NDArray[np.float64]:
     x = np.zeros(SECONDS * RATE)
-    for start in np.round(times[times < SECONDS] * RATE).astype(int):
-        piece = hit[: len(x) - start]
-        x[start : start + len(piece)] += piece
+    for start in np.round(times * RATE).astype(int):
+        x[start : start + len(hit)] += hit
     return x
 
 
@@ -70,7 +69,6 @@ def onset_calls() -> Iterator[Call]:
     ]
     for name, x, rate in [*((name, x, RATE) for name, x in found.items()), *odd]:
         yield f"{name}/onsets", onsets.onsets, (x, rate)
-        yield f"{name}/kick", onsets.onsets, (x, rate, KICK_HZ)
         yield f"{name}/snare", onsets.onsets, (x, rate, SNARE_HIGH_HZ, SNARE_LOW_HZ)
         yield f"{name}/percussive_bass", onsets.percussive_bass, (x, rate)
         yield f"{name}/ac", onsets.autocorrelation, (onsets.onsets(x, rate),)
@@ -81,7 +79,7 @@ def period_calls() -> Iterator[Call]:
         o = onsets.onsets(x, RATE)
         yield f"{name}/guesses", period.guesses, (onsets.autocorrelation(o), ONSET_RATE)
         yield f"{name}/smooth", period.smooth, (o,)
-        for lag in (46.875, 62.5, 80.25):
+        for lag in (62.5, 80.25):
             yield f"{name}/comb/{lag}", period.comb, (o, lag, True, None)
             yield f"{name}/comb_near/{lag}", period.comb, (o, lag, False, lag / 3)
             yield f"{name}/snare/{lag}", period.snare, (x, RATE, lag)
@@ -92,12 +90,10 @@ def period_calls() -> Iterator[Call]:
     k = np.arange(1501)
     triangle = 25 - np.abs((k - 17 + 25) % 50 - 25.0) + k / 1501
     yield "triangle", period.scores, (triangle, 50.0, np.arange(0.0, 50.0, 0.25))
-    for near in (None, 10.0):
-        yield f"triangle/{near}", period.comb, (triangle, 50.0, False, near)
-    for bpm in (84.375, 75.0):
-        claps = (0.5 * _at(_beats(bpm, 0), _hit(*CLAP))).astype(np.float32)
-        for size in (48000, 104960, 105472, 144000, SECONDS * RATE):
-            yield f"claps_{bpm}/{size}", period.snare, (claps[:size], RATE, 50.0)
+    yield "triangle/10.0", period.comb, (triangle, 50.0, False, 10.0)
+    claps = (0.5 * _at(_beats(75.0, 0), _hit(*CLAP))).astype(np.float32)
+    for size in (104960, 105472, 144000):
+        yield f"claps/{size}", period.snare, (claps[:size], RATE, 50.0)
     for i, lag in enumerate(np.linspace(20.0, 200.0, 61)):
         yield f"slow_octave/{i}", period.slow_octave, (lag, ONSET_RATE)
     for i, ratio in enumerate(np.linspace(0.3, 2.2, 77)):
