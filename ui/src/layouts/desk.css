@@ -38,6 +38,13 @@
   .desk #search { display: contents; }
   .desk #search form { flex: 1 1 420px; }
   .desk > .top > #pairing { margin-left: auto; }
+
+  /* The effect board in two halves, one on each side of the mixer, as in v0.7.0. A receiver too narrow for the three
+     wraps them onto more lines. */
+  .desk > .receiver { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+  .desk #effects { display: contents; }
+  .desk #effects .half { flex: 1 1 5rem; order: 1; }
+  .desk #effects .half:first-child { order: -1; }
   .desk #search .found {
     position: absolute; grid-area: wall; inset: 0;
     margin: 0 -10px;

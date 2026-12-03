@@ -1,5 +1,6 @@
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
+import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
@@ -17,7 +18,7 @@ import { dress } from "./desk-pixel.js";
 const AREAS = {
   top: ["search", "pairing", "devices", "shutdown"],
   turntable: ["deck", "visor"],
-  receiver: ["mix"],
+  receiver: ["mix", "effects"],
   wall: ["queue", "shelf"],
 };
 const OVER = ["welcome", "usage", "offline"];
@@ -47,6 +48,7 @@ export function mount(root, tools) {
   root.append(desk, ...OVER.map((id) => places[id]));
   deck(places.deck, tools);
   devices(places.devices, tools);
+  effects(places.effects, tools);
   mix(places.mix, tools);
   offline(places.offline, tools);
   pairing(places.pairing, tools);
