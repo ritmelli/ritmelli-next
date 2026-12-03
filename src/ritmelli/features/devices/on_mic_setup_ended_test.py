@@ -14,10 +14,9 @@ def test_a_mic_setup_that_ended_opens_the_chosen_devices_again() -> None:
     assert mic_setup_ended(CHOSEN, ended) == Outcome(CHOSEN, effects=(reopen,))
 
 
-def test_a_mic_setup_that_failed_says_why_and_opens_nothing() -> None:
-    ended = MicSetupEnded(RunMicSetup(USB), "the task ended with 1")
+def test_a_mic_setup_that_failed_says_the_mic_is_not_ready_and_opens_nothing() -> None:
+    ended = MicSetupEnded(RunMicSetup(USB), "the task ran past 92 s")
     done = mic_setup_ended(CHOSEN, ended)
     error = done.state[PlaybackState].error
     assert error is not None and done.effects == ()
-    failed = {"name": USB, "detail": "the task ended with 1"}
-    assert (error.key, error.params) == ("devices.mic_setup_failed", failed)
+    assert (error.key, error.params) == ("devices.mic_not_ready", {"name": USB})

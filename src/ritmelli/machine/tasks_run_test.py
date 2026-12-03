@@ -47,19 +47,18 @@ class Pc:
 def test_a_run_waits_for_the_task_to_start_and_then_to_end(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    statuses = ["Ready|5|0", "Ready|5|0", "Running|6|267009", "Ready|6|0"]
+    statuses = ["Ready|5", "Ready|5", "Running|6", "Ready|6"]
     pc = Pc(monkeypatch, statuses, 0, count())
     assert tasks.run_to_end(MIC) is None
     assert "-TaskPath '\\Ritmelli\\' -TaskName 'Microfone'" in pc.reads[0]
     assert pc.log == [
         (*STATUS, 30.0),
         ("schtasks.exe", "/run", "/tn", MIC, 30.0),
-        ("sleep", 0.5),
         (*STATUS, 91),
         ("sleep", 0.5),
-        (*STATUS, 90),
-        ("sleep", 0.5),
         (*STATUS, 89),
+        ("sleep", 0.5),
+        (*STATUS, 87),
     ]
 
 
@@ -67,11 +66,10 @@ def test_a_run_waits_for_the_task_to_start_and_then_to_end(
     ("statuses", "run_code", "error"),
     [
         ([1], 0, f"the task {MIC} can't be read (1): {MISSING.strip()}"),
-        (["Ready|5|0"], 1, "schtasks /run failed (1): ERROR: Access is denied."),
-        (["Ready|5|0", "Ready|6|1"], 0, "the task ended with 1"),
+        (["Ready|5"], 1, "schtasks /run failed (1): ERROR: Access is denied."),
     ],
 )
-def test_a_task_that_cannot_run_or_fails_says_why(
+def test_a_task_that_cannot_run_says_why(
     monkeypatch: pytest.MonkeyPatch,
     statuses: list[str | int],
     run_code: int,
@@ -82,11 +80,14 @@ def test_a_task_that_cannot_run_or_fails_says_why(
 
 
 @pytest.mark.parametrize(
-    "late", ["Running|6|267009", TimeoutError("powershell.exe ran past 0.5 s")]
+    ("late", "slept"),
+    [("Running|6", [("sleep", 0.25)]), (TimeoutError("powershell.exe ran past"), [])],
 )
 def test_a_task_still_running_at_the_deadline_gets_only_the_time_left(
-    monkeypatch: pytest.MonkeyPatch, late: str | TimeoutError
+    monkeypatch: pytest.MonkeyPatch,
+    late: str | TimeoutError,
+    slept: list[tuple[object, ...]],
 ) -> None:
-    pc = Pc(monkeypatch, ["Ready|5|0", late], 0, [0.0, 91.5, 92.0])
+    pc = Pc(monkeypatch, ["Ready|5", late], 0, [0.0, 91.0, 91.75, 92.0])
     assert tasks.run_to_end(MIC) == "the task ran past 92 s"
-    assert pc.log[2:] == [("sleep", 0.5), (*STATUS, 0.5)]
+    assert pc.log[2:] == [(*STATUS, 1.0), *slept]

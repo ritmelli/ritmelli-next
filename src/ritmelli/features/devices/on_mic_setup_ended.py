@@ -8,6 +8,5 @@ from ritmelli.ports.sound_device.effects import MicSetupEnded
 def mic_setup_ended(state: State, event: MicSetupEnded, /) -> Outcome[Result]:
     if event.error is None:
         return Outcome(state, effects=(wanted(state),))
-    mic, detail = event.of.mic, event.error
-    failed = message(__name__, "devices.mic_setup_failed", name=mic, detail=detail)
-    return Outcome(errored(state, failed))
+    not_ready = message(__name__, "devices.mic_not_ready", name=event.of.mic)
+    return Outcome(errored(state, not_ready))

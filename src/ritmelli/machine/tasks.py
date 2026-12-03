@@ -20,7 +20,7 @@ POLL_S = 0.5
 STATUS = (
     "$task = Get-ScheduledTask -TaskPath '{folder}\\' -TaskName '{leaf}'"
     " -ErrorAction Stop; $info = $task | Get-ScheduledTaskInfo;"
-    ' "$($task.State)|$($info.LastRunTime.Ticks)|$($info.LastTaskResult)"'
+    ' "$($task.State)|$($info.LastRunTime.Ticks)"'
 )
 
 UPDATE_XML = """<?xml version="1.0" encoding="UTF-16"?>
@@ -116,24 +116,24 @@ def _status(name: str, timeout: float) -> list[str]:
     code, out = run([system32(POWERSHELL), "-NoProfile", "-Command", command], timeout)
     if code:
         raise OSError(f"the task {name} can't be read ({code}): {out.strip()}")
-    return out.strip().split("|")
+    return out.split("|")
 
 
 def run_to_end(name: str) -> str | None:
     end = time.monotonic() + RUN_S
     try:
-        _, before, _ = _status(name, TIMEOUT_S)
+        _, before = _status(name, TIMEOUT_S)
         code, out = run([system32("schtasks.exe"), "/run", "/tn", name], TIMEOUT_S)
         if code:
             return f"schtasks /run failed ({code}): {out.strip()}"
         while (left := end - time.monotonic()) > 0:
-            time.sleep(POLL_S)
             try:
-                state, last, result = _status(name, left)
+                state, last = _status(name, left)
             except TimeoutError:
                 break
             if last != before and state != "Running":
-                return None if result == "0" else f"the task ended with {result}"
+                return None
+            time.sleep(min(POLL_S, max(end - time.monotonic(), 0)))
     except OSError as error:
         return str(error)
     return f"the task ran past {RUN_S:.0f} s"

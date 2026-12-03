@@ -1,4 +1,6 @@
 import sys
+import threading
+import time
 
 import pytest
 
@@ -51,13 +53,42 @@ def test_devices_that_do_not_open_are_told_with_the_cause(
     assert told == [DevicesFailed(asked, str(error))]
 
 
-def test_the_mic_setup_runs_the_mic_task_to_its_end_and_tells_its_error(
-    monkeypatch: pytest.MonkeyPatch,
+def test_the_mic_setup_runs_the_mic_task_on_a_thread_that_a_close_does_not_wait_for(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    release, ran = threading.Event(), list[str]()
+
     def run_to_end(name: str) -> str:
-        return f"{name}: ended with 1"
+        ran.append(name)
+        release.wait(5)
+        return "the task ran past 92 s"
 
     monkeypatch.setattr(run, "run_to_end", run_to_end)
-    asked, told = RunMicSetup(UMC), list[Event]()
+    before, asked, told = set(threading.enumerate()), RunMicSetup(UMC), list[Event]()
     run.run_mic_setup(asked, told.append)
-    assert told == [MicSetupEnded(asked, f"{MIC_TASK}: ended with 1")]
+    (task,) = set(threading.enumerate()) - before
+    assert task.daemon and told == []
+    release.set()
+    task.join(5)
+    assert (ran, told) == ([MIC_TASK], [MicSetupEnded(asked, "the task ran past 92 s")])
+    assert capsys.readouterr().out == "mic setup: 'the task ran past 92 s'\n"
+
+
+def test_two_mic_setups_run_the_task_one_after_the_other(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    inside, most = [0], [0]
+
+    def run_to_end(name: str) -> None:
+        inside[0] += 1
+        most[0] = max(most[0], inside[0])
+        time.sleep(0.1)
+        inside[0] -= 1
+
+    monkeypatch.setattr(run, "run_to_end", run_to_end)
+    before, told = set(threading.enumerate()), list[Event]()
+    for mic in ("In 1", "In 2"):
+        run.run_mic_setup(RunMicSetup(mic), told.append)
+    for thread in set(threading.enumerate()) - before:
+        thread.join(5)
+    assert (most, len(told), capsys.readouterr().out) == ([1], 2, "")

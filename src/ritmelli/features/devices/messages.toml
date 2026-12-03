@@ -10,10 +10,6 @@ pt = "O Ritmelli não conseguiu abrir este dispositivo e voltou a usar o anterio
 en = "Preparing the microphone \"{name}\" for Ritmelli: the computer's sound will cut out for a few seconds."
 pt = "Preparando o microfone \"{name}\" para o Ritmelli: o som do computador é interrompido por alguns segundos."
 
-["devices.mic_setup_failed"]
-en = "Couldn't prepare the microphone \"{name}\" for Ritmelli ({detail}), so the music can't reach it. Try reinstalling Ritmelli."
-pt = "O microfone \"{name}\" não ficou pronto para o Ritmelli, e a música não chega a ele. Tente reinstalar o Ritmelli."
-
 ["devices.mic_not_ready"]
 en = "Couldn't prepare the microphone \"{name}\" for Ritmelli, so the music can't reach it. Try reinstalling Ritmelli."
 pt = "O microfone \"{name}\" não ficou pronto para o Ritmelli, e a música não chega a ele. Tente reinstalar o Ritmelli."
