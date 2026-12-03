@@ -13,6 +13,7 @@ from ritmelli.audio.effects import (
     DrawWaveform,
     DropTransition,
     DuckMusic,
+    GainAimed,
     Grid,
     LoadDeck,
     MuteVoice,
@@ -43,6 +44,7 @@ from ritmelli.audio.effects import (
     WaveformDrawn,
     WaveformFailed,
 )
+from ritmelli.audio.loudness.meter import gain_db
 from ritmelli.kernel import Effect, Emit, runs
 
 gains: dict[str, float] = {}
@@ -83,6 +85,8 @@ def load_deck(effect: LoadDeck, emit: Emit, /) -> None:
         emit(DeckFailed(effect, "mock stream broken"))
     else:
         emit(DeckStarted(effect, 0, effect.start))
+        if effect.lufs is not None:
+            emit(GainAimed(effect, gain_db(effect.lufs)))
         if effect.stream.endswith(":ends") and not effect.repeat:
             emit(DeckEnded(effect, 0, effect.start))
 

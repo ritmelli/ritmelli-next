@@ -41,3 +41,11 @@ pt = "As músicas tocam num volume parecido: as mais altas descem e as mais baix
 ["mix.auto_level_off"]
 en = "Off: each song plays at its original volume."
 pt = "Desligado: cada música toca no volume em que veio."
+
+["mix.auto_level_up"]
+en = "The current song was turned up by {db} dB."
+pt = "A música que está tocando subiu {db} dB."
+
+["mix.auto_level_down"]
+en = "The current song was turned down by {db} dB."
+pt = "A música que está tocando desceu {db} dB."
