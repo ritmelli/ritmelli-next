@@ -1,7 +1,7 @@
 # The test install of the real mode, R1 to R11 and R15, on the owner's PC with no one at it. It closes v0.7.0 by its API
 # when it is open and plays nothing, takes the photo of crossing_photo.ps1, installs a test build of the new line with
 # the hook, opens ritmelli.exe --run as the user, pairs a phone over the home network by HTTP, and searches, plays and
-# saves the short public YouTube video -Video. The finally puts
+# saves the short public YouTube video -Video, with the music and the headphones at 5 %. The finally puts
 # v0.7.0 back as the photo saw it, and opens it again when R1 closed it. As administrator, in the 64-bit PowerShell:
 #   run_mode.ps1 -Proof <new folder> -Setup <published Ritmelli-0.7.0-setup.exe> -Build <folder of build-0.900.N>
 #     -Lock <folder of pc-8799.lock> -Video <its id> [-Memory <what runs in memory, as run.log says it>]
@@ -11,7 +11,7 @@
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
   [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][string]$Video,
-  [string]$Memory = 'audio')
+  [string]$Memory = '')
 $ErrorActionPreference = 'Stop'
 $asked = $Proof, $Setup
 # Install, Read-Build, the photo and the finish; dot-sourced, crossing_photo.ps1 empties $Proof and $Setup
@@ -281,7 +281,8 @@ try {
 
   $at = 'R3'
   $cmd = Join-Path $rite.draft 'run.cmd'
-  $null = New-Item -ItemType Directory (Join-Path $rite.draft 'local')
+  $quiet = New-Item -ItemType Directory (Join-Path $rite.draft 'local\Ritmelli\library')
+  Set-Content -LiteralPath (Join-Path $quiet 'settings.json') -Encoding ASCII -Value '{"version": 1, "values": {"mix.volume": 0.05, "mix.monitor_volume": 0.05}}'
   $exits = Join-Path $rite.draft 'exits.txt'
   Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@set `"XDG_CACHE_HOME=$($rite.draft)\cache`"",
     "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"

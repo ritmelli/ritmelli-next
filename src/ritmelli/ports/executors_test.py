@@ -25,6 +25,7 @@ FEATURE_OF = {
     secret.Drawn: None,
     sound_device.DevicesOpened: None,
     sound_device.DevicesFailed: None,
+    sound_device.DevicesOpenedAtStart: "devices",
     sound_device.DevicesNotOpened: "devices",
     sound_device.DeviceListChanged: "devices",
     win_volume.MicVolumeRead: "voice",

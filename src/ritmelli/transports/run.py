@@ -3,6 +3,7 @@ import contextlib
 import gc
 import logging
 import secrets
+import shutil
 import socket
 import sys
 import threading
@@ -16,7 +17,9 @@ from typing import NamedTuple, TextIO, cast
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.features.devices.state import DevicesState
 from ritmelli.features.library.state import CoversDue
+from ritmelli.features.mix.state import MixState, SoundStarted
 from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.voice.ops.options import options
@@ -28,6 +31,8 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
+from ritmelli.ports.sound_device import start as sound
+from ritmelli.ports.sound_device.start import SoundSetup
 from ritmelli.ports.window import run as window
 from ritmelli.sources import children
 from ritmelli.sources.run import download_into
@@ -41,8 +46,8 @@ UNKNOWN = 2
 PORT = 8799
 INSTANCE = r"Local\Ritmelli-8799"
 HOST = "127.0.0.1"
-RUN = ("ritmelli.ports", "ritmelli.storage", "ritmelli.sources")
-MEMORY = ("ritmelli.audio",)
+RUN = ("ritmelli.ports", "ritmelli.storage", "ritmelli.sources", "ritmelli.audio")
+MEMORY: tuple[str, ...] = ()
 HOME_EVERY = 3.0
 
 
@@ -63,6 +68,22 @@ class Home(NamedTuple):
 
 def mixed_executors() -> dict[type[Effect], Executor]:
     return {**executors("mock", MEMORY), **executors("run", RUN)}
+
+
+def sound_setup(devices: DevicesState, data_folder: Path, /) -> SoundSetup:
+    if getattr(sys, "frozen", False):
+        shipped = Path(sys.executable).parent / "_internal"
+        ffmpeg, abi = shipped / "bin" / "ffmpeg.exe", shipped / "microfone"
+    else:
+        ffmpeg = Path(shutil.which("ffmpeg") or "ffmpeg")
+        abi = Path(__file__).parents[3] / "filter" / "abi"
+    return SoundSetup(
+        devices.chosen_mic,
+        devices.chosen_headphones or None,
+        ffmpeg,
+        abi / "ring.layout.json",
+        data_folder / "logs" / "m1.jsonl",
+    )
 
 
 async def _opened(runner: web.AppRunner, port: int, /) -> int:
@@ -99,6 +120,11 @@ def served(port: int, /) -> Served:
     thread = threading.Thread(
         target=loop.run_until_complete, args=(serving,), daemon=True
     )
+    stop_sound = sound.start(
+        keeper.post, sound_setup(loaded[DevicesState], data_folder)
+    )
+    keeper.post(SoundStarted())
+    print("sound started at music level", loaded[MixState].volume, flush=True)
     keeper.start()
     gc.freeze()
     keeper.post(CoversDue())
@@ -111,6 +137,7 @@ def served(port: int, /) -> Served:
         thread.join()
         loop.close()
         keeper.stop()
+        stop_sound()
         children.close()
 
     return Served(given, hosts, runner, loop, close, keeper.post)

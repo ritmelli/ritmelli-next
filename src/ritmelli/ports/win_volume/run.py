@@ -204,7 +204,7 @@ def start_volume(
             except COMError:
                 mic = endpoint = None
                 continue
-            if read != seen and not asked:
+            if (read != seen or level is not None) and not asked:
                 seen = read
                 post(MicVolumeRead(read))
 

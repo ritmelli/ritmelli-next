@@ -12,7 +12,11 @@ from ritmelli.ports.ffmpeg.run import decoder, waveform_decoder
 from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
-from ritmelli.ports.sound_device.effects import DeviceListChanged, DevicesNotOpened
+from ritmelli.ports.sound_device.effects import (
+    DeviceListChanged,
+    DevicesNotOpened,
+    DevicesOpenedAtStart,
+)
 from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
 from ritmelli.ports.sound_device.watch import watch
@@ -77,17 +81,20 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
     else:
         _opened = opened
         sound.use(opened.device, target)
+        post(DevicesOpenedAtStart(opened.mic, opened.headphones))
     attach(sound, post)
     sound.start()
     stop_volume = start_volume(_active_mic, post)
     stop_watch = watch(devices, lambda listed: post(DeviceListChanged(*listed)))
 
     def stop() -> None:
+        global _opened, _sound
         stop_watch()
         stop_volume()
         sound.stop()
-        if _opened is not None:
-            _opened.close()
+        closing, _opened, _sound = _opened, None, None
+        if closing is not None:
+            closing.close()
 
     return stop
 

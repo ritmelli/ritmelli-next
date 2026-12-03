@@ -30,6 +30,12 @@ class DevicesFailed(Event):
 
 
 @dataclass(frozen=True)
+class DevicesOpenedAtStart(Event, feature="devices"):
+    mic: str
+    headphones: str | None
+
+
+@dataclass(frozen=True)
 class DevicesNotOpened(Event, feature="devices"):
     """The sound started with no device open, and runs on no device until an
     OpenDevices opens them."""

@@ -6,6 +6,8 @@ import secrets
 import sys
 import threading
 import webbrowser
+from collections.abc import Callable
+from functools import partial
 from http.client import HTTPConnection, HTTPResponse
 from pathlib import Path
 from queue import SimpleQueue
@@ -15,15 +17,21 @@ from urllib.parse import urlsplit
 import pytest
 from aiohttp import web
 
+from ritmelli.audio import run as audio
+from ritmelli.audio.messages import AudioCommand, Load
+from ritmelli.audio.run_test import Recorded
+from ritmelli.kernel import Emit
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
+from ritmelli.ports.sound_device import start as sound
+from ritmelli.ports.sound_device.start import SoundSetup
 from ritmelli.ports.window import run as window
 from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
 
-MEMORY_LINE = "in memory: audio\n"
+RUN_LOG = "in memory: \nsound started at music level 0.6\n"
 
 
 def asked(address: str, method: str, path: str) -> HTTPResponse:
@@ -43,6 +51,32 @@ def cold(_name: str, /) -> None:
     pass
 
 
+class Quiet(Recorded):
+    def __init__(self) -> None:
+        super().__init__()
+        self.now, self.loaded = None, threading.Event()
+        self.setups: list[SoundSetup] = []
+
+    def send(self, command: AudioCommand) -> None:
+        super().send(command)
+        if isinstance(command, Load):
+            self.loaded.set()
+
+
+def quiet(monkeypatch: pytest.MonkeyPatch, happened: list[object], /) -> Quiet:
+    fake = Quiet()
+
+    def started(post: Emit, setup: SoundSetup, /) -> Callable[[], None]:
+        audio.attach(fake, post)
+        fake.setups.append(setup)
+        happened.append("sound started")
+        return partial(happened.append, "sound stopped")
+
+    monkeypatch.setattr(audio, "_attached", None)
+    monkeypatch.setattr(sound, "start", started)
+    return fake
+
+
 @pytest.fixture
 def first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:
     done: list[object] = []
@@ -58,6 +92,7 @@ def first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:
 
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(children, "warm", cold)
+    quiet(monkeypatch, [])
     monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
@@ -76,6 +111,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     monkeypatch.setattr(secrets, "randbits", randbits)
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(children, "warm", cold)
+    quiet(monkeypatch, [])
     before = set(threading.enumerate())
     running = run.served(0)
     started = set(threading.enumerate()) - before
@@ -97,7 +133,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     assert {(thread.daemon, thread.is_alive()) for thread in ours} == {(True, False)}
 
 
-def test_the_ports_storage_and_sources_run_for_real_and_audio_in_memory() -> None:
+def test_every_package_runs_for_real() -> None:
     mixed = run.mixed_executors()
     modes = {
         (effect.__module__.split(".")[1], each.run.__module__.rpartition(".")[2])
@@ -105,7 +141,7 @@ def test_the_ports_storage_and_sources_run_for_real_and_audio_in_memory() -> Non
     }
     assert mixed.keys() == executors("mock", EFFECT_PACKAGES).keys()
     assert modes == {
-        ("audio", "mock"),
+        ("audio", "run"),
         ("storage", "run"),
         ("sources", "run"),
         ("ports", "run"),
@@ -181,7 +217,7 @@ def test_a_shutdown_reply_is_written_whole_before_the_keeper_stops(
     assert (happened, waited, first) == (
         ["replied", "stopped"],
         [2.0],
-        [("/t/ritmelli/", "Ritmelli", tmp_path / "Ritmelli", MEMORY_LINE)],
+        [("/t/ritmelli/", "Ritmelli", tmp_path / "Ritmelli", RUN_LOG)],
     )
 
 
@@ -204,8 +240,8 @@ def test_with_no_console_the_output_and_the_errors_go_to_the_logs_of_the_data_fo
         written.append((logs / "run.err").read_text("utf-8"))
         sys.stdout.close()
         sys.stderr.close()
-    assert written == [MEMORY_LINE, "[pywebview] no WebView2\n→\n"] * 2
-    assert (logs / "run.previous.log").read_text("utf-8") == MEMORY_LINE
+    assert written == [RUN_LOG, "[pywebview] no WebView2\n→\n"] * 2
+    assert (logs / "run.previous.log").read_text("utf-8") == RUN_LOG
     assert sorted(path.name for path in logs.iterdir()) == [
         "run.err",
         "run.log",
