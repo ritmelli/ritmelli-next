@@ -42,6 +42,8 @@ ROLE = web.RequestKey("role", Role)
 PHONE = web.RequestKey("phone", str)
 
 type RoleOf = Callable[[web.Request], Role]
+type Kept = tuple[object, str]
+type KeptSlice = tuple[object, str, dict[str, Kept]]
 
 
 class Newest:
@@ -116,17 +118,25 @@ def _event(name: str, text: str, /) -> bytes:
     return f"event: {name}\ndata: {text}\n\n".encode()
 
 
-def _part(
-    kept: tuple[object, str] | None, part: object, role: Role, /
-) -> tuple[object, str]:
+def _field(kept: Kept | None, name: str, value: object, /) -> Kept:
+    if kept is not None and kept[0] is value:
+        return kept
+    return value, encode({name: value})[1:-1]
+
+
+def _part(kept: KeptSlice | None, part: object, role: Role, /) -> KeptSlice:
     if kept is not None and kept[0] is part:
         return kept
-    return part, encode(visible(State().put(part), role))[1:-1]
+    old = {} if kept is None else kept[2]
+    ((feature, shown),) = visible(State().put(part), role).items()
+    texts = {name: _field(old.get(name), name, value) for name, value in shown.items()}
+    joined = ", ".join(text for _, text in texts.values())
+    return part, f"{json.dumps(feature)}: {{{joined}}}", texts
 
 
 class Encoded:
     def __init__(self) -> None:
-        self._parts: dict[Role, dict[type[object], tuple[object, str]]] = {}
+        self._parts: dict[Role, dict[type[object], KeptSlice]] = {}
         self._events: dict[Role, tuple[Snapshot, bytes]] = {}
 
     def state(self, now: Snapshot, role: Role, /) -> bytes:
@@ -139,7 +149,7 @@ class Encoded:
             for kind, part in now.state.slices.items()
         }
         self._parts[role] = parts
-        texts = ", ".join(text for _, text in parts.values())
+        texts = ", ".join(text for _, text, _ in parts.values())
         made = _event("state", f'{{"rev": {now.rev}, "state": {{{texts}}}}}')
         self._events[role] = now, made
         return made

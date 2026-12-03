@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.features.library.state import LibraryState, Record
@@ -36,7 +38,7 @@ def test_a_new_volume_over_a_shelf_of_2000_records_encodes_again_only_the_mix(
 
     monkeypatch.setattr(http_local, "encode", counted)
     assert encoded.state(after, Role.PC) == whole(after, Role.PC)
-    assert again == [["mix"]]
+    assert again == [["volume"]]
 
 
 def test_the_pc_and_the_phone_each_get_the_bytes_of_what_they_see() -> None:
@@ -58,3 +60,27 @@ def test_the_connections_of_one_role_share_the_bytes_made_once_for_each_rev() ->
     made = encoded.state(now, Role.PC)
     encoded.state(now, Role.PHONE)
     assert encoded.state(now, Role.PC) is made
+
+
+def test_a_record_heard_on_the_deck_encodes_again_the_listen_fields_not_the_shelf(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    library = LibraryState(
+        SHELF, listen_ref="shelf:r1", listen_from=9.0, listen_left=21.0
+    )
+    before = Snapshot(1, State().put(library))
+    heard = replace(library, listen_ref="shelf:r2", listen_from=0.0, listen_left=30.0)
+    after = Snapshot(2, State().put(heard))
+    roles = (Role.PC, Role.PHONE)
+    encoded, again = Encoded(), list[list[str]]()
+    for role in roles:
+        encoded.state(before, role)
+
+    def counted(value: dict[str, object], /) -> str:
+        again.append([*value])
+        return encode(value)
+
+    monkeypatch.setattr(http_local, "encode", counted)
+    made = [encoded.state(after, role) for role in roles]
+    assert made == [whole(after, role) for role in roles]
+    assert again == [["listen_ref"], ["listen_from"], ["listen_left"]]
