@@ -57,7 +57,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - gancho = hook (the Manifesto, Chave and SoHttps values in HKLM\SOFTWARE\Ritmelli\Atualizador)
 - geração = generation (the number of each load of a deck: a block of an older one never plays)
 - hospedeiro = host (our APO that takes a vendor MFX slot and runs the vendor APO inside it)
-- impedimento = blocker (why the voice changer pedal is not offered: no graphics card, or a voice file missing or of another size)
+- impedimento = pedal blocker (why the voice changer pedal is not offered: no graphics card, or a voice file missing or of another size)
 - juiz = judge (the replay of judge scripts against v0.7.0 in --mock, in `migration/`)
 - leitor = reader (an instance of the filter that reads the ring)
 - lente = lens (the angle of a reviewer: faithful, smallest, works)
