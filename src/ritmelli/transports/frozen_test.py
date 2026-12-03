@@ -6,8 +6,10 @@ from types import SimpleNamespace
 import pytest
 
 from ritmelli.kernel.keeper import Keeper
+from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import mock, run
+from ritmelli.transports.run_test import cold
 
 
 def test_the_mock_freezes_its_keeper_before_it_serves(
@@ -28,6 +30,7 @@ def test_the_run_mode_freezes_its_keeper_before_it_serves(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
     running = run.served(0)
     try:
         tracked = [each for each in gc.get_objects() if isinstance(each, Keeper)]

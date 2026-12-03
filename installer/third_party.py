@@ -44,6 +44,14 @@ COMPONENTS = (
         "BSD-3-Clause",
         ("webview2-LICENSE.txt", "webview2-NOTICE.txt"),
     ),
+    ("bin", "deno.exe", "Deno", "MIT", ("deno-LICENSE.md",)),
+    (
+        "bin",
+        "ffmpeg.exe",
+        "FFmpeg",
+        "LGPL-2.1-or-later",
+        ("ffmpeg-LICENSE.txt", "ffmpeg-SOURCE.txt"),
+    ),
 )
 LICENSE_NAME = re.compile(r"LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|OFL", re.IGNORECASE)
 FONTS = {".woff2", ".woff", ".ttf", ".otf"}

@@ -28,6 +28,8 @@ from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
+from ritmelli.sources import children
+from ritmelli.sources.run import download_into
 from ritmelli.storage import start
 from ritmelli.storage.legacy import folder
 from ritmelli.transports.http_local import app
@@ -38,8 +40,8 @@ UNKNOWN = 2
 PORT = 8799
 INSTANCE = r"Local\Ritmelli-8799"
 HOST = "127.0.0.1"
-RUN = ("ritmelli.ports", "ritmelli.storage")
-MEMORY = ("ritmelli.audio", "ritmelli.sources")
+RUN = ("ritmelli.ports", "ritmelli.storage", "ritmelli.sources")
+MEMORY = ("ritmelli.audio",)
 HOME_EVERY = 3.0
 
 
@@ -76,9 +78,12 @@ async def _closed(runner: web.AppRunner, closing: asyncio.Future[None], /) -> No
 
 def served(port: int, /) -> Served:
     registry = discover(ritmelli.features)
-    loaded, notes = start.load(registry.slices, folder.found(folder.base()))
+    data_folder = folder.found(folder.base())
+    loaded, notes = start.load(registry.slices, data_folder)
     for note in notes:
         print(note, file=sys.stderr)
+    download_into(data_folder / folder.LIBRARY)
+    children.warm("youtube")
     seeded = replace(loaded[QueueState], seed=secrets.randbits(63))
     voiced = replace(loaded[VoiceState], effects=options())
     keeper = Keeper(registry, mixed_executors(), loaded.put(seeded).put(voiced))
@@ -104,6 +109,7 @@ def served(port: int, /) -> Served:
         thread.join()
         loop.close()
         keeper.stop()
+        children.close()
 
     return Served(given, hosts, runner, loop, close, keeper.post)
 

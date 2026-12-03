@@ -1,21 +1,23 @@
-# The test install of the real mode, R1 to R7 and R15, on the owner's PC with no one at it. It closes v0.7.0 by its API
+# The test install of the real mode, R1 to R11 and R15, on the owner's PC with no one at it. It closes v0.7.0 by its API
 # when it is open and plays nothing, takes the photo of crossing_photo.ps1, installs a test build of the new line with
-# the hook, opens ritmelli.exe --run as the user and pairs a phone over the home network by HTTP. The finally puts
+# the hook, opens ritmelli.exe --run as the user, pairs a phone over the home network by HTTP, and searches, plays and
+# saves the short public YouTube video -Video. The finally puts
 # v0.7.0 back as the photo saw it, and opens it again when R1 closed it. As administrator, in the 64-bit PowerShell:
 #   run_mode.ps1 -Proof <new folder> -Setup <published Ritmelli-0.7.0-setup.exe> -Build <folder of build-0.900.N>
-#     -Lock <folder of pc-8799.lock> [-Memory <what runs in memory, as run.log says it>]
+#     -Lock <folder of pc-8799.lock> -Video <its id> [-Memory <what runs in memory, as run.log says it>]
 # It alone holds pc-8799.lock, open with no sharing. Before a change it writes to rito.json, beside it, what R15 undoes.
 # A run that died leaves that file, and the next run undoes it first; an undo that failed stays in it and holds the PC.
 # The log is %TEMP%\run_mode-<pid>.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
-  [Parameter(Mandatory)][string]$Lock, [string]$Memory = 'audio, storage, sources')
+  [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][ValidatePattern('^[\w-]{11}$')][string]$Video,
+  [string]$Memory = 'audio')
 $ErrorActionPreference = 'Stop'
 $asked = $Proof, $Setup
 # Install, Read-Build, the photo and the finish; dot-sourced, crossing_photo.ps1 empties $Proof and $Setup
 . "$PSScriptRoot\test_build.ps1"
 $Proof, $Setup = (Resolve-Proof $asked[0]), $asked[1]
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Net.Http
 Add-Type -Namespace RunMode -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
 [DllImport("advapi32.dll")] public static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
@@ -31,6 +33,7 @@ function Get-Listeners([string]$Address) {
   Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
 }
 function Get-Runs { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--run*') }
+function Get-Sources { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--source*') }
 function Read-Rite { if (Test-Path -LiteralPath $RiteFile) { Get-Content -LiteralPath $RiteFile -Raw -Encoding UTF8 | ConvertFrom-Json } }
 function Save-Rite($Rite) { $Rite | ConvertTo-Json | Set-Content -LiteralPath $RiteFile -Encoding UTF8 }
 
@@ -159,7 +162,8 @@ function Undo-Run($Rite) {
   try {
     Get-Runs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
     Stop-Under $Rite.draft
-    if (-not (Wait-Until 30 { -not (Get-Runs) })) { throw 'a ritmelli.exe --run, and so its port 8799, is still there after 30 s' }
+    Get-Sources | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    if (-not (Wait-Until 30 { -not (Get-Runs) -and -not (Get-Sources) })) { throw 'a ritmelli.exe --run or --source is still there after 30 s' }
   } catch { $bad += "the stop of ritmelli.exe --run: $_" }
   try {
     $logs = "$($Rite.draft)\local\Ritmelli\logs\run.*"
@@ -275,7 +279,8 @@ try {
   $cmd = Join-Path $rite.draft 'run.cmd'
   $null = New-Item -ItemType Directory (Join-Path $rite.draft 'local')
   $exits = Join-Path $rite.draft 'exits.txt'
-  Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
+  Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@set `"XDG_CACHE_HOME=$($rite.draft)\cache`"",
+    "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
   Wait-Quiet
   $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
   Start-AsUser $rite.task $cmd
@@ -348,6 +353,61 @@ try {
   'R6: PASS: disconnect from the pc ended the events of the phone with disconnected'
 
   $at = 'R7'
+  $bin = Join-Path (Split-Path $exe) '_internal\bin'
+  $said = foreach ($tool in @('deno.exe', '--version'), @('ffmpeg.exe', '-version')) {
+    $first = @(& (Join-Path $bin $tool[0]) $tool[1])[0]
+    if ($LASTEXITCODE -ne 0) { throw "$($tool[0]) $($tool[1]) exited with $LASTEXITCODE" }
+    $first
+  }
+  $notes = Get-Content -LiteralPath (Join-Path (Split-Path $exe) 'TERCEIROS.txt') -Raw -Encoding UTF8
+  $lacking = @('Deno (_internal\bin)', 'FFmpeg (_internal\bin)' | Where-Object { -not $notes.Contains($_) })
+  if ($lacking) { throw "TERCEIROS.txt has no section $lacking" }
+  "R7: PASS: $($said -join '; '), from $bin, and TERCEIROS.txt has the sections of both"
+
+  $at = 'R8'
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $hits = @(((Send-Command $Pc 'search' @{ text = $Video }).Content | ConvertFrom-Json).data.hits)
+  $searched = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+  $kids = @(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId)
+  if (-not $hits -or @($hits.ref) -notmatch '^youtube:' -or $kids.Count -ne 2) {
+    throw "the search gave $($hits.Count) hits, with the refs $($hits.ref), and the app has $($kids.Count) source children, not 2"
+  }
+  "R8: PASS: the search for $Video gave $($hits.Count) hits of YouTube in $searched s, and the app warmed 2 source children"
+
+  $at = 'R9'
+  $library = "$($rite.draft)\local\Ritmelli\library"
+  $null = Send-Command $Pc 'play_now' @{ youtube_id = $Video }
+  $deck = Wait-Until 60 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "youtube:$Video" } }
+  $record = Wait-Until 300 { (Get-PcState).library.shelf | Where-Object youtube_id -eq $Video }
+  $file = Get-ChildItem -Path "$library\$Video.*" -ErrorAction SilentlyContinue
+  $listed = Select-String -LiteralPath "$library\shelf.json" -Pattern $Video -SimpleMatch -Quiet -ErrorAction SilentlyContinue
+  if (-not ($deck -and $record -and $file -and $listed)) {
+    throw "youtube:$Video played: $([bool]$deck); on the shelf: $([bool]$record); in library\: $($file.Name); in shelf.json: $listed"
+  }
+  "R9: PASS: play_now played youtube:$Video from its stream, and its download put $($file.Name) in library\ and the record in shelf.json"
+
+  $at = 'R10'
+  $link = "https://www.youtube.com/live/$Video"
+  $null = Send-Command $Pc 'save' @{ url = $link }
+  $null = Send-Command $Pc 'enqueue' @{ url = $link }
+  $null = Send-Command $Pc 'enqueue' @{ id = $record.id }
+  $saved = Wait-Until 300 { (Get-PcState).library.downloads | Where-Object { $_.id -eq "youtube:$link" -and $_.status -eq 'done' } }
+  if ($saved.record_id -ne $Video) { throw "the save of $link did not end with the record $Video in 300 s" }
+  $client, $body = [Net.Http.HttpClient]::new(), (@{ text = $Video } | ConvertTo-Json -Compress)
+  $searches = foreach ($n in 1, 2) { $client.PostAsync("$Pc/api/command/search", [Net.Http.StringContent]::new($body, [Text.Encoding]::UTF8, 'application/json')) }
+  Start-Sleep -Milliseconds 200
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  $skip = try { (Send-Command $Pc 'skip').StatusCode } catch { "$_" }
+  $took = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+  $linked = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "youtube:$link" } }
+  $answers = foreach ($task in $searches) { if ($task.Wait(40000)) { [int]$task.Result.StatusCode } else { 'none in 40 s' } }
+  $null = Send-Command $Pc 'skip'
+  $shelved = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "shelf:$($record.id)" } }
+  if (-not ($linked -and $shelved)) { throw "youtube:$link played: $([bool]$linked); shelf:$($record.id) played: $([bool]$shelved)" }
+  "R10: PASS: the save of $link ended with the record $Video, and skip played youtube:$link, then shelf:$($record.id). The " +
+    "skip sent 0.2 s after two searches took $took s and answered $skip; the searches answered $answers"
+
+  $at = 'R11'
   $shape = $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
   $shape.SetWindowVisualState('Minimized')
   if (-not (Wait-Until 5 { $shape.Current.WindowVisualState -eq 'Minimized' })) { throw 'the window did not minimize' }
@@ -361,7 +421,8 @@ try {
   if (-not $back) { throw 'the window stayed minimized' }
   $null = Send-Command $Pc 'shutdown'
   if (-not (Wait-Until 5 { -not (Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue) })) { throw 'ritmelli.exe still runs 5 s after shutdown' }
-  "R7: PASS: the second --run exited with 0, the window came back $back, shutdown closed the app"
+  if (-not (Wait-Until 10 { -not (Get-Sources) })) { throw "$(@(Get-Sources).Count) ritmelli.exe --source still run 10 s after shutdown" }
+  "R11: PASS: the second --run exited with 0, the window came back $back, shutdown closed the app and its source children"
 } catch {
   $failed = "${at}: $_ (line $($_.InvocationInfo.ScriptLineNumber))"
   "${at}: FAIL: $_"
@@ -381,6 +442,6 @@ try {
   }
   if ($held) { $held.Close() }
 }
-if ($failed) { "run_mode: FAIL at $failed" } else { 'run_mode: PASS, R1 to R7 and R15' }
+if ($failed) { "run_mode: FAIL at $failed" } else { 'run_mode: PASS, R1 to R11 and R15' }
 Stop-Transcript | Out-Null
 exit ([int][bool]$failed)
