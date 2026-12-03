@@ -50,8 +50,6 @@ def _choices(folder: Path, /) -> dict[str, float | bool | str] | disk.Unreadable
 
 def _old_pedal(folder: Path, /) -> dict[str, float | str] | disk.Unreadable:
     match disk.read(folder / LIBRARY / pedal.NAME):
-        case None:
-            return {}
         case disk.Unreadable() as unreadable:
             return unreadable
         case data:
