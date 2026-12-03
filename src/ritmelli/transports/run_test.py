@@ -19,10 +19,11 @@ from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
+from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
 
-MEMORY_LINE = "in memory: audio, sources\n"
+MEMORY_LINE = "in memory: audio\n"
 
 
 def asked(address: str, method: str, path: str) -> HTTPResponse:
@@ -36,6 +37,10 @@ def heard(events: HTTPResponse) -> Any:
     said = json.loads(events.readline().removeprefix(b"data: "))
     events.readline()
     return said
+
+
+def cold(_name: str, /) -> None:
+    pass
 
 
 @pytest.fixture
@@ -52,6 +57,7 @@ def first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:
         done.append((urlsplit(url).path, title, data_folder))
 
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
     monkeypatch.setattr(run, "PORT", 0)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(single_instance, "bring_forward", bring_forward)
@@ -69,6 +75,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
 
     monkeypatch.setattr(secrets, "randbits", randbits)
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
     before = set(threading.enumerate())
     running = run.served(0)
     ours = set(threading.enumerate()) - before
@@ -89,7 +96,7 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     assert {(thread.daemon, thread.is_alive()) for thread in ours} == {(True, False)}
 
 
-def test_the_ports_and_storage_run_for_real_and_the_other_packages_in_memory() -> None:
+def test_the_ports_storage_and_sources_run_for_real_and_audio_in_memory() -> None:
     mixed = run.mixed_executors()
     modes = {
         (effect.__module__.split(".")[1], each.run.__module__.rpartition(".")[2])
@@ -99,7 +106,7 @@ def test_the_ports_and_storage_run_for_real_and_the_other_packages_in_memory() -
     assert modes == {
         ("audio", "mock"),
         ("storage", "run"),
-        ("sources", "mock"),
+        ("sources", "run"),
         ("ports", "run"),
     }
 

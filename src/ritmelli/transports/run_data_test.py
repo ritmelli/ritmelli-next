@@ -16,9 +16,10 @@ from ritmelli.kernel.effect import Executor
 from ritmelli.kernel.keeper import Keeper, Reply
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
+from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
-from ritmelli.transports.run_test import asked, heard
+from ritmelli.transports.run_test import asked, cold, heard
 
 V070 = Path(__file__).parents[1] / "storage" / "legacy" / "fixtures" / "v0.7.0"
 
@@ -40,6 +41,7 @@ def test_a_setting_of_the_data_folder_joins_the_voice_effects_and_a_note_goes_to
     settings = {"version": 1, "values": values}
     (library / "settings.json").write_text(json.dumps(settings), "utf-8")
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
     running = run.served(0)
     try:
         events = asked(f"127.0.0.1:{running.port}", "GET", "/api/events")
@@ -98,6 +100,7 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
     monkeypatch.setattr(run, "home_address", lambda: None)
     monkeypatch.setattr(run, "mixed_executors", mixed)
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(children, "warm", cold)
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(window, "show", show)
     monkeypatch.setattr(Keeper, "submit", submit)
@@ -106,3 +109,34 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
     assert stopped == [[("play", Role.PC, True), ("shutdown", Role.PC, True)]]
     saved = json.loads((library / "shelf.json").read_text("utf-8"))["records"][0]
     assert (saved["id"], saved["last_position"]) == ("fixture0007", 0.0)
+
+
+def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    happened: list[object] = []
+    real_start, real_stop = Keeper.start, Keeper.stop
+
+    def start(keeper: Keeper) -> None:
+        happened.append("keeper started")
+        real_start(keeper)
+
+    def stop(keeper: Keeper) -> None:
+        happened.append("keeper stopped")
+        real_stop(keeper)
+
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
+    monkeypatch.setattr(run, "download_into", happened.append)
+    monkeypatch.setattr(children, "warm", happened.append)
+    monkeypatch.setattr(children, "close", lambda: happened.append("closed"))
+    monkeypatch.setattr(Keeper, "start", start)
+    monkeypatch.setattr(Keeper, "stop", stop)
+    run.served(0).close()
+    library = tmp_path / "Ritmelli" / "library"
+    assert happened == [
+        library,
+        "youtube",
+        "keeper started",
+        "keeper stopped",
+        "closed",
+    ]

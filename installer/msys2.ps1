@@ -1,7 +1,7 @@
 # O MSYS2 dos compiladores (o ffmpeg\compila.ps1 e o bootloader\compila.ps1), numa pasta propria
 # (%LOCALAPPDATA%\ritmelli-msys2): nada se instala no Windows e nada pede administrador. Para tirar, e so apagar a pasta.
 # Uso, no comeco de outro script: . (Join-Path $PSScriptRoot '..\msys2.ps1'); PreparaMsys2 '<pacotes do pacman>'
-# Deixa $raiz (a pasta, onde o Baixa grava), $bash e $ucrt64 (a bin\ do gcc que gera exe do Windows).
+# Deixa $raiz (a pasta onde o Baixa grava quando nao recebe outra), $bash e $ucrt64 (a bin\ do gcc que gera exe do Windows).
 
 # versao fixa, conferindo o hash. Para trocar de versao: a URL e o hash (o publicado, ou Get-FileHash)
 $MSYS2 = @{ Url = 'https://github.com/msys2/msys2-installer/releases/download/2026-09-27/msys2-base-x86_64-20260927.sfx.exe'
@@ -12,8 +12,8 @@ $bash = Join-Path $raiz 'msys64\usr\bin\bash.exe'
 $ucrt64 = Join-Path $raiz 'msys64\ucrt64\bin'
 
 # baixa (se ainda nao esta aqui com o hash certo) e confere
-function Baixa($p) {
-  $arq = Join-Path $raiz (Split-Path $p.Url -Leaf)
+function Baixa($p, $pasta = $raiz) {
+  $arq = Join-Path $pasta (Split-Path $p.Url -Leaf)
   if (-not (Test-Path $arq) -or (Get-FileHash $arq -Algorithm SHA256).Hash -ne $p.Sha) {
     Write-Host "baixando $(Split-Path $arq -Leaf)..."
     Invoke-WebRequest $p.Url -OutFile $arq -UseBasicParsing
