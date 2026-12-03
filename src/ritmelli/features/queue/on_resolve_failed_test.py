@@ -65,7 +65,7 @@ def test_a_new_stream_that_fails_moves_the_queue_on_and_the_error_stays() -> Non
 @pytest.mark.parametrize(
     ("queue", "left"),
     (
-        (RETRYING, replace(RETRYING, history=(DROPPED,), played=(DROPPED.ref,))),
+        (RETRYING, QueueState(history=(DROPPED,), played=(DROPPED.ref,))),
         (QueueState(items=(Q1,)), QueueState(items=(Q1,))),
     ),
 )
