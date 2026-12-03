@@ -35,6 +35,16 @@ jobs:
           version: "0.12.15"
       - run: uv sync --locked
         if: steps.paths.outputs.run == 'true'
+      - name: Build the two DLLs, for the tests of voz.dll
+        if: steps.paths.outputs.run == 'true'
+        shell: cmd
+        run: filter\apo\compila.bat 0.900.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.paths.outputs.run == 'true'
+        with:
+          name: voz-dll
+          path: filter/apo/saida/voz.dll
+          if-no-files-found: error
       - run: uv run pytest src/ritmelli/machine src/ritmelli/ports src/ritmelli/update src/ritmelli/sources src/ritmelli/app_test.py
         if: steps.paths.outputs.run == 'true'
       - name: The two SYSTEM tasks, --atualizador remove and the hook
@@ -66,6 +76,18 @@ jobs:
         with:
           version: "0.12.15"
       - run: uv sync --locked --compile-bytecode
+      - name: Only a PR that changes src/ritmelli/ports/voice_dll/ builds voz.dll
+        id: paths
+        shell: bash
+        run: |
+          build=true
+          files=$(git diff --name-only HEAD^1 HEAD -- src/ritmelli/ports/voice_dll/)
+          [ -n "$files" ] || build=false
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: Build the two DLLs, for the tests of voz.dll
+        if: steps.paths.outputs.build == 'true'
+        shell: cmd
+        run: filter\apo\compila.bat 0.900.0
       - name: Mutation
         run: uv run python tools/mutation/mutate.py HEAD^1
 
