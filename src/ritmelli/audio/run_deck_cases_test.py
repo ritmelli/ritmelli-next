@@ -39,7 +39,7 @@ class Bench(Recorded):
     def send(self, command: AudioCommand) -> None:
         self.parts.inbox.append(command)
 
-    def set_repeat(self, on: bool) -> None:
+    def set_repeat(self, deck: int, on: bool) -> None:
         self.send(Loop(on))
 
     def turn(self, *values: float) -> float:

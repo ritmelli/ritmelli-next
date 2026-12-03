@@ -129,6 +129,11 @@ class Mixer:
         self.mute = False
         self.preset: Preset | None = None
         self.frame = 0
+        self.on_air = 0
+
+    @property
+    def seconds(self) -> float:
+        return self._decks[self.on_air].seconds
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
         self._heard = block

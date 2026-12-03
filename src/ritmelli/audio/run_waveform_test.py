@@ -104,7 +104,7 @@ def test_a_file_that_would_not_open_fails_and_the_next_comes_drawn_in_base64(
     assert events.get(timeout=1) == WaveformDrawn(B, whole)
 
 
-def test_a_stream_comes_with_the_waveform_the_feeder_kept_or_fails_with_none(
+def test_a_stream_comes_with_the_waveform_either_feeder_kept_or_fails_with_none(
     request: pytest.FixtureRequest,
 ) -> None:
     played, other = DrawWaveform("https://a"), DrawWaveform("https://b")
@@ -112,8 +112,8 @@ def test_a_stream_comes_with_the_waveform_the_feeder_kept_or_fails_with_none(
     tape = Tape(audio, None)
     sound = attached(request, opener(tape), drawer(), list[Event]().append)
     sound.start()
-    sound.feed(Feed(1, "https://a", 0.0, False, False))
-    sound.send(Load(7, 0, 1, 0.0))
+    sound.feed(1, Feed(1, "https://a", 0.0, False, False))
+    sound.send(Load(7, 1, 1, 0.0))
     assert tape.closed.wait(1)
     events = SimpleQueue[Event]()
     run.draw_waveform(played, events.put)

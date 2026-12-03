@@ -2,8 +2,9 @@ import json
 import sys
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 from threading import Condition, Event, Thread
 
@@ -56,12 +57,16 @@ from ritmelli.audio.waveform import Done, columns
 
 class Metered(Mixer):
     def __init__(
-        self, deck: Deck, levels: Levels, slots: Slots, publish: Callable[[], None]
+        self,
+        decks: Sequence[Deck],
+        levels: Levels,
+        slots: Slots,
+        publish: Callable[[], None],
     ) -> None:
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
         on_top = (int(QUICK_SOUND_MAX), TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
         super().__init__(
-            [deck],
+            decks,
             levels,
             self.inbox,
             self.outbox,
@@ -79,7 +84,7 @@ class Metered(Mixer):
         return out
 
     def state(self) -> str:
-        loaded = self._loaded[0]
+        loaded = self._loaded[self.on_air]
         if loaded is None or loaded.over:
             return "silent"
         return "playing" if loaded.started else "loading"
@@ -96,10 +101,12 @@ class Sound:
         on_event: Callable[[AudioEvent], None],
         m1_log: Path | None,
     ) -> None:
-        self._deck = Deck(int(STREAM_AHEAD))
+        decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
         self._claims, self._open_decoder = Claims(), open_decoder
-        self._on_deck: tuple[str, ...] = ()
-        self._feeder = Feeder(self._deck, self._claimed, int(AHEAD), int(STREAM_AHEAD))
+        self._on_deck: list[tuple[str, ...]] = [(), ()]
+        self._feeders = [
+            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD)) for deck in decks
+        ]
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
         headroom = self._headroom = Headroom(RATE)
@@ -109,7 +116,7 @@ class Sound:
             int(QUICK_SOUND_CACHE),
             int(QUICK_SOUND_CACHE_MB),
         )
-        mixer = self._mixer = Metered(self._deck, levels, bank.slots, self._publish)
+        mixer = self._mixer = Metered(decks, levels, bank.slots, self._publish)
         outbox = self._outbox = mixer.outbox
         self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
         self._meter: Meter | None = None
@@ -122,7 +129,8 @@ class Sound:
             Thread(target=body, name=f"ritmelli-{name}", daemon=True)
             for name, body in (
                 ("sound", self._play),
-                ("feeder", lambda: self._feeder.run(self._running)),
+                ("feeder-0", partial(self._feeders[0].run, self._running)),
+                ("feeder-1", partial(self._feeders[1].run, self._running)),
                 ("pump", self._pump),
                 ("waveform", self._draw),
             )
@@ -133,7 +141,8 @@ class Sound:
             thread.start()
 
     def stop(self) -> None:
-        self._feeder.close_current()
+        for feeder in self._feeders:
+            feeder.close_current()
         with self._asking:
             self._stopped.set()
             waiting = [*self._asked]
@@ -152,16 +161,16 @@ class Sound:
     def send(self, command: AudioCommand) -> None:
         self._mixer.inbox.append(command)
 
-    def feed(self, feed: Feed) -> None:
-        self._deck_holds((feed.stream,))
-        self._feeder.ask(feed)
+    def feed(self, deck: int, feed: Feed) -> None:
+        self._deck_holds(deck, (feed.stream,))
+        self._feeders[deck].ask(feed)
 
-    def halt(self) -> None:
-        self._deck_holds(())
-        self._feeder.halt()
+    def halt(self, deck: int) -> None:
+        self._deck_holds(deck, ())
+        self._feeders[deck].halt()
 
-    def set_repeat(self, on: bool) -> None:
-        self._feeder.set_repeat(on)
+    def set_repeat(self, deck: int, on: bool) -> None:
+        self._feeders[deck].set_repeat(on)
         self.send(Loop(on))
 
     def use(self, device: Device, target: int) -> None:
@@ -182,12 +191,12 @@ class Sound:
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
 
-    def _deck_holds(self, streams: tuple[str, ...]) -> None:
+    def _deck_holds(self, deck: int, streams: tuple[str, ...]) -> None:
         for stream in streams:
             self._claims.hold(stream)
-        for stream in self._on_deck:
+        for stream in self._on_deck[deck]:
             self._claims.drop(stream)
-        self._on_deck = streams
+        self._on_deck[deck] = streams
 
     def _running(self) -> bool:
         return not self._stopped.is_set()
@@ -218,10 +227,11 @@ class Sound:
     def _found(self, stream: str) -> NDArray[np.uint8]:
         if not stream.startswith("http"):
             return self._decoded(stream)
-        kept = self._feeder.waveform(stream)
-        if kept is None:
-            raise LookupError("no waveform of the stream was kept")
-        return kept
+        for feeder in self._feeders:
+            kept = feeder.waveform(stream)
+            if kept is not None:
+                return kept
+        raise LookupError("no waveform of the stream was kept")
 
     def _decoded(self, stream: str) -> NDArray[np.uint8]:
         rate = self._waveform_rate
@@ -247,7 +257,7 @@ class Sound:
         heard = (now["track"], now["mic"], now["out"])
         ring = (lap.ring, lap.readers, headroom.min_ms, headroom.dry_outs)
         self._meter = Meter(
-            self._mixer.frame, self._deck.seconds, *heard, *ring, self.laps.max_ms
+            self._mixer.frame, self._mixer.seconds, *heard, *ring, self.laps.max_ms
         )
 
     def _pump(self) -> None:
