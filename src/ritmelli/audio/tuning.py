@@ -59,6 +59,11 @@ PUMP_HZ = Constant(15.0, "Hz", why="An event of the sound waits 67 ms at most.")
 M1_LOG_BYTES = Constant(
     1048576, "bytes", why="Past this the M1 log starts over and keeps the file before."
 )
+LATE_PER_HOUR = Constant(
+    1,
+    "blocks/h",
+    why="More late blocks than this in an hour of music, with the lap to blame, ask for the sound in a process of its own. v0.7.0 had none on the bench, and the least is 1.",
+)
 DECAY = Constant(0.85, "per block", why="A meter keeps this much over a silent block.")
 LAP_BUCKETS = Constant(200, "buckets", why="One per ms: the last holds 199 ms and up.")
 GAIN_RAMP_DB_S = Constant(

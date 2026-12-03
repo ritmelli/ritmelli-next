@@ -1,4 +1,5 @@
 import json
+import math
 import sys
 import time
 from collections import deque
@@ -23,6 +24,7 @@ from ritmelli.audio.feeder import (
     QuickSoundBank,
 )
 from ritmelli.audio.messages import (
+    BLOCK,
     RATE,
     AudioCommand,
     AudioEvent,
@@ -37,7 +39,9 @@ from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
     GAIN_RAMP_DB_S,
+    HEADROOM_BLOCKS,
     LAP_BUCKETS,
+    LATE_PER_HOUR,
     LIMIT_AHEAD,
     LIMIT_RELEASE_S,
     M1_LOG_BYTES,
@@ -52,6 +56,8 @@ from ritmelli.audio.tuning import (
     TONE_S,
 )
 from ritmelli.audio.waveform import Done, columns
+
+BLOCKS_AN_HOUR = 3600 * RATE // BLOCK
 
 
 class Metered(Mixer):
@@ -72,9 +78,12 @@ class Metered(Mixer):
             *on_top,
         )
         self._publish = publish
+        self.blocks_played = 0
 
     def render(self) -> Out:
         out = super().render()
+        if self.state() == "playing":
+            self.blocks_played += 1
         self._publish()
         return out
 
@@ -82,7 +91,27 @@ class Metered(Mixer):
         loaded = self._loaded[0]
         if loaded is None or loaded.over:
             return "silent"
+        if loaded.paused:
+            return "paused"
         return "playing" if loaded.started else "loading"
+
+
+class Hour:
+    def __init__(self) -> None:
+        self._late = 0
+        self._ends = BLOCKS_AN_HOUR
+
+    def add(self, dry_out: DryOut) -> None:
+        if dry_out.state == "playing":
+            lap_blocks = dry_out.lap_ms * RATE / BLOCK / 1000
+            self._late += max(math.ceil(lap_blocks - (HEADROOM_BLOCKS - 1)), 0)
+
+    def ended(self, blocks_played: int) -> dict[str, object] | None:
+        if blocks_played < self._ends:
+            return None
+        self._ends += BLOCKS_AN_HOUR
+        late, self._late = self._late, 0
+        return {"kind": "hour", "late": late, "over": late > LATE_PER_HOUR}
 
 
 class Sound:
@@ -115,6 +144,7 @@ class Sound:
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()
+        self._hour = Hour()
         self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
         self._asked, self._asking = deque[tuple[str, Done]](), Condition()
         self._drawing: Decoder | None = None
@@ -256,19 +286,25 @@ class Sound:
                 event = self._outbox.popleft()
                 if isinstance(event, QuickSoundDone):
                     self.bank.release(event.slot)
+                if isinstance(event, DryOut):
+                    self._hour.add(event)
                 if self._m1_log is not None and isinstance(event, DryOut | RingFailed):
-                    self._log(self._m1_log, event)
+                    self._log(
+                        self._m1_log, {"event": type(event).__name__, **asdict(event)}
+                    )
                 self._on_event(event)
             for released in self._claims.released():
                 self._on_event(released)
+            hour = self._hour.ended(self._mixer.blocks_played)
+            if hour is not None and self._m1_log is not None:
+                self._log(self._m1_log, hour)
 
-    def _log(self, path: Path, event: DryOut | RingFailed) -> None:
-        line = {"time": time.time(), "event": type(event).__name__, **asdict(event)}
+    def _log(self, path: Path, line: dict[str, object]) -> None:
         try:
             if path.exists() and path.stat().st_size > M1_LOG_BYTES:
                 path.replace(f"{path}.previous")
             with path.open("a", encoding="utf-8") as log:
-                log.write(json.dumps(line) + "\n")
+                log.write(json.dumps({"time": time.time(), **line}) + "\n")
         except OSError as error:
             if not self._told:
                 self._told = True
