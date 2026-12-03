@@ -20,9 +20,7 @@ def given(golden: Any, value: NDArray[Any]) -> object:
     if value.ndim:
         return value
     if isinstance(item := value.item(), str):
-        return [
-            (start, int(frames), rms) for start, frames, rms in golden[item].tolist()
-        ]
+        return golden[item]
     return item
 
 

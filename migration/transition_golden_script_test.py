@@ -13,7 +13,12 @@ from numpy.testing import assert_equal
 from ritmelli.audio.transition import golden_test
 
 LEVELS = [[0.0, 480, 0.5], [0.01, 480, 0.25]]
-RETURNED = [2.5, np.nan, 1.0]
+RETURNED = [2.5, np.nan]
+OLD = (
+    "medir_fim medir_inicio escolha virada razao intro_baixa entrada_dj nivel_trecho"
+    " medir_corpo batida_do_fim na_grade troca_grave velocidade_saida rampa_saida"
+    " phase_excerpt_start"
+).split()
 
 
 def packed(values: list[float], dtype: type[np.generic]) -> str:
@@ -34,23 +39,23 @@ def planted(old: Path, calls: list[dict[str, object]]) -> None:
 
 
 def call(function: str, *args: object, **kw: object) -> dict[str, object]:
-    return {"fn": function, "args": [*args], "kw": kw, "saida": [2.5, None, True]}
+    return {"fn": function, "args": [*args], "kw": kw, "saida": [2.5, None]}
 
 
 def test_main_writes_each_call_of_v0_7_0_under_the_english_name_of_its_function(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     starts = {"z": packed([0.5, 1.5], np.float64), "nd": "float64"}
-    calls = [call(each, 1.5) for each in transition_golden.NAMES]
-    calls += [call("medir_fim", {"niv": "a"}), call("virada", starts, 2.0)]
+    calls = [call(each, float(slot)) for slot, each in enumerate(OLD)]
+    calls += [call("medir_fim", {"niv": "a"}), call("virada", starts)]
     planted(tmp_path, [*calls, call("troca_grave", 1.0, sr=1)])
     monkeypatch.setattr(transition_golden, "GOLDEN", tmp_path / "golden.npz")
     transition_golden.main(tmp_path)
     with np.load(tmp_path / "golden.npz") as golden:
         written = {key: golden[key] for key in golden.files}
-    names = {*golden_test.PORTED, *golden_test.PENDING, *golden_test.LEFT_OUT}
-    once = {f"{name}/0/0": 1.5 for name in names}
-    twice = {"ending/1/0": "levels/a", "handover/1/0": [0.5, 1.5], "handover/1/1": 2.0}
+    names = [*golden_test.PORTED, *golden_test.PENDING, *golden_test.LEFT_OUT]
+    once = {f"{name}/0/0": float(slot) for slot, name in enumerate(names)}
+    twice = {"ending/1/0": "levels/a", "handover/1/0": [0.5, 1.5]}
     keyword = {"bass_swap/1/0": 1.0, "bass_swap/1/sr": 1.0}
     called = {**once, **twice, **keyword}
     returned = {f"{key.rsplit('/', 1)[0]}/returned": RETURNED for key in called}
