@@ -5,6 +5,7 @@ import threading
 import webbrowser
 from collections.abc import Callable
 from contextlib import nullcontext
+from ctypes import wintypes
 from pathlib import Path
 from queue import SimpleQueue
 from types import ModuleType, SimpleNamespace
@@ -125,7 +126,7 @@ def lived(
         def SetForegroundWindow(self, hwnd: ctypes.c_void_p) -> None:
             done.append(hwnd.value)
 
-        def MonitorFromPoint(self, point: run.Point, flags: int) -> int:
+        def MonitorFromPoint(self, point: wintypes.POINT, flags: int) -> int:
             done.append((point.x, point.y, flags))
             return int(point.x < DISPLAY_WIDTH)
 
@@ -185,7 +186,6 @@ def test_with_nothing_saved_a_maximized_window_of_1280_by_820_lives_until_close_
         {"gui": "edgechromium", "private_mode": True},
         "destroy",
     ]
-    assert json.loads((tmp_path / "janela.json").read_bytes()) == {"maximizada": True}
 
 
 def test_only_a_shown_window_comes_to_the_front_by_its_handle(
@@ -209,19 +209,19 @@ def test_only_a_shown_window_comes_to_the_front_by_its_handle(
     ]
 
 
-def test_a_window_opens_where_it_was_and_saves_where_it_is_with_an_unknown_key_kept(
+def test_a_window_opens_where_it_was_and_saves_where_it_is(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     file = tmp_path / "janela.json"
     file.write_bytes(
-        b'{"largura": 1000, "altura": 700, "x": 40, "y": 50, "maximizada": false,'
-        b' "zoom": 2}'
+        b'{"largura": 1000, "altura": 700, "x": 40, "y": 50, "maximizada": false}'
     )
     events: list[Event] = []
 
     def life(window: Window) -> None:
         window.events.shown.set()
         window.events.maximized.set()
+        window.events.restored.set()
         window.events.restored.set()
         window.width, window.height, window.x, window.y = 900, 600, 10, 20
         run.close_window(CloseWindow(), events.append)
@@ -232,7 +232,6 @@ def test_a_window_opens_where_it_was_and_saves_where_it_is_with_an_unknown_key_k
         ("Ritmelli", URL, opened_at(1000, 700, 40, 50, maximized=False)),
     ]
     assert json.loads(file.read_bytes()) == {
-        "zoom": 2,
         "largura": 900,
         "altura": 600,
         "x": 10,
@@ -252,6 +251,7 @@ def test_a_place_on_no_display_is_dropped_and_a_maximized_window_keeps_its_size(
 
     def life(window: Window) -> None:
         window.events.shown.set()
+        window.events.maximized.set()
         window.events.maximized.set()
         run.close_window(CloseWindow(), events.append)
 

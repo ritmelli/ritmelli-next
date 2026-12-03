@@ -1,5 +1,6 @@
 import ctypes
 import webbrowser
+from ctypes import wintypes
 from pathlib import Path
 from threading import Event
 
@@ -31,10 +32,6 @@ windows: list[webview.Window] = []
 close_asked = Event()
 
 
-class Point(ctypes.Structure):
-    _fields_ = (("x", ctypes.c_long), ("y", ctypes.c_long))
-
-
 def _webview2() -> bool:
     import winreg
 
@@ -57,7 +54,7 @@ def _webview2() -> bool:
 
 
 def _on_a_display(x: int, y: int, width: int, /) -> bool:
-    middle = Point(x + width // 2, y + TITLE_BAR_MIDDLE)
+    middle = wintypes.POINT(x + width // 2, y + TITLE_BAR_MIDDLE)
     user32 = ctypes.WinDLL("user32")
     return bool(user32.MonitorFromPoint(middle, MONITOR_DEFAULTTONULL))
 
