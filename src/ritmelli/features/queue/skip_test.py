@@ -41,3 +41,17 @@ def test_an_empty_queue_stops_the_deck_and_a_second_skip_refuses() -> None:
     )
     playing = run(PlaybackState(zero, "playing"), Skip())
     assert playing.effects[0] == ReadPosition("save:mock:zero")
+
+
+def test_a_skip_while_a_dropped_stream_resolves_again_forgets_its_retries() -> None:
+    dropped = Track("youtube:aaaaaaaaaaa", "Dropped", 300.0)
+    q1 = Entry("q1", "mock:one", "One")
+    queue = QueueState(items=(q1,), retrying=dropped.ref, retries=1)
+    deck = PlaybackState(dropped, "loading", anchor=Anchor(0, 200.0), starting=True)
+    one = Track("mock:one", "One")
+    loading = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
+    left = QueueState(history=(dropped,), played=(dropped.ref,))
+    assert run(State().put(queue).put(deck), Skip()) == Outcome(
+        State().put(left).put(loading),
+        reply_on=Resolve("mock:one", lane="deck.load"),
+    )

@@ -3,6 +3,7 @@ from dataclasses import replace
 from ritmelli.features.playback.ops.clamped import clamped
 from ritmelli.features.playback.ops.find_stream import find_stream
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.ops.no_retries import no_retries
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Resolve
 from ritmelli.storage.effects import FindAudio
@@ -20,4 +21,4 @@ def load(
         anchor=Anchor(0, clamped(start, track.duration)),
         starting=True,
     )
-    return state.put(deck), find_stream(track.ref, "deck.load")
+    return no_retries(state.put(deck)), find_stream(track.ref, "deck.load")

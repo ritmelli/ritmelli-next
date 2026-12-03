@@ -1,11 +1,20 @@
 from dataclasses import replace
 
+import pytest
+
 from ritmelli.features.library.state import Download, LibraryState
 from ritmelli.features.playback.ops.started import NowPlaying
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_resolve_failed import resolve_failed
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Message, Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve, ResolveFailed
+
+DROPPED = Track("youtube:aaaaaaaaaaa", "Dropped", 300.0)
+LOADING = PlaybackState(DROPPED, "loading", anchor=Anchor(0, 200.0), starting=True)
+FAILED = ResolveFailed(Resolve(DROPPED.ref, lane="deck.load"), "HTTP Error 403")
+RETRYING = QueueState(retrying=DROPPED.ref, retries=1)
+Q1 = Entry("q1", "mock:one", "One")
 
 
 def test_an_entry_whose_stream_was_refused_stays_out_and_the_deck_says_why() -> None:
@@ -38,4 +47,35 @@ def test_a_refused_address_of_a_video_that_still_downloads_waits_for_its_file() 
     error = Message("queue.stream_refused", {"detail": "Sign in to confirm"}, text)
     assert resolve_failed(start, refused) == Outcome(
         start.put(replace(deck, error=error)), result=NowPlaying(two, "Two")
+    )
+
+
+def test_a_new_stream_that_fails_moves_the_queue_on_and_the_error_stays() -> None:
+    refused = Message("queue.play_failed", {"title": "Two"}, "Could not play Two.")
+    queue = replace(RETRYING, items=(Q1,))
+    start = State().put(queue).put(replace(LOADING, error=refused))
+    one = Track("mock:one", "One")
+    deck = PlaybackState(one, "loading", refused, anchor=Anchor(0, 0.0), starting=True)
+    left = QueueState(history=(DROPPED,), played=(DROPPED.ref,))
+    assert resolve_failed(start, FAILED) == Outcome(
+        State().put(left).put(deck), effects=(Resolve("mock:one", lane="deck.load"),)
+    )
+
+
+@pytest.mark.parametrize(
+    ("queue", "left"),
+    (
+        (RETRYING, replace(RETRYING, history=(DROPPED,), played=(DROPPED.ref,))),
+        (QueueState(items=(Q1,)), QueueState(items=(Q1,))),
+    ),
+)
+def test_a_failed_stream_empties_the_deck_and_a_retried_track_goes_to_history(
+    queue: QueueState, left: QueueState
+) -> None:
+    why = {"title": "Dropped", "detail": "HTTP Error 403"}
+    text = 'Couldn\'t play "Dropped" (HTTP Error 403).'
+    said = Message("queue.play_failed", why, text)
+    assert resolve_failed(State().put(queue).put(LOADING), FAILED) == Outcome(
+        State().put(left).put(PlaybackState(error=said, anchor=Anchor(0, 200.0))),
+        rejected=Rejected("queue.play_failed", **why),
     )

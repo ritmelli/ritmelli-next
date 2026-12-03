@@ -3,16 +3,25 @@ from ritmelli.features.playback.ops.errored import errored
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.play_failed import play_failed
-from ritmelli.kernel import Message, Outcome, State
+from ritmelli.features.queue.ops.retire import retire
+from ritmelli.features.queue.ops.went_on import went_on
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Message, Outcome, Result, State
 
 
 def stream_failed(
     state: State, reason: str, waiting: Message | None, /
-) -> Outcome[NowPlaying]:
+) -> Outcome[Result]:
+    retrying = state[QueueState].retrying is not None
+    went = went_on(state) if retrying else None
+    if went is not None:
+        return went
     downloads = state[LibraryState].downloads
     running = {each.id for each in downloads if each.status == "running"}
     match state[PlaybackState]:
         case PlaybackState(track=Track(ref, title), status="loading") if ref in running:
             return Outcome(errored(state, waiting), result=NowPlaying(ref, title))
         case _:
+            if retrying:
+                state, _ = retire(state)
             return play_failed(state, "queue.play_failed", detail=reason)
