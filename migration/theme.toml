@@ -123,10 +123,6 @@ size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 
 steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mix .mute", "--expect", "#shelf .records li"]
 [line.fits-phone]
 role = "phone"
-fails = "#895"
-"failing 1024x600" = ["fits 1024x600: body goes past the screen"]
-"failing 915x412" = ["fits 915x412: body goes past the screen"]
-"failing 932x430" = ["fits 932x430: body goes past the screen"]
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
 steps = ["--expect", "#bar .open", "--expect", "#search input", "--expect", "#shelf .records li"]
 [line.fits-long-queue]
