@@ -379,9 +379,9 @@ try {
 
   $at = 'R9'
   $library = "$($rite.draft)\local\Ritmelli\library"
-  $played = [DateTime]::UtcNow
   $null = Send-Command $Pc 'play_now' @{ youtube_id = $Video }
   $deck = Wait-Until 60 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "youtube:$Video" } }
+  $played = [DateTime]::UtcNow
   $record = Wait-Until 300 { (Get-PcState).library.shelf | Where-Object youtube_id -eq $Video }
   $file = Get-ChildItem -Path "$library\$Video.*" -ErrorAction SilentlyContinue
   $listed = Select-String -LiteralPath "$library\shelf.json" -Pattern $Video -SimpleMatch -Quiet -ErrorAction SilentlyContinue
@@ -394,8 +394,10 @@ try {
   $link = "https://www.youtube.com/live/$Video"
   $queued = "youtube:$link shelf:$($record.id)"
   # Whether the video of R9 still plays or ended, resume and pause leave it paused, so only the two skips move the queue.
+  # An end that lands between the two leaves it ended, and the pair goes once more.
   $null = Send-Command $Pc 'resume'
   $null = Send-Command $Pc 'pause'
+  if ((Get-PcState).playback.status -ne 'paused') { $null = Send-Command $Pc 'resume'; $null = Send-Command $Pc 'pause' }
   $null = Send-Command $Pc 'save' @{ url = $link }
   $null = Send-Command $Pc 'enqueue' @{ url = $link }
   $null = Send-Command $Pc 'enqueue' @{ id = $record.id }
@@ -418,7 +420,7 @@ try {
   $shelved = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "shelf:$($record.id)" } }
   if (-not ($linked -and $shelved)) { throw "youtube:$link played: $([bool]$linked); shelf:$($record.id) played: $([bool]$shelved)" }
   "R10: PASS: the save of $link ended with the record $Video, and skip played youtube:$link, then shelf:$($record.id). The " +
-    "skip sent 0.2 s after two searches took $took s and answered $skip. The play_now of R9 went at $($played.ToString('HH:mm:ss')) " +
+    "skip sent 0.2 s after two searches took $took s and answered $skip. R9 saw its deck playing at $($played.ToString('HH:mm:ss')) " +
     "UTC and that skip at $($skipped.ToString('HH:mm:ss')) UTC, $([math]::Round(($skipped - $played).TotalSeconds)) s later, " +
     "for a video of $($record.duration) s"
 
