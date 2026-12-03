@@ -98,8 +98,8 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
 
 
 def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -> None:
-    first, second, realtime = Frozen(), Frozen(), Realtime()
-    tape = opener(first, second)
+    first, second, third, realtime = Frozen(), Frozen(), Frozen(), Realtime()
+    tape = opener(first, second, third)
     sound = Sound(
         reading(text, BLOCK)[0], tape, drawer(), 12000, realtime, Heard(), None
     )
@@ -109,11 +109,14 @@ def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -
     assert first.reading.wait(1)
     sound.halt(0)
     assert first.closed.wait(1)
-    sound.feed(1, Feed(2, "a.webm", 0.0, False, False))
+    sound.feed(0, Feed(2, "a.webm", 0.0, False, False))
     assert second.reading.wait(1)
+    sound.feed(1, Feed(1, "b.webm", 0.0, False, False))
+    assert third.reading.wait(1)
     began = time.monotonic()
     sound.stop()
-    assert (time.monotonic() - began < 1, second.closed.is_set()) == (True, True)
+    closed = (second.closed.is_set(), third.closed.is_set())
+    assert (time.monotonic() - began < 1, closed) == (True, (True, True))
     names = sorted(t.name for t in ours)
     threads = ("feeder-0", "feeder-1", "pump", "sound", "waveform")
     assert names == [f"ritmelli-{n}" for n in threads]
@@ -154,10 +157,10 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
 def test_the_sound_mixer_tells_the_deck_on_air_and_publishes_each_block() -> None:
     deck, blocks = Deck(2), list[None]()
     mixer = Metered([Deck(2), deck], Levels(0.85), {}, lambda: blocks.append(None))
-    mixer.on_air = 1
-    states = [mixer.state()]
     mixer.inbox.append(Load(7, 1, 1, 0.0))
     mixer.render()
+    states = [mixer.state()]
+    mixer.on_air = 1
     states.append(mixer.state())
     deck.put(1, music(0.5))
     deck.end(1, BLOCK)

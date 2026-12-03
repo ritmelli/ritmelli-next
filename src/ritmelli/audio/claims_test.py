@@ -8,7 +8,7 @@ from ritmelli.audio import run
 from ritmelli.audio.effects import FileReleased, LoadDeck, StopDeck
 from ritmelli.audio.feeder import Claims, Feed
 from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
-from ritmelli.audio.messages import Released
+from ritmelli.audio.messages import Load, Released
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.sound_test import Heard, Realtime, drawer
 from ritmelli.kernel import Event
@@ -94,12 +94,13 @@ def test_a_reload_of_the_stream_on_the_deck_holds_it_until_the_stop_closed_it(
 
 
 def test_each_deck_holds_its_own_file_and_a_halt_lets_go_of_that_one_only() -> None:
-    first, second, heard = Frozen(), Frozen(), Heard()
+    first, second, heard = Tape(music(0.5), None), Frozen(), Heard()
     tape = opener(first, second)
     sound = Sound(lambda: None, tape, drawer(), 12000, Realtime(), heard, None)
     sound.start()
     sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
-    assert first.reading.wait(1)
+    sound.send(Load(7, 0, 1, 0.0))
+    assert first.closed.wait(1)
     sound.feed(1, Feed(1, "b.webm", 0.0, False, False))
     assert second.reading.wait(1)
     sound.halt(1)

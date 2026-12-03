@@ -107,19 +107,23 @@ def test_a_file_that_would_not_open_fails_and_the_next_comes_drawn_in_base64(
 def test_a_stream_comes_with_the_waveform_either_feeder_kept_or_fails_with_none(
     request: pytest.FixtureRequest,
 ) -> None:
-    played, other = DrawWaveform("https://a"), DrawWaveform("https://b")
-    audio = noise(1.5, 2)
-    tape = Tape(audio, None)
-    sound = attached(request, opener(tape), drawer(), list[Event]().append)
+    played, next_up = DrawWaveform("https://a"), DrawWaveform("https://b")
+    other, audio = DrawWaveform("https://c"), noise(1.5, 2)
+    first, second = Tape(audio, None), Tape(audio, None)
+    sound = attached(request, opener(first, second), drawer(), list[Event]().append)
     sound.start()
-    sound.feed(1, Feed(1, "https://a", 0.0, False, False))
-    sound.send(Load(7, 1, 1, 0.0))
-    assert tape.closed.wait(1)
-    events = SimpleQueue[Event]()
+    sound.feed(0, Feed(1, "https://a", 0.0, False, False))
+    sound.send(Load(7, 0, 1, 0.0))
+    assert first.closed.wait(1)
+    sound.feed(1, Feed(1, "https://b", 0.0, False, False))
+    sound.send(Load(8, 1, 1, 0.0))
+    assert second.closed.wait(1)
+    events, whole = SimpleQueue[Event](), encoded(columns(audio.mean(axis=1), RATE))
     run.draw_waveform(played, events.put)
-    drawn = events.get(timeout=1)
+    assert events.get(timeout=1) == WaveformDrawn(played, whole)
+    run.draw_waveform(next_up, events.put)
+    assert events.get(timeout=1) == WaveformDrawn(next_up, whole)
     run.draw_waveform(other, events.put)
-    assert drawn == WaveformDrawn(played, encoded(columns(audio.mean(axis=1), RATE)))
     failed = WaveformFailed(other, "no waveform of the stream was kept")
     assert events.get(timeout=1) == failed
 
