@@ -3,29 +3,34 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.lap_test import Fake
 from ritmelli.audio.lap_voice_test import Bench
-from ritmelli.audio.messages import BLOCK
+from ritmelli.audio.messages import BLOCK, Preset
 
 
 def blocks(count: int, level: float) -> NDArray[np.float32]:
     return np.full(count * BLOCK, level, np.float32)
 
 
-def with_the_track_alive() -> tuple[Fake, Bench]:
+def with_the_voice_track_alive() -> tuple[Fake, Bench]:
     ring = Fake()
     ring.hz, ring.voice_track_lives = 48000, True
     return ring, Bench(ring)
 
 
-def test_the_headphones_hear_an_alive_voice_track_in_place_of_the_raw_voice() -> None:
-    ring, bench = with_the_track_alive()
+def test_the_headphones_hear_an_alive_voice_track_not_the_raw_or_effect_voice() -> None:
+    ring, bench = with_the_voice_track_alive()
+    bench.inbox.append(Preset(token=1, data=b"fx"))
+    ring.answer = (2, 0)
     ring.spoken = (blocks(1, 0.25),)
-    ring.voice_track_spoken = blocks(12, 0.5)
     bench.lap.run(0.0)
+    ring.fx_spoken = (blocks(1, 0.75),)
+    bench.lap.run(1.0)
+    ring.voice_track_spoken = blocks(12, 0.5)
+    bench.lap.run(2.0)
     assert bench.heard() == [0.5]
 
 
 def test_once_the_voice_track_dies_the_raw_voice_is_heard_from_the_next_lap() -> None:
-    ring, bench = with_the_track_alive()
+    ring, bench = with_the_voice_track_alive()
     ring.spoken = (blocks(1, 0.25),)
     bench.lap.run(0.0)
     ring.spoken, ring.voice_track_lives = (blocks(1, 0.5),), False
@@ -34,17 +39,16 @@ def test_once_the_voice_track_dies_the_raw_voice_is_heard_from_the_next_lap() ->
 
 
 def test_with_the_voice_track_alive_a_dry_queue_plays_again_from_12_blocks() -> None:
-    ring, bench = with_the_track_alive()
-    ring.voice_track_spoken = blocks(11, 0.5)
-    bench.lap.run(0.0)
-    ring.voice_track_spoken = blocks(1, 0.5)
-    bench.lap.run(1.0)
-    bench.lap.run(2.0)
-    assert bench.heard() == [0.5, 0.5]
+    ring, bench = with_the_voice_track_alive()
+    for now, count in enumerate([11, 1] + [0] * 12 + [11, 1]):
+        ring.voice_track_spoken = blocks(count, 0.5)
+        bench.lap.run(float(now))
+    played = [bool(block.any()) for block in bench.device.blocks]
+    assert played == [False] + [True] * 12 + [False, False] + [True]
 
 
 def test_a_whole_voice_track_read_keeps_its_newest_32_blocks_and_the_rest() -> None:
-    ring, bench = with_the_track_alive()
+    ring, bench = with_the_voice_track_alive()
     ring.voice_track_spoken = blocks(32, -0.5)
     bench.lap.run(0.0)
     whole = (np.arange(16384) / 16384).astype(np.float32)
@@ -59,7 +63,7 @@ def test_a_whole_voice_track_read_keeps_its_newest_32_blocks_and_the_rest() -> N
 
 
 def test_an_alive_voice_track_keeps_the_device_voice_out_until_the_ring_fails() -> None:
-    ring, bench = with_the_track_alive()
+    ring, bench = with_the_voice_track_alive()
     bench.device.voices.extend(blocks(1, 0.5) for _ in range(12))
     bench.lap.run(0.0)
     ring.broken = True
