@@ -27,4 +27,4 @@ def test_a_half_band_distortion_delays_its_fir_on_the_way_up_and_down() -> None:
 def test_the_other_stages_add_nothing_and_the_sum_rounds_to_the_ms() -> None:
     delay = Stage("delay", {"seconds": 0.28, "feedback": 0.45, "mix": 0.4})
     assert latency_ms((GAIN, delay)) == 0
-    assert latency_ms((pitch(1024), GAIN, half_band(63, 2))) == 17
+    assert latency_ms((pitch(1050), GAIN, pitch(1050))) == 33
