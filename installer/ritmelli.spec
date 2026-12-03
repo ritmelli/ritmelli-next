@@ -13,6 +13,7 @@ with open(version_file, "w", encoding="ascii") as f:
 icon = os.path.join(SPECPATH, "ritmelli.ico")
 filter_build = os.path.join(SPECPATH, os.pardir, "filter", "apo", "saida")
 filter_files = [(os.path.join(filter_build, name), "microfone") for name in ("micfx.dll", "voz.dll", "micfx.sources")]
+filter_files += [(os.path.join(SPECPATH, os.pardir, "filter", "abi", "ring.layout.json"), "microfone")]
 data = collect_data_files("ritmelli", includes=["**/messages.toml", "features/voice/effects/*.toml"])
 data += collect_data_files("ytmusicapi")
 data += [(os.path.join(SPECPATH, "vendor", name), "bin") for name in ("deno.exe", "ffmpeg.exe")]

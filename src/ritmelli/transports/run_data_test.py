@@ -11,16 +11,17 @@ import pytest
 
 from ritmelli.audio.effects import PositionRead, ReadPosition
 from ritmelli.features.library.state import CoversDue
+from ritmelli.features.mix.state import SoundStarted
 from ritmelli.kernel import Effect, Emit, Event, Role
 from ritmelli.kernel.codec import Json
-from ritmelli.kernel.effect import Executor
+from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper, Reply
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
 from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
-from ritmelli.transports.run_test import asked, cold, heard
+from ritmelli.transports.run_test import asked, cold, heard, quiet
 
 V070 = Path(__file__).parents[1] / "storage" / "legacy" / "fixtures" / "v0.7.0"
 
@@ -43,6 +44,7 @@ def test_a_setting_of_the_data_folder_joins_the_voice_effects_and_a_note_goes_to
     (library / "settings.json").write_text(json.dumps(settings), "utf-8")
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(children, "warm", cold)
+    quiet(monkeypatch, [])
     running = run.served(0)
     try:
         events = asked(f"127.0.0.1:{running.port}", "GET", "/api/events")
@@ -70,7 +72,7 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
         threading.Timer(0.3, emit, (PositionRead(effect, 0.0),)).start()
 
     def mixed() -> dict[type[Effect], Executor]:
-        made = real_mixed()
+        made = {**real_mixed(), **executors("mock", ("ritmelli.audio",))}
         return {**made, ReadPosition: made[ReadPosition]._replace(run=late)}
 
     def submit(
@@ -102,6 +104,7 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
     monkeypatch.setattr(run, "mixed_executors", mixed)
     monkeypatch.setattr(folder, "base", lambda: tmp_path)
     monkeypatch.setattr(children, "warm", cold)
+    quiet(monkeypatch, [])
     monkeypatch.setattr(single_instance, "claim", claim)
     monkeypatch.setattr(window, "show", show)
     monkeypatch.setattr(Keeper, "submit", submit)
@@ -112,7 +115,7 @@ def test_a_window_closed_by_hand_or_by_shutdown_saves_the_position_before_the_st
     assert (saved["id"], saved["last_position"]) == ("fixture0007", 0.0)
 
 
-def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
+def test_the_sources_and_the_sound_start_before_the_keeper_and_stop_after_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     happened: list[object] = []
@@ -134,6 +137,7 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
     monkeypatch.setattr(run, "download_into", happened.append)
     monkeypatch.setattr(children, "warm", happened.append)
     monkeypatch.setattr(children, "close", lambda: happened.append("closed"))
+    quiet(monkeypatch, happened)
     monkeypatch.setattr(Keeper, "start", start)
     monkeypatch.setattr(Keeper, "stop", stop)
     monkeypatch.setattr(Keeper, "post", post)
@@ -142,8 +146,11 @@ def test_the_sources_download_into_the_library_and_live_as_long_as_the_keeper(
     assert happened == [
         library,
         "youtube",
+        "sound started",
+        SoundStarted(),
         "keeper started",
         CoversDue(),
         "keeper stopped",
+        "sound stopped",
         "closed",
     ]

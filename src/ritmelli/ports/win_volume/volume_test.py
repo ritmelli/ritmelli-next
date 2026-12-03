@@ -160,9 +160,10 @@ def test_the_last_level_asked_is_written_and_posted_once_read_back(
         lambda: ask(0.25),
         lambda: (ask(0.75), mic.asked_while_read.append(0.625)),
         lambda: None,
+        lambda: None,
     )
     run.start_volume(lambda: FIRST, posted.append)()
-    reads = [MicVolumeRead(level) for level in (0.5, 0.25, 0.625)]
+    reads = [MicVolumeRead(level) for level in (0.5, 0.25, 0.25, 0.625)]
     assert (posted, mic.written) == (reads, [0.25, 0.25, 0.75, 0.625])
 
 

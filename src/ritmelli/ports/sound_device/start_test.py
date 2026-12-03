@@ -19,7 +19,11 @@ from ritmelli.audio.sound_test import drawer
 from ritmelli.audio.waveform import columns
 from ritmelli.kernel import Event
 from ritmelli.ports.sound_device import start
-from ritmelli.ports.sound_device.effects import DeviceListChanged, DevicesNotOpened
+from ritmelli.ports.sound_device.effects import (
+    DeviceListChanged,
+    DevicesNotOpened,
+    DevicesOpenedAtStart,
+)
 from ritmelli.ports.sound_device.start import SoundSetup
 from ritmelli.ports.sound_device.wasapi import Opened, Wasapi
 from ritmelli.ports.sound_device.watch_test import PLUGGED
@@ -102,7 +106,7 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     run.load_deck(load, posted.append)
-    assert until(lambda: bool(posted))
+    assert until(lambda: len(posted) > 1)
     drawn = list[Event]()
     run.draw_waveform(DrawWaveform("b.webm"), drawn.append)
     assert until(lambda: bool(drawn))
@@ -111,11 +115,14 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     [(read, told)] = [each.args for each in pc.watch.call_args_list]
     active = active_mic()
     stop()
+    with pytest.raises(RuntimeError, match=r"^the sound is not started$"):
+        start.reopen("in 1", "out 1")
     told(PLUGGED)
     listed = DeviceListChanged(**PLUGGED._asdict())
     watched = (read, posted[-1], pc.watch.return_value.call_count)
     assert watched == (devices, listed, 1)
-    assert isinstance(posted[0], DeckStarted) and posted[0].of is load
+    assert (posted[0], active_mic()) == (DevicesOpenedAtStart(UMC, None), None)
+    assert isinstance(posted[1], DeckStarted) and posted[1].of is load
     at_12_khz = encoded(columns(music(0.5).mean(axis=1), 12000))
     assert drawn == [WaveformDrawn(DrawWaveform("b.webm"), at_12_khz)]
     assert (target, voice) == (123, None)
