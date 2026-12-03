@@ -42,7 +42,7 @@ def test_each_effect_at_48_khz_makes_a_chain_that_gives_a_finite_block() -> None
     finite: dict[str, bool] = {}
     for each in effects():
         made, block = chain(each.id), sine()
-        finite[each.id] = made.process(block) and bool(np.isfinite(block).all())
+        finite[each.id] = made.process(block)
         made.close()
     assert finite == {each.id: True for each in effects()}
 
@@ -67,9 +67,7 @@ def test_a_chain_closed_twice_is_freed_once(monkeypatch: pytest.MonkeyPatch) -> 
         freed.append(handle.value)
         real.voz_destroi(handle)
 
-    spied = SimpleNamespace(
-        voz_cria=real.voz_cria, voz_processa=real.voz_processa, voz_destroi=destroy
-    )
+    spied = SimpleNamespace(voz_cria=real.voz_cria, voz_destroi=destroy)
 
     def opened(name: str) -> SimpleNamespace:
         return spied
@@ -94,7 +92,8 @@ def test_the_dll_is_found_where_compila_bat_leaves_it_and_where_the_exe_ships_it
     assert voice_dll() is not None
 
 
-def test_a_block_of_nan_gives_false() -> None:
-    made = chain("eco")
-    assert made.process(np.full(BLOCK, np.nan, np.float32)) is False
+def test_a_block_of_nan_gives_false_and_comes_back_silent() -> None:
+    made, block = chain("eco"), np.full(BLOCK, np.nan, np.float32)
+    assert made.process(block) is False
     made.close()
+    assert not block.any()

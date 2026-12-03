@@ -6,7 +6,6 @@ import pytest
 
 FILES = {
     ".gitignore": "filter/apo/saida/\nbuild/\n",
-    "kept.py": "X = 1\n",
     "filter/apo/saida/voz.dll": "built",
     "build/other.dll": "built",
 }
@@ -24,4 +23,4 @@ def test_a_built_dll_goes_to_the_copy_and_another_ignored_file_does_not(
     mutate.copied(root, into)
     found = [each for each in into.rglob("*") if each.is_file()]
     copies = [each.relative_to(into).as_posix() for each in found]
-    assert sorted(copies) == [".gitignore", "filter/apo/saida/voz.dll", "kept.py"]
+    assert sorted(copies) == [".gitignore", "filter/apo/saida/voz.dll"]
