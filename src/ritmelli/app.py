@@ -1,7 +1,7 @@
 """The entry point of ritmelli.exe. The first argument picks a mode from MODES.
 
 With no argument the exe runs the app, as --run does, since that is what the Start
-menu shortcut and the end of the setup run. A second click brings the window forward.
+menu shortcut and the end of the setup run.
 A first argument that is not in MODES exits with 2 at once. The uninstaller waits
 for each line an old setup left in its log, so an argument this exe does not know
 must never open the app.
