@@ -1248,7 +1248,7 @@ export function dress(root, mirror) {
         cover = { src, image, readable };
         redraw();
       });
-      if (readable) image.addEventListener("error", () => take(false));
+      if (readable) image.addEventListener("error", () => { if (cover.src === src) take(false); });
       image.src = src;
     };
     if (src) take(true);
@@ -1274,7 +1274,7 @@ export function dress(root, mirror) {
    * @param {boolean} again
    */
   function show(now, again) {
-    if (!label) return;
+    if (!label || document.hidden) return;
     const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
     if (at === step && !again) return;
     step = at;
@@ -1294,7 +1294,6 @@ export function dress(root, mirror) {
 
   function spin() {
     const now = performance.now();
-    steer(now);
     spinning = turnStart >= 0 && label ? requestAnimationFrame(spin) : 0;
     show(now, false);
   }
@@ -1372,7 +1371,7 @@ export function dress(root, mirror) {
   const watcher = new MutationObserver(redraw);
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
   root.prepend(labelCanvas);
-  reducedMotion.addEventListener("change", redraw);
+  document.addEventListener("visibilitychange", () => show(performance.now(), true));
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   document.fonts.load(GRID.font).then(() => {
