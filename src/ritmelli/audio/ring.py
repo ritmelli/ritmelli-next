@@ -47,6 +47,10 @@ RING: dict[str, DTypeLike] = {
     "preset_n": "<u4",
     "preset_feito": "<u4",
     "preset_erro": "<u4",
+    "pista_ligada": "<u4",
+    "pista_escrito": "<i8",
+    "pista_batida": "<i8",
+    "pista_inicio": "<i8",
 }
 READER: dict[str, DTypeLike] = {
     "lido": "<i8",
@@ -99,6 +103,8 @@ class Layout:
             "voz": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
             "voz_fx": ("<f4", numbers["MICFX_VOZ_QUADROS"]),
             "preset": ("u1", numbers["MICFX_PRESET_BYTES"]),
+            "pista": ("<f4", (numbers["MICFX_PISTA_QUADROS"], numbers["MICFX_CANAIS"])),
+            "pista_lido": ("<i8", numbers["MICFX_LEITORES"]),
         }
         ring = laid_out(data["MicFxAnel"], RING | vectors)
         return cls(
@@ -137,16 +143,22 @@ class Ring:
         self._preset_done: NDArray[np.uint32] = record["preset_feito"]
         self._preset_error: NDArray[np.uint32] = record["preset_erro"]
         self._beat_ms = layout.constants["MICFX_BATIDA_MS"]
+        self._voice_track: NDArray[np.float32] = record["pista"][0]
+        self._voice_track_on: NDArray[np.uint32] = record["pista_ligada"]
+        self._voice_track_written: NDArray[np.int64] = record["pista_escrito"]
+        self._voice_track_heartbeat: NDArray[np.int64] = record["pista_batida"]
+        self._voice_track_start: NDArray[np.int64] = record["pista_inicio"]
+        self._voice_track_read: NDArray[np.int64] = record["pista_lido"][0]
+        self._voice_track_at = int(self._voice_track_written[0])
+        self._voice_track_beat_ms = layout.constants["MICFX_PISTA_MS"]
         self._now_ms = now_ms
 
     def readers(self) -> tuple[int, ...]:
-        return tuple(int(slot["dono"]) for slot in self._alive())
+        return tuple(int(self._slots[index]["dono"]) for index in self._alive())
 
     def queued(self) -> int:
-        alive = self._alive()
-        return (
-            int(self._written[0] - min(slot["lido"] for slot in alive)) if alive else 0
-        )
+        read = [self._slots[index]["lido"] for index in self._alive()]
+        return int(self._written[0] - min(read)) if read else 0
 
     def write(self, block: NDArray[np.float32]) -> int:
         frames = len(self._data)
@@ -192,11 +204,52 @@ class Ring:
     def preset_state(self) -> tuple[int, int]:
         return int(self._preset_done[0]), int(self._preset_error[0])
 
-    def _alive(self) -> list[np.void]:
+    def voice_track_on(self, on: bool) -> None:
+        self.voice_track_heartbeat()
+        if on and not self._voice_track_on[0]:
+            self._voice_track_start[0] = self._voice_track_written[0]
+        self._voice_track_on[0] = on
+
+    def voice_track_heartbeat(self) -> None:
+        self._voice_track_heartbeat[0] = self._now_ms()
+
+    def voice_track_write(self, samples: NDArray[np.float32]) -> int:
+        frames = len(self._voice_track)
+        kept = samples[-frames:]
+        count = len(kept)
+        start = int(self._voice_track_written[0]) % frames
+        first = min(count, frames - start)
+        self._voice_track[start : start + first] = kept[:first, None]
+        self._voice_track[: count - first] = kept[first:, None]
+        self.voice_track_heartbeat()
+        self._voice_track_written[0] += count
+        return count
+
+    def voice_track_queued(self) -> int:
+        read = [
+            self._voice_track_read[index]
+            for index in self._alive()
+            if self._voice_track_read[index] >= 0
+        ]
+        return int(self._voice_track_written[0] - min(read)) if read else 0
+
+    def voice_track(self) -> NDArray[np.float32]:
+        start = self._voice_track_at
+        self._voice_track_at = int(self._voice_track_written[0])
+        views = between(self._voice_track, start, self._voice_track_at)
+        return np.concatenate((self._voice_track[:0], *views)).mean(axis=1)
+
+    def voice_track_alive(self) -> bool:
+        beat = int(self._voice_track_heartbeat[0])
+        return bool(self._voice_track_on[0]) and (
+            self._now_ms() - beat < self._voice_track_beat_ms
+        )
+
+    def _alive(self) -> list[int]:
         now, target = self._now_ms(), self._target[0]
         return [
-            slot
-            for slot in self._slots
+            index
+            for index, slot in enumerate(self._slots)
             if slot["dono"]
             and now - slot["batida"] <= self._beat_ms
             and slot["ep"] in (target, 0)
