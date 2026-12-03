@@ -2,7 +2,7 @@ import pytest
 
 from ritmelli.features.voice.ops.effects import effects
 
-EFFECT = 'order = {}\ngroup = "radio"\ncompensation_db = 0\nname = {{pt = "Um", en = "One"}}\n'
+EFFECT = 'order = {}\ngroup = "radio"\ncompensation_db = 0\nname = {{pt = "Um", en = "One"}}\ndesc = {{pt = "Um", en = "One"}}\n'
 
 
 def test_effects_reads_each_toml_of_the_folder_once_in_their_order(
