@@ -12,8 +12,8 @@ $bash = Join-Path $raiz 'msys64\usr\bin\bash.exe'
 $ucrt64 = Join-Path $raiz 'msys64\ucrt64\bin'
 
 # baixa (se ainda nao esta aqui com o hash certo) e confere
-function Baixa($p) {
-  $arq = Join-Path $raiz (Split-Path $p.Url -Leaf)
+function Baixa($p, $pasta = $raiz) {
+  $arq = Join-Path $pasta (Split-Path $p.Url -Leaf)
   if (-not (Test-Path $arq) -or (Get-FileHash $arq -Algorithm SHA256).Hash -ne $p.Sha) {
     Write-Host "baixando $(Split-Path $arq -Leaf)..."
     Invoke-WebRequest $p.Url -OutFile $arq -UseBasicParsing

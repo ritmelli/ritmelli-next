@@ -30,6 +30,8 @@ function Run($name, [scriptblock]$cmd) {
   try { & $cmd 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $before }
   if ($LASTEXITCODE -ne 0) { throw "$name exited with $LASTEXITCODE" }
 }
+# Baixa downloads a file when it is missing or has another sha256, and checks the new one
+. (Join-Path $PSScriptRoot 'msys2.ps1')
 
 # a short path: inside a long one, a package path goes past the 260 characters of Windows
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $env:LOCALAPPDATA 'ritmelli-next-build'
@@ -48,14 +50,7 @@ try {
   $got = (Get-FileHash (Join-Path $venv 'runw.exe') -Algorithm SHA256).Hash
   if ($got -ne $runw) { throw "runw.exe in the venv has hash $got, not the $runw of FONTE.txt" }
   $vendor = New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot 'vendor')
-  foreach ($p in $Pinned) {
-    $file = Join-Path $vendor (Split-Path $p.Url -Leaf)
-    if (-not (Test-Path $file) -or (Get-FileHash $file).Hash -ne $p.Sha) {
-      Invoke-WebRequest $p.Url -OutFile $file -UseBasicParsing
-      $got = (Get-FileHash $file).Hash
-      if ($got -ne $p.Sha) { Remove-Item $file; throw "$($p.Url) gave a file of sha256 $got, not $($p.Sha)" }
-    }
-  }
+  foreach ($p in $Pinned) { $null = Baixa $p $vendor }
   Expand-Archive (Join-Path $vendor (Split-Path $Pinned[0].Url -Leaf)) $vendor -Force
   Run 'pyinstaller' { uv run --no-sync pyinstaller --noconfirm --log-level ERROR installer\ritmelli.spec }
   & filter\apo\check_version.ps1 -Folder dist\ritmelli\_internal\microfone -Version $Version

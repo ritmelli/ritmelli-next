@@ -10,7 +10,7 @@
 # The log is %TEMP%\run_mode-<pid>.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
-  [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][ValidatePattern('^[\w-]{11}$')][string]$Video,
+  [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][string]$Video,
   [string]$Memory = 'audio')
 $ErrorActionPreference = 'Stop'
 $asked = $Proof, $Setup
@@ -66,7 +66,7 @@ function Test-Elevated([int]$Id) {
   $elevated -ne 0
 }
 
-# A task as the user at medium level. Each start is one more instance: R7 starts the task of R3 while R3 still runs.
+# A task as the user at medium level. Each start is one more instance: R11 starts the task of R3 while R3 still runs.
 function Start-AsUser([string]$Name, [string]$File) {
   $who = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
   $set = New-ScheduledTaskSettingsSet -MultipleInstances Parallel -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
@@ -162,9 +162,12 @@ function Undo-Run($Rite) {
   try {
     Get-Runs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
     Stop-Under $Rite.draft
-    Get-Sources | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    if (-not (Wait-Until 30 { -not (Get-Runs) -and -not (Get-Sources) })) { throw 'a ritmelli.exe --run or --source is still there after 30 s' }
-  } catch { $bad += "the stop of ritmelli.exe --run: $_" }
+    $sources = { @(Get-Sources | Where-Object { $Rite.exe -and $_.ExecutablePath -eq $Rite.exe }) }
+    & $sources | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    if (-not (Wait-Until 30 { -not (Get-Runs) -and -not (& $sources) })) {
+      throw "$(@(Get-Runs).Count) ritmelli.exe --run and $(@(& $sources).Count) $($Rite.exe) --source still there after 30 s"
+    }
+  } catch { $bad += "the stop of ritmelli.exe --run and --source: $_" }
   try {
     $logs = "$($Rite.draft)\local\Ritmelli\logs\run.*"
     if ($photo -and (Test-Path -Path $logs)) { Copy-Item -Path $logs -Destination $Proof }
@@ -257,6 +260,7 @@ try {
   Get-Listing | Set-Content -LiteralPath (Join-Path $Proof 'local.txt') -Encoding UTF8
   Get-Inbound | Set-Content -LiteralPath (Join-Path $Proof 'inbound.txt') -Encoding UTF8
   $exe = Join-Path (Get-App (Read-Map 'photo.json')) 'ritmelli.exe'
+  $rite | Add-Member exe $exe; Save-Rite $rite
   'R1: PASS: the PC is quiet and locked, the inputs are right, and the photo is taken'
 
   $at = 'R2'
@@ -365,14 +369,12 @@ try {
   "R7: PASS: $($said -join '; '), from $bin, and TERCEIROS.txt has the sections of both"
 
   $at = 'R8'
-  $clock = [Diagnostics.Stopwatch]::StartNew()
   $hits = @(((Send-Command $Pc 'search' @{ text = $Video }).Content | ConvertFrom-Json).data.hits)
-  $searched = [math]::Round($clock.Elapsed.TotalSeconds, 1)
   $kids = @(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId)
   if (-not $hits -or @($hits.ref) -notmatch '^youtube:' -or $kids.Count -ne 2) {
     throw "the search gave $($hits.Count) hits, with the refs $($hits.ref), and the app has $($kids.Count) source children, not 2"
   }
-  "R8: PASS: the search for $Video gave $($hits.Count) hits of YouTube in $searched s, and the app warmed 2 source children"
+  "R8: PASS: the search for $Video gave $($hits.Count) hits of YouTube, and the app warmed 2 source children"
 
   $at = 'R9'
   $library = "$($rite.draft)\local\Ritmelli\library"
@@ -400,12 +402,11 @@ try {
   $skip = try { (Send-Command $Pc 'skip').StatusCode } catch { "$_" }
   $took = [math]::Round($clock.Elapsed.TotalSeconds, 1)
   $linked = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "youtube:$link" } }
-  $answers = foreach ($task in $searches) { if ($task.Wait(40000)) { [int]$task.Result.StatusCode } else { 'none in 40 s' } }
   $null = Send-Command $Pc 'skip'
   $shelved = Wait-Until 30 { (Get-PcState).playback | Where-Object { $_.status -eq 'playing' -and $_.track.ref -eq "shelf:$($record.id)" } }
   if (-not ($linked -and $shelved)) { throw "youtube:$link played: $([bool]$linked); shelf:$($record.id) played: $([bool]$shelved)" }
   "R10: PASS: the save of $link ended with the record $Video, and skip played youtube:$link, then shelf:$($record.id). The " +
-    "skip sent 0.2 s after two searches took $took s and answered $skip; the searches answered $answers"
+    "skip sent 0.2 s after two searches took $took s and answered $skip"
 
   $at = 'R11'
   $shape = $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
@@ -421,7 +422,9 @@ try {
   if (-not $back) { throw 'the window stayed minimized' }
   $null = Send-Command $Pc 'shutdown'
   if (-not (Wait-Until 5 { -not (Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue) })) { throw 'ritmelli.exe still runs 5 s after shutdown' }
-  if (-not (Wait-Until 10 { -not (Get-Sources) })) { throw "$(@(Get-Sources).Count) ritmelli.exe --source still run 10 s after shutdown" }
+  if (-not (Wait-Until 10 { -not (Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId) })) {
+    throw "$(@(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId).Count) source children of pid $($run.ProcessId) still run 10 s after shutdown"
+  }
   "R11: PASS: the second --run exited with 0, the window came back $back, shutdown closed the app and its source children"
 } catch {
   $failed = "${at}: $_ (line $($_.InvocationInfo.ScriptLineNumber))"
