@@ -1,0 +1,69 @@
+name: Proof e4-t6
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 0.900.0
+
+jobs:
+  proof:
+    name: Proof e4-t6
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - uses: ./.github/actions/inno-setup
+      - name: Freeze
+        shell: powershell
+        run: |
+          $null = New-Item -ItemType File ui\src\contract.d.ts
+          installer\build.ps1 -Version $env:VERSION -Channel test
+      - name: pedalboard in _internal and in TERCEIROS.txt
+        shell: python
+        run: |
+          import hashlib
+          import sys
+          from pathlib import Path
+
+          WANT = "e44b386fac33b65af5f5d0ab06a5cb331265aa495b5b28c293991788dd34230b"
+          RULE = "=" * 100
+          internal = Path("dist/ritmelli/_internal")
+          for path in sorted(internal.iterdir()):
+              if path.name.lower().startswith("pedalboard"):
+                  size = "dir" if path.is_dir() else str(path.stat().st_size)
+                  print(f"_internal/{path.name}  {size}")
+          pyd = internal / "pedalboard_native.cp312-win_amd64.pyd"
+          digest = hashlib.sha256(pyd.read_bytes()).hexdigest() if pyd.is_file() else "missing"
+          print(f"{pyd.name}: sha256 {digest}, the one of v0.7.0: {digest == WANT}")
+          lines = Path("dist/TERCEIROS.txt").read_text(encoding="utf-8-sig").splitlines()
+          print("listed:", [line.strip() for line in lines if line.startswith("  pedalboard")])
+          start = next(
+              (i for i, line in enumerate(lines) if line.startswith("pedalboard 0.9.26 (") and lines[i - 1] == RULE),
+              None,
+          )
+          if start is None:
+              sys.exit("TERCEIROS.txt has no part for pedalboard 0.9.26")
+          end = next(
+              (i - 1 for i in range(start + 2, len(lines) - 2) if lines[i] == RULE and lines[i + 2] == RULE),
+              len(lines),
+          )
+          part = lines[start:end]
+          print(f"part: lines {start + 1} to {end}, {len(part)} lines")
+          for i, line in enumerate(part):
+              if line.startswith("--- "):
+                  print(line, "|", next((x.strip() for x in part[i + 1 :] if x.strip()), ""))
+          gpl = any("GNU GENERAL PUBLIC LICENSE" in line for line in part)
+          files = {line for line in part if line.startswith("--- ")}
+          print(f"GPL text in the part: {gpl}")
+          ok = digest == WANT and gpl and "--- pedalboard-0.9.26.dist-info/licenses/LICENSE" in files
+          print("PASS" if ok else "FAIL")
+          sys.exit(0 if ok else 1)
