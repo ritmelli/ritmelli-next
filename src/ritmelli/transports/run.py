@@ -9,6 +9,7 @@ import threading
 import webbrowser
 from asyncio import sleep
 from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple, TextIO, cast
 
@@ -19,13 +20,15 @@ from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.voice.ops.options import options
 from ritmelli.features.voice.state import VoiceState
-from ritmelli.kernel import Effect, State
+from ritmelli.features.window.state import WindowState
+from ritmelli.kernel import Effect, Role
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
 from ritmelli.ports.window import run as window
+from ritmelli.storage import start
 from ritmelli.storage.legacy import folder
 from ritmelli.transports.http_local import app
 from ritmelli.transports.phone import by_address
@@ -35,8 +38,8 @@ UNKNOWN = 2
 PORT = 8799
 INSTANCE = r"Local\Ritmelli-8799"
 HOST = "127.0.0.1"
-RUN = ("ritmelli.ports",)
-MEMORY = ("ritmelli.audio", "ritmelli.storage", "ritmelli.sources")
+RUN = ("ritmelli.ports", "ritmelli.storage")
+MEMORY = ("ritmelli.audio", "ritmelli.sources")
 HOME_EVERY = 3.0
 
 
@@ -73,9 +76,12 @@ async def _closed(runner: web.AppRunner, closing: asyncio.Future[None], /) -> No
 
 def served(port: int, /) -> Served:
     registry = discover(ritmelli.features)
-    seeded = QueueState(seed=secrets.randbits(63))
-    state = State().put(seeded).put(VoiceState(effects=options()))
-    keeper = Keeper(registry, mixed_executors(), state)
+    loaded, notes = start.load(registry.slices, folder.found(folder.base()))
+    for note in notes:
+        print(note, file=sys.stderr)
+    seeded = replace(loaded[QueueState], seed=secrets.randbits(63))
+    voiced = replace(loaded[VoiceState], effects=options())
+    keeper = Keeper(registry, mixed_executors(), loaded.put(seeded).put(voiced))
     hosts: set[str] = set()
     made = app(keeper, contract(registry), by_address(keeper), hosts)
     runner = web.AppRunner(made, shutdown_timeout=2.0)
@@ -92,6 +98,8 @@ def served(port: int, /) -> Served:
     thread.start()
 
     def close() -> None:
+        if not keeper.snapshot().state[WindowState].closing:
+            keeper.submit("shutdown", {}, Role.PC, "").result()
         loop.call_soon_threadsafe(closing.set_result, None)
         thread.join()
         loop.close()

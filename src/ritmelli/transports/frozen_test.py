@@ -1,10 +1,12 @@
 import gc
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from ritmelli.kernel.keeper import Keeper
+from ritmelli.storage.legacy import folder
 from ritmelli.transports import mock, run
 
 
@@ -22,7 +24,10 @@ def test_the_mock_freezes_its_keeper_before_it_serves(
     assert tracked == []
 
 
-def test_the_run_mode_freezes_its_keeper_before_it_serves() -> None:
+def test_the_run_mode_freezes_its_keeper_before_it_serves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
     running = run.served(0)
     try:
         tracked = [each for each in gc.get_objects() if isinstance(each, Keeper)]

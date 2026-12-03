@@ -22,7 +22,7 @@ from ritmelli.ports.window import run as window
 from ritmelli.storage.legacy import folder
 from ritmelli.transports import run
 
-MEMORY_LINE = "in memory: audio, storage, sources\n"
+MEMORY_LINE = "in memory: audio, sources\n"
 
 
 def asked(address: str, method: str, path: str) -> HTTPResponse:
@@ -62,12 +62,13 @@ def first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[object]:
 
 
 def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_threads(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def randbits(bits: int, /) -> int:
         return 2**bits - 1
 
     monkeypatch.setattr(secrets, "randbits", randbits)
+    monkeypatch.setattr(folder, "base", lambda: tmp_path)
     before = set(threading.enumerate())
     running = run.served(0)
     ours = set(threading.enumerate()) - before
@@ -83,11 +84,12 @@ def test_the_assembly_on_port_0_serves_127_0_0_1_only_and_ends_its_streams_and_t
     assert running.hosts == {address, f"localhost:{running.port}"}
     assert (caps["role"], now["state"]["queue"]["seed"]) == ("pc", 2**63 - 1)
     assert len(now["state"]["voice"]["effects"]) == 12
-    assert (events.read(), running.loop.is_closed()) == (b"", True)
+    closed = heard(events)["state"]["window"]["closing"]
+    assert (closed, events.read(), running.loop.is_closed()) == (True, b"", True)
     assert {(thread.daemon, thread.is_alive()) for thread in ours} == {(True, False)}
 
 
-def test_the_ports_run_for_real_and_the_other_packages_in_memory() -> None:
+def test_the_ports_and_storage_run_for_real_and_the_other_packages_in_memory() -> None:
     mixed = run.mixed_executors()
     modes = {
         (effect.__module__.split(".")[1], each.run.__module__.rpartition(".")[2])
@@ -96,7 +98,7 @@ def test_the_ports_run_for_real_and_the_other_packages_in_memory() -> None:
     assert mixed.keys() == executors("mock", EFFECT_PACKAGES).keys()
     assert modes == {
         ("audio", "mock"),
-        ("storage", "mock"),
+        ("storage", "run"),
         ("sources", "mock"),
         ("ports", "run"),
     }
