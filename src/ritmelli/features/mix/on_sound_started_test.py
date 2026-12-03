@@ -1,6 +1,7 @@
 import pytest
 
 from ritmelli.audio.effects import (
+    SendVoicePreset,
     SetAutoLevel,
     SetMonitor,
     SetMonitorGain,
@@ -14,7 +15,7 @@ from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Outcome, State
 
 SAVED = (
-    State().put(MixState(0.3, 0.2, True, False)).put(VoiceState(0.9, True, True, 0.5))
+    State().put(MixState(0.3, 0.2, False, False)).put(VoiceState(0.9, True, True, 0.5))
 )
 
 
@@ -22,11 +23,10 @@ SAVED = (
     ("start", "levels"),
     [
         (State(), (0.6, True, 0.6, True, False, 0.8)),
-        (SAVED, (0.3, True, 0.2, False, True, 0.5)),
-        (State().put(MixState(monitor=False)), (0.6, False, 0.6, True, False, 0.8)),
+        (SAVED, (0.3, False, 0.2, False, True, 0.5)),
     ],
 )
-def test_the_started_sound_gets_each_level_of_the_start_state_and_nothing_is_saved(
+def test_the_started_sound_gets_the_start_levels_and_no_voice_effect_and_saves_nothing(
     start: State, levels: tuple[float, bool, float, bool, bool, float]
 ) -> None:
     music, monitor, monitor_level, auto, voice, voice_level = levels
@@ -39,5 +39,6 @@ def test_the_started_sound_gets_each_level_of_the_start_state_and_nothing_is_sav
             SetAutoLevel(auto),
             SetVoiceMonitor(voice),
             SetVoiceMonitorGain(voice_level),
+            SendVoicePreset(b"", lane="voice.preset"),
         ),
     )

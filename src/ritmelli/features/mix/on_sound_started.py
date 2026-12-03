@@ -1,4 +1,5 @@
 from ritmelli.audio.effects import (
+    SendVoicePreset,
     SetAutoLevel,
     SetMonitor,
     SetMonitorGain,
@@ -21,5 +22,6 @@ def sound_started(state: State, _event: SoundStarted, /) -> Outcome[Result]:
         SetAutoLevel(mix.auto_level),
         SetVoiceMonitor(voice.monitor),
         SetVoiceMonitorGain(voice.monitor_volume),
+        SendVoicePreset(b"", lane="voice.preset"),
     )
     return Outcome(state, effects=levels)
