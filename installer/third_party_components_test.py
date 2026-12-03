@@ -1,3 +1,4 @@
+import struct
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,11 @@ from third_party_test import venv
 
 def frozen(_app: Path) -> set[str]:
     return {"bin"}
+
+
+def dll(major: int, minor: int, build: int) -> bytes:
+    fixed = struct.pack("<4I", 0xFEEF04BD, 0x10000, major << 16 | minor, build << 16)
+    return b"MZ" + fixed
 
 
 def app_with_python(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -31,12 +37,19 @@ def test_a_part_of_components_gets_its_section_only_when_its_marker_is_in_the_ap
     third_party.main([str(app), str(out)])
     assert "WebView2" not in out.read_text(encoding="utf-8-sig")
     (lib / "Microsoft.Web.WebView2.Core.dll").write_bytes(b"")
+    capi = app / "_internal" / "onnxruntime" / "capi"
+    capi.mkdir(parents=True)
+    (capi / "DirectML.dll").write_bytes(dll(1, 15, 4))
     third_party.main([str(app), str(out)])
     written = out.read_text(encoding="utf-8-sig")
     title = "Microsoft Edge WebView2 SDK (_internal\\webview\\lib)"
     assert f"  {title:<40} BSD-3-Clause\n" in written
     assert "--- installer/licenses/webview2-LICENSE.txt\n\nCopyright (C)" in written
     assert "--- installer/licenses/webview2-NOTICE.txt\n\nNOTICES AND" in written
+    title = "DirectML (_internal\\onnxruntime\\capi)"
+    assert f"  {title:<40} Microsoft DirectML license\n" in written
+    assert "--- installer/licenses/directml-LICENSE.txt\n\nMICROSOFT" in written
+    assert "--- installer/licenses/directml-NOTICE.txt\n\nTHIRD PARTY" in written
 
 
 def test_deno_and_ffmpeg_in_the_bin_folder_get_the_texts_the_repo_keeps(
@@ -52,3 +65,16 @@ def test_deno_and_ffmpeg_in_the_bin_folder_get_the_texts_the_repo_keeps(
     assert "--- installer/licenses/deno-LICENSE.md\n\nMIT License" in written
     assert "--- installer/licenses/ffmpeg-LICENSE.txt\n\nGNU LESSER" in written
     assert "--- installer/licenses/ffmpeg-SOURCE.txt\n\nffmpeg 9.0.2" in written
+
+
+def test_a_directml_of_another_version_than_its_texts_stops_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app, out = app_with_python(tmp_path, monkeypatch), tmp_path / "TERCEIROS.txt"
+    capi = app / "_internal" / "onnxruntime" / "capi"
+    capi.mkdir(parents=True)
+    (capi / "DirectML.dll").write_bytes(dll(1, 16, 2))
+    with pytest.raises(
+        SystemExit, match=r"is DirectML 1\.16\.2, .* DirectML 1\.15\.4:"
+    ):
+        third_party.main([str(app), str(out)])
