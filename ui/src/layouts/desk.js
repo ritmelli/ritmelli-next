@@ -10,6 +10,7 @@ import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
 import { mount as visor } from "../pieces/visor/piece.js";
 import { mount as welcome } from "../pieces/welcome/piece.js";
+import { dress } from "./desk-pixel.js";
 
 /** @import { Tools } from "../main.js" */
 
@@ -56,4 +57,5 @@ export function mount(root, tools) {
   welcome(places.welcome, tools);
   usage(places.usage, tools);
   visor(places.visor, tools);
+  dress(desk, places);
 }
