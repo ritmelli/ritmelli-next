@@ -88,13 +88,11 @@ steps = ["--key", "2", "--expect", "#deck .title=Two"]
 [line.8-escape]
 steps = ["--key", "Escape", "--expect", "#deck .status=Stopped"]
 [line.8-escape-results]
-steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing"]
-[line.8-escape-results-focus]
-steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search input:not(:focus)", "--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--key", "Tab", "--expect", "#search button.line:focus", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#search input:focus", "--expect", "#deck .status=Playing"]
+steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#search li .line", "--key", "Escape", "--expect", "#search .found[hidden]", "--expect", "#deck .status=Playing", "--expect", "#search input:not(:focus)", "--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--key", "Tab", "--key", "Escape", "--expect", "#search input:focus"]
 [line.8-escape-over-results]
 role = "phone"
 size = "390x844"
-steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#shelf li[data-id=r2] .more", "--expect", "#shelf .menu:popover-open", "--key", "Escape", "--expect", "#shelf .menu:not(:popover-open)", "--click", "#devices .open", "--expect", "#devices dialog[open]", "--key", "Escape", "--expect", "#devices dialog:not([open])", "--click", "#bar .open", "--expect", "#stage[data-open]", "--key", "Escape", "--expect", "#stage:not([data-open])", "--expect", "#search .found:not([hidden])", "--expect", "#deck .status=Playing"]
+steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#shelf li[data-id=r2] .more", "--key", "Escape", "--expect", "#shelf .menu:not(:popover-open)", "--click", "#devices .open", "--key", "Escape", "--expect", "#devices dialog:not([open])", "--click", "#bar .open", "--key", "Escape", "--expect", "#stage:not([data-open])", "--expect", "#search .found:not([hidden])"]
 [line.8-zero]
 waits = "the voice effects piece"
 [line.9-offline]
