@@ -14,7 +14,6 @@ class Splice:
         self._unplayed = iter(range(0))
 
     def write(self, index: int, block: NDArray[np.float32], seconds: float) -> None:
-        self._sealed = None
         frames = len(block)
         self._blocks[index, :frames] = block
         self._blocks[index, frames:] = 0.0
