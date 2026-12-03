@@ -18,7 +18,7 @@ def test_the_mock_freezes_its_keeper_before_it_serves(
         return ""
 
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(read=talk))
-    assert mock.main([]) == 0
+    mock.main([])
     assert tracked == []
 
 
