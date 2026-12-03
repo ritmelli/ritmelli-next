@@ -1,5 +1,6 @@
 import ctypes
 import webbrowser
+from pathlib import Path
 from threading import Event
 
 import webview
@@ -11,6 +12,7 @@ from ritmelli.ports.window.effects import (
     WindowMissing,
     WindowRaised,
 )
+from ritmelli.storage.window import opened, saved
 
 CLIENTS = r"SOFTWARE\Microsoft\EdgeUpdate\Clients"
 WOW64_CLIENTS = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients"
@@ -20,9 +22,17 @@ WEBVIEW2 = (
     "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}",
     "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",
 )
+SIZE = (1280, 820)
+SMALLEST = (720, 540)
+TITLE_BAR_MIDDLE = 20
+MONITOR_DEFAULTTONULL = 0
 
 windows: list[webview.Window] = []
 close_asked = Event()
+
+
+class Point(ctypes.Structure):
+    _fields_ = (("x", ctypes.c_long), ("y", ctypes.c_long))
 
 
 def _webview2() -> bool:
@@ -46,13 +56,53 @@ def _webview2() -> bool:
     return any(pv.strip("0.") for pv in versions)
 
 
-def show(url: str, title: str, /) -> None:
+def _on_a_display(x: int, y: int, width: int, /) -> bool:
+    middle = Point(x + width // 2, y + TITLE_BAR_MIDDLE)
+    user32 = ctypes.WinDLL("user32")
+    return bool(user32.MonitorFromPoint(middle, MONITOR_DEFAULTTONULL))
+
+
+def _placed(folder: Path, /) -> dict[str, int | bool]:
+    place = opened(folder)
+    match place:
+        case {"width": width, "x": x, "y": y} if not _on_a_display(x, y, width):
+            return {key: value for key, value in place.items() if key not in ("x", "y")}
+        case _:
+            return place
+
+
+def _now(window: webview.Window, /) -> dict[str, int | bool]:
+    return {
+        "width": window.width,
+        "height": window.height,
+        "x": window.x,
+        "y": window.y,
+        "maximized": False,
+    }
+
+
+def show(url: str, title: str, folder: Path, /) -> None:
     if not _webview2():
         webbrowser.open(url)
         close_asked.wait()
         return
-    window = webview.create_window(title, url, maximized=True)
+    place = {"maximized": True} | _placed(folder)
+    window = webview.create_window(
+        title,
+        url,
+        width=place.get("width", SIZE[0]),
+        height=place.get("height", SIZE[1]),
+        x=place.get("x"),
+        y=place.get("y"),
+        min_size=SMALLEST,
+        maximized=bool(place["maximized"]),
+    )
     window.events.shown += lambda: windows.append(window)
+    window.events.maximized += lambda: place.update(maximized=True)
+    window.events.restored += lambda: place.update(maximized=False)
+    window.events.closing += lambda: saved(
+        folder, place if place["maximized"] else _now(window)
+    )
     window.events.closed += windows.clear
     webview.start(gui="edgechromium", private_mode=True)
 

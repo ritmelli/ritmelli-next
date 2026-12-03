@@ -164,8 +164,9 @@ def main(args: Sequence[str]) -> int:
         if not single_instance.bring_forward(PORT):
             webbrowser.open(f"http://{HOST}:{PORT}{PAGE}")
         return 0
+    data_folder = folder.found(folder.base())
     if sys.__stdout__ is None:
-        _logged(folder.found(folder.base()) / "logs")
+        _logged(data_folder / "logs")
     print(
         "in memory:",
         ", ".join(name.rpartition(".")[2] for name in MEMORY),
@@ -174,7 +175,7 @@ def main(args: Sequence[str]) -> int:
     running = served(PORT)
     watch = asyncio.run_coroutine_threadsafe(at_home(running), running.loop)
     try:
-        window.show(f"http://{HOST}:{running.port}{PAGE}", "Ritmelli")
+        window.show(f"http://{HOST}:{running.port}{PAGE}", "Ritmelli", data_folder)
     finally:
         watch.cancel()
         running.close()
