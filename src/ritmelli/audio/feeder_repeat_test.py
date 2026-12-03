@@ -2,12 +2,15 @@ import threading
 from queue import SimpleQueue
 from typing import override
 
+import pytest
+
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.deck_test import value
 from ritmelli.audio.feeder import Decoder, Feed, Feeder
+from ritmelli.audio.feeder_keep_test import Polls
 from ritmelli.audio.feeder_test import Tape, feeding, music, opener
 from ritmelli.audio.loudness.meter_test import tone
-from ritmelli.audio.loudness_level_test import Measures
+from ritmelli.audio.loudness_level_test import Measures, Stalls
 from ritmelli.audio.messages import BLOCK, RATE
 
 
@@ -102,3 +105,20 @@ def test_a_pass_from_0_does_not_measure_the_track_again() -> None:
         feeder.ask(Feed(1, "https://a", 0.0, True, True))
         assert last.closed.wait(1)
     assert [(n, whole) for n, _, _, whole in deck.measures] == [(100, True)]
+
+
+def test_a_repeat_pass_lets_go_of_the_list_and_reads_at_the_pace_of_the_deck(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck = Polls(monkeypatch), Deck(2)
+    deck.switch(1, 0.0)
+    second = Stalls(music(2.0, 3.0, 4.0))
+    feeder = Feeder(deck, opener(Tape(music(1.0), None), second), 2, 2)
+    feeder.keep(1)
+    with feeding(feeder):
+        feeder.ask(Feed(1, "a.webm", 0.0, False, True))
+        assert polls.passed(2)
+        kept = feeder.kept()
+        feeder.halt()
+        assert second.closed.wait(1)
+    assert (kept, second.reading.is_set()) == (None, False)

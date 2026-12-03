@@ -187,6 +187,7 @@ class Feeder:
 
     def _play(self, feed: Feed) -> None:
         while self._wants(feed) and self._pass(feed):
+            self.forget()
             self._deck.again(feed.generation)
             feed = feed._replace(seconds=0.0, measure=False)
         self._reading = None

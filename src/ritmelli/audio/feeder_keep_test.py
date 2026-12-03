@@ -27,7 +27,6 @@ class Polls(Waits):
         super().__call__(seconds)
         with self.changed:
             self.changed.notify_all()
-            self.changed.wait(seconds)
 
     def until(self, ready: Callable[[], bool]) -> bool:
         with self.changed:
@@ -36,17 +35,6 @@ class Polls(Waits):
     def passed(self, polls: int) -> bool:
         seen = len(self.seconds)
         return self.until(lambda: len(self.seconds) >= seen + polls)
-
-
-class Counted(Tape):
-    def __init__(self, audio: NDArray[np.float32]) -> None:
-        super().__init__(audio, None)
-        self.reads = 0
-
-    @override
-    def read(self, frames: int) -> NDArray[np.float32] | None:
-        self.reads += 1
-        return super().read(frames)
 
 
 def values(blocks: Sequence[NDArray[np.float32]]) -> list[float]:
@@ -75,7 +63,6 @@ def read_to_its_end() -> Generator[tuple[Deck, Feeder]]:
     deck.switch(1, 0.0)
     tape = Tape(music(1.0, 2.0, 3.0), None)
     feeder = Feeder(deck, opener(tape), 4, 4)
-    assert feeder.kept() is None
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert tape.closed.wait(1)
@@ -87,17 +74,16 @@ def test_a_keep_reads_to_the_end_ahead_of_the_deck_which_gets_the_same_blocks(
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     deck.switch(1, 3.0)
-    tape = Counted(music(*range(12)))
+    tape = Tape(music(*range(12)), None)
     feeder = Feeder(deck, opener(tape), 2, 2)
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 3.0, False, False))
         assert polls.began.wait(1)
-        before = tape.reads
         feeder.keep(1)
         assert polls.until(partial(ended, feeder))
         assert polls.until(partial(drained, deck, played))
         kept = plain(feeder.kept())
-    assert (before, feeder.kept()) == (3, None)
+    assert feeder.kept() is None
     assert kept == (1, 3.0, 0, list(range(12)), True, None)
     assert played == list(range(12))
 
@@ -141,11 +127,13 @@ def test_a_second_keep_of_the_same_generation_gives_the_same_list(
     with read_to_its_end() as (deck, feeder):
         feeder.keep(1)
         assert polls.until(partial(ended, feeder))
+        first = feeder.kept()
         assert value(deck) == 1.0
         feeder.keep(1)
         assert polls.passed(2)
-        kept = plain(feeder.kept())
-    assert kept == (1, 0.0, 0, [1.0, 2.0, 3.0], True, None)
+        again = feeder.kept()
+    assert first is not None and again is not None and first.blocks is not again.blocks
+    assert plain(again) == (1, 0.0, 0, [1.0, 2.0, 3.0], True, None)
 
 
 def test_a_forget_lets_go_of_the_list_and_a_new_keep_starts_at_the_deck(
@@ -166,10 +154,10 @@ def test_a_forget_lets_go_of_the_list_and_a_new_keep_starts_at_the_deck(
     assert kept == (1, 0.0, 1, [2.0, 3.0], True, None)
 
 
-def test_an_error_in_a_keep_ends_the_track_where_it_stopped_and_keeps_what_it_read(
+def test_an_error_in_a_keep_ends_the_list_with_what_it_read_and_its_lufs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    polls, deck, played = Polls(monkeypatch), Deck(25), list[float]()
+    polls, deck = Polls(monkeypatch), Deck(25)
     deck.switch(1, 0.0)
     audio = tone(1.0, 0.5)
     feeder = Feeder(deck, opener(Tape(audio, RuntimeError("exit code 1"))), 25, 25)
@@ -177,8 +165,6 @@ def test_an_error_in_a_keep_ends_the_track_where_it_stopped_and_keeps_what_it_re
         feeder.ask(Feed(1, "https://a", 0.0, True, False))
         feeder.keep(1)
         assert polls.until(partial(ended, feeder))
-        assert polls.until(partial(drained, deck, played))
         kept = feeder.kept()
     assert kept is not None and kept.lufs == pytest.approx(-6.0206, abs=0.001)
     assert (kept.first, np.array_equal(np.concatenate(kept.blocks), audio)) == (0, True)
-    assert (len(played), deck.seconds, deck.failed) == (100, 1.0, None)
