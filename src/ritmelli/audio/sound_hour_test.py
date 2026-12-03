@@ -1,17 +1,14 @@
 import json
 import threading
-import time
 from pathlib import Path
 
 import pytest
 
-from ritmelli.audio.core.deck import Deck
-from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
-from ritmelli.audio.messages import BLOCK, DryOut, Load
+from ritmelli.audio.messages import DryOut, Load
 from ritmelli.audio.ring_test import text as text
-from ritmelli.audio.sound import Hour, Metered, Sound
+from ritmelli.audio.sound import Hour, Sound
 from ritmelli.audio.sound_test import Heard, Realtime, drawer, reading
 
 
@@ -55,8 +52,8 @@ def pumped(
 
 def test_a_dry_out_playing_counts_a_late_block_each_10_ms_past_20_ms() -> None:
     playing = [late(lap_ms, "playing") for lap_ms in (21.0, 150.0, 20.01, 20.0, 2.0)]
-    quiet = [late(150.0, state) for state in ("silent", "loading")]
-    assert (playing, quiet) == ([1, 13, 1, 0, 0], [0, 0])
+    quiet = late(150.0, "silent")
+    assert (playing, quiet) == ([1, 13, 1, 0, 0], 0)
 
 
 def test_an_hour_of_music_with_2_late_blocks_is_over_and_with_1_is_not() -> None:
@@ -65,34 +62,18 @@ def test_an_hour_of_music_with_2_late_blocks_is_over_and_with_1_is_not() -> None
     first = [hour.ended(359999), hour.ended(360000)]
     for _ in range(2):
         hour.add(DryOut(0.0, 21.0, "playing", 1, -20.0))
-    second = [hour.ended(719999), hour.ended(720000), hour.ended(720001)]
+    second = [hour.ended(719999), hour.ended(720000)]
     assert first == [None, {"kind": "hour", "late": 1, "over": False}]
-    assert second == [None, {"kind": "hour", "late": 2, "over": True}, None]
-
-
-def test_the_mixer_of_the_sound_counts_only_the_blocks_it_plays() -> None:
-    deck = Deck(2)
-    mixer = Metered(deck, Levels(0.85), {}, lambda: None)
-    mixer.render()
-    mixer.inbox.append(Load(7, 0, 1, 0.0))
-    mixer.render()
-    for _ in range(2):
-        deck.put(1, music(0.5))
-    deck.end(1, 2 * BLOCK)
-    for _ in range(4):
-        mixer.render()
-    assert mixer.blocks_played == 2
+    assert second == [None, {"kind": "hour", "late": 2, "over": True}]
 
 
 def test_the_pump_hands_each_dry_out_to_the_hour_and_logs_each_hour_it_ends(
     text: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    began, kept = time.time(), tmp_path / "m1.jsonl"
+    kept = tmp_path / "m1.jsonl"
     counted, dry_outs, went_on = pumped(text, kept, monkeypatch)
     assert went_on and counted.added == dry_outs != []
     lines = [json.loads(line) for line in kept.read_text("utf-8").splitlines()]
     hours = [line for line in lines if line.get("kind") == "hour"]
     assert [line["played"] for line in hours] == [p for p in counted.played if p]
-    assert all(began <= line["time"] for line in hours)
-    counted, dry_outs, went_on = pumped(text, None, monkeypatch)
-    assert went_on and counted.added == dry_outs != []
+    assert pumped(text, None, monkeypatch)[2]

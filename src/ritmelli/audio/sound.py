@@ -91,6 +91,8 @@ class Metered(Mixer):
         loaded = self._loaded[0]
         if loaded is None or loaded.over:
             return "silent"
+        if loaded.paused:
+            return "paused"
         return "playing" if loaded.started else "loading"
 
 

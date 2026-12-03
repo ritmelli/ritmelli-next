@@ -16,7 +16,9 @@ from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
 from ritmelli.audio.messages import (
     BLOCK,
     AudioEvent,
+    Continue,
     DryOut,
+    Hold,
     Load,
     MonitorMusic,
     MusicGain,
@@ -157,7 +159,9 @@ def test_the_mixer_of_the_sound_tells_its_state_and_publishes_each_block() -> No
     states.append(mixer.state())
     deck.put(1, music(0.5))
     deck.end(1, BLOCK)
-    for _ in range(2):
+    for commands in ([], [Hold(8, 0)], [Continue(9, 0)]):
+        mixer.inbox.extend(commands)
         mixer.render()
         states.append(mixer.state())
-    assert (states, len(blocks)) == (["silent", "loading", "playing", "silent"], 3)
+    told = ["silent", "loading", "playing", "paused", "silent"]
+    assert (states, len(blocks), mixer.blocks_played) == (told, 4, 1)
