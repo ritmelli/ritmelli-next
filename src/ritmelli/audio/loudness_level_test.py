@@ -23,18 +23,18 @@ from ritmelli.audio.messages import (
 )
 
 
-class Marks(Deck):
+class Measures(Deck):
     def __init__(self, capacity: int) -> None:
         super().__init__(capacity)
         self.capacity = capacity
-        self.marks: list[tuple[int, float, float, bool]] = []
+        self.measures: list[tuple[int, float, float, bool]] = []
 
     @override
     def measured(
         self, generation: int, lufs: float, gain_db: float, whole: bool
     ) -> None:
         super().measured(generation, lufs, gain_db, whole)
-        self.marks.append((self.capacity - self.space(), lufs, gain_db, whole))
+        self.measures.append((self.capacity - self.space(), lufs, gain_db, whole))
 
 
 class Stalls(Frozen):
@@ -47,7 +47,7 @@ class Stalls(Frozen):
         return self.left.pop(0) if self.left else super().read(frames)
 
 
-def fed(deck: Marks, decoder: Tape, feed: Feed) -> None:
+def fed(deck: Measures, decoder: Tape, feed: Feed) -> None:
     deck.switch(feed.generation, feed.seconds)
     feeder = Feeder(deck, opener(decoder), 3100, 3100)
     with feeding(feeder):
@@ -56,10 +56,12 @@ def fed(deck: Marks, decoder: Tape, feed: Feed) -> None:
 
 
 def test_a_read_from_second_0_guesses_at_8_and_30_s_and_is_whole_at_its_end() -> None:
-    deck = Marks(3100)
+    deck = Measures(3100)
     fed(deck, Tape(tone(31.0, 0.5), None), Feed(1, "https://a", 0.0, True, False))
-    marks = [(n, round(gain + lufs, 9), whole) for n, lufs, gain, whole in deck.marks]
-    assert marks == [(800, -11.0, False), (3000, -11.0, False), (3100, -11.0, True)]
+    measures = [
+        (n, round(gain + lufs, 9), whole) for n, lufs, gain, whole in deck.measures
+    ]
+    assert measures == [(800, -11.0, False), (3000, -11.0, False), (3100, -11.0, True)]
 
 
 @pytest.mark.parametrize(
@@ -69,17 +71,17 @@ def test_a_read_from_second_0_guesses_at_8_and_30_s_and_is_whole_at_its_end() ->
 def test_a_read_from_another_second_or_one_that_fails_only_guesses(
     seconds: float, audio: float, error: Exception | None, kept: list[int]
 ) -> None:
-    deck = Marks(3100)
+    deck = Measures(3100)
     fed(
         deck, Tape(tone(audio, 0.01), error), Feed(1, "https://a", seconds, True, False)
     )
-    assert [(n, gain, whole) for n, _, gain, whole in deck.marks] == [
+    assert [(n, gain, whole) for n, _, gain, whole in deck.measures] == [
         (n, 9.0, False) for n in kept
     ]
 
 
 def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
-    deck = Marks(3100)
+    deck = Measures(3100)
     fed(deck, Tape(tone(1.0, 0.5), None), Feed(1, "https://a", 0.0, False, False))
     deck.switch(2, 0.0)
     stalls = Stalls(tone(1.0, 0.5))
@@ -89,7 +91,7 @@ def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
         assert stalls.reading.wait(1)
         feeder.halt()
         assert stalls.closed.wait(1)
-    assert deck.marks == []
+    assert deck.measures == []
 
 
 class EndsAsItIsTaken(Deck):
