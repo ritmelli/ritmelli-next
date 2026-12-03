@@ -37,6 +37,8 @@ def test_the_drop_starts_where_the_level_leaves_its_90th_percentile() -> None:
     db = np.concatenate([np.linspace(-30, -10, 100), np.linspace(-10, -25, 50)])
     levels = [(block / 100, 480, rms) for block, rms in enumerate(10 ** (db / 20))]
     assert ending(levels) == Ending(1.5, 1.2, 1.5)
+    stop = [*levels, *[((150 + i) / 100, 480, 0.0) for i in range(5)], (1.55, 480, 0.1)]
+    assert ending(stop) == Ending(1.56, 1.2, 1.56)
 
 
 def test_a_tail_with_no_sound_lets_the_next_track_in_at_once() -> None:
