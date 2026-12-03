@@ -12,7 +12,7 @@ STREAM_DROPPED = Constant(
     why="A stream that stops more than this before its end dropped, as in v0.7.0.",
 )
 STREAM_RETRIES = Constant(
-    2.0, "streams", why="As many new streams as v0.7.0 gets for one record."
+    2.0, "streams", why="As many new streams as v0.7.0 gets for one track."
 )
 
 

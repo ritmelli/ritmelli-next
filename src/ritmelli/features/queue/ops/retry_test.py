@@ -3,22 +3,12 @@ import pytest
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.retry import retry
 from ritmelli.features.queue.state import QueueState
-from ritmelli.kernel import Message, Outcome, State
+from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve
 
 VIDEO = "youtube:aaaaaaaaaaa"
 DROPPED = Track(VIDEO, "Dropped", 300.0)
 RESOLVE = Resolve(VIDEO, lane="deck.load")
-
-
-def test_a_stream_that_drops_100_s_before_its_end_loads_again_from_there() -> None:
-    refused = Message("queue.play_failed", {"title": "Two"}, "Could not play Two.")
-    deck = PlaybackState(DROPPED, "playing", error=refused, anchor=Anchor(9, 120.0))
-    again = PlaybackState(
-        DROPPED, "loading", error=refused, anchor=Anchor(0, 200.0), starting=True
-    )
-    after = State().put(again).put(QueueState(retrying=VIDEO, retries=1))
-    assert retry(State().put(deck), 200.0) == Outcome(after, effects=(RESOLVE,))
 
 
 def test_a_second_drop_5_5_s_before_the_end_gets_the_second_new_stream() -> None:

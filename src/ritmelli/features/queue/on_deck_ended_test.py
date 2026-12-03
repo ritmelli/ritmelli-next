@@ -11,7 +11,7 @@ ENDS = Track("mock:ends", "Ends")
 LOAD = LoadDeck("memory:mock:ends", 0.0, False, None, lane="deck.load")
 VIDEO = "youtube:aaaaaaaaaaa"
 DROPPED = Track(VIDEO, "Dropped", 300.0)
-STREAM = LoadDeck(f"memory:{VIDEO}", 0.0, False, None, lane="deck.load")
+DROPPED_LOAD = LoadDeck(f"memory:{VIDEO}", 0.0, False, None, lane="deck.load")
 Q1 = Entry("q1", "mock:one", "One")
 
 
@@ -40,10 +40,13 @@ def test_the_same_load_ends_twice_when_a_seek_plays_it_again() -> None:
 
 
 def test_a_youtube_stream_that_drops_loads_again_and_the_queue_waits() -> None:
-    start = State().put(QueueState(items=(Q1,))).put(PlaybackState(DROPPED, "playing"))
-    again = PlaybackState(DROPPED, "loading", anchor=Anchor(0, 200.0), starting=True)
+    said = Message("queue.play_failed", {"title": "Two"}, "Could not play Two.")
+    deck = PlaybackState(DROPPED, "playing", said, repeat=True)
+    start = State().put(QueueState(items=(Q1,))).put(deck)
+    at = Anchor(0, 200.0)
+    again = PlaybackState(DROPPED, "loading", said, True, at, starting=True)
     retrying = QueueState(items=(Q1,), retrying=VIDEO, retries=1)
-    assert deck_ended(start, DeckEnded(STREAM, 9, 200.0)) == Outcome(
+    assert deck_ended(start, DeckEnded(DROPPED_LOAD, 9, 200.0)) == Outcome(
         State().put(retrying).put(again),
         effects=(Resolve(VIDEO, lane="deck.load"),),
     )
@@ -55,6 +58,6 @@ def test_the_third_drop_goes_to_the_history_once_and_the_next_one_loads() -> Non
     one = Track("mock:one", "One")
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(history=(DROPPED,), played=(VIDEO,))
-    assert deck_ended(start, DeckEnded(STREAM, 9, 200.0)) == Outcome(
+    assert deck_ended(start, DeckEnded(DROPPED_LOAD, 9, 200.0)) == Outcome(
         State().put(left).put(deck), effects=(Resolve("mock:one", lane="deck.load"),)
     )
