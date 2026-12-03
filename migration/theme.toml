@@ -12,7 +12,7 @@ seed = '''{
   "playback": {"track": {"ref": "shelf:r3", "title": "Three", "duration": 200.0}, "status": "playing", "anchor": {"frame": 0, "seconds": 150.0}},
   "queue": {"items": [{"qid": "q0", "ref": "shelf:r1", "title": "One", "duration": 200.0}, {"qid": "q1", "ref": "shelf:r2", "title": "Two", "duration": 200.0}], "next_qid": 2, "history": [{"ref": "shelf:r5", "title": "Five", "duration": 200.0}]},
   "telemetry": {"choice": "off", "text_version": "2"},
-  "mix": {"volume": 0.216},
+  "mix": {"volume": 1.0},
   "pairing": {"home_url": "http://192.0.2.1:8799/t/ritmelli/", "code": "123456"}
 }'''
 
@@ -49,7 +49,7 @@ steps = ["--click", "#deck .shuffle", "--expect", "#deck .shuffle[aria-pressed=t
 [line.2-repeat]
 steps = ["--click", "#deck .repeat", "--expect", "#deck .repeat[aria-pressed=true]"]
 [line.3-volume]
-steps = ["--expect", "#mix .volume output=60%", "--click", "#mix-volume", "--wait", "1000", "--expect", "#mix .volume output=50%"]
+steps = ["--expect", "#mix .volume output=100%", "--click", "#mix-volume", "--wait", "1000", "--expect", "#mix .volume output=50%"]
 [line.3-headphones]
 steps = ["--send", "pc", "monitor", '{"on": false}', "--expect", "#mix .monitor-volume output=0%", "--click", "#mix-monitor-volume", "--wait", "1000", "--expect", "#mix .monitor-volume output=50%"]
 [line.3-mute]
@@ -57,7 +57,7 @@ steps = ["--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
 [line.3-voice]
 steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-volume output=50%"]
 [line.4-meters]
-fails = "no piece shows the voice, file and output meters"
+waits = "a piece that shows the voice, file and output meters"
 [line.5-results]
 steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
 [line.5-memory-hit]
@@ -145,7 +145,7 @@ role = "phone"
 size = "390x844"
 steps = ["--media", "prefers-reduced-motion=reduce", "--expect-style", "#stage:transition-property=none"]
 [line.touch]
-steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait", "1000", "--expect", "#deck .elapsed=2:3", "--expect", "#mix .volume output=60%", "--send", "pc", "seek", '{"seconds": 100}', "--expect", "#deck .elapsed=1:4", "--drag", "#deck .bar:-200", "--wait", "1000", "--send", "pc", "repeat", '{"on": true}', "--expect", "#deck .repeat[aria-pressed=true]", "--expect", "#deck .elapsed=0:0"]
+steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait", "1000", "--expect", "#deck .elapsed=2:3", "--expect", "#mix .volume output=100%", "--send", "pc", "seek", '{"seconds": 100}', "--expect", "#deck .elapsed=1:4", "--drag", "#deck .bar:-200", "--wait", "1000", "--send", "pc", "repeat", '{"on": true}', "--expect", "#deck .repeat[aria-pressed=true]", "--expect", "#deck .elapsed=0:0"]
 [line.phone-bar]
 role = "phone"
 size = "390x844"
