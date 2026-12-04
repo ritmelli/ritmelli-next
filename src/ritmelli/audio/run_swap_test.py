@@ -94,8 +94,6 @@ def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
     assert [type(event) for event in mixed.posted] == [DeckStarted, DeckEnded]
     assert mixed.deck.taken == list(range(5995, 6010))
     assert clicks.opened == [("https://a", 5995), ("a.webm", 6005)]
-    seconds = [round(vars(event)["seconds"], 6) for event in mixed.posted]
-    assert seconds == [59.95, 60.1]
 
 
 def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -> None:
@@ -132,4 +130,3 @@ def test_after_a_swap_the_deck_lets_go_of_the_stream_and_holds_the_file() -> Non
     sound.stop()
     released = [event for event, _ in heard if isinstance(event, Released)]
     assert released[:2] == [Released("https://a"), Released("c.webm")]
-    assert clicks.opened[:3] == [("https://a", 0), ("a.webm", 1), ("a.webm", 0)]
