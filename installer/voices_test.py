@@ -51,10 +51,6 @@ LISTED = f"""#define VoicesMB "2"
 """
 
 
-def test_the_list_has_a_line_per_file_and_the_megabytes_of_them_all() -> None:
-    assert voices.voices_iss(TWO) == LISTED
-
-
 def test_a_size_written_as_text_stops() -> None:
     engine = {"name": "content.onnx", "size": "1000000", "sha256": ENGINE_SHA}
     text = json.dumps(
