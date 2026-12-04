@@ -1,0 +1,11 @@
+[seed.playback]
+track = {ref = "mock:two", title = "Two"}
+status = "playing"
+anchor = {frame = 7, seconds = 42.0}
+
+[[step]]
+role = "pc"
+command = "save"
+args = {query = "two"}
+reply = {ok = true}
+state = {"playback.track" = {ref = "shelf:two"}, "playback.anchor" = {frame = 7, seconds = 42.0}}

@@ -1,10 +1,11 @@
 from dataclasses import replace
+from typing import Literal
 
 import pytest
 
 from ritmelli.features.library.on_downloaded import downloaded
 from ritmelli.features.library.state import Download, LibraryState, Record
-from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, SwapAsked, Track
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import DownloadAudio, Downloaded, Hit
@@ -16,8 +17,11 @@ VIDEO = f"youtube:{ID}"
 AT = Anchor(0, 30.0)
 OTHERS = (
     PlaybackState(Track("mock:one", "One"), "loading", anchor=AT),
-    PlaybackState(Track("mock:two", "Two"), "playing", anchor=AT),
+    PlaybackState(Track("mock:one", "One"), "playing", anchor=AT),
 )
+HIT = Hit("mock:two", "Two", 180.0, "Mock", None)
+TWO = Downloaded(DownloadAudio("mock:two", "mock:two"), "two.mock", HIT, ADDED)
+RECORD = Record("two", "Two", 180.0, None, None, "Mock", ADDED)
 
 
 def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() -> None:
@@ -39,12 +43,21 @@ def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() 
 
 @pytest.mark.parametrize("deck", OTHERS)
 def test_the_old_copy_goes_and_another_deck_stays(deck: PlaybackState) -> None:
-    hit = Hit("mock:two", "Two", 180.0, "Mock", None)
-    event = Downloaded(DownloadAudio("mock:two", "mock:two"), "two.mock", hit, ADDED)
-    record = Record("two", "Two", 180.0, None, None, "Mock", ADDED)
-    kept = replace(record, id="one")
-    start = State().put(LibraryState(shelf=(kept, replace(record, title="Old"))))
-    assert downloaded(start.put(deck), event) == Outcome(
-        start.put(LibraryState(shelf=(kept, record))).put(deck),
-        effects=(SaveShelf((kept, record), (AudioFile("two", "two.mock"),)),),
+    kept = replace(RECORD, id="one")
+    start = State().put(LibraryState(shelf=(kept, replace(RECORD, title="Old"))))
+    assert downloaded(start.put(deck), TWO) == Outcome(
+        start.put(LibraryState(shelf=(kept, RECORD))).put(deck),
+        effects=(SaveShelf((kept, RECORD), (AudioFile("two", "two.mock"),)),),
+    )
+
+
+@pytest.mark.parametrize("status", ["playing", "paused"])
+def test_the_deck_on_the_stream_asks_for_the_file_of_its_record(
+    status: Literal["playing", "paused"],
+) -> None:
+    start = State().put(PlaybackState(Track("mock:two", "Two"), status))
+    assert downloaded(start, TWO) == Outcome(
+        start.put(LibraryState(shelf=(RECORD,))),
+        effects=(SaveShelf((RECORD,), (AudioFile("two", "two.mock"),)),),
+        events=(SwapAsked("two"),),
     )
