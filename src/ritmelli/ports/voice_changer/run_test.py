@@ -8,41 +8,58 @@ import pytest
 from ritmelli.kernel import Event
 from ritmelli.ports.voice_changer import effects, run
 
-STOPPED = [("send", "stop"), ("close",), ("wait", 5.0), ("kill",), ("wait", 5.0)]
+LAYOUT = Path("ring.layout.json")
+OFF = ("voice_track_off", LAYOUT)
+STOPPED = [("send", "stop"), ("close",), ("wait", 5.0)]
 KILLED = [("kill",), ("wait", 5.0)]
 Heard = Callable[[str | None], None]
+Journal = list[tuple[object, ...]]
 
 
-def prepare_two_voices(monkeypatch: pytest.MonkeyPatch, opener: object) -> None:
+def prepare_two_voices(
+    monkeypatch: pytest.MonkeyPatch,
+    opener: object,
+    voice_track_off: Callable[[Path], None],
+) -> None:
     monkeypatch.setattr(run, "open_child", opener)
+    monkeypatch.setattr(run, "voice_track_off", voice_track_off)
     monkeypatch.setattr(run, "configs", {})
     monkeypatch.setattr(run, "voice_changers", [])
     voices = {"deep": Path("deep"), "high": Path("high")}
-    run.prepare(Path("engine"), voices, Path("ring.layout.json"))
+    run.prepare(Path("engine"), voices, LAYOUT)
 
 
 class Child:
-    def __init__(self, argv: list[str], heard: Heard) -> None:
+    def __init__(self, argv: list[str], heard: Heard, journal: Journal) -> None:
         self.argv = argv
         self.heard = heard
-        self.calls: list[tuple[object, ...]] = []
+        self.journal = journal
 
-    def __getattr__(self, name: str) -> Callable[..., None]:
-        return lambda *args: self.calls.append((name, *args))
+    def __getattr__(self, name: str) -> Callable[..., int]:
+        def exits_at_once(*args: object) -> int:
+            self.journal.append((name, *args))
+            return 0
+
+        return exits_at_once
 
 
 class Opened(list[Child]):
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         super().__init__()
         self.events: list[Event] = []
-        prepare_two_voices(monkeypatch, self.open)
+        self.journal: Journal = []
+        prepare_two_voices(monkeypatch, self.open, self.voice_track_off)
 
     def open(
         self, argv: list[str], heard: Heard, said: Callable[[str], None], timeout: None
     ) -> Child:
         said("opened")
-        self.append(Child(argv, heard))
+        self.journal.append(("open", json.loads(argv[-1])["voice"]))
+        self.append(Child(argv, heard, self.journal))
         return self[-1]
+
+    def voice_track_off(self, layout: Path) -> None:
+        self.journal.append(("voice_track_off", layout))
 
     def start(self, effect: effects.StartVoiceChanger) -> None:
         run.start_voice_changer(effect, self.events.append)
@@ -96,17 +113,37 @@ def test_the_end_gives_ended_unless_an_error_or_a_stop_came_first(
     alone = effects.StartVoiceChanger("deep", None)
     failed = effects.StartVoiceChanger("high", None)
     stopped = effects.StartVoiceChanger("deep", 110.0)
-    for each in (alone, failed, stopped, stopped):
-        opened.start(each)
+    opened.start(alone)
     opened[0].heard(None)
+    opened.start(failed)
     opened[1].heard("error card no DirectML device")
     opened[1].heard(None)
+    opened.start(stopped)
     opened[2].heard("ready")
-    opened.stop()
+    opened.start(stopped)
     opened[2].heard(None)
+    opened.stop()
     opened[3].heard(None)
     assert opened.events == [
         effects.VoiceChangerFailed(alone, "ended"),
         effects.VoiceChangerFailed(failed, "card"),
     ]
-    assert [child.calls for child in opened] == [KILLED, KILLED, STOPPED, KILLED]
+
+
+def test_a_start_stops_the_live_child_and_opens_the_next_after_its_exit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opened = Opened(monkeypatch)
+    opened.start(effects.StartVoiceChanger("deep", None))
+    opened[0].heard("ready")
+    opened.start(effects.StartVoiceChanger("high", None))
+    assert opened.journal == [OFF, ("open", "deep"), *STOPPED, OFF, ("open", "high")]
+
+
+def test_a_start_turns_the_voice_track_off_before_its_child_and_a_kill_after_the_exit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    opened = Opened(monkeypatch)
+    opened.start(effects.StartVoiceChanger("deep", None))
+    opened.stop()
+    assert opened.journal == [OFF, ("open", "deep"), *KILLED, OFF]

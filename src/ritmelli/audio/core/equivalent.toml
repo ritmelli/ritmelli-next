@@ -20,4 +20,4 @@ why = "_held and _size only take float32 frames and give them back exact, and th
 file = "src/ritmelli/audio/core/mixer.py"
 function = "Mixer.__init__"
 change = "np.float32 -> *()"
-why = "Every Mixer in the repository has one deck. Made float64, _raw holds its block and _lifted its lifted block unrounded, and each reaches the music only through a float32 buffer, the _size of the limiter or _music, added to zero, which rounds it as float32 did, so no sample changes. The key names no line, so it also skips the dtype of the buffers made here before this change."
+why = "The app plays one deck at a time: each executor loads only the deck on air, so each block adds one deck to the music. Made float64, _raw holds its block and _lifted its lifted block unrounded, and each reaches the music only through a float32 buffer, the _size of the limiter or _music, added to zero, which rounds it as float32 did, so no sample changes. The key names no line, so it also skips the dtype of the buffers made here before this change."

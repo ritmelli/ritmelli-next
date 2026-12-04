@@ -27,6 +27,29 @@ MEAN_BLOCKS = Constant(
     "blocks",
     why="The powers the match compares are means of about 2 blocks of 10 ms.",
 )
+MEASURE_S = Constant(
+    8.0, "s", why="The pitched speech the pitch measure hears: about 12 s of talk."
+)
+PERCENTILE = Constant(
+    20,
+    "percentile",
+    why="The floor of speech barely moves when one laughs or shouts, where the median of lively talk lands up to 10 semitones over the usual one. The voice pitch of each voice is measured the same way.",
+)
+HZ_MIN = Constant(
+    50.0,
+    "Hz",
+    why="Lower than speech: a speaker pitch or a voice pitch under it is a wrong value.",
+)
+HZ_MAX = Constant(
+    1000.0,
+    "Hz",
+    why="Higher than speech: a speaker pitch or a voice pitch over it is a wrong value.",
+)
+SHIFT_MAX = Constant(
+    24.0,
+    "semitones",
+    why="Two octaves up or down: the most the converter moves a voice.",
+)
 PAST_S = Constant(1.0, "s", why="The past the content model hears before a batch.")
 CROSSFADE = Constant(
     240,

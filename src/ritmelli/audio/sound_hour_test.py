@@ -43,7 +43,7 @@ def pumped(
     heard, tape = Heard(), opener(Tape(music(0.5), None))
     sound = Sound(reading(text, 0)[0], tape, drawer(), 12000, Realtime(), heard, log)
     sound.start()
-    sound.feed(Feed(1, "a.webm", 0.0, False, False))
+    sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     sound.send(Load(7, 0, 1, 0.0))
     went_on = counted.twice.wait(1)
     sound.stop()

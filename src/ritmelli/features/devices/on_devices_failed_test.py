@@ -2,7 +2,8 @@ import pytest
 
 from ritmelli.features.devices.on_devices_failed import devices_failed
 from ritmelli.features.devices.state import DevicesState
-from ritmelli.kernel import Outcome, Rejected, State
+from ritmelli.features.playback.state import PlaybackState
+from ritmelli.kernel import Message, Outcome, Rejected, State
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.ports.sound_device.effects import DevicesFailed, OpenDevices
 
@@ -34,7 +35,7 @@ def test_a_choice_that_fails_keeps_the_choice_unsaved_and_opens_it_again(
         ("devices.reader_reopen", 0, True, ()),
     ],
 )
-def test_a_reopen_that_fails_waits_a_turn_while_the_list_change_has_tries_left(
+def test_a_reopen_that_fails_says_so_and_waits_a_turn_while_the_list_has_tries_left(
     lane: str, tried: int, lost: bool, again: tuple[Wait, ...]
 ) -> None:
     failed = DevicesFailed(OpenDevices("Mic", "Phones", lane=lane), "no Mic")
@@ -44,6 +45,11 @@ def test_a_reopen_that_fails_waits_a_turn_while_the_list_change_has_tries_left(
         )
     )
     closed = DevicesState("Mic", "Phones", reader_lost=lost, list_reopens=tried)
+    said = Message(
+        "devices.unopened",
+        {"detail": "no Mic"},
+        "Couldn't start the audio (no Mic). Make sure the microphone and headphones are connected. If the problem continues, close and reopen Ritmelli.",
+    )
     assert devices_failed(counted, failed) == Outcome(
-        State().put(closed), effects=again
+        State().put(closed).put(PlaybackState(error=said)), effects=again
     )

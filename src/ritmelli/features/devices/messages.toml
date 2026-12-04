@@ -13,3 +13,31 @@ pt = "Preparando o microfone \"{name}\" para o Ritmelli: o som do computador é 
 ["devices.mic_not_ready"]
 en = "Couldn't prepare the microphone \"{name}\" for Ritmelli, so the music can't reach it. Try reinstalling Ritmelli."
 pt = "O microfone \"{name}\" não ficou pronto para o Ritmelli, e a música não chega a ele. Tente reinstalar o Ritmelli."
+
+["devices.missing_mic"]
+en = "Couldn't find the microphone \"{name}\"; using \"{given}\" until it's reconnected."
+pt = "O microfone \"{name}\" não foi encontrado; \"{given}\" será usado até que ele seja reconectado."
+
+["devices.missing_headphones"]
+en = "Couldn't find the headphones \"{name}\"; using \"{given}\" until they're reconnected."
+pt = "O fone \"{name}\" não foi encontrado; \"{given}\" será usado até que ele seja reconectado."
+
+["devices.missing_headphones_none"]
+en = "Couldn't find the headphones \"{name}\"; using no headphones until they're reconnected."
+pt = "O fone \"{name}\" não foi encontrado; nenhum fone será usado até que ele seja reconectado."
+
+["devices.missing_both"]
+en = "Couldn't find the microphone \"{name}\" or the headphones \"{given}\"; using {used} until they're reconnected."
+pt = "O microfone \"{name}\" e o fone \"{given}\" não foram encontrados; {used} até que eles sejam reconectados."
+
+["devices.missing_both.used.headphones"]
+en = "\"{name}\" and \"{given}\""
+pt = "\"{name}\" e \"{given}\" serão usados"
+
+["devices.missing_both.used.none"]
+en = "\"{name}\" and no headphones"
+pt = "\"{name}\" será usado, sem fone,"
+
+["devices.unopened"]
+en = "Couldn't start the audio ({detail}). Make sure the microphone and headphones are connected. If the problem continues, close and reopen Ritmelli."
+pt = "Não foi possível iniciar o áudio. Verifique se o microfone e o fone estão conectados. Se o problema continuar, feche e abra o Ritmelli."

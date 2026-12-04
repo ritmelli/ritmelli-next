@@ -6,8 +6,9 @@ freezes the exe, with the python of the build venv:
 
 - the Python packages PyInstaller took: the top names in the PYZ of the exe and in
   _internal\\, each tied to the package of the venv that installed files under it. The
-  text is the license files in the .dist-info of that package, or else
-  installer/licenses/<name>-LICENSE*, with <name> its Name in lower case and _ for -;
+  text is the license files of that package, in its .dist-info or at the top of a
+  folder it installs, or else installer/licenses/<name>-LICENSE*, with <name> its Name
+  in lower case and _ for -;
 - Python, by the LICENSE.txt of its install, and PyInstaller, whose bootloader is the
   start of ritmelli.exe;
 - each part of COMPONENTS, such as the WebView2 SDK inside pywebview, whose marking
@@ -145,12 +146,13 @@ def terms(package: Distribution) -> str:
 
 
 def texts(package: Distribution) -> list[tuple[str, str]]:
-    """The license files in the .dist-info of the package, and in its licenses\\."""
+    """The license files at the top of each folder the package installs, such as its
+    .dist-info or onnxruntime\\, and those in the licenses\\ of its .dist-info."""
     return [
         (file.as_posix(), read(Path(str(package.locate_file(file)))))
         for file in package.files or []
-        if file.parts[0].endswith(".dist-info")
-        and (LICENSE_NAME.search(file.name) or "licenses" in file.parts[1:-1])
+        if (len(file.parts) == 2 and LICENSE_NAME.search(file.name))
+        or (file.parts[0].endswith(".dist-info") and "licenses" in file.parts[1:-1])
     ]
 
 

@@ -63,7 +63,7 @@ function told(reply) {
  */
 export function mount(root, { send, mirror, t }) {
   root.innerHTML = MARKUP;
-  dress(root, mirror);
+  dress(root, () => mirror.state.playback);
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [heading, line, elapsed, error] = ["title", "marquee", "elapsed", "error"].map(part);
