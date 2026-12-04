@@ -73,6 +73,7 @@ def test_the_next_track_lands_its_first_beat_on_the_beat_after_a_hard_ending() -
     expected = (0.97087, 5.4, 29.09, -0.029, 0.25, 0.0, 1.0)
     assert shape == pytest.approx(expected, abs=5e-3)
     assert astuple(p.grid_out) == pytest.approx((100, 0.6, 28.7, 16.5, 36.5), abs=0.05)
+    assert p.grid_out.end == pytest.approx(36.48, abs=1e-3)
     assert astuple(p.grid_in) == pytest.approx((103, 0.5826, 0.1, 0.0, 20.0), abs=0.05)
 
 
@@ -87,7 +88,7 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
-    out = decoded(CUT, tone(1.5, 0.0079), np.zeros(RATE))
+    out = kept(0.0, 2000, decoded(CUT[190:], tone(1.5, 0.0079)).blocks[2000:])
     into, splice = decoded(tone(12.0, 0.1)), Splice(200)
     planned = plan(out, -1000.0, into, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned) and planned.in_from_block == 100

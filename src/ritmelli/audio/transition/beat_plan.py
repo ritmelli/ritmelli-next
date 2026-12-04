@@ -41,10 +41,7 @@ def placed(kept: Kept, start: float, period: float, near: float) -> float | None
     return at + found if score >= COMB_MIN else None
 
 
-def first_beat(
-    into: Kept, start: float, coming: tuple[float, BeatGrid]
-) -> float | None:
-    at, beats = coming
+def first_beat(into: Kept, start: float, at: float, beats: BeatGrid) -> float | None:
     if not beats.firm:
         return 0.0
     found = placed(into, start, beats.period, at + beats.phase)
@@ -85,7 +82,7 @@ def on_beat(
         return "unsteady_end"
     period = out_grid.period
     beat = placed(out, end.end - PHASE_S, period, out_at + out_grid.phase)
-    first = first_beat(into, start, coming)
+    first = first_beat(into, start, *coming)
     if beat is None or first is None:
         return "no_phase"
     speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
@@ -95,8 +92,8 @@ def on_beat(
     at = hit - first / speed
     hand = handover(starts, second(out, len(out.blocks)), at)
     fall = round(min(max(end.end - at, HARD_OVERLAP_S), HARD_FADE_OUT_S) * RATE / BLOCK)
-    beats = in_grid.period / speed + HELD_BEATS * period
-    held = int(beats * RATE) if in_grid.firm else 0
+    held_s = in_grid.period / speed + HELD_BEATS * period
+    held = int(held_s * RATE) if in_grid.firm else 0
     shaped = head(into, start, speed, held, hand, fall)
     if shaped is None:
         return "short_start"

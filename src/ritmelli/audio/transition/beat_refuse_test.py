@@ -9,15 +9,14 @@ from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION
 
 SLOWER = decoded(music(36.48, 90, 0.5, 0.1, CLICKS), np.zeros(RATE))
-TONE = decoded(tone(36.48, 0.1), np.zeros(RATE))
 
 
 @pytest.mark.parametrize(
     ("out", "bpm", "seconds", "reason"),
     [
         (SLOWER, 110, 40, "far_tempos"),
-        (TONE, 103, 40, "unsteady_end"),
-        (SECO, 103, 11.99, "short_start"),
+        (decoded(tone(36.48, 0.1), np.zeros(RATE)), 103, 40, "unsteady_end"),
+        (SECO, 5, 11.99, "short_start"),
         (SECO, 103, 20, "short_start"),
         (SECO, 103, 0, "short_start"),
     ],

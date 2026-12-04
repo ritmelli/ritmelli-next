@@ -55,12 +55,11 @@ def plan(
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
     start = beginning(levels(into))
     entry = block_at(into, start)
-    timed = not chosen.fade and bool(into.blocks)
-    draft = on_beat(out, into, end, start, starts) if timed else None
+    overlap = round(chosen.overlap * RATE / BLOCK)
+    if len(into.blocks) <= entry + overlap:
+        return replace(VOLUME, reason="short_start")
+    draft = None if chosen.fade else on_beat(out, into, end, start, starts)
     if not isinstance(draft, Draft):
-        overlap = round(chosen.overlap * RATE / BLOCK)
-        if len(into.blocks) <= entry + overlap:
-            return replace(VOLUME, reason="short_start")
         hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
         fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
         volume = replace(VOLUME, start=start, reason=draft, **fades)
