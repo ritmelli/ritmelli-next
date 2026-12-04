@@ -127,6 +127,7 @@ class Mixer:
         self._voice = np.zeros((BLOCK, CHANNELS), np.float32)
         self._silence = np.zeros(BLOCK, np.float32)
         self._heard: NDArray[np.float32] | None = None
+        self._game_voice: NDArray[np.float32] | None = None
         self._music_level = 0.0
         self._voice_level = 0.0
         self._slots = slots
@@ -152,8 +153,9 @@ class Mixer:
             return self.splice.seconds
         return self._decks[self.on_air].seconds
 
-    def voice(self, block: NDArray[np.float32] | None) -> None:
+    def voice(self, block: NDArray[np.float32] | None, to_game: bool) -> None:
         self._heard = block
+        self._game_voice = block if to_game else None
 
     def render(self) -> Out:
         while self._inbox:
@@ -180,6 +182,8 @@ class Mixer:
         np.multiply(self._game, self._ramp, out=self._game)
         self._ducked = duck
         self._beep()
+        if self._game_voice is not None and not self.mute:
+            np.add(self._game, self._game_voice[:, None], out=self._game)
         np.clip(self._game, -1.0, 1.0, out=self._game)
         self._levels.hear("out", self._game)
         heard = self._heard
@@ -221,12 +225,14 @@ class Mixer:
             case Load():
                 self._limiter.clear()
                 self._settle(self._loaded[command.deck])
+                self._take_over(command.deck)
                 self._decks[command.deck].switch(command.generation, command.seconds)
                 self._loaded[command.deck] = Loaded(command.token)
                 self._loop = False
             case Unload():
                 self._limiter.clear()
                 self._settle(self._loaded[command.deck])
+                self._take_over(command.deck)
                 self._loaded[command.deck] = None
             case Hold():
                 seconds = self._pause(command.deck, True)
@@ -239,6 +245,8 @@ class Mixer:
             case NotifyAt():
                 self._mark(command)
             case Loop():
+                if command.on:
+                    self._unarm()
                 self._loop = command.on
             case _:
                 self._apply_mix(command)
@@ -293,9 +301,17 @@ class Mixer:
         if out is None or out.over or out.played >= start.latest_block:
             self._outbox.append(TransitionLate(start.token))
             return
-        self._decks[start.in_deck].switch(start.in_generation, start.in_seconds)
-        played = start.in_from_block
-        into = Loaded(start.in_token, started=True, cued=True, played=played)
+        deck = self._decks[start.in_deck]
+        deck.switch(start.in_generation, start.in_seconds)
+        into = Loaded(
+            start.in_token,
+            started=True,
+            cued=True,
+            played=start.in_from_block,
+            measure=deck.measure,
+            gain=self._gain_of(start.in_db),
+            goal_db=start.in_db,
+        )
         self._loaded[start.in_deck] = into
         self._armed = (start, out, into)
 
@@ -306,6 +322,25 @@ class Mixer:
         self._armed = None
         self._loaded[start.in_deck] = None
         self._outbox.append(SpliceDone(token, self.frame, start.in_seconds, False))
+
+    def _unarm(self) -> None:
+        if self._armed is not None:
+            self._cancel(self._armed[0].token)
+
+    def _cut(self) -> None:
+        self._unarm()
+        if self._splicing is None:
+            return
+        start, into = self._splicing
+        self._splicing, into.cued = None, False
+        cut = SpliceDone(start.token, self.frame, self.splice.seconds, False)
+        self._outbox.append(cut)
+
+    def _take_over(self, deck: int) -> None:
+        if self._splicing is not None:
+            self._loaded[self.on_air] = None
+            self.on_air = deck
+        self._cut()
 
     def _hand_over(self) -> None:
         if self._armed is None:
@@ -351,17 +386,18 @@ class Mixer:
             loaded.mark = command
 
     def _pause(self, index: int, paused: bool) -> float:
-        loaded = self._loaded[index]
+        loaded = self._loaded[self.on_air if self._splicing is not None else index]
         if loaded is None:
             return 0.0
         loaded.paused = paused and not loaded.over
-        return self._decks[index].seconds
+        return self.seconds
 
     def _jump(self, jump: Jump) -> None:
         loaded = self._loaded[jump.deck]
         if loaded is None:
             self._outbox.append(Moved(jump.token, self.frame, 0.0))
             return
+        self._cut()
         self._settle(loaded)
         self._limiter.clear()
         self._decks[jump.deck].switch(jump.generation, jump.seconds)
@@ -421,8 +457,11 @@ class Mixer:
             loaded.mark = None
             self._outbox.append(ReachedMark(mark.token, self.frame))
 
+    def _gain_of(self, db: float) -> float:
+        return 10 ** ((db if self._auto_gain else 0.0) / 20)
+
     def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
-        goal = 10 ** ((loaded.goal_db if self._auto_gain else 0.0) / 20)
+        goal = self._gain_of(loaded.goal_db)
         gain = goal if loaded.gain is None else loaded.gain
         loaded.gain = min(max(goal, gain / self._step), gain * self._step)
         np.power(loaded.gain / gain, self._steps, out=self._ramp)

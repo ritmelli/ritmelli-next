@@ -14,7 +14,20 @@ const FINGER_PX = 24;
 const MINUS = "−";
 const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true, auto_level: true };
 const DEFAULT_VOICE = { mic_volume: 1, muted: false };
+const LEVELS = /** @type {const} */ (["mic", "track", "out"]);
+const FLOOR_DB = -50;
+const SWING_DEG = 50;
+const SCALE_CURVE = 1.6;
+const FALL_SHARE = 0.2;
+const STEP_MS = 66;
+const STILL_DEG = 0.3;
+const DRAWN_DEG = 0.5;
 const MARKUP = `
+<span class="meters" role="img">
+<span class="meter" data-level="mic"><span class="needle"></span><span class="name"></span></span>
+<span class="meter" data-level="track"><span class="needle"></span><span class="name" data-text="mix.meter.track"></span></span>
+<span class="meter" data-level="out"><span class="needle"></span><span class="name" data-text="mix.meter.out"></span></span>
+</span>
 <button class="mute" type="button" data-text="mix.mute"></button>
 <div class="volume"><label for="mix-volume" data-text="mix.volume"></label><output for="mix-volume"></output>
 <input id="mix-volume" type="range" min="0" max="100"></div>
@@ -29,9 +42,17 @@ const MARKUP = `
 <span class="side">A</span><span class="rail"><span class="knob"></span></span><span class="side">B</span></figure>
 <p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>`;
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
 /** @param {Reply} reply */
 function answered(reply) {
   if (!reply.ok) notice(reply.error);
+}
+
+/** @param {number} rms */
+function angleOf(rms) {
+  const share = Math.min(Math.max((20 * Math.log10(rms) - FLOOR_DB) / -FLOOR_DB, 0), 1);
+  return SWING_DEG * (2 * share ** SCALE_CURVE - 1);
 }
 
 /**
@@ -46,6 +67,18 @@ export function mount(root, { send, mirror, t }) {
   for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
     each.prepend(t(/** @type {string} */ (each.dataset.text)));
   }
+  const meters = /** @type {HTMLElement} */ (root.querySelector(".meters"));
+  meters.setAttribute("aria-label", t("mix.meters"));
+  const voiceMeter = /** @type {HTMLElement} */ (root.querySelector(".meter[data-level=mic]"));
+  const voiceName = /** @type {HTMLElement} */ (voiceMeter.querySelector(".name"));
+  const needles = LEVELS.map((key) => ({
+    key,
+    layer: /** @type {HTMLElement} */ (root.querySelector(`.meter[data-level=${key}] .needle`)),
+    angle: -SWING_DEG,
+    drawn: NaN,
+  }));
+  let falling = 0;
+  let live = false;
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
@@ -182,6 +215,8 @@ export function mount(root, { send, mirror, t }) {
     mute.setAttribute("aria-pressed", String(voice.muted));
     autoLevel.setAttribute("aria-pressed", String(mix.auto_level));
     autoLevelSaid.textContent = autoLevelText(mix.auto_level);
+    voiceMeter.toggleAttribute("data-muted", voice.muted);
+    voiceName.textContent = t(voice.muted ? "mix.meter.mic_muted" : "mix.meter.mic");
     if (mirror.rev >= 0) {
       const done = JSON.stringify(mirror.state.transition?.done ?? null);
       if (brought !== undefined && done !== "null" && done !== brought) onAir = 1 - onAir;
@@ -189,6 +224,23 @@ export function mount(root, { send, mirror, t }) {
     }
     if (!crossfader.hidden) travel();
     art();
+  }
+
+  function heard() {
+    clearTimeout(falling);
+    let moving = false;
+    for (const needle of needles) {
+      const target = angleOf(live ? (mirror.meter?.[needle.key] ?? 0) : 0);
+      const fall = reducedMotion.matches ? 1 : FALL_SHARE;
+      needle.angle = target > needle.angle ? target : needle.angle + (target - needle.angle) * fall;
+      if (Math.abs(needle.angle - target) < STILL_DEG) needle.angle = target;
+      else moving = true;
+      const drawn = Math.round(needle.angle / DRAWN_DEG) * DRAWN_DEG;
+      if (drawn === needle.drawn) continue;
+      needle.drawn = drawn;
+      needle.layer.style.transform = `rotate(${drawn}deg)`;
+    }
+    if (moving) falling = setTimeout(heard, STEP_MS);
   }
 
   fader("volume", true, () => now().mix.volume, (level) => {
@@ -211,9 +263,17 @@ export function mount(root, { send, mirror, t }) {
   crossfader.hidden = plate.hidden = !root.closest(".desk");
   root.addEventListener("focusin", art);
   root.addEventListener("focusout", art);
-  mirror.subscribe(draw);
+  mirror.subscribe(() => {
+    draw();
+    if (mirror.online) return;
+    live = false;
+    heard();
+  });
   mirror.hear(() => {
+    live = true;
+    heard();
     if (!crossfader.hidden) travel();
   });
   draw();
+  heard();
 }

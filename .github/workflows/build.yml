@@ -91,7 +91,6 @@ jobs:
           if ($described -ne $env:VERSION) { throw "--describe wrote the version $described" }
           $contract = Join-Path (Resolve-Path dist).Path 'contract.json'
           Exits 0 "--contract `"$contract`""
-          Exits 0 ''
       - name: Build info
         shell: powershell
         run: |

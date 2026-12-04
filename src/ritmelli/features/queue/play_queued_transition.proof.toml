@@ -1,0 +1,11 @@
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One", duration = 200.0},
+    {qid = "q2", ref = "mock:two", title = "Two"},
+]
+
+[[step]]
+role = "pc"
+command = "play_queued"
+args = {qid = "q1"}
+state = {"transition.coming" = {beat = false}}
