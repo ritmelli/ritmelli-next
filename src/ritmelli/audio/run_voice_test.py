@@ -24,6 +24,9 @@ class Wired:
     def halt(self, deck: int) -> None:
         raise AssertionError("the voice halts no feeder")
 
+    def swap(self, deck: int, feed: Feed, before: float) -> None:
+        raise AssertionError(feed)
+
     def set_repeat(self, deck: int, on: bool) -> None:
         raise AssertionError(on)
 

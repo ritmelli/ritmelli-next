@@ -46,6 +46,10 @@ class Recorded:
         self.decks.append(deck)
         self.calls.append("halt")
 
+    def swap(self, deck: int, feed: Feed, before: float) -> None:
+        self.decks.append(deck)
+        self.calls.append((feed, before))
+
     def waveform(self, stream: str, done: Done) -> None:
         self.calls.append(stream)
 

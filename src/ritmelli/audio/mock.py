@@ -38,6 +38,7 @@ from ritmelli.audio.effects import (
     SetVoiceMonitorGain,
     SilenceQuickSounds,
     StopDeck,
+    SwapStream,
     TransitionEnded,
     TransitionFailed,
     TransitionPlanned,
@@ -117,6 +118,11 @@ def mark_deck(effect: MarkDeck, emit: Emit, /) -> None:
 @runs(ReadPosition, rail="sound")
 def read_position(effect: ReadPosition, emit: Emit, /) -> None:
     emit(PositionRead(effect, 0.0))
+
+
+@runs(SwapStream, rail="sound")
+def swap_stream(_effect: SwapStream, _emit: Emit, /) -> None:
+    pass
 
 
 @runs(RepeatDeck, rail="sound")

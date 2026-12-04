@@ -1,0 +1,135 @@
+import math
+from collections import deque
+from functools import partial
+from typing import override
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+
+from ritmelli.audio import run
+from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.meters import Levels
+from ritmelli.audio.core.mixer import Mixer
+from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.effects import (
+    DeckEnded,
+    DeckStarted,
+    LoadDeck,
+    SeekDeck,
+    SwapStream,
+)
+from ritmelli.audio.feeder import Feed, Feeder
+from ritmelli.audio.feeder_keep_test import Polls
+from ritmelli.audio.feeder_swap_test import Clicks, full
+from ritmelli.audio.feeder_test import Tape, feeding, music
+from ritmelli.audio.lap_test import no_dll
+from ritmelli.audio.messages import AudioCommand, AudioEvent, Jump, Load, Released
+from ritmelli.audio.run_test import Recorded, attached
+from ritmelli.audio.run_test import detached as detached
+from ritmelli.audio.sound import Sound
+from ritmelli.audio.sound_test import Heard, Realtime, drawer
+from ritmelli.kernel import Event
+
+
+class Taken(Deck):
+    def __init__(self, capacity: int) -> None:
+        super().__init__(capacity)
+        self.taken: list[float] = []
+
+    @override
+    def take(self) -> NDArray[np.float32] | None:
+        block = super().take()
+        if block is not None:
+            self.taken.append(float(block[0, 0]))
+        return block
+
+
+class Mixed(Recorded):
+    def __init__(self, clicks: Clicks) -> None:
+        super().__init__()
+        self.deck = Taken(4)
+        self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
+        levels = Levels(0.5)
+        self.mixer = Mixer([self.deck], levels, self.inbox, self.outbox, {}, *TUNING)
+        self.feeder = Feeder(self.deck, clicks, 4, 4)
+        self.posted: list[Event] = []
+        run.attach(self, self.posted.append)
+
+    @override
+    def send(self, command: AudioCommand) -> None:
+        self.inbox.append(command)
+
+    @override
+    def feed(self, deck: int, feed: Feed) -> None:
+        self.feeder.ask(feed)
+
+    @override
+    def swap(self, deck: int, feed: Feed, before: float) -> None:
+        self.feeder.swap(feed, before)
+
+    def turn(self) -> None:
+        self.mixer.render()
+        while self.outbox:
+            run.on_event(self.outbox.popleft())
+
+
+def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, clicks = Polls(monkeypatch), Clicks(6010)
+    mixed = Mixed(clicks)
+    with feeding(mixed.feeder):
+        run.load_deck(LoadDeck("https://a", 59.95, False, -11.0), mixed.posted.append)
+        mixed.turn()
+        for _ in range(5):
+            assert polls.until(partial(full, mixed.deck))
+            mixed.turn()
+        assert polls.until(partial(full, mixed.deck)) and polls.passed(1)
+        run.swap_stream(SwapStream("a.webm", None), mixed.posted.append)
+        while not mixed.deck.ended:
+            assert polls.until(lambda: mixed.deck.space() < 4 or mixed.deck.ended)
+            mixed.turn()
+        mixed.turn()
+    assert [type(event) for event in mixed.posted] == [DeckStarted, DeckEnded]
+    assert mixed.deck.taken == list(range(5995, 6010))
+    assert clicks.opened == [("https://a", 5995), ("a.webm", 6005)]
+    seconds = [round(vars(event)["seconds"], 6) for event in mixed.posted]
+    assert seconds == [59.95, 60.1]
+
+
+def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -> None:
+    sound, posted = attached()
+    run.swap_stream(SwapStream("a.webm", 100.0), posted.append)
+    run.load_deck(LoadDeck("https://a", 0.0, False, None), posted.append)
+    run.swap_stream(SwapStream("a.webm", 100.0), posted.append)
+    run.swap_stream(SwapStream("b.webm", None), posted.append)
+    run.seek_deck(SeekDeck(30.0), posted.append)
+    assert sound.calls[3:] == [
+        (Feed(1, "a.webm", 0.0, True, False), 98.0),
+        (Feed(1, "b.webm", 0.0, True, False), math.inf),
+        Feed(2, "b.webm", 30.0, True, False),
+        Jump(token=2, deck=0, generation=2, seconds=30.0),
+    ]
+    assert (sound.decks, posted) == ([0, 0, 0, 0], [])
+
+
+def test_after_a_swap_the_deck_lets_go_of_the_stream_and_holds_the_file() -> None:
+    stream, heard = Tape(music(0.0, 1.0, 2.0, 3.0, 4.0), None), Heard()
+    clicks = Clicks(5, {"https://a": stream})
+    sound = Sound(
+        lambda: None, no_dll, clicks, drawer(), 12000, Realtime(), heard, None
+    )
+    sound.start()
+    sound.feed(0, Feed(1, "https://a", 0.0, False, True))
+    assert stream.reading.wait(1)
+    sound.swap(0, Feed(1, "a.webm", 0.0, False, True), math.inf)
+    sound.send(Load(7, 0, 1, 0.0))
+    assert clicks.wait(3)
+    sound.feed(1, Feed(1, "c.webm", 0.0, False, False))
+    sound.halt(1)
+    assert heard.wait(Released, 2)
+    sound.stop()
+    released = [event for event, _ in heard if isinstance(event, Released)]
+    assert released[:2] == [Released("https://a"), Released("c.webm")]
+    assert clicks.opened[:3] == [("https://a", 0), ("a.webm", 1), ("a.webm", 0)]

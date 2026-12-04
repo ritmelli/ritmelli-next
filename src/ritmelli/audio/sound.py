@@ -202,6 +202,10 @@ class Sound:
         self._deck_holds(deck, ())
         self._feeders[deck].halt()
 
+    def swap(self, deck: int, feed: Feed, before: float) -> None:
+        self._deck_holds(deck, (feed.stream,))
+        self._feeders[deck].swap(feed, before)
+
     def set_repeat(self, deck: int, on: bool) -> None:
         self._feeders[deck].set_repeat(on)
         self.send(Loop(on))
