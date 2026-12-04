@@ -4,6 +4,7 @@ from ritmelli.audio.effects import PauseDeck
 from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.ops.anchored import anchored
 from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Result, State
 
 
@@ -24,4 +25,5 @@ def started(state: State, frame: int, seconds: float, /) -> Outcome[NowPlaying]:
     pause = (PauseDeck(),) if held else ()
     heard = () if held else (DeckHeard(track.ref, seconds, True),)
     playing = anchored(state.put(deck), frame, seconds)
-    return Outcome(playing, effects=pause, events=heard, result=now)
+    events = (*heard, DeckChanged(moved=True))
+    return Outcome(playing, effects=pause, events=events, result=now)

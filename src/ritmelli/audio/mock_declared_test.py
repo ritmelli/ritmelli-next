@@ -22,10 +22,10 @@ def test_the_mock_runs_each_effect_the_sound_declares_on_its_rail() -> None:
 
 
 def test_the_mock_takes_each_voice_preset_with_error_0() -> None:
-    sent = SendVoicePreset(b"\x01\x02")
+    sent = SendVoicePreset(b"\x01\x02", b"\x03")
     events: list[Event] = []
     send_voice_preset(sent, events.append)
-    assert events == [VoicePresetTaken(of=sent, error=0)]
+    assert events == [VoicePresetTaken(of=sent, error=0, by_app="none")]
 
 
 def test_the_mock_draws_an_empty_waveform_and_fails_a_broken_stream() -> None:
@@ -42,7 +42,7 @@ def test_the_mock_draws_an_empty_waveform_and_fails_a_broken_stream() -> None:
 def test_the_real_executors_raise_until_the_sound_starts() -> None:
     events: list[Event] = []
     with pytest.raises(RuntimeError) as preset:
-        run.send_voice_preset(SendVoicePreset(b"\x01"), events.append)
+        run.send_voice_preset(SendVoicePreset(b"\x01", b""), events.append)
     with pytest.raises(RuntimeError) as waveform:
         run.draw_waveform(DrawWaveform("memory:mock:one"), events.append)
     assert (str(preset.value), str(waveform.value)) == (

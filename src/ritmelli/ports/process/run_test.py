@@ -4,9 +4,11 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from ritmelli.ports.process.child import STARTF_FORCEOFFFEEDBACK
 from ritmelli.ports.process.run import run, spawn_detached
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows processes")
@@ -43,6 +45,23 @@ def test_run_kills_a_program_past_its_timeout() -> None:
     ping = Path(os.environ["ComSpec"]).with_name("PING.EXE")
     with pytest.raises(TimeoutError):
         run([str(ping), "-n", "5", "127.0.0.1"], 0.3)
+
+
+def test_run_starts_the_program_with_no_busy_cursor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started: list[dict[str, Any]] = []
+
+    def recorded(
+        argv: Sequence[str], **options: Any
+    ) -> subprocess.CompletedProcess[str]:
+        started.append(options)
+        return subprocess.CompletedProcess(argv, 0, "")
+
+    monkeypatch.setattr(subprocess, "run", recorded)
+    assert run([os.environ["ComSpec"], "/c", "exit 0"], 5) == (0, "")
+    (options,) = started
+    assert options["startupinfo"].dwFlags == STARTF_FORCEOFFFEEDBACK
 
 
 @pytest.mark.timeout(10)

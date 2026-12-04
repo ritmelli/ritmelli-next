@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import * as pixel from "../../pixel/engine.js";
 import { mixer } from "../../pixel/sheets/mix.js";
+import { clock, crossed, position, since } from "../deck/air.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -36,7 +37,10 @@ const MARKUP = `
 <label for="mix-mic-volume" data-text="mix.mic_volume"><small data-text="mix.mic_volume_where"></small></label>
 <output for="mix-mic-volume"></output><input id="mix-mic-volume" type="range" min="0" max="100"></div>
 <button class="auto-level" type="button" aria-describedby="mix-auto-level" data-text="mix.auto_level"></button>
-<p id="mix-auto-level"></p>`;
+<p id="mix-auto-level"></p>
+<figure class="crossfader" role="img" hidden>
+<span class="side">A</span><span class="rail"><span class="knob"></span></span><span class="side">B</span></figure>
+<p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -78,6 +82,13 @@ export function mount(root, { send, mirror, t }) {
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
+  const crossfader = /** @type {HTMLElement} */ (root.querySelector(".crossfader"));
+  const sides = crossfader.querySelectorAll(".side");
+  const plate = /** @type {HTMLElement} */ (root.querySelector(".automatic"));
+  const countdown = /** @type {HTMLElement} */ (plate.querySelector(".countdown"));
+  let onAir = 0;
+  /** @type {string | undefined} */
+  let brought;
   const decibels = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -168,6 +179,27 @@ export function mount(root, { send, mirror, t }) {
     });
   }
 
+  function travel() {
+    const { playback, queue, transition } = mirror.state;
+    const { coming, done } = transition ?? {};
+    const at = position(mirror);
+    const share = done ? crossed(done, since(done, at)) : null;
+    const x = share === null ? onAir : onAir ? share : 1 - share;
+    crossfader.style.setProperty("--x", x.toFixed(3));
+    crossfader.setAttribute("aria-label", t("mix.crossfader", { a: Math.round((1 - x) * 100), b: Math.round(x * 100) }));
+    sides.forEach((side, index) => side.toggleAttribute("data-on", index === onAir));
+    const armed = Boolean(playback?.track && queue?.items.length && !playback.repeat);
+    plate.toggleAttribute("data-lit", share !== null || armed);
+    plate.toggleAttribute("data-blinking", share !== null);
+    const time = clock(Math.max(0, (coming?.at ?? 0) - at));
+    const text = coming ? t("mix.transition_in", { time }) : "";
+    if (countdown.textContent !== text) countdown.textContent = text;
+    plate.title = share !== null ? t("mix.automatic_happening")
+      : coming ? t(coming.beat ? "mix.automatic_in_time" : "mix.automatic_in_volume", { time })
+      : armed ? t("mix.automatic_armed")
+      : playback?.track && playback.repeat ? t("mix.automatic_repeat") : t("mix.automatic_none");
+  }
+
   function draw() {
     const { mix, voice } = now();
     for (const each of faders) each();
@@ -176,6 +208,12 @@ export function mount(root, { send, mirror, t }) {
     autoLevelSaid.textContent = t(mix.auto_level ? "mix.auto_level_on" : "mix.auto_level_off");
     voiceMeter.toggleAttribute("data-muted", voice.muted);
     voiceName.textContent = t(voice.muted ? "mix.meter.mic_muted" : "mix.meter.mic");
+    if (mirror.rev >= 0) {
+      const done = JSON.stringify(mirror.state.transition?.done ?? null);
+      if (brought !== undefined && done !== "null" && done !== brought) onAir = 1 - onAir;
+      brought = done;
+    }
+    if (!crossfader.hidden) travel();
     art();
   }
 
@@ -213,6 +251,7 @@ export function mount(root, { send, mirror, t }) {
   });
   mute.addEventListener("click", () => send("mute", { on: !now().voice.muted }).then(answered));
   autoLevel.addEventListener("click", () => send("auto_level", { on: !now().mix.auto_level }).then(answered));
+  crossfader.hidden = plate.hidden = !root.closest(".desk");
   root.addEventListener("focusin", art);
   root.addEventListener("focusout", art);
   mirror.subscribe(() => {
@@ -224,6 +263,7 @@ export function mount(root, { send, mirror, t }) {
   mirror.hear(() => {
     live = true;
     heard();
+    if (!crossfader.hidden) travel();
   });
   draw();
   heard();

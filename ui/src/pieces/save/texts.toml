@@ -1,0 +1,15 @@
+["save.button.save"]
+en = "Save to the shelf: {title}"
+pt = "Salvar na prateleira: {title}"
+
+["save.button.downloading"]
+en = "Downloading to the shelf, {percent}%: {title}"
+pt = "Baixando para a prateleira, {percent}%: {title}"
+
+["save.button.saved"]
+en = "On the shelf: {title}"
+pt = "Na prateleira: {title}"
+
+["save.button.retry"]
+en = "Retry download: {title}"
+pt = "Tentar baixar novamente: {title}"

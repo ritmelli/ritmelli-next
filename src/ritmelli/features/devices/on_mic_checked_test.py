@@ -1,14 +1,16 @@
 import pytest
 
 from ritmelli.features.devices.on_mic_checked import mic_checked
+from ritmelli.features.devices.state import DevicesState
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Message, Outcome, State
-from ritmelli.ports.sound_device.effects import MicChecked, RunMicSetup
+from ritmelli.ports.sound_device.effects import CheckDevices, MicChecked, RunMicSetup
 
 USB = "Mic (Usb)"
 HEADSET = "Headset (Bluetooth)"
 NOT_READY = Message("devices.mic_not_ready", {"name": USB}, "Couldn't prepare")
 PLAY_FAILED = Message("queue.play_failed", {"title": "One"}, "Couldn't play")
+CHECKED = DevicesState(silent_checked=True)
 
 
 @pytest.mark.parametrize(
@@ -17,9 +19,16 @@ PLAY_FAILED = Message("queue.play_failed", {"title": "One"}, "Couldn't play")
 def test_a_mic_with_the_filter_asks_nothing_and_takes_away_only_a_mic_warning(
     before: Message | None, after: Message | None
 ) -> None:
-    shown = State().put(PlaybackState(error=before))
-    left = State().put(PlaybackState(error=after))
+    shown = State().put(PlaybackState(error=before)).put(CHECKED)
+    left = State().put(PlaybackState(error=after)).put(CHECKED)
     assert mic_checked(shown, MicChecked(USB, True)) == Outcome(left)
+
+
+def test_the_first_mic_found_ready_checks_the_recorded_silent_devices_once() -> None:
+    first = mic_checked(State(), MicChecked(USB, True))
+    again = mic_checked(first.state, MicChecked(HEADSET, True))
+    recorded = CheckDevices(only_recorded=True)
+    assert (first.effects, again) == ((recorded,), Outcome(first.state))
 
 
 def test_the_mic_setup_runs_once_for_each_mic_with_no_filter() -> None:

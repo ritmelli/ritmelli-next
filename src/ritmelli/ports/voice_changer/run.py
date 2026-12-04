@@ -6,8 +6,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import get_args
 
+from ritmelli.audio.ring import Layout, Ring
 from ritmelli.kernel import Emit, runs
 from ritmelli.ports.process.child import Child, open_child
+from ritmelli.ports.shared_memory.run import open_existing, tick_ms
 from ritmelli.ports.voice_changer.effects import (
     ChildReason,
     StartVoiceChanger,
@@ -26,9 +28,10 @@ def logged(line: str) -> None:
 
 
 class VoiceChanger:
-    def __init__(self, effect: StartVoiceChanger, emit: Emit) -> None:
+    def __init__(self, effect: StartVoiceChanger, emit: Emit, layout: Path) -> None:
         self.effect = effect
         self.emit = emit
+        self.layout = layout
         self.ready = threading.Event()
         self.end_known = threading.Event()
 
@@ -68,12 +71,24 @@ def argv(config: str) -> list[str]:
     return [sys.executable, "-m", "ritmelli.app", "--voice-changer", config]
 
 
+def voice_track_off(layout: Path) -> None:
+    parsed = Layout.parse(layout.read_text("utf-8"))
+    mapped = open_existing(parsed.map, parsed.size)
+    if mapped is None:
+        return
+    Ring(mapped.memory, parsed, tick_ms).voice_track_on(False)
+    mapped.close()
+
+
 @runs(StartVoiceChanger, rail="general")
 def start_voice_changer(effect: StartVoiceChanger, emit: Emit, /) -> None:
+    stop()
     if (config := configs.get(effect.voice)) is None:
         emit(VoiceChangerFailed(effect, "voice"))
         return
-    voice_changer = VoiceChanger(effect, emit)
+    layout = Path(config["layout"])
+    voice_track_off(layout)
+    voice_changer = VoiceChanger(effect, emit, layout)
     asked = json.dumps({**config, "speaker_hz": effect.speaker_hz})
     child = open_child(argv(asked), voice_changer.heard, logged, None)
     voice_changers.append((child, voice_changer))
@@ -87,9 +102,11 @@ def stop() -> None:
             with contextlib.suppress(OSError):
                 child.send("stop")
             child.close()
-            child.wait(STOP_S)
+            if child.wait(STOP_S) is not None:
+                continue
         child.kill()
         child.wait(STOP_S)
+        voice_track_off(voice_changer.layout)
 
 
 @runs(StopVoiceChanger, rail="general")
