@@ -47,3 +47,9 @@ def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() ->
         "Ritmelli's voz.dll file is missing, so voice effects won't work on this"
         " microphone. Your voice still reaches the game as usual. Reinstall Ritmelli."
     )
+
+
+def test_the_filter_refuses_and_the_chain_of_the_app_marks_the_effect() -> None:
+    asked = State().put(VoiceState(effect="robo", asked="eco"))
+    chain = voice_preset_taken(asked, VoicePresetTaken(SENT, 1, "chain"))
+    assert chain == Outcome(State().put(VoiceState(effect="eco")))

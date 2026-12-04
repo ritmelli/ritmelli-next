@@ -33,3 +33,9 @@ file = "src/ritmelli/audio/messages.py"
 function = "<module>"
 change = "('chain', 'missing', 'none') -> ('chain', 'missing')"
 why = "Only pyright reads the values of ByApp: no code checks by_app against them at run time."
+
+[[mutant]]
+file = "src/ritmelli/audio/ring.py"
+function = "Lap.__init__"
+change = "self._by_app: ByApp = 'none' -> pass"
+why = "_answer reads it only for a preset that _take took, and _take sets it first. The line is there for reportUninitializedInstanceVariable of pyright."
