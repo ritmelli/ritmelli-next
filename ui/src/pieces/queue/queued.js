@@ -1,6 +1,6 @@
 /**
  * The notice of an enqueue, for any piece that sends one: its refusal, or that the entry plays now, plays next or was
- * added. On the phone the queue sits under the shelf, and Open scrolls to it; on the desk it is in view, with no Open.
+ * added. On the phone the queue sits under the shelf, and Open scrolls to it; on the desk it has no Open.
  */
 
 import { notice, noticeDone } from "../../notice.js";
