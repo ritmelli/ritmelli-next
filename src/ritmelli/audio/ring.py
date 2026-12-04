@@ -302,6 +302,8 @@ class Lap:
         self._chain_of = chain_of
         self._chain: Chain | None = None
         self._kept: Preset | None = None
+        self._by_app: ByApp = "none"
+        self._voice_by_app = False
         self._mixer = mixer
         self._levels = levels
         self._laps = laps
@@ -337,8 +339,8 @@ class Lap:
             ring = self._ring(now)
             if ring is not None:
                 ring.target(target)
-                ring.heartbeat(self._mixer.mute)
                 self._answer(ring, target)
+                ring.heartbeat(self._mixer.mute or self._voice_by_app)
                 self._listen(ring, target, now)
             else:
                 self._answer_alone()
@@ -392,6 +394,7 @@ class Lap:
         made = self._chain_of(preset.app) if preset.app else None
         self._chain = None if isinstance(made, str) else made
         by_app = "chain" if self._chain else "missing" if made == "missing" else "none"
+        self._by_app = by_app
         return preset, by_app
 
     def _answer_alone(self) -> None:
@@ -408,13 +411,16 @@ class Lap:
         preset, self._kept = self._kept if taken is None else taken[0], None
         if preset is not None:
             self._asked, self._fx_on = (preset, ring.preset(preset.data)), False
+            self._voice_by_app = False
         if self._asked is None:
             return
         asked, seq = self._asked
         done, error = ring.preset_state()
         if done == seq:
+            by_app = self._by_app if error else "none"
             self._asked, self._fx_on = None, bool(asked.data) and not error
-            self._outbox.append(PresetTaken(asked.token, error, "none"))
+            self._voice_by_app = by_app == "chain"
+            self._outbox.append(PresetTaken(asked.token, error, by_app))
 
     def _listen(self, ring: Ring, target: int, now: float) -> None:
         views, hz = ring.voice()
@@ -424,7 +430,7 @@ class Lap:
         if views:
             self._voiced = now
             if not (self._fx_on or self._voice_track_alive):
-                self._keep_voice(self._to48k(views, hz))
+                self._keep_raw_voice(self._to48k(views, hz))
         if self._voice_track_alive:
             self._keep_voice(voice_track)
         elif fx and self._fx_on:
@@ -438,9 +444,12 @@ class Lap:
             if now - self._voiced >= VOICE_ALIVE_S and not (
                 self._voice_track_alive or (self.ring and self._fx_on)
             ):
-                if self._chain is not None and not self.ring:
-                    self._chain.process(block)
-                self._keep_voice(block)
+                self._keep_raw_voice(block)
+
+    def _keep_raw_voice(self, block: NDArray[np.float32]) -> None:
+        if self._chain is not None and (self._voice_by_app or not self.ring):
+            self._chain.process(block)
+        self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:
         most = VOICE_TRACK_MAX if self._voice_track_alive else MIC_MAX
@@ -475,7 +484,7 @@ class Lap:
             self._due += BLOCK / RATE
 
     def _block(self, device: Device) -> NDArray[np.float32]:
-        self._mixer.voice(self._voice_block())
+        self._mixer.voice(self._voice_block(), self._voice_by_app)
         game, headphones = self._mixer.render()
         if headphones is not None:
             device.headphones(headphones)

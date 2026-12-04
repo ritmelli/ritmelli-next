@@ -1,0 +1,19 @@
+["effects.label"]
+en = "Voice effects"
+pt = "Efeitos de voz"
+
+["effects.none"]
+en = "No effect"
+pt = "Sem efeito"
+
+["effect.group.radio"]
+en = "Radio and speakers"
+pt = "Rádio e alto-falantes"
+
+["effect.group.ambiente"]
+en = "Ambience"
+pt = "Ambiente"
+
+["effect.group.personagem"]
+en = "Characters"
+pt = "Personagens"
