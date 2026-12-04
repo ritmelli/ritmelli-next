@@ -1,0 +1,55 @@
+name: Proof 982 (throwaway)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    name: Mutation of 982 with a long timeout
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/pull/982/merge
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked --compile-bytecode
+      - name: The mutants of each file and one run of the tests each mutant runs
+        shell: bash
+        run: |
+          git log --oneline -2
+          uv run python - HEAD^1 <<'EOF'
+          import ast, sys, time
+          from pathlib import Path
+          sys.path.insert(0, "tools/mutation")
+          import mutate
+          root = Path.cwd()
+          names = mutate.collected(root)
+          for path, lines in mutate.changed(root, sys.argv[1]).items():
+              folders = [root / f for f in Path(path).parents]
+              tests = [t for f in folders for t in sorted({p for n in names for p in f.glob(n)})]
+              count = 0
+              for _, parent, field, node in mutate.sites(ast.parse((root / path).read_bytes()), "<module>"):
+                  if lines & set(range(node.lineno, node.end_lineno + 1)):
+                      count += len([*mutate.removals(parent, field, node), *mutate.swaps(node), *mutate.entries(field, node, lines), *mutate.calls(parent, field, node), *mutate.subpatterns(node), *mutate.parts(parent, node)])
+              start = time.perf_counter()
+              failed = mutate.failure(root, tests) is not None
+              print(f"{path}: {count} mutants, {len(tests)} test files, one run {time.perf_counter() - start:.1f} s, failed={failed}", flush=True)
+          EOF
+      - name: Mutation, as the Mutation job runs it
+        shell: bash
+        run: |
+          set +e
+          date -u
+          uv run python tools/mutation/mutate.py HEAD^1
+          code=$?
+          date -u
+          echo "exit=$code"
+          exit $code
