@@ -1,12 +1,21 @@
+import pytest
+
 from ritmelli.audio import run
 from ritmelli.audio.effects import (
     FilterReaderBack,
     FilterReaderLost,
     MicRateChanged,
     SendVoicePreset,
+    VoiceByAppFailed,
     VoicePresetTaken,
 )
-from ritmelli.audio.messages import MicRate, Preset, PresetTaken, ReadersChanged
+from ritmelli.audio.messages import (
+    ChainFailed,
+    MicRate,
+    Preset,
+    PresetTaken,
+    ReadersChanged,
+)
 from ritmelli.audio.run_test import attached
 from ritmelli.audio.run_test import detached as detached
 
@@ -36,3 +45,14 @@ def test_the_filter_reader_is_lost_at_0_readers_and_back_past_0() -> None:
     for count in (1, 2, 1, 0):
         run.on_event(ReadersChanged(count=count))
     assert posted == [FilterReaderBack(), FilterReaderLost()]
+
+
+def test_a_chain_that_failed_goes_to_the_log_and_comes_back_as_voice_by_app_failed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, posted = attached()
+    run.on_event(ChainFailed())
+    assert posted == [VoiceByAppFailed()]
+    assert capsys.readouterr().err == (
+        "voice effect off: voz.dll gave a non-finite sample\n"
+    )

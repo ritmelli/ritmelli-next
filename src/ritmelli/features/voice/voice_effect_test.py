@@ -64,18 +64,22 @@ def test_the_pedal_sends_no_preset_and_starts_the_voice_changer_and_none_stops_i
     )
 
 
-def test_an_unknown_id_the_alien_with_the_pedal_or_an_effect_that_does_not_fit_refuses(
+def test_an_unknown_id_or_the_alien_with_the_pedal_refuses_and_an_unfit_one_goes_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
         "ritmelli.features.voice.ops.preset_of.effects", lambda: (UNFIT_AT_16000,)
     )
-    before = State().put(VoiceState(effect="eco", rate=16000, effects=WITH_PEDAL))
+    voice = VoiceState(effect="eco", rate=16000, effects=WITH_PEDAL)
+    before = State().put(voice)
     unknown = run(before, VoiceEffect("nope"))
     alien = run(before, VoiceEffect("alien"))
-    too_high = run(before, VoiceEffect("locutor"))
+    unfit = run(before, VoiceEffect("locutor"))
     assert unknown == Outcome(before, rejected=Rejected("voice.no_effect", name="nope"))
     assert alien == Outcome(before, rejected=Rejected("voice.no_effect", name="alien"))
-    assert too_high == Outcome(
-        before, rejected=Rejected("voice.does_not_fit", name="locutor")
+    assert unfit == Outcome(
+        State().put(replace(voice, asked="locutor")),
+        reply_on=SendVoicePreset(
+            b"", preset(UNFIT_AT_16000, 48000), lane="voice.preset"
+        ),
     )

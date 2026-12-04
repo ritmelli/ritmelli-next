@@ -14,6 +14,20 @@
 #effects [aria-pressed="true"] { border-color: var(--amber); }
 #effects [aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
 #effects [data-asked] { border-style: dashed; border-color: var(--amber-light); }
+#effects .pedal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+#effects .pedal > * { flex: 1 1 100%; }
+#effects .pedal > [data-voice] { flex-basis: 3rem; }
+#effects .display {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; min-height: 2rem;
+  padding: 4px; border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--vinyl);
+  color: var(--amber); font: 1.125rem/1 "VT323", monospace; text-align: center;
+}
+#effects .display[data-step="ready"]::after { content: "\2713"; }
+#effects .blocks { display: flex; gap: 2px; }
+#effects .blocks i { width: 6px; height: 10px; border: 1px solid; }
+#effects .blocks [data-on] { background: currentColor; }
+#effects [data-voice]::before { display: none; }
+#voice-step { top: 0; left: 0; }
 #effects .delay {
   padding: 1px 5px 2px; font: 400 8px/1.25 "Silkscreen", "Archivo", sans-serif;
   color: var(--rosewood); background: #EFE4CF;

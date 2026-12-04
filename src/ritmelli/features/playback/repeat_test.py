@@ -30,5 +30,5 @@ def test_turned_on_at_the_end_the_record_plays_again_from_0() -> None:
 
 def test_turned_off_at_the_end_the_deck_stays_as_it_is() -> None:
     assert run(ENDED, Repeat(False)) == Outcome(
-        State().put(ENDED), effects=(RepeatDeck(False),), events=KEPT
+        State().put(ENDED), effects=(RepeatDeck(False),)
     )
