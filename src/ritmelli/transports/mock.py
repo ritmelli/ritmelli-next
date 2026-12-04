@@ -12,7 +12,9 @@ from typing import Any
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.audio.voice_changer.latency import latency_ms
 from ritmelli.features.voice.ops.options import options
+from ritmelli.features.voice.ops.pedal import with_pedal
 from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Rejected, Role, State, message
 from ritmelli.kernel.codec import Json, decode
@@ -125,8 +127,9 @@ def main(args: Sequence[str]) -> int:
         return UNKNOWN
     state, run = started
     begun = State({**state.slices, **seeded.slices})
-    listed = replace(begun[VoiceState], effects=options())
-    keeper = Keeper(registry, run, begun.put(listed))
+    voice = begun[VoiceState]
+    listed = options() if voice.pedal is None else with_pedal(latency_ms)
+    keeper = Keeper(registry, run, begun.put(replace(voice, effects=listed)))
     keeper.start()
     gc.freeze()
     asyncio.run(_serve(keeper, contract(registry)))
