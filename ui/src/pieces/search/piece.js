@@ -1,6 +1,6 @@
 import { notice } from "../../notice.js";
 import { said } from "../../texts.js";
-import { paintSave, saveButton } from "../save/button.js";
+import { paintSave, saveButton, videoOf } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -188,7 +188,7 @@ export function mount(root, { send, mirror, t }) {
    */
   function row(hit, link) {
     const { ref, title, channel, thumb, duration } = hit;
-    const video = ref.startsWith("youtube:") ? ref.slice("youtube:".length) : "";
+    const video = videoOf(ref);
     const li = document.createElement("li");
     const line = made(video ? "button" : "div", "line");
     const cover = made("span", "cover");

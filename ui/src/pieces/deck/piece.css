@@ -4,6 +4,11 @@
 #deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
 #deck[data-status="error"] .status::before { background: var(--signal); }
 #deck .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#deck .save {
+  display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0; border: 0;
+  border-radius: 50%; background: none;
+}
+#deck .save svg { width: 22px; height: 22px; }
 #deck .tempo {
   display: flex; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl); color: var(--ivory-2);
   font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -43,5 +48,6 @@
 #deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
 #deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
+#deck:has(> canvas[data-drawn]) .save:not(.retry) { color: var(--ink-2); }
 @media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }

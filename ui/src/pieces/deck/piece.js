@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
+import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
 import { clock, position, since, speedAt } from "./air.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -66,6 +67,8 @@ export function mount(root, { send, mirror, t }) {
   const toggler = part("toggle");
   const next = /** @type {HTMLButtonElement} */ (part("next"));
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
+  const save = saveButton("", "");
+  part("status").after(save);
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
   const decimal = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
@@ -139,6 +142,10 @@ export function mount(root, { send, mirror, t }) {
     next.disabled = !mirror.state.queue?.items.length;
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
+    const video = videoOf(deck?.track?.ref ?? "");
+    Object.assign(save.dataset, { video, title });
+    save.hidden = !video || saveLook(mirror.state, video).look === "saved";
+    if (!save.hidden) paintSave(save, mirror.state, t);
     const text = deck?.error ? said(deck.error) : "";
     if (error.textContent !== text) error.textContent = text;
     error.hidden = !text;
@@ -165,6 +172,7 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
+  save.addEventListener("click", () => send("save", saveArgs(save)).then(told));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });
