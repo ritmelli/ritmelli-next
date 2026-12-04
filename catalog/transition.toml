@@ -1,0 +1,10 @@
+[slice]
+coming = {type = "Plan | None", default = "None"}
+done = {type = "Plan | None", default = "None"}
+stage = {type = "Literal['idle', 'waiting', 'due', 'finding', 'planning', 'armed', 'overlap']", default = "'idle'"}
+qid = {type = "str | None", default = "None"}
+armed = {type = "Armed | None", default = "None"}
+
+[type.Armed]
+entry = {type = "Entry"}
+plan = {type = "Plan"}
