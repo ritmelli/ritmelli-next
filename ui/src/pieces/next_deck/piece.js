@@ -56,6 +56,7 @@ function outgoing(mirror) {
   const { frame = 0, seconds = 0 } = playback?.anchor ?? {};
   const heard = mirror.meter;
   const status = playback?.status ?? "idle";
+  if (status !== "playing" && status !== "paused") return null;
   const now = status === "playing" && heard !== null && heard.frame >= frame ? heard.seconds : seconds;
   const since = (now - plan.start) / plan.speed;
   if (since > plan.cross - plan.at + plan.fade_out) return null;
@@ -101,6 +102,7 @@ export function mount(root, { send, mirror, t }) {
     qid = next?.qid ?? "";
     write(part("status"), t(`next_deck.status.${going ? "outgoing" : next ? "next" : "empty"}`));
     write(/** @type {Element} */ (part("marquee").firstElementChild), track?.title ?? t("next_deck.none"));
+    part("title").title = track?.title ?? "";
     const [seconds, length] = [going?.seconds ?? 0, track?.duration ?? 0];
     bar.max = String(length);
     bar.value = String(seconds);
