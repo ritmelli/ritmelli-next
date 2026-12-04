@@ -29,13 +29,19 @@ def test_the_headphones_hear_an_alive_voice_track_not_the_raw_or_effect_voice() 
     assert bench.heard() == [0.5]
 
 
-def test_once_the_voice_track_dies_the_raw_voice_is_heard_from_the_next_lap() -> None:
+def test_a_dead_voice_track_gives_the_raw_voice_and_drops_what_it_wrote_dead() -> None:
     ring, bench = with_the_voice_track_alive()
     ring.spoken = (blocks(1, 0.25),)
     bench.lap.run(0.0)
     ring.spoken, ring.voice_track_lives = (blocks(1, 0.5),), False
+    ring.voice_track_spoken = blocks(1, 0.9)
     bench.lap.run(1.0)
-    assert bench.heard() == [0.5]
+    ring.voice_track_lives = True
+    ring.voice_track_spoken = np.concatenate(
+        (ring.voice_track_spoken, blocks(12, 0.75))
+    )
+    bench.lap.run(2.0)
+    assert bench.heard() == [0.5, 0.75]
 
 
 def test_with_the_voice_track_alive_a_dry_queue_waits_again_for_12_blocks() -> None:
