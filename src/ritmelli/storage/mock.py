@@ -5,6 +5,7 @@ from ritmelli.storage.effects import (
     AudioReleased,
     DeleteAudio,
     FindAudio,
+    SaveAlbumTracks,
     SavePhones,
     SaveSettings,
     SaveShelf,
@@ -15,6 +16,7 @@ shelves: list[SaveShelf] = []
 deleted: list[DeleteAudio] = []
 released: list[AudioReleased] = []
 phones: list[SavePhones] = []
+album_tracks: list[SaveAlbumTracks] = []
 
 
 @runs(SaveSettings, rail="storage")
@@ -48,3 +50,8 @@ def audio_released(effect: AudioReleased, _emit: Emit, /) -> None:
 @runs(SavePhones, rail="storage")
 def save_phones(effect: SavePhones, _emit: Emit, /) -> None:
     phones.append(effect)
+
+
+@runs(SaveAlbumTracks, rail="storage")
+def save_album_tracks(effect: SaveAlbumTracks, _emit: Emit, /) -> None:
+    album_tracks.append(effect)

@@ -1,0 +1,15 @@
+{
+ "fixture0010": {
+  "youtube_id": "fixture0011",
+  "duration": 238,
+  "title": "Canção inventada dez",
+  "channel": "Banda Inventada"
+ },
+ "fixture0012": null,
+ "fixture0013": {
+  "youtube_id": "fixture0014",
+  "duration": null,
+  "title": "Faixa inventada treze",
+  "channel": null
+ }
+}

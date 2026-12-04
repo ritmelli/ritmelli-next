@@ -99,6 +99,7 @@ forbidden_modules =
     ritmelli.sources.mock
     ritmelli.sources.run
     ritmelli.storage.mock
+    ritmelli.storage.album_tracks
     ritmelli.storage.legacy
     ritmelli.storage.disk
     ritmelli.storage.phones

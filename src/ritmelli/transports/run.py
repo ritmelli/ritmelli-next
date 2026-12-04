@@ -74,15 +74,19 @@ def sound_setup(devices: DevicesState, data_folder: Path, /) -> SoundSetup:
     if getattr(sys, "frozen", False):
         shipped = Path(sys.executable).parent / "_internal"
         ffmpeg, abi = shipped / "bin" / "ffmpeg.exe", shipped / "microfone"
+        model = shipped / "models" / "downbeat.onnx"
+        downbeat = model if model.exists() else None
     else:
         ffmpeg = Path(shutil.which("ffmpeg") or "ffmpeg")
         abi = Path(__file__).parents[3] / "filter" / "abi"
+        downbeat = None
     return SoundSetup(
         devices.chosen_mic,
         devices.chosen_headphones or None,
         ffmpeg,
         abi / "ring.layout.json",
         data_folder / "logs" / "m1.jsonl",
+        downbeat,
     )
 
 
