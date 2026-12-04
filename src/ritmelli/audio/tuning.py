@@ -34,6 +34,11 @@ AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the so
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
+SPLICE_BLOCKS = Constant(
+    8000,
+    "blocks",
+    why="The next track decodes 75 s ahead, and slowed by the most it is stretched it plays for up to 79 s.",
+)
 WAVE_STEP_S = Constant(
     1 / 30,
     "s",
