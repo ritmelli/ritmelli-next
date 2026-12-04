@@ -3,7 +3,7 @@ from typing import Literal
 
 from ritmelli.audio.effects import Plan
 from ritmelli.features.queue.state import Entry
-from ritmelli.kernel import slice_
+from ritmelli.kernel import Event, slice_
 
 
 @dataclass(frozen=True)
@@ -22,3 +22,8 @@ class TransitionState:
     ] = "idle"
     qid: str | None = None
     armed: Armed | None = None
+
+
+@dataclass(frozen=True)
+class DeckChanged(Event, feature="transition"):
+    moved: bool

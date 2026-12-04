@@ -1,14 +1,14 @@
-from ritmelli.audio.effects import SendVoicePreset, VoicePresetTaken
+from ritmelli.audio.effects import NO_FILTER, SendVoicePreset, VoicePresetTaken
 from ritmelli.features.voice.on_voice_preset_taken import voice_preset_taken
 from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Outcome, Rejected, State, message
 
-SENT = SendVoicePreset(b"preset", lane="voice.preset")
+SENT = SendVoicePreset(b"preset", b"app", lane="voice.preset")
 
 
 def test_the_filter_refuses_the_preset_so_the_voice_goes_with_no_effect() -> None:
     asked = State().put(VoiceState(effect="robo", asked="eco"))
-    refused = voice_preset_taken(asked, VoicePresetTaken(SENT, 1))
+    refused = voice_preset_taken(asked, VoicePresetTaken(SENT, 1, "none"))
     assert refused == Outcome(
         State().put(VoiceState(effect="none")), rejected=Rejected("voice.refused")
     )
@@ -19,4 +19,31 @@ def test_the_filter_refuses_the_preset_so_the_voice_goes_with_no_effect() -> Non
 
 def test_with_nothing_asked_an_answer_of_the_filter_changes_nothing() -> None:
     marked = State().put(VoiceState(effect="eco"))
-    assert voice_preset_taken(marked, VoicePresetTaken(SENT, 0)) == Outcome(marked)
+    assert voice_preset_taken(marked, VoicePresetTaken(SENT, 0, "none")) == Outcome(
+        marked
+    )
+
+
+def test_with_no_filter_the_chain_of_the_app_marks_the_effect_and_none_enters() -> None:
+    asked = State().put(VoiceState(effect="robo", asked="eco"))
+    none = State().put(VoiceState(effect="eco", asked="none"))
+    chain = voice_preset_taken(asked, VoicePresetTaken(SENT, NO_FILTER, "chain"))
+    empty = voice_preset_taken(none, VoicePresetTaken(SENT, NO_FILTER, "none"))
+    assert (chain, empty) == (
+        Outcome(State().put(VoiceState(effect="eco"))),
+        Outcome(State().put(VoiceState(effect="none"))),
+    )
+
+
+def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() -> None:
+    asked = State().put(VoiceState(effect="robo", asked="eco"))
+    missing = [
+        voice_preset_taken(asked, VoicePresetTaken(SENT, error, "missing"))
+        for error in (NO_FILTER, 0)
+    ]
+    raw = State().put(VoiceState(effect="none"))
+    assert missing == [Outcome(raw, rejected=Rejected("voice.no_voice_dll"))] * 2
+    assert message(voice_preset_taken.__module__, "voice.no_voice_dll").text == (
+        "Ritmelli's voz.dll file is missing, so voice effects won't work on this"
+        " microphone. Your voice still reaches the game as usual. Reinstall Ritmelli."
+    )

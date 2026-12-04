@@ -17,6 +17,7 @@ from ritmelli.audio.effects import (
 )
 from ritmelli.audio.feeder import Decoder, Feed, OpenDecoder
 from ritmelli.audio.feeder_test import Frozen, Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import CHANNELS, RATE, Load
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.sound_test import Realtime, drawer
@@ -54,7 +55,9 @@ def attached(
     drawn: Callable[[str], Decoder],
     post: Emit,
 ) -> Sound:
-    sound = Sound(lambda: None, fed, drawn, 12000, Realtime(), run.on_event, None)
+    sound = Sound(
+        lambda: None, no_dll, fed, drawn, 12000, Realtime(), run.on_event, None
+    )
     run.attach(sound, post)
     request.addfinalizer(sound.stop)
     return sound

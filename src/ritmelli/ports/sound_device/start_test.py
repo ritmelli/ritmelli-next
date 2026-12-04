@@ -202,3 +202,17 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     assert (posted, no_mic) == ([DevicesNotOpened(str(error))], None)
     assert (target, voice is not None, len(closed)) == (0, True, after_opening)
     assert ours and not any(thread.is_alive() for thread in ours)
+
+
+def test_with_no_voz_dll_a_chain_is_missing_and_one_line_says_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dll, chain = mock.Mock(), mock.Mock()
+    dll.chain.side_effect = [3, chain]
+    monkeypatch.setattr(start, "voice_dll", mock.Mock(side_effect=[None, dll]))
+    missing, present = start.chain_of(), start.chain_of()
+    said = capsys.readouterr().err
+    made = (missing(b"fx"), present(b"fx"), present(b"fx"))
+    assert made == ("missing", "refused 3", chain)
+    assert said == "voice effect: no voz.dll, so only the filter runs it\n"
+    assert dll.chain.call_args_list == [mock.call(b"fx", 48000)] * 2
