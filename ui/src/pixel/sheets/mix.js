@@ -7,10 +7,17 @@
  * stands upright, and the value is the text of its output. The labels, the buttons and the text stay in the HTML;
  * the labels and the text sit over smooth metal.
  * The canvas holds no cell past the piece, so the panel leaves its last cells, right and below, to its shadow.
+ *
+ * The three meters of v0.7.0, once dressMeters() laid its layer in the window of the meters and while their faces
+ * fit in it: the panel holds the face of each, in a box of its own, with the arc, the marks of -40, -20 and -10, the
+ * red zone and the lamp of the peak, and its name under it; the layer holds the needles and their pivots. The voice
+ * meter dims while the voice is muted, and its name turns red. The layer paints again, alone, each time the piece
+ * turns a needle.
  */
 
-import { CELL, OUTLINE, SHADOW, SHADOW_SOFT, dot, rgb } from "../engine.js";
+import { CELL, OUTLINE, SHADOW, SHADOW_SOFT, dot, paint, rgb } from "../engine.js";
 import { advance, write } from "../letters.js";
+import { boxShadow, rel } from "./deck.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
 /** @import { Face } from "../letters.js" */
@@ -69,6 +76,76 @@ const TINY = {
   "%": ["#.#", "..#", ".#.", "#..", "#.#"],
 };
 
+const GAP = 4;
+const FACE_ROWS = 20;
+const NAME_ROWS = 6;
+const ROOM = 2 + FACE_ROWS + NAME_ROWS + 2;
+const ARC_TOP = 11;
+const ARC_FROM_ROW = 31.1;
+const ARC_RADIUS = 19.6;
+const PIVOT_ROW = 18.5;
+const DIM = 0.55;
+const VU = {
+  face: rgb(252, 186, 72),
+  faceTop: rgb(224, 148, 46),
+  faceLight: rgb(255, 200, 98),
+  faceBottom: rgb(255, 212, 124),
+  arc: rgb(110, 62, 28),
+  zone: rgb(222, 44, 28),
+  zoneEdge: rgb(176, 28, 18),
+  peak: rgb(255, 150, 120),
+  figures: rgb(60, 32, 20),
+  band: rgb(60, 32, 20),
+  bandLight: rgb(124, 82, 56),
+  bandShade: rgb(38, 18, 10),
+  name: rgb(246, 230, 200),
+  nameMuted: rgb(242, 115, 94),
+};
+
+/**
+ * The cells of the arc, from the middle out: how many columns each row of the arc takes.
+ * @type {readonly number[]}
+ */
+const ARC = [3, 3, 2, 2, 1, 1, 1];
+
+/**
+ * Where the needle points for each level in dBFS, in degrees from upright: the scale of the face runs from -40 to 0.
+ * @type {readonly (readonly [number, number])[]}
+ */
+const SCALE = [
+  [-45, -34.1],
+  [-40, -34.1],
+  [-30, -13.3],
+  [-20, 0],
+  [-15, 13.3],
+  [-10, 34.1],
+  [-7, 36.5],
+  [-5, 39.6],
+  [-3, 43],
+  [0, 50],
+];
+
+/**
+ * The name under each face, 6 cells high with strokes of 2: the letters of voice, music and game, in English and in
+ * Portuguese.
+ * @type {Face}
+ */
+const NAME = {
+  V: ["##.##", "##.##", "##.##", "##.##", ".###.", "..#.."],
+  O: [".###.", "##.##", "##.##", "##.##", "##.##", ".###."],
+  Z: ["#####", "...##", "..##.", ".##..", "##...", "#####"],
+  D: ["####.", "##.##", "##.##", "##.##", "##.##", "####."],
+  I: ["##", "##", "##", "##", "##", "##"],
+  S: [".####", "##...", ".###.", "...##", "...##", "####."],
+  C: [".####", "##...", "##...", "##...", "##...", ".####"],
+  J: ["...##", "...##", "...##", "...##", "##.##", ".###."],
+  G: [".####", "##...", "##.##", "##.##", "##.##", ".####"],
+  E: ["#####", "##...", "####.", "##...", "##...", "#####"],
+  A: [".###.", "##.##", "##.##", "#####", "##.##", "##.##"],
+  M: ["##...##", "###.###", "#######", "##.#.##", "##...##", "##...##"],
+  U: ["##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
+};
+
 /**
  * @param {number} a
  * @param {number} b
@@ -80,24 +157,25 @@ function grain(a, b, c = 0) {
 }
 
 /**
- * A box with an outline, its corners cut by one cell, the light on its top and left and the shade on its bottom and
- * right.
+ * A box with an outline, its corners cut in steps of `step` cells, the light on its top and left and the shade on its
+ * bottom and right.
  * @param {Brush} brush
  * @param {Box} box
  * @param {number} face
  * @param {number} light
  * @param {number} shade
+ * @param {number} [step]
  */
-function bevel(brush, { x0, y0, x1, y1 }, face, light, shade) {
+function bevel(brush, { x0, y0, x1, y1 }, face, light, shade, step = 1) {
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
       const dx = Math.min(x - x0, x1 - 1 - x), dy = Math.min(y - y0, y1 - 1 - y);
-      if (dx + dy < 1) continue;
-      if (dx + dy === 1 || dx === 0 || dy === 0) {
+      if (dx + dy < step) continue;
+      if (dx + dy === step || dx === 0 || dy === 0) {
         dot(brush, x, y, OUTLINE);
         continue;
       }
-      const lit = x - x0 === 1 || y - y0 === 1 || (dx + dy === 2 && x - x0 < 3 && y - y0 < 3);
+      const lit = x - x0 === 1 || y - y0 === 1 || (dx + dy === step + 1 && x - x0 < 3 && y - y0 < 3);
       const shaded = x1 - 1 - x === 1 || y1 - 1 - y === 1;
       dot(brush, x, y, shaded ? shade : lit ? light : face);
     }
@@ -255,6 +333,189 @@ function knob(brush, { column, top, foot, rise, value, focused }) {
   write(brush, value, TINY, Math.round(column + 0.5 - (advance(value, TINY) - 1) / 2), foot + 8, VALUE);
 }
 
+/** @param {number} color */
+const darker = (color) =>
+  rgb(((color & 255) * DIM) | 0, (((color >> 8) & 255) * DIM) | 0, (((color >> 16) & 255) * DIM) | 0, color >>> 24);
+
+/** @param {number} color */
+const same = (color) => color;
+
+/**
+ * The amber face in a box of the window, 2 cells in from its edges and 20 rows high, with the middle column and the
+ * row of the arc at each column it takes, counted from the face. The arc reaches 15 columns each side of the middle
+ * column.
+ * @param {Box} box
+ */
+function faceIn({ x0, y0, x1 }) {
+  const left = x0 + 2, right = x1 - 2, top = y0 + 2, width = right - left, middle = Math.floor(width / 2);
+  /** @type {Map<number, number>} */
+  const arc = new Map();
+  for (let x = middle - 2; x <= middle + 2; x++) arc.set(x, ARC_TOP);
+  let low = middle - 2, high = middle + 2;
+  ARC.forEach((run, i) => {
+    for (let k = 0; k < run; k++) {
+      arc.set(low - 1 - k, ARC_TOP + 1 + i);
+      arc.set(high + 1 + k, ARC_TOP + 1 + i);
+    }
+    low -= run;
+    high += run;
+  });
+  /** @param {number} x */
+  const row = (x) => /** @type {number} */ (arc.get(x));
+  return { left, right, top, bottom: top + FACE_ROWS, middle, arc, row, end: high };
+}
+
+/**
+ * The dark box of a meter with its hard shadow and its corners in steps of 2, the face with its light on top and its
+ * edges, the arc with its last 5 columns in the red zone and a darker red under the first 4 of them, the lamp of the
+ * peak past it, the marks of -40, -20 and -10 with their figures, a short mark each side of -20, and the name on the
+ * band under the face. A muted meter is darker, but for its box and its name, and its name is red.
+ * @param {Brush} brush
+ * @param {Box} box
+ * @param {string} name
+ * @param {boolean} muted
+ */
+function face(brush, box, name, muted) {
+  const { x0, y0, x1, y1 } = box;
+  const { left, right, top, bottom, middle, arc, row, end } = faceIn(box);
+  const tone = muted ? darker : same;
+  boxShadow(brush, x0, y0, x1, y1, 1, 1, 2);
+  bevel(brush, box, VU.band, VU.bandLight, VU.bandShade, 2);
+  for (let y = top; y < bottom; y++) {
+    for (let x = left; x < right; x++) {
+      const ex = Math.min(x - left, right - 1 - x), ey = Math.min(y - top, bottom - 1 - y);
+      if (ex + ey < 1) continue;
+      const color = y === top || x === left ? VU.faceTop
+        : y === bottom - 1 || x === right - 1 ? VU.faceBottom
+        : y <= top + 1 ? VU.faceLight : VU.face;
+      dot(brush, x, y, tone(color));
+    }
+  }
+  const zone = end - 4;
+  for (const [x, y] of arc) dot(brush, left + x, top + y, tone(x < zone ? VU.arc : VU.zone));
+  for (let x = zone; x < end; x++) dot(brush, left + x, top + row(x) + 1, tone(VU.zoneEdge));
+  const peak = { x: left + end + 1, y: top + row(end) - 4 };
+  dot(brush, peak.x, peak.y, tone(VU.peak));
+  dot(brush, peak.x + 1, peak.y, tone(VU.zone));
+  dot(brush, peak.x, peak.y + 1, tone(VU.zone));
+  dot(brush, peak.x + 1, peak.y + 1, tone(VU.zoneEdge));
+  const apart = 11;
+  /**
+   * @param {number} x
+   * @param {string} figures
+   */
+  const mark = (x, figures) => {
+    const y = row(x), dx = x - middle, out = dx / Math.hypot(dx, y + 0.5 - ARC_FROM_ROW);
+    const lean = Math.abs(out) > 0.3 ? Math.sign(out) : 0;
+    dot(brush, left + x, top + y - 1, tone(VU.arc));
+    dot(brush, left + x + lean, top + y - 2, tone(VU.arc));
+    const from = left + Math.round(x + lean + 0.5 - (advance(figures, TINY) - 1) / 2), above = top + y - 8;
+    write(brush, figures, TINY, from, above + 5, tone(VU.figures));
+    dot(brush, from - 3, above + 2, tone(VU.figures));
+    dot(brush, from - 2, above + 2, tone(VU.figures));
+  };
+  mark(middle - apart, "40");
+  mark(middle, "20");
+  mark(middle + apart, "10");
+  for (const x of [middle - 4, middle + 4]) dot(brush, left + x, top + row(x) - 1, tone(VU.arc));
+  const text = name.toUpperCase(), width = advance(text, NAME) - 1;
+  const baseline = bottom + Math.ceil((y1 - 2 - bottom - NAME_ROWS) / 2) + NAME_ROWS;
+  write(brush, text, NAME, Math.round((x0 + x1 - width) / 2), baseline, muted ? VU.nameMuted : VU.name);
+}
+
+/**
+ * The angle of the needle on the face, in degrees from upright, for a level in dBFS from -40 to 0.
+ * @param {number} level
+ */
+function pointing(level) {
+  const next = SCALE.findIndex(([at]) => level <= at);
+  const [[from, fromAngle], [to, toAngle]] = [SCALE[next - 1], SCALE[next]];
+  return fromAngle + ((toAngle - fromAngle) * (level - from)) / (to - from);
+}
+
+/**
+ * The cells a sampled line crosses, each once, with no cell that only turns a corner.
+ * @param {readonly [number, number][]} points
+ */
+function path(points) {
+  /** @type {[number, number][]} */
+  const crossed = [];
+  for (const [x, y] of points) {
+    const last = crossed.at(-1), column = Math.floor(x), line = Math.floor(y);
+    if (!last || last[0] !== column || last[1] !== line) crossed.push([column, line]);
+  }
+  /** @type {[number, number][]} */
+  const kept = [];
+  crossed.forEach((here, i) => {
+    const before = kept.at(-1), after = crossed[i + 1];
+    const turn = before && after && Math.abs(before[0] - after[0]) === 1 && Math.abs(before[1] - after[1]) === 1;
+    if (turn && (here[0] === before[0] || here[1] === before[1])) return;
+    kept.push(here);
+  });
+  return kept;
+}
+
+/**
+ * The needle of a meter at an angle of the piece, which spreads -50 to 0 dBFS over -50 to 50 degrees, turned to the
+ * scale of the face, from its pivot to 1 cell past the arc. Under -41 dBFS it rests, lying in steps of 2 and 3 past
+ * -40, short of the arc. Then the pivot: a dome of 5 and 3 cells on the bottom of the face.
+ * @param {Brush} brush
+ * @param {Box} box
+ * @param {number} angle
+ * @param {boolean} muted
+ */
+function needle(brush, box, angle, muted) {
+  const { left, top, bottom, middle, arc } = faceIn(box);
+  const tone = muted ? darker : same;
+  const level = -50 + 50 * Math.pow((angle + 50) / 100, 1 / 1.6);
+  const pivot = { x: left + middle + 0.5, y: top + PIVOT_ROW };
+  const turn = (pointing(Math.max(-40, level)) * Math.PI) / 180;
+  const tip = {
+    x: pivot.x + ARC_RADIUS * Math.sin(turn),
+    y: top + ARC_FROM_ROW - ARC_RADIUS * Math.cos(turn),
+  };
+  const resting = level < -41;
+  const length = Math.hypot(tip.x - pivot.x, tip.y - pivot.y) + 1.2 - (resting ? 1.5 : 0);
+  const lean = resting ? -Math.atan(2.5) : Math.atan2(tip.x - pivot.x, -(tip.y - pivot.y));
+  /** @type {[number, number][]} */
+  const points = [];
+  for (let q = 0; q <= length + 1e-9; q += 0.1) {
+    points.push([pivot.x + q * Math.sin(lean), pivot.y - q * Math.cos(lean)]);
+  }
+  const cells = path(points);
+  /** @param {[number, number]} cell */
+  const near = ([x, y]) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => arc.get(x - left + dx) === y - top + dy));
+  while (resting && near(/** @type {[number, number]} */ (cells.at(-1)))) cells.pop();
+  for (const [x, y] of cells) dot(brush, x, y, tone(OUTLINE));
+  const dome = left + middle;
+  for (let k = 0; k < 2; k++) {
+    for (let x = dome - 2 + k; x <= dome + 2 - k; x++) {
+      dot(brush, x, bottom - 1 - k, tone(x === dome - 2 + k ? VU.bandLight : VU.band));
+    }
+  }
+}
+
+/**
+ * The box of each meter in the window of the meters, in the cells of `origin`, 4 cells apart and in the middle, with
+ * the element of the meter. None while the meters have no layer of needles, or while a face and its name do not fit
+ * in the height of the window, as when the piece.css sets the meters beside Mute voice.
+ * @param {HTMLElement} piece
+ * @param {DOMRect} origin
+ */
+function windows(piece, origin) {
+  const strip = piece.querySelector(".meters:has(> .needles)");
+  if (!strip) return [];
+  const { x0, y0, x1, y1 } = rel(/** @type {HTMLElement} */ (strip), origin);
+  if (y1 - y0 < ROOM) return [];
+  const meters = /** @type {NodeListOf<HTMLElement>} */ (strip.querySelectorAll(".meter"));
+  const width = Math.floor((x1 - x0 - GAP * (meters.length - 1)) / meters.length);
+  const first = x0 + Math.floor((x1 - x0 - width * meters.length - GAP * (meters.length - 1)) / 2);
+  return [...meters].map((meter, i) => {
+    const left = first + i * (width + GAP);
+    return { meter, box: { x0: left, y0, x1: left + width, y1 } };
+  });
+}
+
 /**
  * @param {HTMLElement} piece
  * @returns {Sheet}
@@ -291,9 +552,54 @@ export function mixer(piece) {
     wallShadow(brush, width, height);
     panel(brush, width, height, split, [...texts, ...values]);
     for (const [x, y] of [[3, 3], [width - 8, 3], [3, height - 8], [width - 8, height - 8]]) screw(brush, x, y);
+    for (const { meter, box } of windows(piece, origin)) {
+      face(brush, box, /** @type {string} */ (meter.dataset.name), meter.hasAttribute("data-muted"));
+    }
     for (const fader of faders) {
       rail(brush, fader);
       knob(brush, fader);
     }
   };
+}
+
+/**
+ * The angle the piece turned the needle of a meter to, in steps of half a degree.
+ * @param {HTMLElement} meter
+ */
+function turned(meter) {
+  const { a, b } = new DOMMatrixReadOnly(/** @type {HTMLElement} */ (meter.querySelector(".needle")).style.transform);
+  return Math.round((Math.atan2(b, a) * 360) / Math.PI) / 2;
+}
+
+/**
+ * Lays the layer of the needles in the window of the meters of the piece and gives each meter the name its face
+ * shows. The layer paints again each time the piece turns a needle or mutes the voice, and when the window changes
+ * size; it hides while the faces do not fit, and the meters of the piece show instead.
+ * @param {HTMLElement} piece
+ * @param {readonly string[]} names
+ */
+export function dressMeters(piece, names) {
+  const strip = /** @type {HTMLElement} */ (piece.querySelector(".meters"));
+  const meters = /** @type {NodeListOf<HTMLElement>} */ (strip.querySelectorAll(".meter"));
+  const layer = Object.assign(document.createElement("span"), { className: "needles" });
+  meters.forEach((meter, i) => {
+    meter.dataset.name = names[i];
+  });
+  strip.append(layer);
+  const draw = () => {
+    layer.hidden = !windows(piece, strip.getBoundingClientRect()).length;
+    if (layer.hidden) return;
+    paint(layer, (brush) => {
+      for (const { meter, box } of windows(piece, strip.getBoundingClientRect())) {
+        needle(brush, box, turned(meter), meter.hasAttribute("data-muted"));
+      }
+    });
+  };
+  const watcher = new MutationObserver(draw);
+  for (const meter of meters) {
+    watcher.observe(meter, { attributeFilter: ["data-muted"] });
+    watcher.observe(/** @type {HTMLElement} */ (meter.querySelector(".needle")), { attributeFilter: ["style"] });
+  }
+  new ResizeObserver(draw).observe(strip);
+  draw();
 }
