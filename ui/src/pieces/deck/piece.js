@@ -39,7 +39,7 @@ sheet.href = new URL("piece.css", import.meta.url).href;
 document.head.append(sheet);
 
 /** @param {EventTarget | null} target */
-function elsewhere(target) {
+export function elsewhere(target) {
   if (document.querySelector("dialog[open], :popover-open")) return true;
   if (!(target instanceof Element)) return false;
   if (target.closest("textarea, select, [contenteditable='true']")) return true;

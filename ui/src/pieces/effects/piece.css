@@ -1,0 +1,15 @@
+#effects, #effects .half { display: grid; gap: 12px; align-content: start; }
+#effects .group { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: 6px; }
+#effects h3 {
+  grid-column: 1 / -1; font-size: .6875rem; font-weight: 600; letter-spacing: .08em; line-height: 1.2;
+  text-transform: uppercase; color: var(--ivory-2);
+}
+#effects button {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px;
+  border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--rosewood-2);
+  font-size: .75rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
+}
+#effects button::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vinyl); }
+#effects [aria-pressed="true"] { border-color: var(--amber); }
+#effects [aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+#effects [data-asked] { border-style: dashed; border-color: var(--amber-light); }
