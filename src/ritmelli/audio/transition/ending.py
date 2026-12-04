@@ -20,6 +20,11 @@ def unzipped(levels: BlockLevels) -> NDArray[np.float64]:
     return np.array(levels).reshape(len(levels), 3).T
 
 
+def smoothed(rms: NDArray[np.float64]) -> NDArray[np.float64]:
+    db = 20 * np.log10(np.maximum(rms, 1e-6))
+    return np.convolve(np.pad(db, 25, mode="edge"), np.ones(51) / 51, mode="valid")
+
+
 def ending(levels: BlockLevels) -> Ending | None:
     starts, frames, rms = unzipped(levels)
     sound = np.flatnonzero(rms > SILENCE)
@@ -27,8 +32,7 @@ def ending(levels: BlockLevels) -> Ending | None:
         return None
     last = sound[-1]
     end = float(starts[last] + frames[last] / RATE)
-    db = 20 * np.log10(np.maximum(rms[: last + 1], 1e-6))
-    smooth = np.convolve(np.pad(db, 25, mode="edge"), np.ones(51) / 51, mode="valid")
+    smooth = smoothed(rms[: last + 1])
     usual = np.percentile(smooth, 90)
     drop = np.flatnonzero(smooth >= usual - FADE_DB)[-1]
     below = np.flatnonzero(smooth[drop:] < usual - LOW_DB)

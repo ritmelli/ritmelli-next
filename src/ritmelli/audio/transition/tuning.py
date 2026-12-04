@@ -23,3 +23,63 @@ LOW_DB = Constant(
 HEADROOM_S = Constant(
     0.3, "s", why="A plan comes in only while its handover is still this far ahead."
 )
+DJ_BEATS = Constant(
+    16,
+    "beats",
+    why="Four bars: with no body measured, a quiet next track comes in this many"
+    " beats of the outgoing one before the bass swap.",
+)
+DJ_MIN_BEATS = Constant(
+    8,
+    "beats",
+    why="A quiet intro comes in under the outgoing track early enough for its body"
+    " to land on the bass swap, in steps of a bar, and never later than this.",
+)
+DJ_MAX_BEATS = Constant(
+    32, "beats", why="A quiet intro never comes in earlier than this many beats."
+)
+DJ_MAX_S = Constant(
+    24.0,
+    "s",
+    why="Nor longer than this before the bass swap: a longer intro comes in from"
+    " inside itself, a whole number of bars before its body.",
+)
+BODY_DB = Constant(
+    3.0,
+    "dB",
+    why="The body of a track, what comes after its intro, starts where the level"
+    " comes this close to its usual level.",
+)
+BODY_STAYS_S = Constant(
+    2.0, "s", why="And stays there this long: a lone hit of the intro is no body."
+)
+BODY_MAX_S = Constant(
+    45.0,
+    "s",
+    why="A body found later than this after the start sits too near the end of"
+    " what is decoded of the next track.",
+)
+END_CUT_S = Constant(
+    1.0,
+    "s",
+    why="In a hard ending on the beat, the next track comes in at most this long"
+    " before the sound ends: what a volume transition plays is not cut.",
+)
+HARD_TAIL_S = Constant(
+    3.0,
+    "s",
+    why="In a hard ending on the beat, a tail under LOW_DB this short after the drop"
+    " is the echo of the last hit, left behind. A longer one is quiet music.",
+)
+LOW_INTRO_BEATS = Constant(
+    8,
+    "beats",
+    why="In a hard ending on the beat, a quiet next track that reaches its body only"
+    " this many beats after its start comes in under the outgoing one, as in a fade.",
+)
+LOW_INTRO_S = Constant(
+    2.0,
+    "s",
+    why="A next track this long under LOW_DB from its start comes in underneath."
+    " One heard from its start comes in at the swap, or it plays voice over voice.",
+)
