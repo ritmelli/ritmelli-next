@@ -20,3 +20,9 @@ SNARE_SWAP = Constant(2.0, "times", why="Harder by this, halves agreeing: snare 
 MODEL_FRAMES_PER_S = Constant(
     50, "frames/s", why="The frame rate the downbeat model was trained on."
 )
+MODEL_LEAD = Constant(
+    0.038, "s", why="The beats of the model land this much after those of the onsets."
+)
+MODEL_STEADY = Constant(
+    0.9, "ratio", why="Steady beats have this share of their gaps near the median gap."
+)

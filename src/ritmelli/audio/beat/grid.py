@@ -76,16 +76,16 @@ def _by_snare(
     return (strongest, peak) if tied and each else None
 
 
-def _decides(hits: Curve) -> bool:
+def decides(hits: Curve) -> bool:
     return bool(hits.min() <= KICK_DECIDES * hits.max())
 
 
 def _kick_side(mono: Mono, rate: int, lag: float, at: float) -> tuple[float, bool]:
     sides = np.array([at, (at + lag / 2) % lag])
     hits = scores(smooth(onsets(mono, rate, KICK_HZ)), lag, sides)
-    if not _decides(hits):
+    if not decides(hits):
         hits = scores(smooth(percussive_bass(mono, rate)), lag, sides)
-    if not _decides(hits):
+    if not decides(hits):
         return at, False
     return float(sides[int(np.argmax(hits))]), True
 

@@ -34,6 +34,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows audio d
 
 UMC = "IN 1 (BEHRINGER UMC 404HD 192k)"
 FFMPEG = Path("ffmpeg.exe")
+MODEL = Path("downbeat.onnx")
 
 
 class Mapping:
@@ -66,6 +67,7 @@ class Pc:
         self.target_of_mic = mock.Mock(side_effect=[target])
         self.start_volume = mock.Mock(return_value=mock.Mock())
         self.watch = mock.Mock(return_value=mock.Mock())
+        self.analysis = mock.Mock()
         for name, fake in vars(self).items():
             monkeypatch.setattr(start, name, fake)
         monkeypatch.setattr(start, "_opened", None)
@@ -103,7 +105,9 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     pc = Pc(monkeypatch, mapping, opened, 123)
     posted, load = list[Event](), LoadDeck("a.webm", 0.0, False, None)
     before = set(threading.enumerate())
-    stop = start.start(posted.append, SoundSetup("in 1", "out 1", FFMPEG, layout, None))
+    stop = start.start(
+        posted.append, SoundSetup("in 1", "out 1", FFMPEG, layout, None, MODEL)
+    )
     request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     run.load_deck(load, posted.append)
@@ -114,7 +118,7 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     target, voice = int(mapping.record["alvo"][0]), opened.device.voice()
     [(active_mic, post)] = [each.args for each in pc.start_volume.call_args_list]
     [(read, told)] = [each.args for each in pc.watch.call_args_list]
-    active = active_mic()
+    active, used = active_mic(), list(pc.analysis.mock_calls)
     stop()
     with pytest.raises(RuntimeError, match=r"^the sound is not started$"):
         start.reopen("in 1", "out 1")
@@ -130,7 +134,7 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     assert isinstance(posted[2], DeckStarted) and posted[2].of is load
     at_12_khz = encoded(columns(music(0.5).mean(axis=1), 12000))
     assert drawn == [WaveformDrawn(DrawWaveform("b.webm"), at_12_khz)]
-    assert (target, voice) == (123, None)
+    assert (target, voice, used) == (123, None, [mock.call.use(FFMPEG, MODEL)])
     assert len(seen) == 1 and not seen[0] & ours
     sd = sys.modules["sounddevice"]
     assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", "out 1", 8)]
@@ -140,8 +144,8 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     ring = mock.call(mapping.layout.map, mapping.layout.size)
     assert pc.open_existing.call_args_list == [ring]
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1
-    stops = pc.start_volume.return_value.call_count
-    assert (active, post, stops) == (UMC, posted.append, 1)
+    stops = pc.start_volume.return_value.call_count, pc.analysis.close.call_count
+    assert (active, post, stops) == (UMC, posted.append, (1, 1))
 
 
 def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
@@ -152,7 +156,9 @@ def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
 ) -> None:
     opened, log = voiced(lambda: None), tmp_path / "m1.jsonl"
     Pc(monkeypatch, None, opened, 0)
-    stop = start.start(list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log))
+    stop = start.start(
+        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None)
+    )
     request.addfinalizer(stop)
     assert until(lambda: played() >= RATE // 5)
     meter = run.meter()
@@ -169,7 +175,9 @@ def test_a_ring_of_another_version_is_closed_and_its_failure_is_an_m1_line(
 ) -> None:
     mapping, log = Mapping(layout, 1), tmp_path / "m1.jsonl"
     pc = Pc(monkeypatch, mapping, voiced(lambda: None), 123)
-    stop = start.start(list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log))
+    stop = start.start(
+        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None)
+    )
     request.addfinalizer(stop)
     assert until(log.exists)
     stop()
@@ -192,7 +200,7 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     pc = Pc(monkeypatch, mapping, *((opened, error) if after_opening else (error, 123)))
     posted = list[Event]()
     before = set(threading.enumerate())
-    stop = start.start(posted.append, SoundSetup(UMC, None, FFMPEG, layout, None))
+    stop = start.start(posted.append, SoundSetup(UMC, None, FFMPEG, layout, None, None))
     request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     assert until(lambda: played() >= RATE // 5)
