@@ -12,6 +12,7 @@ from ritmelli.features.playback.ops.stopped import stopped
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.ops.went_ahead import went_ahead
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import (
     Command,
     Constant,
@@ -42,4 +43,9 @@ class Skip(Command):
             return Outcome(state, rejected=Rejected("queue.empty"))
         state, read = retire(state)
         state, effects = stopped(state)
-        return Outcome(state, effects=(*read, *effects), result=Stopped(stopped=True))
+        return Outcome(
+            state,
+            effects=(*read, *effects),
+            events=(DeckChanged(moved=True),),
+            result=Stopped(stopped=True),
+        )
