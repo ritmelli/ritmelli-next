@@ -17,5 +17,5 @@ def mic_rate_changed(state: State, event: MicRateChanged, /) -> Outcome[Result]:
         data = preset_of(chosen, voice.rate)
     except DoesNotFit:
         chosen, data = "none", b""
-    sent = SendVoicePreset(data, lane="voice.preset")
+    sent = SendVoicePreset(data, preset_of(chosen, 48000), lane="voice.preset")
     return Outcome(state.put(replace(voice, asked=chosen)), effects=(sent,))

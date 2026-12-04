@@ -2,6 +2,7 @@ import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
 import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
+import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { mount as queue } from "../pieces/queue/piece.js";
@@ -17,7 +18,7 @@ import { dress } from "./desk-pixel.js";
 
 const AREAS = {
   top: ["search", "pairing", "devices", "shutdown"],
-  turntable: ["deck", "visor"],
+  turntable: ["deck", "next_deck", "visor"],
   receiver: ["mix", "effects"],
   wall: ["queue", "shelf"],
 };
@@ -50,6 +51,7 @@ export function mount(root, tools) {
   devices(places.devices, tools);
   effects(places.effects, tools);
   mix(places.mix, tools);
+  nextDeck(places.next_deck, tools);
   offline(places.offline, tools);
   pairing(places.pairing, tools);
   queue(places.queue, tools);

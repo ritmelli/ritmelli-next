@@ -62,6 +62,27 @@
   .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
 }
 
+/* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk
+   of v0.7.0: the turntable column takes two decks and the visor runs under both. The deck on air moves to the other
+   side at each handover, while the next deck has data-left. Elsewhere the next deck is hidden. */
+@media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  .desk {
+    --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest)) * 1.25), 1100px);
+    grid-template-columns: calc(2 * var(--deck-w) + 20px) minmax(0, 1fr);
+  }
+  .desk > .turntable {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
+    gap: 0 20px; align-content: start;
+  }
+  .desk > .turntable:has(> #next_deck[data-left]) { grid-template-areas: "next deck" "visor visor"; }
+  .desk #deck { grid-area: deck; }
+  .desk #next_deck { grid-area: next; }
+  .desk #visor { grid-area: visor; }
+}
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
+  .desk #next_deck { display: none; }
+}
+
 /* Under 900 px the desk is one column, with no art. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf > h2, #queue h2, #queue .empty) > canvas { display: none; }

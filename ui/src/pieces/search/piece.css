@@ -31,10 +31,10 @@
 }
 #search .save, #search .queue, #search .back {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
-  background: none; color: var(--ivory-2);
+  background: none;
 }
+#search .queue, #search .back { color: var(--ivory-2); }
 #search li svg, #search .back svg { width: 22px; height: 22px; }
-#search .saved { color: var(--amber); }
 @media (hover: hover) {
   #search button.line:hover, #search .save:not(:disabled):hover, #search .queue:hover, #search .back:hover {
     background: rgba(255, 240, 220, .06);

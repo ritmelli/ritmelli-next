@@ -122,6 +122,14 @@ jobs:
           $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
           if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
           "the exe has $manifest"
+      - name: The DirectML in the exe
+        shell: powershell
+        run: |
+          $dll = Get-Item dist\ritmelli\_internal\onnxruntime\capi\DirectML.dll -ErrorAction SilentlyContinue
+          if (-not $dll) { throw 'the exe has no _internal\onnxruntime\capi\DirectML.dll' }
+          "DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
+          (Select-String dist\TERCEIROS.txt -Pattern '^  DirectML ').Line
+          "dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
       - name: The page in the exe
         shell: powershell
         run: |
@@ -143,7 +151,7 @@ jobs:
         run: |
           $broken = New-Item -ItemType Directory "$env:RUNNER_TEMP\no-filter-dll"
           Copy-Item dist\ritmelli $broken -Recurse
-          Copy-Item dist\TERCEIROS.txt $broken
+          Copy-Item dist\TERCEIROS.txt, dist\voices.iss, dist\voices-license.txt $broken
           Remove-Item "$broken\ritmelli\_internal\microfone\micfx.dll"
           & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /Q "/DVersion=$env:VERSION" "/DApp=$broken\ritmelli" "/O$broken" "/FRitmelli-$env:VERSION-no-filter-dll-setup" /DTestBuild installer\ritmelli.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }

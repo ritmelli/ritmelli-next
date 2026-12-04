@@ -2,17 +2,21 @@ from ritmelli.audio.effects import PauseDeck
 from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.ops.started import NowPlaying, started
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 
 ONE = Track("mock:one", "One")
 NOW = NowPlaying("mock:one", "One")
+CHANGED = DeckChanged(moved=True)
 
 
 def test_started_plays_the_deck_from_the_anchor_it_gives_and_names_the_track() -> None:
     loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 30.0), starting=True)
     playing = PlaybackState(ONE, "playing", anchor=Anchor(7, 30.0))
     assert started(State().put(loading), 7, 30.0) == Outcome(
-        State().put(playing), events=(DeckHeard("mock:one", 30.0, True),), result=NOW
+        State().put(playing),
+        events=(DeckHeard("mock:one", 30.0, True), CHANGED),
+        result=NOW,
     )
 
 
@@ -20,7 +24,7 @@ def test_a_deck_paused_while_it_loaded_stays_paused_and_pauses_the_sound() -> No
     held = PlaybackState(ONE, "paused", anchor=Anchor(0, 42.0), starting=True)
     paused = PlaybackState(ONE, "paused", anchor=Anchor(7, 42.0))
     assert started(State().put(held), 7, 42.0) == Outcome(
-        State().put(paused), effects=(PauseDeck(),), result=NOW
+        State().put(paused), effects=(PauseDeck(),), events=(CHANGED,), result=NOW
     )
 
 
