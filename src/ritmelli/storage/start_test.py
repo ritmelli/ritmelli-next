@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 import ritmelli.features
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.devices.state import DevicesState
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.mix.state import MixState
@@ -17,6 +17,7 @@ from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.kernel.state import visible
+from ritmelli.sources.effects import AlbumTrack
 from ritmelli.storage.legacy import folder
 from ritmelli.storage.start import load
 
@@ -24,6 +25,17 @@ FIXTURES = Path(__file__).with_name("legacy") / "fixtures"
 REGISTRY = discover(ritmelli.features)
 HASH = "5ed165843af4bcce319be85f499ff5dd389f1673904b8509a75e27b82274cee0"
 MIC = "Microfone (Áudio USB inventado)"
+TEN = AlbumTrack(
+    "youtube:fixture0011", "Canção inventada dez", "Banda Inventada", None, 238
+)
+LOOKED_UP = (
+    VideoAlbumTrack("youtube:fixture0010", TEN),
+    VideoAlbumTrack("youtube:fixture0012", None),
+    VideoAlbumTrack(
+        "youtube:fixture0013",
+        AlbumTrack("youtube:fixture0014", "Faixa inventada treze", None, None, None),
+    ),
+)
 
 
 @pytest.mark.parametrize("beside", [[], ["Ritmelli/logs"]])
@@ -134,7 +146,7 @@ def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_h
         ),
     )
     assert (state[AutoplayState], state[WindowState], state[TelemetryState]) == (
-        AutoplayState(on=True),
+        AutoplayState(on=True, looked_up=LOOKED_UP),
         WindowState(welcome_seen=True),
         TelemetryState(choice="on", text_version="2"),
     )

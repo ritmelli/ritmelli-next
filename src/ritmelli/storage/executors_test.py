@@ -11,6 +11,7 @@ RAIL_OF = {
     effects.DeleteAudio: "storage",
     effects.AudioReleased: "storage",
     effects.SavePhones: "storage",
+    effects.SaveAlbumTracks: "storage",
 }
 FEATURE_OF = {
     effects.AudioFound: None,
