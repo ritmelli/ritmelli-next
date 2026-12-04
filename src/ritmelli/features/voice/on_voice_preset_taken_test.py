@@ -1,7 +1,8 @@
 from ritmelli.audio.effects import NO_FILTER, SendVoicePreset, VoicePresetTaken
 from ritmelli.features.voice.on_voice_preset_taken import voice_preset_taken
-from ritmelli.features.voice.state import VoiceState
+from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.kernel import Outcome, Rejected, State, message
+from ritmelli.ports.voice_changer.effects import StopVoiceChanger
 
 SENT = SendVoicePreset(b"preset", b"app", lane="voice.preset")
 
@@ -46,4 +47,19 @@ def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() ->
     assert message(voice_preset_taken.__module__, "voice.no_voice_dll").text == (
         "Ritmelli's voz.dll file is missing, so voice effects won't work on this"
         " microphone. Your voice still reaches the game as usual. Reinstall Ritmelli."
+    )
+
+
+def test_with_no_filter_the_pedal_stops_the_voice_changer_and_says_it_needs_the_filter() -> (
+    None
+):
+    listening = Pedal(("deep", "high"), "listening", 0.5)
+    asked = State().put(
+        VoiceState(effect="eco", asked="voice-changer", pedal=listening)
+    )
+    refused = voice_preset_taken(asked, VoicePresetTaken(SENT, NO_FILTER, "none"))
+    assert refused == Outcome(
+        State().put(VoiceState(pedal=Pedal(("deep", "high")))),
+        effects=(StopVoiceChanger(lane="voice.changer"),),
+        rejected=Rejected("voice.changer.filter"),
     )
