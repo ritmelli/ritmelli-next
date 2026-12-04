@@ -1,0 +1,28 @@
+from dataclasses import replace
+
+from ritmelli.audio.effects import AdoptDeck, RepeatDeck
+from ritmelli.features.library.state import DeckHeard
+from ritmelli.features.playback.ops.started import NowPlaying
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.ops.no_retries import no_retries
+from ritmelli.kernel import Outcome, State
+
+
+def handed(
+    state: State, track: Track, frame: int, seconds: float, /
+) -> Outcome[NowPlaying]:
+    before = state[PlaybackState]
+    anchor = Anchor(frame, seconds)
+    deck = replace(
+        before, track=track, status="playing", error=None, repeat=False, anchor=anchor
+    )
+    unrepeat = (RepeatDeck(False),) if before.repeat else ()
+    adopted = AdoptDeck(lane="deck.load")
+    heard = DeckHeard(track.ref, seconds, True)
+    now = NowPlaying(track.ref, track.title)
+    return Outcome(
+        no_retries(state.put(deck)),
+        effects=(*unrepeat, adopted),
+        events=(heard,),
+        result=now,
+    )
