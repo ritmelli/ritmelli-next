@@ -1,0 +1,130 @@
+name: Proof builds 1092
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Proof build ${{ matrix.version }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        version: ["0.900.1", "0.900.2"]
+    env:
+      VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ac9c4b65d478d6bb514dccc5a99b10c631031bf0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - uses: ./.github/actions/inno-setup
+      - name: Freeze
+        shell: powershell
+        run: |
+          # the ui step writes this file into ui/src, and the exe goes without it: "The page in the exe" checks that
+          $null = New-Item -ItemType File ui\src\contract.d.ts
+          installer\build.ps1 -Version $env:VERSION -Channel test
+      - name: The exe
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path dist\ritmelli\ritmelli.exe).Path
+          $info = (Get-Item $exe).VersionInfo
+          if ($info.ProductName -ne 'Ritmelli' -or $info.ProductVersion -ne $env:VERSION) { throw "the exe says $($info.ProductName) $($info.ProductVersion)" }
+          $runw = (Select-String installer\bootloader\bin\FONTE.txt -Pattern '^([0-9a-f]{64})  runw\.exe$').Matches[0].Groups[1].Value
+          $venv = "$env:LOCALAPPDATA\ritmelli-next-build\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel"
+          if ((Get-FileHash "$venv\runw.exe" -Algorithm SHA256).Hash -ne $runw) { throw 'the runw.exe of the venv is not the one in FONTE.txt' }
+          # a mode must not show a window, leave a process listening on a port, or create a file in LOCALAPPDATA\Ritmelli;
+          # the rest of LOCALAPPDATA does not count: other processes on the runner, such as Visual Studio telemetry, write there
+          $watcher = [IO.FileSystemWatcher]::new($env:LOCALAPPDATA)
+          $watcher.IncludeSubdirectories = $true
+          $null = Register-ObjectEvent $watcher Created -SourceIdentifier created
+          function Exits($code, $arguments) {
+            $watcher.EnableRaisingEvents = $true
+            # not by the shell, which writes its own caches in LOCALAPPDATA
+            $start = [Diagnostics.ProcessStartInfo]::new($exe, $arguments)
+            $start.UseShellExecute = $false
+            $started = Get-Date
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $p = [Diagnostics.Process]::Start($start)
+            $window = $false
+            while (-not $p.WaitForExit(20)) {
+              # the handle reads as null, which is -ne 0, when the exe exits between the two calls
+              $p.Refresh(); $window = $window -or [long]$p.MainWindowHandle -ne 0
+              if ($clock.Elapsed.TotalSeconds -ge 5) { $p.Kill(); throw "ritmelli.exe $arguments still runs after 5 s; window: $window" }
+            }
+            $seconds = $clock.Elapsed.TotalSeconds
+            Start-Sleep -Milliseconds 500
+            $watcher.EnableRaisingEvents = $false
+            $files = @(Get-Event -SourceIdentifier created -ErrorAction SilentlyContinue | ForEach-Object { if ($_.SourceEventArgs.Name -match '^Ritmelli(\\|$)') { $_.SourceEventArgs.FullPath }; Remove-Event -EventIdentifier $_.EventIdentifier })
+            $ports = @(Get-NetTCPConnection -State Listen | Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).StartTime -ge $started } | ForEach-Object LocalPort)
+            "ritmelli.exe $arguments exited with $($p.ExitCode) in $seconds s; window: $window; new ports: $ports; new files: $files"
+            if ($p.ExitCode -ne $code -or $seconds -ge 5 -or $window -or $ports -or $files) { throw "ritmelli.exe $arguments should exit with $code in under 5 s and leave nothing" }
+          }
+          Exits 2 '--nao-existe'
+          $json = Join-Path $env:RUNNER_TEMP 'describe.json'
+          Exits 0 "--describe `"$json`""
+          $described = (Get-Content $json -Raw | ConvertFrom-Json).version
+          if ($described -ne $env:VERSION) { throw "--describe wrote the version $described" }
+          $contract = Join-Path (Resolve-Path dist).Path 'contract.json'
+          Exits 0 "--contract `"$contract`""
+      - name: Build info
+        shell: powershell
+        run: |
+          $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\ritmelli-next-build"
+          # from the describe.json the exe wrote in the step above
+          uv run --no-sync python installer\build_info.py "$env:RUNNER_TEMP\describe.json" dist\build-info.json dist\ritmelli\ritmelli.exe "dist\Ritmelli-$env:VERSION-setup.exe"
+          if ($LASTEXITCODE -ne 0) { throw "build_info.py exited with $LASTEXITCODE" }
+          Get-Content dist\build-info.json
+          $sources = Get-Content dist\ritmelli\_internal\microfone\micfx.sources -Raw
+          if ((Get-Content dist\build-info.json -Raw | ConvertFrom-Json).filter_sources -ne $sources) { throw "filter_sources is not the micfx.sources $sources" }
+      - name: The contract of the exe is the one of the source
+        shell: powershell
+        run: |
+          $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\ritmelli-next-build"
+          uv run --no-sync python -m ritmelli.app --contract "$env:RUNNER_TEMP\contract.json"
+          if ($LASTEXITCODE -ne 0) { throw "the --contract of the source exited with $LASTEXITCODE" }
+          uv run --no-sync python installer\build_info.py contract dist\contract.json "$env:RUNNER_TEMP\contract.json"
+          if ($LASTEXITCODE -ne 0) { throw "build_info.py contract exited with $LASTEXITCODE" }
+      - name: The voice effects in the exe
+        shell: powershell
+        run: |
+          [Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $source = (git -c core.quotepath=off ls-files ':(glob)src/ritmelli/features/voice/effects/*.toml' | Split-Path -Leaf | Sort-Object) -join ' '
+          $exe = (Get-ChildItem dist\ritmelli\_internal\ritmelli\features\voice\effects\*.toml -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ' '
+          if ($exe -ne $source) { throw "the exe has the voice effects '$exe', not '$source'" }
+      - name: The voice manifest in the exe
+        shell: powershell
+        run: |
+          $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
+          if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
+          "the exe has $manifest"
+      - name: The DirectML in the exe
+        shell: powershell
+        run: |
+          $dll = Get-Item dist\ritmelli\_internal\onnxruntime\capi\DirectML.dll -ErrorAction SilentlyContinue
+          if (-not $dll) { throw 'the exe has no _internal\onnxruntime\capi\DirectML.dll' }
+          "DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
+          (Select-String dist\TERCEIROS.txt -Pattern '^  DirectML ').Line
+          "dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
+      - name: The page in the exe
+        shell: powershell
+        run: |
+          $source = (git ls-files ui/index.html ui/src | Sort-Object) -join ' '
+          $page = Get-ChildItem dist\ritmelli\_internal\ui -Recurse -File -Name -ErrorAction SilentlyContinue
+          $exe = ($page | ForEach-Object { 'ui/' + $_.Replace('\', '/') } | Sort-Object) -join ' '
+          if ($exe -ne $source) { throw "the exe has the page files '$exe', not '$source'" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: build-${{ env.VERSION }}
+          path: |
+            dist/build-info.json
+            dist/contract.json
+            dist/ritmelli/ritmelli.exe
+            dist/Ritmelli-${{ env.VERSION }}-setup.exe
+          if-no-files-found: error
