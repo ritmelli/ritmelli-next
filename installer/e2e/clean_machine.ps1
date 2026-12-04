@@ -70,10 +70,11 @@ try {
   Install $setup 7 $log 'C:\Ritmelli'
   $diff = @(Compare-State $before (Read-State $app) '') -notmatch '^hook'
   $refused = Select-String -LiteralPath $log -Pattern 'unprotected folder: C:\\Ritmelli: .* is outside' -Quiet
-  if ($diff -or (Test-Path 'C:\Ritmelli') -or (Test-Path "$env:ProgramFiles\Ritmelli*") -or -not $refused) {
-    $diff; throw 'with /DIR=C:\Ritmelli, the setup changed the lines above, made a folder, or did not say why it refused'
+  $fetched = Select-String -LiteralPath $log -Pattern ' voices: downloading ' -Quiet
+  if ($diff -or $fetched -or (Test-Path 'C:\Ritmelli') -or (Test-Path "$env:ProgramFiles\Ritmelli*") -or -not $refused) {
+    $diff; throw 'with /DIR=C:\Ritmelli, the setup changed the lines above, made a folder, downloaded a voice file, or did not say why it refused'
   }
-  'with /DIR=C:\Ritmelli, the setup exited with 7 and changed nothing'
+  'with /DIR=C:\Ritmelli, the setup exited with 7, downloaded no voice file and changed nothing'
   $log = Join-Path $logs 'first.log'
   Install $setup 0 $log $app
   Test-Voices $log $voiceFiles.Path 'the first setup'
@@ -88,12 +89,14 @@ try {
   $log = Join-Path $logs 'second.log'
   Install $setup 0 $log
   Test-Voices $log $spoiled.Path "the second setup, with $($spoiled.Label) spoiled,"
+  if (Test-Path -LiteralPath $old) { throw "the second setup left $old, a release that left the voice manifest" }
+  "the second setup removed $old, a release that left the voice manifest"
   $entry = Get-ItemProperty -LiteralPath $Is1
   $firewall = Get-NetFirewallRule -DisplayName $Rule -ErrorAction SilentlyContinue | ForEach-Object {
     "$($_.Direction) $($_.Action) $($_.Enabled) $($_.Profile) $(($_ | Get-NetFirewallApplicationFilter).Program)"
   }
   $there = @("$app\_internal\microfone\micfx.dll", "$app\microfone\micfx.dll", "$app\LICENSE.txt", "$app\TERCEIROS.txt") + $kept
-  $left = @("$app\bin", $old, $Links[1], "$env:ProgramFiles\Ritmelli") + $gone
+  $left = @("$app\bin", $Links[1], "$env:ProgramFiles\Ritmelli") + $gone
   $found = [ordered]@{
     DisplayName = $entry.DisplayName; DisplayVersion = $entry.DisplayVersion
     InstallLocation = $entry.InstallLocation; UninstallString = $entry.UninstallString
@@ -133,7 +136,7 @@ try {
   $diff = @(Compare-State $hold (Read-Voices) '')
   $why = Select-String -LiteralPath $log -Pattern ' voices: not downloaded: ' | Select-Object -First 1
   if ($diff -or -not $why) { $diff; throw 'with GitHub cut, the setup changed the lines above, or exited with 1 for another reason' }
-  'with GitHub cut, the setup exited with 1 and changed neither ritmelli.exe nor a voice file: ' + ($why.Line -replace 'https?://\S+', '<url>')
+  'with GitHub cut, the setup exited with 1 and changed neither ritmelli.exe nor a voice file: ' + $why.Line
 
   $log = Join-Path $logs 'uninstall.log'
   $ran = @(Invoke-Uninstall $app $log)

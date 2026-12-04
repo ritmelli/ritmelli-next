@@ -240,79 +240,61 @@ begin
   else begin
     Path := ExpandConstant('{app}\vozes\') + FileName;
     Result := not FileExists(Path) or (CompareText(GetSHA256OfFile(Path), Sha256) <> 0);
-    if Result then begin
-      Log('voices: missing ' + FileName);
-      VoicesSeen.Add('missing|' + FileName);
-    end else
+    if Result then
+      VoicesSeen.Add('missing|' + FileName)
+    else
       VoicesSeen.Add('there|' + FileName);
   end;
-end;
-
-// The field N, from 0, of 'tag|name|sha256'
-function VoiceField(S: String; N: Integer): String;
-var
-  I: Integer;
-begin
-  for I := 1 to N do
-    S := Copy(S, Pos('|', S) + 1, Length(S));
-  if Pos('|', S) > 0 then
-    S := Copy(S, 1, Pos('|', S) - 1);
-  Result := S;
 end;
 
 // Downloads to {tmp}, as voices-<tag>-<name>, each file of VoicesList that is missing, checked
 // by its sha256: on the download page, or straight in silence. '' when they came; else, why not
 function DownloadVoices: String;
 var
-  List: TStringList;
-  S, Tag, Name, Sha256, Url: String;
+  Lines, Fields: TArrayOfString;
+  Tag, Name, Sha256, Url: String;
   I, N: Integer;
 begin
   Result := '';
-  List := TStringList.Create;
   try
-    try
-      S := '{#VoicesList}';
-      StringChangeEx(S, ';', #13#10, True);
-      List.Text := S;
-      if not WizardSilent then
-        VoicesPage.Clear;
-      N := 0;
-      for I := 0 to List.Count - 1 do begin
-        Tag := VoiceField(List[I], 0);
-        Name := VoiceField(List[I], 1);
-        Sha256 := VoiceField(List[I], 2);
-        if VoiceMissing(Tag + '\' + Name, Sha256) then begin
-          Url := '{#VoicesUrl}/' + Tag + '/' + Name;
-          Log('voices: downloading ' + Tag + '\' + Name);
-          if WizardSilent then
-            DownloadTemporaryFile(Url, 'voices-' + Tag + '-' + Name, Sha256, nil)
-          else
-            VoicesPage.Add(Url, 'voices-' + Tag + '-' + Name, Sha256);
-          N := N + 1;
-        end;
+    Lines := StringSplit('{#VoicesList}', [';'], stExcludeEmpty);
+    if not WizardSilent then
+      VoicesPage.Clear;
+    N := 0;
+    for I := 0 to GetArrayLength(Lines) - 1 do begin
+      Fields := StringSplit(Lines[I], ['|'], stAll);
+      Tag := Fields[0];
+      Name := Fields[1];
+      Sha256 := Fields[2];
+      if VoiceMissing(Tag + '\' + Name, Sha256) then begin
+        Url := '{#VoicesUrl}/' + Tag + '/' + Name;
+        Log('voices: downloading ' + Tag + '\' + Name);
+        if WizardSilent then
+          DownloadTemporaryFile(Url, 'voices-' + Tag + '-' + Name, Sha256, nil)
+        else
+          VoicesPage.Add(Url, 'voices-' + Tag + '-' + Name, Sha256);
+        N := N + 1;
       end;
-      if (N > 0) and not WizardSilent then begin
-        VoicesPage.Show;
-        try
-          VoicesPage.Download;
-        finally
-          VoicesPage.Hide;
-        end;
-      end;
-    except
-      Result := GetExceptionMessage;
     end;
-  finally
-    List.Free;
+    if (N > 0) and not WizardSilent then begin
+      VoicesPage.Show;
+      try
+        VoicesPage.Download;
+      finally
+        VoicesPage.Hide;
+      end;
+    end;
+  except
+    Result := GetExceptionMessage;
   end;
 end;
 
 // On the click of Install, and at the same point in silence, before anything changes: first the
-// destination, then the voices that are missing. A refused destination downloads nothing and
-// reads nothing in {app}\vozes: with the window, the setup stays on the Ready page; in silence,
-// PrepareToInstall refuses it again and exits with 7. Voices that do not come keep the setup on
-// the Ready page, and in silence it exits with 1, with the app before whole
+// destination, then the voices that are missing. A refused destination downloads nothing: with
+// the window, the setup stays on the Ready page; in silence, the Check of each voice line of
+// [Files] still reads {app}\vozes, and PrepareToInstall refuses it again and exits with 7. Voices
+// that do not come keep the setup on the Ready page, and in silence it exits with 1, with the app
+// before whole
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Reason: String;
