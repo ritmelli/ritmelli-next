@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
+import { clock, position, since, speedAt } from "./air.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -10,11 +11,13 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
+const SAME_SPEED = 0.0005;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
 };
-const MARKUP = `<p class="status"></p>
+const MARKUP = `<div class="head"><p class="status"></p>
+<p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p></div>
 <h2 class="title"><span class="marquee"></span></h2>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -34,14 +37,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
 sheet.href = new URL("piece.css", import.meta.url).href;
 document.head.append(sheet);
-
-/** @param {number} seconds */
-function clock(seconds) {
-  const whole = Math.floor(seconds);
-  const [hours, minutes] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60)];
-  const rest = String(whole % 60).padStart(2, "0");
-  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
-}
 
 /** @param {EventTarget | null} target */
 function elsewhere(target) {
@@ -70,6 +65,13 @@ export function mount(root, { send, mirror, t }) {
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const toggler = part("toggle");
   const next = /** @type {HTMLButtonElement} */ (part("next"));
+  const [tempo, speedPart] = ["tempo", "speed"].map(part);
+  const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
+  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const noBpm = decimal.format(10).replace(/\d/g, "-");
   let named = "";
   let seen = "";
   let settle = 0;
@@ -91,17 +93,23 @@ export function mount(root, { send, mirror, t }) {
     line.animate(frames, { duration: total * 1000, iterations: Infinity });
   }
 
-  function position() {
+  function pace() {
     const deck = mirror.state.playback;
-    const { frame = 0, seconds = 0 } = deck?.anchor ?? {};
-    const heard = mirror.meter;
-    const live = deck?.status === "playing" && heard !== null && heard.frame >= frame;
-    return Math.min(live ? heard.seconds : seconds, deck?.track?.duration ?? 0);
+    const { coming, done } = mirror.state.transition ?? {};
+    const record = mirror.state.library?.shelf.find((each) => deck?.track?.ref === `shelf:${each.id}`);
+    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? record?.tempo?.start ?? record?.tempo?.end;
+    const shift = done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0;
+    const sign = shift > 0 ? "+" : "-";
+    const speed = Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`;
+    const shown = bpm ? decimal.format(bpm) : noBpm;
+    if (bpmPart.textContent !== shown) bpmPart.textContent = shown;
+    if (speedPart.textContent !== speed) speedPart.textContent = speed;
   }
 
   function tick() {
+    if (!tempo.hidden) pace();
     if (dragging) return;
-    const seconds = position();
+    const seconds = position(mirror);
     const text = clock(seconds);
     if (elapsed.textContent !== text) elapsed.textContent = text;
     if (bar.valueAsNumber !== seconds) bar.value = String(seconds);
@@ -149,6 +157,8 @@ export function mount(root, { send, mirror, t }) {
   }
 
   for (const name of ["previous", "next", "shuffle", "repeat"]) part(name).title = t(`deck.${name}`);
+  part("unit").textContent = t("deck.bpm");
+  tempo.hidden = !root.closest(".desk");
   bar.setAttribute("aria-label", t("deck.position"));
   part("previous").addEventListener("click", () => send("previous", {}).then(told));
   next.addEventListener("click", () => send("skip", {}).then(told));
