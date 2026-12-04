@@ -241,6 +241,10 @@ export function mount(root, { send, mirror, t }) {
     if (!text) input.focus();
     else if (fresh(text)) look(text);
   });
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || document.activeElement !== input) return;
+    if (!pick("form").contains(/** @type {Node} */ (event.target))) input.blur();
+  }, true);
   input.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();
   });
