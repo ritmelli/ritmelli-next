@@ -63,6 +63,10 @@
   .desk #shelf:has(> canvas) { padding-bottom: 32px; }
   .desk #shelf:has(> canvas) > :is(h2, .records, .empty) { margin-inline: 24px 20px; }
   .desk #shelf:has(> canvas[data-drawn]) .play { border-radius: 0; background: none; }
+  .desk #shelf:has(> canvas[data-drawn]) .key {
+    position: static; justify-self: start; padding: 0 4px; border: 1.5px solid var(--ink); border-radius: 2px;
+    font-weight: 700; color: var(--ink); background: #F8F1E4;
+  }
   .desk #queue:has(> canvas) {
     width: calc(366px + round(down, 100% - 366px, 20px)); min-height: 248px; padding: 28px 38px 42px 34px;
   }
