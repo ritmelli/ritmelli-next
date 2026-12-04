@@ -27,3 +27,35 @@ MEAN_BLOCKS = Constant(
     "blocks",
     why="The powers the match compares are means of about 2 blocks of 10 ms.",
 )
+PAST_S = Constant(1.0, "s", why="The past the content model hears before a batch.")
+CROSSFADE = Constant(
+    240,
+    "frames",
+    why="5 ms where a batch passes into the next, so the seam is not heard.",
+)
+PITCH_S = Constant(1.0, "s", why="The pitch model hears the last second.")
+FREEZE = Constant(
+    20, "blocks", why="The age at which the content and the pitch of a block freeze."
+)
+ENCODER_WINDOW = Constant(
+    334, "blocks", why="The window the voice's encoder was exported for."
+)
+DECODER_LEFT = Constant(
+    12, "blocks", why="The decoder hears this much before the batch it speaks."
+)
+DECODER_RIGHT = Constant(
+    12, "blocks", why="The decoder hears this much after the batch it speaks."
+)
+PAUSE = Constant(
+    50,
+    "blocks",
+    why="A pause this long starts a phrase: the silence before it spoils the voice.",
+)
+MARGIN = Constant(20, "blocks", why="A phrase keeps this much of the pause before it.")
+SHORTEST = Constant(64, "blocks", why="The shortest phrase the encoder hears.")
+SPEECH_SPREAD = Constant(
+    6, "blocks", why="A block this near a pitched one is speech, not a pause."
+)
+SEED = Constant(
+    7, "seed", why="The noise of a batch comes from it and the number of the batch."
+)
