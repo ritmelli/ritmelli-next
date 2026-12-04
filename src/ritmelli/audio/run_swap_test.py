@@ -12,6 +12,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import (
     DeckEnded,
     DeckStarted,
@@ -52,7 +53,9 @@ class Mixed(Recorded):
         self.deck = Taken(4)
         self.inbox, self.outbox = deque[AudioCommand](), deque[AudioEvent]()
         levels = Levels(0.5)
-        self.mixer = Mixer([self.deck], levels, self.inbox, self.outbox, {}, *TUNING)
+        self.mixer = Mixer(
+            [self.deck], Splice(0), levels, self.inbox, self.outbox, {}, *TUNING
+        )
         self.feeder = Feeder(self.deck, clicks, 4, 4)
         self.posted: list[Event] = []
         run.attach(self, self.posted.append)
