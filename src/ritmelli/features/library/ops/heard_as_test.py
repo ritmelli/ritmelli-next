@@ -11,6 +11,6 @@ from ritmelli.kernel import State
 def test_the_listen_of_the_stream_goes_on_as_the_record(
     listened: str, after: str
 ) -> None:
-    start = State().put(LibraryState(listen_ref=listened, listen_left=12.0))
-    heard = LibraryState(listen_ref=after, listen_left=12.0)
+    start = State().put(LibraryState(listen_ref=listened))
+    heard = LibraryState(listen_ref=after)
     assert heard_as(start, "mock:two", "shelf:two") == State().put(heard)

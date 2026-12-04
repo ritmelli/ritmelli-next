@@ -55,7 +55,7 @@ def test_the_old_copy_goes_and_another_deck_stays(deck: PlaybackState) -> None:
 def test_the_deck_on_the_stream_asks_for_the_file_of_its_record(
     status: Literal["playing", "paused"],
 ) -> None:
-    start = State().put(PlaybackState(Track("mock:two", "Two"), status, anchor=AT))
+    start = State().put(PlaybackState(Track("mock:two", "Two"), status))
     assert downloaded(start, TWO) == Outcome(
         start.put(LibraryState(shelf=(RECORD,))),
         effects=(SaveShelf((RECORD,), (AudioFile("two", "two.mock"),)),),

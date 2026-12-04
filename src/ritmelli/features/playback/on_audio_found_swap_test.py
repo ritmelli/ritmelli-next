@@ -27,9 +27,9 @@ def _start(deck: PlaybackState, /) -> State:
 
 
 def test_the_deck_on_the_stream_goes_on_from_the_file_with_its_anchor() -> None:
-    start = _start(PlaybackState(STREAM, "playing", repeat=True, anchor=AT))
+    start = _start(PlaybackState(STREAM, "playing", anchor=AT))
     track = Track("shelf:two", "Two", 180.0, "Mock", "thumb")
-    deck = PlaybackState(track, "playing", repeat=True, anchor=AT)
+    deck = PlaybackState(track, "playing", anchor=AT)
     heard = LibraryState((ONE, TWO), DOWNLOADS, listen_ref="shelf:two")
     assert audio_found(start, FOUND) == Outcome(
         start.put(deck).put(heard),
@@ -41,9 +41,9 @@ def test_the_deck_on_the_stream_goes_on_from_the_file_with_its_anchor() -> None:
 @pytest.mark.parametrize(
     ("deck", "transition"),
     [
-        (PlaybackState(Track("mock:one", "one"), "playing", anchor=AT), "idle"),
-        (PlaybackState(STREAM, "ended", anchor=AT), "idle"),
-        (PlaybackState(STREAM, "playing", anchor=AT), "overlap"),
+        (PlaybackState(Track("mock:one", "one"), "playing"), "idle"),
+        (PlaybackState(STREAM, "ended"), "idle"),
+        (PlaybackState(STREAM, "playing"), "overlap"),
     ],
 )
 def test_another_track_an_ended_one_or_an_overlap_stays_on_the_deck(
