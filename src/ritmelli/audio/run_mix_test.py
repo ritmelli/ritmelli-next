@@ -13,6 +13,7 @@ from ritmelli.audio.effects import (
     SilenceQuickSounds,
 )
 from ritmelli.audio.feeder_test import music
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import DuckGame, MonitorMusic, QuickSoundPlay, Tone
 from ritmelli.audio.quick_sound_test import Endless
 from ritmelli.audio.run_deck_cases_test import Bench
@@ -39,7 +40,7 @@ def test_a_quick_sound_that_ends_at_its_seconds_comes_back_with_its_tag() -> Non
 
     endless = Endless()
     sound = Sound(
-        lambda: None, endless, drawer(), 12000, Realtime(), run.on_event, None
+        lambda: None, no_dll, endless, drawer(), 12000, Realtime(), run.on_event, None
     )
     run.attach(sound, post)
     asked = PlayQuickSound("a.webm", 0.051, "shelf:7")

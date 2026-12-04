@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from ritmelli.audio.messages import ByApp
 from ritmelli.kernel import Effect, Event
+
+NO_FILTER = -1
 
 
 @dataclass(frozen=True)
@@ -143,18 +146,44 @@ class DeckEnded(Event, feature="queue"):
 
 
 @dataclass(frozen=True)
+class MarkDeck(Effect):
+    """DeckMarked comes once, at the block in which the deck plays second `seconds` of
+    its track, or at its next block when it is already past it. A paused deck waits. A
+    new MarkDeck replaces the one before, and a LoadDeck, a SeekDeck or a StopDeck takes
+    it away. It never comes on an empty deck, nor when the track ends first."""
+
+    seconds: float
+
+
+@dataclass(frozen=True)
+class DeckMarked(Event):
+    """The deck reaches the second of the MarkDeck in `of` in the block at `frame` of
+    the sound, or was already past it."""
+
+    of: MarkDeck
+    frame: int
+
+
+@dataclass(frozen=True)
 class SendVoicePreset(Effect):
-    """The sound writes the preset of the voice effect to the ring, for the filter."""
+    """The sound writes `data`, the preset of the voice effect, to the ring, for the
+    filter. With no ring, it runs `app`, the same effect at 48 kHz, through voz.dll,
+    for the headphones."""
 
     data: bytes
+    app: bytes
 
 
 @dataclass(frozen=True)
 class VoicePresetTaken(Event):
-    """The filter answered the preset with error: 0 is taken."""
+    """The filter answered the preset with error: 0 is taken. With no ring, the sound
+    answers at once with NO_FILTER. `by_app` says what the app does with the voice:
+    `chain` runs it through the chain of `app`, `missing` would and has no voz.dll,
+    `none` runs nothing."""
 
     of: SendVoicePreset
     error: int
+    by_app: ByApp
 
 
 @dataclass(frozen=True)

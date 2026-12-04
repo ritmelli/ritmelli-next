@@ -14,9 +14,12 @@ icon = os.path.join(SPECPATH, "ritmelli.ico")
 filter_build = os.path.join(SPECPATH, os.pardir, "filter", "apo", "saida")
 filter_files = [(os.path.join(filter_build, name), "microfone") for name in ("micfx.dll", "voz.dll", "micfx.sources")]
 filter_files += [(os.path.join(SPECPATH, os.pardir, "filter", "abi", "ring.layout.json"), "microfone")]
-data = collect_data_files("ritmelli", includes=["**/messages.toml", "features/voice/effects/*.toml"])
+data = collect_data_files(
+    "ritmelli", includes=["**/messages.toml", "features/voice/effects/*.toml", "ports/voice_changer/voices.json"]
+)
 data += collect_data_files("ytmusicapi")
 data += [(os.path.join(SPECPATH, "vendor", name), "bin") for name in ("deno.exe", "ffmpeg.exe")]
+data += [(os.path.join(SPECPATH, "vendor", "downbeat.onnx"), "models")]
 ui = os.path.join(SPECPATH, os.pardir, "ui")
 page = Tree(os.path.join(ui, "src"), prefix=os.path.join("ui", "src"), excludes=["contract.d.ts"])
 pytest_ini = configparser.ConfigParser()

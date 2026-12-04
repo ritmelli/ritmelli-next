@@ -20,15 +20,17 @@ def test_an_effect_sends_its_preset_at_the_rate_of_the_microphone() -> None:
     before = VoiceState(effect="robo", rate=44100)
     assert run(before, VoiceEffect("eco")) == Outcome(
         State().put(VoiceState(effect="robo", rate=44100, asked="eco")),
-        reply_on=SendVoicePreset(preset(ECHO, 44100), lane="voice.preset"),
+        reply_on=SendVoicePreset(
+            preset(ECHO, 44100), preset(ECHO, 48000), lane="voice.preset"
+        ),
     )
 
 
 def test_none_replaces_an_effect_asked_in_its_lane_and_its_answer_marks_none() -> None:
     first = run(VoiceState(effect="robo"), VoiceEffect("eco"))
-    empty = SendVoicePreset(b"", lane="voice.preset")
+    empty = SendVoicePreset(b"", b"", lane="voice.preset")
     second = run(first.state, SENT)
-    taken = voice_preset_taken(second.state, VoicePresetTaken(empty, 0))
+    taken = voice_preset_taken(second.state, VoicePresetTaken(empty, 0, "none"))
     assert second == Outcome(
         State().put(VoiceState(effect="robo", asked="none")), reply_on=empty
     )

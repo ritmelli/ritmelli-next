@@ -6,6 +6,7 @@ from ritmelli.audio.effects import (
     DeckEnded,
     DeckFailed,
     DeckHandedOver,
+    DeckMarked,
     DeckMoved,
     DeckPaused,
     DeckResumed,
@@ -15,6 +16,7 @@ from ritmelli.audio.effects import (
     DuckMusic,
     Grid,
     LoadDeck,
+    MarkDeck,
     MuteVoice,
     PauseDeck,
     Plan,
@@ -107,6 +109,11 @@ def seek_deck(effect: SeekDeck, emit: Emit, /) -> None:
     emit(DeckMoved(effect, 0, effect.seconds))
 
 
+@runs(MarkDeck, rail="sound")
+def mark_deck(effect: MarkDeck, emit: Emit, /) -> None:
+    emit(DeckMarked(effect, 0))
+
+
 @runs(ReadPosition, rail="sound")
 def read_position(effect: ReadPosition, emit: Emit, /) -> None:
     emit(PositionRead(effect, 0.0))
@@ -119,7 +126,7 @@ def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
 
 @runs(SendVoicePreset, rail="sound")
 def send_voice_preset(effect: SendVoicePreset, emit: Emit, /) -> None:
-    emit(VoicePresetTaken(effect, 0))
+    emit(VoicePresetTaken(effect, 0, "none"))
 
 
 @runs(DrawWaveform, rail="general")
