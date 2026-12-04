@@ -45,3 +45,23 @@ pt = "Limpar a fila?"
 ["queue.cancel"]
 en = "Cancel"
 pt = "Cancelar"
+
+["queue.added"]
+en = "Added to the queue: {title}"
+pt = "Na fila: {title}"
+
+["queue.plays_next"]
+en = "Plays next: {title}"
+pt = "Toca a seguir: {title}"
+
+["queue.playing"]
+en = "Playing: {title}"
+pt = "Tocando: {title}"
+
+["queue.open"]
+en = "Open"
+pt = "Abrir"
+
+["queue.cleared"]
+en = "Queue cleared."
+pt = "Fila limpa."

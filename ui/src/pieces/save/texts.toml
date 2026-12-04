@@ -13,3 +13,7 @@ pt = "Na prateleira: {title}"
 ["save.button.retry"]
 en = "Retry download: {title}"
 pt = "Tentar baixar novamente: {title}"
+
+["save.started"]
+en = "Downloading to the shelf."
+pt = "Baixando para a prateleira."

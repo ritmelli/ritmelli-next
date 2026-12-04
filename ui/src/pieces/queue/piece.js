@@ -1,4 +1,4 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { cover } from "../cover.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
 
@@ -120,9 +120,10 @@ export function mount(root, { send, mirror, t }) {
     last = "";
     draw();
   };
-  const told = async (/** @type {Promise<Reply>} */ sent) => {
+  const told = async (/** @type {Promise<Reply>} */ sent, done = "") => {
     const reply = await sent.catch(() => null);
     if (reply && !reply.ok) notice(reply.error);
+    if (reply?.ok && done) noticeDone(done);
     return Boolean(reply?.ok);
   };
   const onCross = (/** @type {Element} */ pressed) => {
@@ -140,7 +141,7 @@ export function mount(root, { send, mirror, t }) {
     if (!pressed || !qid) return;
     if (pressed.classList.contains("play")) told(send("play_queued", { qid }));
     if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
-    if (pressed.classList.contains("save")) told(send("save", saveArgs(pressed)));
+    if (pressed.classList.contains("save")) told(send("save", saveArgs(pressed)), t("save.started"));
   });
   list.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
@@ -191,7 +192,7 @@ export function mount(root, { send, mirror, t }) {
     asked.showModal();
   });
   asked.addEventListener("close", () => {
-    if (asked.returnValue === "yes") told(send("clear", {}));
+    if (asked.returnValue === "yes") told(send("clear", {}), t("queue.cleared"));
   });
   autoplay.addEventListener("click", () => {
     told(send("autoplay", { on: !mirror.state.autoplay?.on }));

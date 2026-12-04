@@ -68,7 +68,7 @@
   .desk :is(#shelf, #queue):has(> canvas) { position: relative; }
   .desk :is(#shelf, #queue) > canvas { z-index: -1; }
   .desk #shelf:has(> canvas) { padding-bottom: 32px; }
-  .desk #shelf:has(> canvas) > :is(h2, .records, .empty) { margin-inline: 24px 20px; }
+  .desk #shelf:has(> canvas) > :is(h2, .records, .empty, .continue) { margin-inline: 24px 20px; }
   .desk #shelf:has(> canvas[data-drawn]) .play { border-radius: 0; background: none; }
   .desk #shelf:has(> canvas[data-drawn]) .key {
     position: static; justify-self: start; padding: 0 4px; border: 1.5px solid var(--ink); border-radius: 2px;
