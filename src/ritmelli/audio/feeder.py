@@ -285,7 +285,6 @@ class Feeder:
         return reading.prepared
 
     def _fill(self, reading: Reading, limit: int) -> bool:
-        self._serve(reading)
         waiting = reading.waiting
         while waiting and self._put(reading.feed.generation, waiting[0], limit):
             waiting.popleft()
