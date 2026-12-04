@@ -28,6 +28,10 @@ def _device_of(name: str) -> str:
     return name
 
 
+def devices_of(names: Sequence[str]) -> list[str]:
+    return list(dict.fromkeys(map(_device_of, names)))
+
+
 def _put_on_all() -> mic_check.Report | None:
     app = Path(sys.executable).parent
     dll = app / "_internal" / "microfone" / "micfx.dll"
@@ -115,7 +119,7 @@ def _change(action: str, task: bool, result_file: str | None) -> int:
         result = {"ok": False, "erro": f"{type(error).__name__}: {error}"}
     if report is not None:
         result["conferencia"] = report.summary
-        result["aparelhos"] = list(dict.fromkeys(map(_device_of, report.silent)))
+        result["aparelhos"] = devices_of(report.silent)
     code = 1
     try:
         if result_file:
@@ -132,9 +136,10 @@ def main(args: Sequence[str]) -> int:
     parser.add_argument("action", choices=(*MIC_ACTIONS, "estado", "confere"))
     parser.add_argument("--tarefa", action="store_true")
     parser.add_argument("--saida")
+    parser.add_argument("--aparelho", action="append")
     options = parser.parse_args(args)
     if options.action == "confere":
-        print(json.dumps(mic_check.run()))
+        print(json.dumps(mic_check.run(options.aparelho)))
     elif options.action == "estado":
         for endpoint, name, device in mic_slots.microphones(active_only=True):
             mark = "filter" if mic_slots.has_filter(endpoint) else "no filter"

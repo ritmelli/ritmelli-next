@@ -69,3 +69,14 @@ class RunMicSetup(Effect):
 class MicSetupEnded(Event):
     of: RunMicSetup
     error: str | None
+
+
+@dataclass(frozen=True)
+class CheckDevices(Effect):
+    only_recorded: bool
+
+
+@dataclass(frozen=True)
+class DevicesChecked(Event):
+    of: CheckDevices
+    silent: tuple[str, ...]

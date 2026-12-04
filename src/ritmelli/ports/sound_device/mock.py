@@ -1,5 +1,7 @@
 from ritmelli.kernel import Emit, runs
 from ritmelli.ports.sound_device.effects import (
+    CheckDevices,
+    DevicesChecked,
     DevicesFailed,
     DevicesOpened,
     MicSetupEnded,
@@ -28,3 +30,8 @@ def open_devices(effect: OpenDevices, emit: Emit, /) -> None:
 @runs(RunMicSetup, rail="devices")
 def run_mic_setup(effect: RunMicSetup, emit: Emit, /) -> None:
     emit(MicSetupEnded(effect, None))
+
+
+@runs(CheckDevices, rail="devices")
+def check_devices(effect: CheckDevices, emit: Emit, /) -> None:
+    emit(DevicesChecked(effect, ()))
