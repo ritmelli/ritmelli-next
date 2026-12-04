@@ -7,6 +7,11 @@ on = {type = "bool", default = "True", shown = ["phone"]}
 refused = {type = "tuple[str, ...]", default = "()"}
 analyzed = {type = "tuple[VideoTempo, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
+looked_up = {type = "tuple[VideoAlbumTrack, ...]", default = "()"}
+
+[type.VideoAlbumTrack]
+ref = {type = "str"}
+track = {type = "AlbumTrack | None"}
 
 [type.VideoTempo]
 ref = {type = "str"}

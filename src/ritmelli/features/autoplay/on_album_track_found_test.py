@@ -3,11 +3,12 @@ from dataclasses import replace
 import pytest
 
 from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import AlbumTrack, AlbumTrackFound, FindAlbumTrack, Hit
+from ritmelli.storage.effects import SaveAlbumTracks
 
 CLIP = "youtube:clip0000001"
 TITLE = "Artist - Song (Official Video)"
@@ -22,6 +23,7 @@ QUEUE = QueueState(items=(CHOSEN, OTHER, VIDEO, LAST), next_qid=5)
 ASKED = FindAlbumTrack(Hit(CLIP, TITLE, 275.0, "ArtistVEVO", THUMB), "video")
 PLAYED = State().put(replace(QUEUE, played=(ALBUM,)))
 GONE = State().put(replace(QUEUE, items=(CHOSEN, OTHER, LAST)))
+EARLIER = VideoAlbumTrack("youtube:earlier0001", None)
 
 
 def found(cover: str | None, /) -> AlbumTrackFound:
@@ -32,11 +34,14 @@ def found(cover: str | None, /) -> AlbumTrackFound:
 def test_the_album_track_takes_the_place_of_the_similar_video_which_then_stays_out(
     cover: str | None, thumb: str
 ) -> None:
-    start = State().put(QUEUE)
+    start = State().put(QUEUE).put(AutoplayState(looked_up=(EARLIER,)))
     album = Entry("q3", ALBUM, "Song", 238.0, "Artist", thumb, similar=True)
     swapped = replace(QUEUE, items=(CHOSEN, OTHER, album, LAST))
-    after = start.put(swapped).put(AutoplayState(refused=(CLIP,)))
-    assert swap_for_album_track(start, found(cover)) == Outcome(after)
+    looked_up = (EARLIER, VideoAlbumTrack(CLIP, found(cover).track))
+    autoplay = AutoplayState(refused=(CLIP,), looked_up=looked_up)
+    after = start.put(swapped).put(autoplay)
+    saved = SaveAlbumTracks(looked_up)
+    assert swap_for_album_track(start, found(cover)) == Outcome(after, effects=(saved,))
 
 
 @pytest.mark.parametrize(
@@ -47,17 +52,22 @@ def test_the_album_track_takes_the_place_of_the_similar_video_which_then_stays_o
         (GONE, found(COVER)),
     ],
 )
-def test_no_album_track_one_that_played_or_an_entry_gone_from_the_queue_changes_nothing(
+def test_no_album_track_one_that_played_or_an_entry_gone_leaves_the_queue_and_is_kept(
     start: State, event: AlbumTrackFound
 ) -> None:
-    assert swap_for_album_track(start, event) == Outcome(start)
+    looked_up = (VideoAlbumTrack(CLIP, event.track),)
+    after = start.put(AutoplayState(looked_up=looked_up))
+    saved = SaveAlbumTracks(looked_up)
+    assert swap_for_album_track(start, event) == Outcome(after, effects=(saved,))
 
 
 def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
     start = State().put(QueueState(items=(VIDEO, OTHER)))
     album = Entry("q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True)
+    looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
     after = start.put(QueueState(items=(album, OTHER))).put(
-        AutoplayState(refused=(CLIP,))
+        AutoplayState(refused=(CLIP,), looked_up=looked_up)
     )
     events = (NextChanged(swapped=True),)
-    assert swap_for_album_track(start, found(COVER)) == Outcome(after, events=events)
+    saved = (SaveAlbumTracks(looked_up),)
+    assert swap_for_album_track(start, found(COVER)) == Outcome(after, saved, events)
