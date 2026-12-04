@@ -23,8 +23,8 @@ def _positions(speed: NDArray[np.float64]) -> NDArray[np.float64]:
 
 def _curve(speed: float, held: int, ramp: int, target: int) -> NDArray[np.float64]:
     fall = 1 + np.cos(np.linspace(0.0, np.pi, ramp))
-    lift = (target - speed * held - ramp) / fall.sum()
-    return np.concatenate([np.full(held, speed), 1 + lift * fall])
+    half_lift = (target - speed * held - ramp) / fall.sum()
+    return np.concatenate([np.full(held, speed), 1 + half_lift * fall])
 
 
 def vinyl(x: NDArray[np.float32], speed: NDArray[np.float64]) -> NDArray[np.float32]:

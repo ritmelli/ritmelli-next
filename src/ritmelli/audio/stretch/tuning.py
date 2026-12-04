@@ -15,4 +15,8 @@ RAMP_RATE = Constant(
     "per s",
     why="The next track eases back to its own tempo by 0.1% a second on average: 3.5% back in a few seconds sounded like braking.",
 )
-RAMP_MIN_S = Constant(8.0, "s", why="The return ramp never takes less than this.")
+RAMP_MIN_S = Constant(
+    8.0,
+    "s",
+    why="The return ramp takes at least this long, less the few ms it moves to end on a block start.",
+)
