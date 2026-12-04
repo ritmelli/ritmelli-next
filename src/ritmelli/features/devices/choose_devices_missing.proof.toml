@@ -1,0 +1,9 @@
+[seed.devices]
+inputs = ["Usb mic"]
+chosen_mic = "Gone mic"
+
+[[step]]
+role = "pc"
+command = "choose_devices"
+args = {headphones = "Speakers"}
+state = {"playback.error" = {key = "devices.missing_mic", text = "Couldn't find the microphone \"Gone mic\"; using \"Mock device\" until it's reconnected."}}
