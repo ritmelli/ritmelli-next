@@ -385,7 +385,7 @@ class Lap:
             return None
         if self._chain is not None:
             self._chain.close()
-        made = self._chain_of(preset.app)
+        made = self._chain_of(preset.app) if preset.app else None
         self._chain = None if isinstance(made, str) else made
         by_app = "chain" if self._chain else "missing" if made == "missing" else "none"
         return preset, by_app

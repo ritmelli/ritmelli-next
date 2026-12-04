@@ -28,7 +28,7 @@ def test_with_no_filter_the_chain_of_the_app_marks_the_effect_and_none_enters() 
     asked = State().put(VoiceState(effect="robo", asked="eco"))
     none = State().put(VoiceState(effect="eco", asked="none"))
     chain = voice_preset_taken(asked, VoicePresetTaken(SENT, NO_FILTER, "chain"))
-    empty = voice_preset_taken(none, VoicePresetTaken(SENT, NO_FILTER, "missing"))
+    empty = voice_preset_taken(none, VoicePresetTaken(SENT, NO_FILTER, "none"))
     assert (chain, empty) == (
         Outcome(State().put(VoiceState(effect="eco"))),
         Outcome(State().put(VoiceState(effect="none"))),
@@ -37,10 +37,12 @@ def test_with_no_filter_the_chain_of_the_app_marks_the_effect_and_none_enters() 
 
 def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() -> None:
     asked = State().put(VoiceState(effect="robo", asked="eco"))
-    missing = voice_preset_taken(asked, VoicePresetTaken(SENT, NO_FILTER, "missing"))
-    assert missing == Outcome(
-        State().put(VoiceState(effect="none")), rejected=Rejected("voice.no_voice_dll")
-    )
+    missing = [
+        voice_preset_taken(asked, VoicePresetTaken(SENT, error, "missing"))
+        for error in (NO_FILTER, 0)
+    ]
+    raw = State().put(VoiceState(effect="none"))
+    assert missing == [Outcome(raw, rejected=Rejected("voice.no_voice_dll"))] * 2
     assert message(voice_preset_taken.__module__, "voice.no_voice_dll").text == (
         "Ritmelli's voz.dll file is missing, so voice effects won't work on this"
         " microphone. Your voice still reaches the game as usual. Reinstall Ritmelli."
