@@ -1,5 +1,6 @@
 import { notice } from "../../notice.js";
 import { said } from "../../texts.js";
+import { paintSave, saveButton } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -20,10 +21,6 @@ const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
-const SAVE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
-<circle cx="12" cy="12" r="8.6"/><path d="M12 8v8M8 12h8"/></svg>`;
-const SAVED = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="currentColor"/>
-<path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#2A1812" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
 const PLACE = `<form role="search"><button class="back" type="button" hidden>
@@ -180,16 +177,8 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function mark() {
-    const shelf = mirror.state.library?.shelf ?? [];
     for (const save of /** @type {NodeListOf<HTMLButtonElement>} */ (list.querySelectorAll(".save"))) {
-      const kept = shelf.some((record) => record.youtube_id === save.dataset.video);
-      if (save.dataset.kept === String(kept)) continue;
-      save.dataset.kept = String(kept);
-      save.disabled = kept;
-      save.classList.toggle("saved", kept);
-      save.innerHTML = kept ? SAVED : SAVE;
-      const label = kept ? "search.result.saved" : "search.result.save";
-      save.setAttribute("aria-label", t(label, { title: save.dataset.title ?? "" }));
+      paintSave(save, mirror.state, t);
     }
   }
 
@@ -212,8 +201,7 @@ export function mount(root, { send, mirror, t }) {
     if (!video) return li;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
     const kept = link ? { url: link } : { youtube_id: video, title };
-    const save = made("button", "save");
-    Object.assign(save.dataset, { video, title });
+    const save = saveButton(video, title);
     const queue = made("button", "queue");
     queue.innerHTML = QUEUE;
     line.setAttribute("aria-label", t("search.result.play", { title }));

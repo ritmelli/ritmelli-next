@@ -1,0 +1,5 @@
+[[mutant]]
+file = "src/ritmelli/ports/analysis/run.py"
+function = "_answer"
+change = "time.perf_counter() - began >= ANALYZE_S -> time.perf_counter() - began > ANALYZE_S"
+why = "Only a child whose output ends exactly ANALYZE_S after it opened tells them apart, and the clock never lands on that float."

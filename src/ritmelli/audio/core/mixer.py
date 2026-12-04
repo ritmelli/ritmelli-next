@@ -33,10 +33,12 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     Moved,
     MusicGain,
+    NotifyAt,
     Preset,
     QuickSoundDone,
     QuickSoundPlay,
     QuickSoundsQuiet,
+    ReachedMark,
     Started,
     Starved,
     Tone,
@@ -60,6 +62,7 @@ class Loaded:
     measure: Measure | None = None
     gain: float | None = None
     goal_db: float = 0.0
+    mark: NotifyAt | None = None
 
 
 @dataclass
@@ -129,6 +132,11 @@ class Mixer:
         self.mute = False
         self.preset: Preset | None = None
         self.frame = 0
+        self.on_air = 0
+
+    @property
+    def seconds(self) -> float:
+        return self._decks[self.on_air].seconds
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
         self._heard = block
@@ -212,6 +220,8 @@ class Mixer:
                 self._outbox.append(Continued(command.token, self.frame, seconds))
             case Jump():
                 self._jump(command)
+            case NotifyAt():
+                self._mark(command)
             case Loop():
                 self._loop = command.on
             case _:
@@ -263,6 +273,11 @@ class Mixer:
         if loaded is not None:
             loaded.goal_db = command.db
 
+    def _mark(self, command: NotifyAt) -> None:
+        loaded = self._loaded[command.deck]
+        if loaded is not None:
+            loaded.mark = command
+
     def _pause(self, index: int, paused: bool) -> float:
         loaded = self._loaded[index]
         if loaded is None:
@@ -281,6 +296,7 @@ class Mixer:
         loaded.over = False
         loaded.fed = False
         loaded.jump = jump
+        loaded.mark = None
         if loaded.paused:
             self._settle(loaded)
 
@@ -310,6 +326,7 @@ class Mixer:
             self._settle(loaded)
             loaded.fed = True
             self._lift(loaded, block)
+            self._reach(deck, loaded)
         elif failed is not None and not loaded.started:
             loaded.over = True
             self._outbox.append(Failed(loaded.token, failed))
@@ -323,6 +340,12 @@ class Mixer:
         elif loaded.fed:
             loaded.fed = False
             self._outbox.append(Starved(loaded.token, self.frame))
+
+    def _reach(self, deck: Deck, loaded: Loaded) -> None:
+        mark = loaded.mark
+        if mark is not None and deck.seconds > mark.seconds:
+            loaded.mark = None
+            self._outbox.append(ReachedMark(mark.token, self.frame))
 
     def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
         goal = 10 ** ((loaded.goal_db if self._auto_gain else 0.0) / 20)

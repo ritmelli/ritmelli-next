@@ -1,4 +1,6 @@
 import { notice } from "../../notice.js";
+import { paint } from "../../pixel/engine.js";
+import { woodenBox } from "../../pixel/sheets/quick.js";
 import { cover } from "../cover.js";
 
 /** @import { Commands, LibraryRecord } from "../../contract.js" */
@@ -213,6 +215,7 @@ export function mount(root, { send, mirror, t }) {
     for (const button of sounds.querySelectorAll("button")) {
       button.toggleAttribute("data-playing", onTop.has(`shelf:${button.value}`));
     }
+    if (root.closest(".desk")) paint(quickSounds, woodenBox(quickSounds));
   }
 
   cancel.addEventListener("click", () => renaming.close());

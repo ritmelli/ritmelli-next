@@ -1,6 +1,7 @@
 import json
 import re
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,10 @@ def parse(text: str) -> VoiceManifest:
             for n, voice in enumerate(data["voices"])
         ),
     )
+
+
+def shipped() -> VoiceManifest:
+    return parse(files().joinpath("voices.json").read_text("utf-8"))
 
 
 def missing(manifest: VoiceManifest, folder: Path) -> list[str]:

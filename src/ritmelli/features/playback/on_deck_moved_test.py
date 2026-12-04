@@ -8,18 +8,20 @@ from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.on_deck_moved import deck_moved
 from ritmelli.features.playback.ops.ended import ended
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 
 ONE = Track("mock:one", "One", 100.0)
 MOVED = DeckMoved(SeekDeck(30.0), 9, 30.0)
+CHANGED = DeckChanged(moved=True)
 
 
 @pytest.mark.parametrize(
     ("status", "heard"),
-    [("playing", (DeckHeard("mock:one", 30.0, True),)), ("paused", ())],
+    [("playing", (DeckHeard("mock:one", 30.0, True), CHANGED)), ("paused", (CHANGED,))],
 )
 def test_the_move_anchors_a_deck_that_plays_or_is_paused_and_is_heard_if_it_plays(
-    status: Literal["playing", "paused"], heard: tuple[DeckHeard, ...]
+    status: Literal["playing", "paused"], heard: tuple[DeckHeard | DeckChanged, ...]
 ) -> None:
     deck = PlaybackState(ONE, status, anchor=Anchor(0, 12.0))
     moved = replace(deck, anchor=Anchor(9, 30.0))
@@ -32,7 +34,7 @@ def test_a_record_that_ends_between_the_seek_and_its_move_plays_again() -> None:
     over = ended(State().put(PlaybackState(ONE, "playing")), 4800, 100.0)
     again = PlaybackState(ONE, "playing", anchor=Anchor(9, 30.0))
     assert deck_moved(over, MOVED) == Outcome(
-        State().put(again), events=(DeckHeard("mock:one", 30.0, True),)
+        State().put(again), events=(DeckHeard("mock:one", 30.0, True), CHANGED)
     )
 
 

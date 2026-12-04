@@ -5,3 +5,9 @@ args.on = {type = "bool"}
 [slice]
 on = {type = "bool", default = "True", shown = ["phone"]}
 refused = {type = "tuple[str, ...]", default = "()"}
+analyzed = {type = "tuple[VideoTempo, ...]", default = "()"}
+analyzing = {type = "str | None", default = "None"}
+
+[type.VideoTempo]
+ref = {type = "str"}
+tempo = {type = "Tempo | None"}
