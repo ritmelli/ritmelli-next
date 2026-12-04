@@ -71,7 +71,7 @@ def _best_phase(o: Curve, period: float, near: float | None) -> Fit:
     phases = np.arange(0.0, period, 0.25)
     score = scores(o, period, phases)
     if near is not None:
-        d = np.abs(phases - near % period)
+        d = np.abs(phases - near)
         score = np.where(np.minimum(d, period - d) <= NEAR * period, score, -1.0)
     i = int(np.argmax(score))
     d = np.abs(phases - phases[i])
