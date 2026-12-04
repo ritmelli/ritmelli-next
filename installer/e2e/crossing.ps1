@@ -352,6 +352,7 @@ try {
   try { Invoke-RestMethod "$Api/atualizacao/instalar" -Method Post -ContentType 'application/json' -Body '{}' | Out-Null }
   catch { "install now answered: $($_.Exception.Message)" }
   if (-not (Wait-Until 60 { -not (Get-Process -Id $main -ErrorAction SilentlyContinue) })) { throw '0.7.0 did not close in 60 s after install now' }
+  Move-Window
   $null = Wait-Setup '0.900.2'
   $exe = "$app\ritmelli.exe"
   $reopened = Wait-Until 120 {
@@ -367,6 +368,11 @@ try {
   'R12: PASS: install now took 0.7.0 to 0.900.2, reopened as the owner, and the filter DLL changed'
 
   $at = 'R13'
+  if (-not (Wait-Until 120 { Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue })) { throw 'the app that 0.7.0 opened again did not listen in 2 min' }
+  $null = Invoke-RestMethod "$Api/command/shutdown" -Method Post -ContentType 'application/json' -Body '{}'
+  if (-not (Wait-Until 60 { -not (Get-Busy $app) })) { throw "still running 60 s after the shutdown of the app that 0.7.0 opened again: $((Get-Busy $app).Name -join ', ')" }
+  Undo-Reopen
+  'R13: the app that 0.7.0 opened again closed on its shutdown, and what it made in the data folder is gone'
   Invoke-BeforeUninstall
   $before = Read-Map 'before-uninstall.json'
   $ran = @(Invoke-Uninstall $app (Join-Path $Proof 'uninstall.log'))
