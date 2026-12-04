@@ -49,6 +49,12 @@ def test_the_pedal_sends_no_preset_and_starts_the_voice_changer_and_none_stops_i
         effects=(StartVoiceChanger("high", None, lane="voice.changer"),),
         reply_on=EMPTY,
     )
+    pitched = replace(off, speaker_hz=110.0)
+    assert run(pitched, VoiceEffect("voice-changer")) == Outcome(
+        State().put(replace(pitched, pedal=Pedal(VOICES), asked="voice-changer")),
+        effects=(StartVoiceChanger("high", 110.0, lane="voice.changer"),),
+        reply_on=EMPTY,
+    )
     assert run(on, SENT) == Outcome(
         State().put(replace(on, pedal=Pedal(VOICES, error=failed), asked="none")),
         effects=(StopVoiceChanger(lane="voice.changer"),),

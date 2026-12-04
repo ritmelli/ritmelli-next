@@ -7,7 +7,7 @@ role = "pc"
 command = "voice_effect"
 args = {id = "voice-changer"}
 reply = {ok = true}
-state = {"voice.effect" = "voice-changer", "voice.speaker_hz" = 120.0}
+state = {"voice.effect" = "voice-changer"}
 
 [[step]]
 role = "pc"

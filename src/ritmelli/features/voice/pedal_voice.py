@@ -28,7 +28,7 @@ class PedalVoice(Command):
         if self.voice not in voice.pedal.voices:
             refused = Rejected("voice.no_voice", name=self.voice)
             return Outcome(state, rejected=refused)
-        if self.voice == voice.pedal_voice:
+        if self.voice == (voice.pedal_voice or voice.pedal.voices[0]):
             chosen, saved = replace(voice, speaker_hz=None), ()
         else:
             chosen = replace(voice, pedal_voice=self.voice)

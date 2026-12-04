@@ -38,10 +38,10 @@ def test_another_voice_is_saved_and_with_the_pedal_on_starts_with_the_speaker_pi
 
 
 def test_the_voice_already_chosen_measures_the_speaker_pitch_again() -> None:
-    off = VoiceState(pedal=Pedal(VOICES), pedal_voice="deep", speaker_hz=110.0)
-    on = replace(off, effect="voice-changer")
+    off = VoiceState(pedal=Pedal(VOICES), speaker_hz=110.0)
+    on = replace(off, effect="voice-changer", pedal_voice="high")
     assert run(off, SENT) == Outcome(State().put(replace(off, speaker_hz=None)))
-    assert run(on, SENT) == Outcome(
+    assert run(on, PedalVoice("high")) == Outcome(
         State().put(replace(on, pedal=Pedal(VOICES, "say"), speaker_hz=None)),
-        effects=(STOP, StartVoiceChanger("deep", None, lane="voice.changer")),
+        effects=(STOP, StartVoiceChanger("high", None, lane="voice.changer")),
     )
