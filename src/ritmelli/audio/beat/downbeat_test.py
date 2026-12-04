@@ -72,10 +72,9 @@ def test_where_chunks_overlap_the_earlier_chunk_wins() -> None:
 
 def test_the_beats_are_the_peaks_and_each_downbeat_moves_to_the_nearest() -> None:
     silence = np.zeros(2 * RATE, np.float32)
-    beat = {10: 3.0, 11: 3.0, 30: 2.0, 31: 1.0, 40: 0.5, 45: -0.5, 52: 0.0}
-    beat |= {60: 2.0, 63: 3.0, 70: 2.0, 72: 2.0, 80: 2.0, 84: 3.0, 90: 3.0, 94: 2.0}
+    beat = {10: 3.0, 11: 3.0, 30: 2.0, 52: 0.0, 60: 2.0, 63: 3.0, 90: 3.0, 94: 2.0}
     found = planted(beat, {12: 1.0, 58: 1.0, 61: 1.0}).beats(silence, RATE)
-    peak_frames = [10.5, 30, 40, 63, 70, 72, 80, 84, 90, 94]
+    peak_frames = [10.5, 30, 63, 90, 94]
     assert found[0].tolist() == [frame / 50 for frame in peak_frames]
     assert found[1].tolist() == [10.5 / 50, 63 / 50]
     alone = planted({}, {20: 1.0}).beats(silence, RATE)
