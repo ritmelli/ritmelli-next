@@ -1,10 +1,13 @@
 from dataclasses import replace
 
-from ritmelli.audio.effects import PlayQuickSound
+from ritmelli.audio.effects import PlayQuickSound, SwapStream
+from ritmelli.features.library.ops.heard_as import heard_as
 from ritmelli.features.library.state import LibraryState
 from ritmelli.features.playback.ops.draw_waveform import draw_waveform
+from ritmelli.features.playback.ops.positioned import positioned
 from ritmelli.features.playback.play import QUICK
-from ritmelli.features.playback.state import PlaybackState, QuickSound
+from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
+from ritmelli.features.transition.state import DeckChanged, TransitionState
 from ritmelli.kernel import Constant, Outcome, Result, State, on
 from ritmelli.storage.effects import AudioFound
 
@@ -25,6 +28,8 @@ MOST = Constant(
 def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
     if event.of.lane == "playback.waveform":
         return draw_waveform(state, event.stream)
+    if event.of.lane == "playback.swap":
+        return _swapped(state, event)
     shelf = state[LibraryState].shelf
     record = next(each for each in shelf if each.id == event.of.record)
     ref = f"shelf:{record.id}"
@@ -33,3 +38,22 @@ def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
     on_top = (*deck.on_top, QuickSound(ref, record.title))[-int(MOST) :]
     sound = PlayQuickSound(event.stream, seconds, ref)
     return Outcome(state.put(replace(deck, on_top=on_top)), effects=(sound,))
+
+
+def _swapped(state: State, event: AudioFound, /) -> Outcome[Result]:
+    library, on_air = state[LibraryState], positioned(state)
+    fetched = {
+        each.id for each in library.downloads if each.record_id == event.of.record
+    }
+    overlap = state[TransitionState].stage == "overlap"
+    if on_air is None or on_air.ref not in fetched or overlap:
+        return Outcome(state)
+    record = next(each for each in library.shelf if each.id == event.of.record)
+    ref = f"shelf:{record.id}"
+    track = Track(ref, record.title, record.duration, record.channel, record.thumb)
+    deck = replace(state[PlaybackState], track=track)
+    swap = SwapStream(event.stream, record.duration)
+    changed = DeckChanged(moved=False)
+    return Outcome(
+        heard_as(state.put(deck), on_air.ref, ref), effects=(swap,), events=(changed,)
+    )
