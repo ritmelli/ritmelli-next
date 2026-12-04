@@ -71,6 +71,7 @@ def test_a_fixed_model_takes_only_1_in_its_free_dimension(
     chosen = session.options(path, fixed=True)
     assert probes == [(onnxruntime.GraphOptimizationLevel.ORT_DISABLE_ALL, CPU)]
     assert chosen.enable_mem_pattern is False
+    assert chosen.log_severity_level == 3
     model = real(path, chosen, providers=CPU)
     with pytest.raises(Exception, match="index: 1 Got: 2 Expected: 1"):
         model.run(None, {"x": np.zeros((1, 2), np.float32)})

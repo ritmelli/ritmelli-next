@@ -10,6 +10,7 @@ class GraphOptimizationLevel:
 class SessionOptions:
     enable_mem_pattern: bool
     graph_optimization_level: GraphOptimizationLevel
+    log_severity_level: int
     def add_free_dimension_override_by_name(
         self, dim_name: str, dim_value: int
     ) -> None: ...

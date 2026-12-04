@@ -27,6 +27,7 @@ class Session:
 def options(path: Path, fixed: bool) -> onnxruntime.SessionOptions:
     chosen = onnxruntime.SessionOptions()
     chosen.enable_mem_pattern = False
+    chosen.log_severity_level = 3
     if fixed:
         plain = onnxruntime.SessionOptions()
         plain.graph_optimization_level = (
