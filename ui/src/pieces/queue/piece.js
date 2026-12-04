@@ -1,7 +1,8 @@
 import { notice } from "../../notice.js";
 import { cover } from "../cover.js";
+import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
 
-/** @import { QueueEntry } from "../../contract.js" */
+/** @import { QueueEntry, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
@@ -56,11 +57,22 @@ function row(entry, t) {
   const { title } = entry;
   const li = Object.assign(document.createElement("li"), { className: entry.similar ? "similar" : "" });
   li.dataset.qid = entry.qid;
-  const about = [entry.similar && t("queue.similar"), entry.channel, entry.duration !== null && clock(entry.duration)];
+  const usual = [entry.similar && t("queue.similar"), entry.channel, entry.duration !== null && clock(entry.duration)];
+  const [about, video] = [line("about", ""), videoOf(entry.ref)];
+  const save = saveButton(video, title);
   const play = button("play", t("queue.play", { title }), "");
-  play.append(cover(entry, true), line("title", title), line("about", about.filter(Boolean).join(" · ")));
-  li.append(play, button("remove", t("queue.remove", { title }), CROSS), button("handle", t("queue.move", { title }), GRIP));
-  return li;
+  play.append(cover(entry, true), line("title", title), about);
+  li.append(play, save, button("remove", t("queue.remove", { title }), CROSS), button("handle", t("queue.move", { title }), GRIP));
+  /** @param {State} state */
+  const paint = (state) => {
+    const { look, percent } = saveLook(state, video);
+    save.hidden = !video || look === "saved";
+    if (!save.hidden) paintSave(save, state, t);
+    const text = look === "downloading" ? t("queue.downloading", { percent })
+      : look === "retry" ? t("queue.not_downloaded") : usual.filter(Boolean).join(" · ");
+    if (about.textContent !== text) about.textContent = text;
+  };
+  return { li, paint };
 }
 
 /**
@@ -78,6 +90,7 @@ export function mount(root, { send, mirror, t }) {
   const asked = /** @type {HTMLDialogElement} */ (found("dialog"));
   let last = "";
   let dragging = false;
+  let rows = /** @type {ReturnType<typeof row>[]} */ ([]);
   let touched = /** @type {PointerEvent | null} */ (null);
   window.addEventListener("pointerdown", (event) => {
     touched = event.pointerType === "touch" ? event : null;
@@ -91,12 +104,15 @@ export function mount(root, { send, mirror, t }) {
     clear.hidden = !items.length;
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
-    if (seen === last || dragging) return;
+    const built = seen !== last && !dragging;
+    if (built) rows = items.map((entry) => row(entry, t));
+    for (const { paint } of rows) paint(mirror.state);
+    if (!built) return;
     last = seen;
     const focused = document.activeElement;
     const held = focused && list.contains(focused) && focused.closest("li");
-    const kept = held ? `[data-qid="${held.dataset.qid}"] .${focused.className}` : "";
-    list.replaceChildren(...items.map((entry) => row(entry, t)));
+    const kept = held ? `[data-qid="${held.dataset.qid}"] .${focused.classList[0]}` : "";
+    list.replaceChildren(...rows.map(({ li }) => li));
     const again = kept && list.querySelector(kept);
     if (again instanceof HTMLElement) again.focus();
   };
@@ -124,6 +140,7 @@ export function mount(root, { send, mirror, t }) {
     if (!pressed || !qid) return;
     if (pressed.classList.contains("play")) told(send("play_queued", { qid }));
     if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
+    if (pressed.classList.contains("save")) told(send("save", saveArgs(pressed)));
   });
   list.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
