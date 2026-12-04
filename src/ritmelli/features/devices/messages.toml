@@ -41,3 +41,7 @@ pt = "\"{name}\" será usado, sem fone,"
 ["devices.unopened"]
 en = "Couldn't start the audio ({detail}). Make sure the microphone and headphones are connected. If the problem continues, close and reopen Ritmelli."
 pt = "Não foi possível iniciar o áudio. Verifique se o microfone e o fone estão conectados. Se o problema continuar, feche e abra o Ritmelli."
+
+["devices.silent"]
+en = "Windows stopped receiving sound from the device \"{name}\". Unplug its USB cable and plug it back in."
+pt = "O Windows parou de receber som do dispositivo \"{name}\". Desconecte o cabo USB dele e conecte novamente."

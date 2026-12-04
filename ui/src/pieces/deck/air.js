@@ -1,0 +1,96 @@
+/**
+ * The deck on air, as the deck and the mix read it: the second it is at, a time as a clock, and the plan of a
+ * transition read at a second of the track on air.
+ * From `at`, in seconds of output, the next track plays at `speed` for `held`, goes back to 1 along half a cosine in
+ * `ramp`, and plays at 1 after it. From `cross`, the outgoing track stays full for `hold_out` and falls along a cosine
+ * until `fade_out`; the next one rises along a sine to `in_level` at `fade_in`, then in a straight line to full at
+ * `full_at`.
+ */
+
+/** @import { EffectsPlan } from "../../contract.js" */
+/** @import { Tools } from "../../main.js" */
+
+const SLOWEST = 0.9;
+const HALVINGS = 40;
+const SHORTEST_S = 1e-3;
+
+/**
+ * The meter's second while the track plays, else the anchor's, and never past the end of the track.
+ * @param {Tools["mirror"]} mirror
+ */
+export function position(mirror) {
+  const deck = mirror.state.playback;
+  const { frame = 0, seconds = 0 } = deck?.anchor ?? {};
+  const heard = mirror.meter;
+  const live = deck?.status === "playing" && heard !== null && heard.frame >= frame;
+  return Math.min(live ? heard.seconds : seconds, deck?.track?.duration ?? 0);
+}
+
+/** @param {number} seconds */
+export function clock(seconds) {
+  const whole = Math.floor(seconds);
+  const [hours, minutes] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60)];
+  const rest = String(whole % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}
+
+/**
+ * The seconds the next track played since `start`, `out` seconds of output after `at`.
+ * @param {EffectsPlan} plan
+ * @param {number} out
+ */
+function played(plan, out) {
+  if (out <= plan.held) return plan.speed * out;
+  const back = out - plan.held, ramp = plan.ramp, before = plan.speed * plan.held;
+  if (back > ramp) return before + ramp + (plan.lift * ramp) / 2 + (back - ramp);
+  return before + back + plan.lift * (back / 2 + (ramp / (2 * Math.PI)) * Math.sin((Math.PI * back) / ramp));
+}
+
+/**
+ * The seconds of output after `at` when the track on air, the next track of the plan, is at `seconds`; before its
+ * start, the silence in front of it runs at 1.
+ * @param {EffectsPlan} plan
+ * @param {number} seconds
+ */
+export function since(plan, seconds) {
+  const own = seconds - plan.start;
+  if (own <= 0) return own;
+  let [low, high] = [0, own / SLOWEST + 1];
+  for (let i = 0; i < HALVINGS; i++) {
+    const middle = (low + high) / 2;
+    if (played(plan, middle) < own) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
+
+/**
+ * @param {EffectsPlan} plan
+ * @param {number} out
+ */
+export function speedAt(plan, out) {
+  if (out <= 0) return 1;
+  if (out <= plan.held) return plan.speed;
+  const back = out - plan.held;
+  return back <= plan.ramp ? 1 + (plan.lift * (1 + Math.cos((Math.PI * back) / plan.ramp))) / 2 : 1;
+}
+
+/**
+ * How far the crossfader went from the outgoing track to the next one, `out` seconds of output after `at`: the share
+ * of the power of the next one, from 0 to 1, or null once the outgoing track is silent.
+ * @param {EffectsPlan} plan
+ * @param {number} out
+ */
+export function crossed(plan, out) {
+  const crossing = out - (plan.cross - plan.at);
+  if (crossing > plan.fade_out) return null;
+  /**
+   * @param {number} part
+   * @param {number} whole
+   */
+  const share = (part, whole) => Math.min(1, Math.max(0, part / Math.max(SHORTEST_S, whole)));
+  const rise = share(crossing, plan.fade_in), climb = share(crossing - plan.fade_in, plan.full_at - plan.fade_in);
+  const inGain = plan.in_level * Math.sin((rise * Math.PI) / 2) + (1 - plan.in_level) * climb;
+  const outGain = Math.cos((share(crossing - plan.hold_out, plan.fade_out - plan.hold_out) * Math.PI) / 2);
+  return Math.atan2(inGain, outGain) / (Math.PI / 2);
+}
