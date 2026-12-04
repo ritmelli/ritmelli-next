@@ -1,11 +1,14 @@
 import { notice } from "../../notice.js";
 import { elsewhere } from "../deck/piece.js";
 
-/** @import { VoiceVoiceEffectOption } from "../../contract.js" */
+/** @import { VoicePedal, VoiceVoiceEffectOption } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
 const NONE = "none";
+const PEDAL = "voice-changer";
+const BLOCKS = 6;
+const LABEL_KEYS = ["effects.voicePedal.voiceLow", "effects.voicePedal.voiceHigh"];
 
 const sheet = Object.assign(document.createElement("link"), {
   rel: "stylesheet",
@@ -29,7 +32,13 @@ export function mount(root, { send, mirror, t }) {
   root.setAttribute("aria-label", t("effects.label"));
   const halves = [0, 1].map(() => Object.assign(document.createElement("div"), { className: "half" }));
   root.append(...halves);
+  const display = Object.assign(document.createElement("p"), { className: "display" });
+  display.setAttribute("aria-hidden", "true");
+  const voiceStep = Object.assign(document.createElement("p"), { id: "voice-step", className: "sr" });
+  voiceStep.setAttribute("aria-live", "polite");
+  document.body.append(voiceStep);
   let drawn = "";
+  let warned = JSON.stringify(null);
 
   /** @param {string} id */
   function pick(id) {
@@ -49,20 +58,37 @@ export function mount(root, { send, mirror, t }) {
     return button;
   }
 
+  /**
+   * @param {string} name
+   * @param {string} key
+   */
+  function voiceButton(name, key) {
+    const spoken = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: spoken });
+    button.dataset.voice = name;
+    button.setAttribute("aria-label", t(key, { name: spoken }));
+    button.addEventListener("click", () => send("pedal_voice", { voice: name }).then(answered));
+    return button;
+  }
+
   /** @param {VoiceVoiceEffectOption} each */
   function described(each) {
     const button = stompbox(each.id, t(`effect.${each.id}.name`));
-    const text = t(`effect.${each.id}.desc`);
+    const text = t(`effect.${each.id}.desc`) + (each.id === PEDAL ? ` ${t("effects.voicePedal.howTo")}` : "");
     const said = Object.assign(document.createElement("span"), { id: `effect-${each.id}`, hidden: true });
     said.textContent = button.title = text;
     button.setAttribute("aria-describedby", said.id);
     button.append(said);
-    return button;
+    if (each.id !== PEDAL) return button;
+    const voices = mirror.state.voice?.pedal?.voices ?? [];
+    const box = Object.assign(document.createElement("div"), { className: "pedal" });
+    box.append(button, display, ...LABEL_KEYS.map((key, index) => voiceButton(voices[index], key)));
+    return box;
   }
 
   /** @param {readonly VoiceVoiceEffectOption[]} effects */
   function lay(effects) {
-    /** @type {Map<string, HTMLButtonElement[]>} */
+    /** @type {Map<string, HTMLElement[]>} */
     const groups = new Map();
     for (const each of effects) groups.set(each.group, [...(groups.get(each.group) ?? []), described(each)]);
     /** @type {HTMLElement[][]} */
@@ -77,10 +103,37 @@ export function mount(root, { send, mirror, t }) {
     halves.forEach((half, index) => half.replaceChildren(...parts[index]));
   }
 
+  /**
+   * @param {VoicePedal} pedal
+   * @param {string} chosen
+   */
+  function drawPedal(pedal, chosen) {
+    const step = pedal.step ? t(`effects.voicePedal.${pedal.step}`) : "";
+    display.dataset.step = pedal.step ?? "";
+    display.textContent = (step || chosen).toUpperCase();
+    if (pedal.step === "listening") {
+      const filled = Math.round((pedal.progress ?? 0) * BLOCKS);
+      const blocks = Object.assign(document.createElement("span"), { className: "blocks" });
+      for (let index = 0; index < BLOCKS; index++) {
+        blocks.appendChild(document.createElement("i")).toggleAttribute("data-on", index < filled);
+      }
+      display.append(blocks);
+    }
+    for (const button of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-voice]"))) {
+      button.setAttribute("aria-pressed", String(button.dataset.voice === chosen));
+    }
+    if (voiceStep.textContent !== step) voiceStep.textContent = step;
+    const error = JSON.stringify(pedal.error);
+    if (error !== warned) {
+      warned = error;
+      if (pedal.error) notice(pedal.error);
+    }
+  }
+
   function draw() {
     const voice = mirror.state.voice;
     const effects = voice?.effects ?? [];
-    const listed = JSON.stringify(effects.map((each) => [each.id, each.group]));
+    const listed = JSON.stringify([effects.map((each) => [each.id, each.group]), voice?.pedal?.voices]);
     if (listed !== drawn) {
       drawn = listed;
       lay(effects);
@@ -89,6 +142,7 @@ export function mount(root, { send, mirror, t }) {
       button.setAttribute("aria-pressed", String(button.value === (voice?.effect ?? NONE)));
       button.toggleAttribute("data-asked", button.value === voice?.asked);
     }
+    if (voice?.pedal) drawPedal(voice.pedal, voice.pedal_voice ?? voice.pedal.voices[0]);
   }
 
   document.addEventListener("keydown", (event) => {

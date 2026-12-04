@@ -17,3 +17,35 @@ pt = "Ambiente"
 ["effect.group.personagem"]
 en = "Characters"
 pt = "Personagens"
+
+["effect.voice-changer.name"]
+en = "Voice changer"
+pt = "Troca de voz"
+
+["effect.voice-changer.desc"]
+en = "Swaps your voice for another one, live. When the display asks, say something so the pedal can measure your pitch."
+pt = "Troca a sua voz por outra, ao vivo. Quando o visor pedir, fale algo para o pedal medir o seu tom."
+
+["effects.voicePedal.howTo"]
+en = "Click a voice name under the display to pick it. Clicking the chosen voice tunes the pitch again."
+pt = "Clique no nome de uma voz, embaixo do visor, para escolher. Na voz escolhida, o clique ajusta o tom de novo."
+
+["effects.voicePedal.voiceLow"]
+en = "The {name} voice, the lower one"
+pt = "Voz {name}, a mais grave"
+
+["effects.voicePedal.voiceHigh"]
+en = "The {name} voice, the higher one"
+pt = "Voz {name}, a mais aguda"
+
+["effects.voicePedal.say"]
+en = "Say something"
+pt = "Fale algo"
+
+["effects.voicePedal.listening"]
+en = "Listening"
+pt = "Ouvindo"
+
+["effects.voicePedal.ready"]
+en = "Ready"
+pt = "Pronto"
