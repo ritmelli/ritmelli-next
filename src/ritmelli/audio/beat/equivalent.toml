@@ -38,7 +38,7 @@ why = "Only a rival of exactly RIVAL_MAX tells them apart: a ratio of two comb s
 file = "src/ritmelli/audio/beat/grid.py"
 function = "decides"
 change = "hits.min() <= KICK_DECIDES * hits.max() -> hits.min() < KICK_DECIDES * hits.max()"
-why = "Only a lower hit of exactly KICK_DECIDES of the higher tells them apart. Both hits are 0 when no onset sounds below KICK_HZ at either side, and any attack leaks into that band: only silence and a tone with no attack get there, and their peak of 0 makes the grid weak_beat with either."
+why = "Only a lower hit of exactly KICK_DECIDES of the higher tells them apart. Both hits are 0 when no onset sounds below KICK_HZ at either side, and any attack leaks into that band: only silence and a tone with no attack get there, and in measure their peak of 0 makes the grid weak_beat with either. In model_grid, two hits of 0 give argmax 0, the side its phase already sits on, so the phase is the same with either."
 
 [[mutant]]
 file = "src/ritmelli/audio/beat/downbeat.py"
