@@ -115,6 +115,7 @@ def test_run_as_a_script_it_writes_the_list_and_the_license_in_the_folder_given(
     runpy.run_path(voices.__file__, run_name="__main__")
     listed, written = tmp_path / "voices.iss", tmp_path / "voices-license.txt"
     assert [listed.read_bytes()[:3], written.read_bytes()[:3]] == [BOM_UTF8] * 2
+    assert listed.read_text("utf-8-sig") == LISTED
     assert written.read_text("utf-8-sig") == (
         "Voices License\n\nYou may use the voices.\n\nAnother License"
     )
