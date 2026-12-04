@@ -6,9 +6,10 @@
  * The button stays under the canvas, with the click, the focus, the state and the text: the piece.css makes it
  * transparent once the canvas has data-drawn. The sheet reads the name from the text of the button, lit from its
  * aria-pressed, and the enamel from the look of its effect in effects().
- * A stompbox is as high as its name needs in the narrowest stompbox, NARROWEST cells wide: the sheet puts those rows in
- * --rows, and the piece.css sets the height from them. The LED sits as high above the foot in every stompbox, and the
- * name in the middle of the room above it.
+ * A stompbox is at least as high as its name needs in the narrowest stompbox, NARROWEST cells wide: the sheet puts
+ * those rows in --rows, and the piece.css sets the minimum height from them; a row of the grid takes the height of its
+ * tallest stompbox. The LED sits as high above the foot in every stompbox, and the name in the middle of the room
+ * above it.
  * The voice changer pedal and an effect with no look keep their button as it is.
  * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off or the list of effects
  * changes.
