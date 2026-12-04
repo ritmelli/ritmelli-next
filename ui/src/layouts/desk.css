@@ -64,11 +64,15 @@
 
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk
    of v0.7.0: the turntable column takes two decks and the visor runs under both. The deck on air moves to the other
-   side at each handover, while the next deck has data-left. Elsewhere the next deck is hidden. */
+   side at each handover, while the next deck has data-left. Elsewhere the next deck is hidden.
+   The receiver keeps a half of the effect board on each side of the mixer, as the row "pedA mix mix pads pedB" of
+   that desk: its column is never narrower than the 23rem of the mixer, the 5rem of each half and their two gaps. The
+   decks give up the width it lacks, with the 12 px gap of that desk between the columns. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
   .desk {
     --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest)) * 1.25), 1100px);
-    grid-template-columns: calc(2 * var(--deck-w) + 20px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(33rem + 24px), 1fr);
+    column-gap: 12px;
   }
   .desk > .turntable {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
