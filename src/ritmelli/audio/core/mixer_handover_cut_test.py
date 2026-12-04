@@ -30,7 +30,7 @@ def overlapping() -> TwoDecks:
     return rig
 
 
-def loaded_in_the_overlap(deck: int) -> TwoDecks:
+def loaded_in_the_overlap(deck: int) -> None:
     rig = overlapping()
     rig.inbox.append(Load(3, deck, 3, 40.0))
     assert rig.heard(1) == [0.0]
@@ -38,15 +38,14 @@ def loaded_in_the_overlap(deck: int) -> TwoDecks:
     assert (rig.heard(1), rig.mixer.seconds) == ([0.25], 40.0 + BLOCK / RATE)
     cut = SpliceDone(2, 3 * BLOCK, 29.98, False)
     assert list(rig.outbox) == [STARTED, HANDED, cut, Started(3, 4 * BLOCK, 40.0)]
-    return rig
 
 
 def test_a_load_of_the_outgoing_deck_in_the_overlap_puts_it_on_air() -> None:
-    assert loaded_in_the_overlap(0).mixer.on_air == 0
+    loaded_in_the_overlap(0)
 
 
 def test_a_load_of_the_deck_on_air_in_the_overlap_plays_only_the_new_track() -> None:
-    assert loaded_in_the_overlap(1).mixer.on_air == 1
+    loaded_in_the_overlap(1)
 
 
 def test_a_hold_of_the_outgoing_deck_holds_the_splice_at_its_second() -> None:

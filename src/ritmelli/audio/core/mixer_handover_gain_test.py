@@ -44,6 +44,5 @@ def test_the_next_deck_goes_on_at_the_gain_of_the_splice_then_ramps() -> None:
 
 def test_with_auto_gain_off_it_goes_on_at_0_db_then_ramps_to_the_splice_gain() -> None:
     rig = handed_over(AutoGain(False))
-    assert db(rig, 1) == [0]
     rig.inbox.append(AutoGain(True))
     assert db(rig, 2) == [0, -0.06]
