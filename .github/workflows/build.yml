@@ -122,6 +122,14 @@ jobs:
           $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
           if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
           "the exe has $manifest"
+      - name: The DirectML in the exe
+        shell: powershell
+        run: |
+          $dll = Get-Item dist\ritmelli\_internal\onnxruntime\capi\DirectML.dll -ErrorAction SilentlyContinue
+          if (-not $dll) { throw 'the exe has no _internal\onnxruntime\capi\DirectML.dll' }
+          "DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
+          (Select-String dist\TERCEIROS.txt -Pattern '^  DirectML ').Line
+          "dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
       - name: The page in the exe
         shell: powershell
         run: |
