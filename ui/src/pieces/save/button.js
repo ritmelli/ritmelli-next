@@ -37,7 +37,7 @@ export function saveButton(video, title) {
  * @param {Tools["t"]} t
  */
 export function paintSave(button, state, t) {
-  const { video = "", title = "", drawn = "" } = button.dataset;
+  const { video, title = "", drawn = "" } = button.dataset;
   const kept = state.library?.shelf.some((record) => record.youtube_id === video);
   const download = state.library?.downloads.find((each) => each.id === `youtube:${video}`);
   const look = kept ? "saved" : download?.status === "running" ? "downloading" : download?.status === "error" ? "retry" : "save";
