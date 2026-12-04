@@ -1,12 +1,19 @@
+import json
+import mmap
 import sys
 import threading
 import time
+import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
+import numpy as np
 import pytest
 
+from ritmelli.audio.ring import Layout
 from ritmelli.kernel import Event
 from ritmelli.ports.process.child import Child, open_child
+from ritmelli.ports.shared_memory.run import open_existing
 from ritmelli.ports.voice_changer import effects, run
 from ritmelli.ports.voice_changer.run_test import Heard, prepare_two_voices
 
@@ -56,7 +63,7 @@ class Opened(list[Child]):
 @pytest.fixture
 def opened(monkeypatch: pytest.MonkeyPatch) -> Iterator[Opened]:
     each = Opened()
-    prepare_two_voices(monkeypatch, each.open)
+    prepare_two_voices(monkeypatch, each.open, lambda layout: None)
     yield each
     for child in each:
         child.kill()
@@ -97,3 +104,25 @@ def test_a_child_deaf_to_stop_is_killed_after_the_stop_time(
     opened.stop()
     assert time.monotonic() - began >= 0.45 and opened[0].wait(0) == 1
     assert opened.heard() == []
+
+
+@windows
+def test_voice_track_off_turns_a_test_ring_off_lets_it_go_and_needs_no_ring(
+    pytestconfig: pytest.Config, tmp_path: Path
+) -> None:
+    filter_layout = pytestconfig.rootpath / "filter/abi/ring.layout.json"
+    data = json.loads(filter_layout.read_text("utf-8"))
+    data["map"] = f"Local\\RitmelliTestVoice-{uuid.uuid4().hex}"
+    layout = tmp_path / "ring.layout.json"
+    layout.write_text(json.dumps(data), "utf-8")
+    parsed = Layout.parse(layout.read_text("utf-8"))
+    with mmap.mmap(-1, parsed.size, tagname=parsed.map) as made:
+        record = np.frombuffer(made, np.uint8).view(parsed.ring)
+        record["magia"], record["versao"] = parsed.magic, parsed.version
+        record["pista_ligada"] = 1
+        run.voice_track_off(layout)
+        voice_track_on = int(record["pista_ligada"][0])
+        del record
+    run.voice_track_off(layout)
+    assert voice_track_on == 0
+    assert open_existing(parsed.map, parsed.size) is None
