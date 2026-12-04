@@ -64,6 +64,7 @@ COMPONENTS = (
         "Microsoft DirectML license",
         ("directml-LICENSE.txt", "directml-NOTICE.txt"),
     ),
+    ("models", "downbeat.onnx", "beat_this", "MIT", ("beat_this-LICENSE.txt",)),
 )
 LICENSE_NAME = re.compile(r"LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|OFL", re.IGNORECASE)
 FONTS = {".woff2", ".woff", ".ttf", ".otf"}
