@@ -58,14 +58,6 @@ pt = "Canal desconhecido"
 en = "Play: {title}"
 pt = "Tocar: {title}"
 
-["search.result.save"]
-en = "Save to the shelf: {title}"
-pt = "Salvar na prateleira: {title}"
-
-["search.result.saved"]
-en = "On the shelf: {title}"
-pt = "Na prateleira: {title}"
-
 ["search.result.queue"]
 en = "Add to queue: {title}"
 pt = "Adicionar à fila: {title}"

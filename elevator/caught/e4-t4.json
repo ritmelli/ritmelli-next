@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "migration/beat_golden_script_test.py", "rule": "plant-after-import-without-cache-clear", "time": "2026-12-03T20:49:59+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/audio/beat/golden_test.py", "rule": "uv run pytest", "time": "2026-12-03T20:50:32+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "7a6c8a391ea6efe4225891254d22d4700dac66aeb72e85781e1c6eeeba864fbe"
+}

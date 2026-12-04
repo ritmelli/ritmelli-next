@@ -36,7 +36,7 @@ from ritmelli.audio.messages import (
     QuickSoundPlay,
     RingFailed,
 )
-from ritmelli.audio.ring import Lap, Ring, loop
+from ritmelli.audio.ring import Chain, Lap, Ring, loop
 from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
@@ -126,6 +126,7 @@ class Sound:
     def __init__(
         self,
         open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
+        chain_of: Callable[[bytes], Chain | str],
         open_decoder: OpenDecoder,
         open_waveform: Callable[[str], Decoder],
         waveform_rate: int,
@@ -150,7 +151,9 @@ class Sound:
         )
         mixer = self._mixer = Metered(decks, levels, bank.slots, self._publish)
         outbox = self._outbox = mixer.outbox
-        self._lap = Lap(open_ring, mixer, levels, laps, headroom, outbox, mixer.state)
+        self._lap = Lap(
+            open_ring, mixer, levels, laps, headroom, outbox, mixer.state, chain_of
+        )
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()

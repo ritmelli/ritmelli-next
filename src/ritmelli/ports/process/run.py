@@ -2,6 +2,8 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+from ritmelli.ports.process.child import STARTF_FORCEOFFFEEDBACK
+
 
 def run(argv: Sequence[str], timeout: float) -> tuple[int, str]:
     """Runs a program with no window and waits for it: its exit code, and stdout and
@@ -23,6 +25,7 @@ def run(argv: Sequence[str], timeout: float) -> tuple[int, str]:
             encoding="oem",
             errors="replace",
             creationflags=subprocess.CREATE_NO_WINDOW,
+            startupinfo=subprocess.STARTUPINFO(dwFlags=STARTF_FORCEOFFFEEDBACK),
         )
     except subprocess.TimeoutExpired as error:
         raise TimeoutError(f"{argv[0]} ran past {timeout} s") from error

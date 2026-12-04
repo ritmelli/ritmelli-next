@@ -1,9 +1,11 @@
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
 from ritmelli.audio.device import Nothing
-from ritmelli.audio.ring import Layout, Ring
+from ritmelli.audio.messages import RATE
+from ritmelli.audio.ring import Chain, Layout, Ring
 from ritmelli.audio.run import attach, on_event
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.tuning import MIC_MAX
@@ -21,6 +23,7 @@ from ritmelli.ports.sound_device.effects import (
 from ritmelli.ports.sound_device.rescan import rescan
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
 from ritmelli.ports.sound_device.watch import watch
+from ritmelli.ports.voice_dll.run import voice_dll
 from ritmelli.ports.win_volume.run import devices, start_volume
 
 
@@ -55,6 +58,19 @@ def report_filter(post: Emit, mic: str, target: int) -> None:
     post(MicChecked(mic, filtered))
 
 
+def chain_of() -> Callable[[bytes], Chain | str]:
+    dll = voice_dll()
+    if dll is None:
+        print("voice effect: no voz.dll, so only the filter runs it", file=sys.stderr)
+        return lambda _preset: "missing"
+
+    def chain(preset: bytes) -> Chain | str:
+        made = dll.chain(preset, RATE)
+        return f"refused {made}" if isinstance(made, int) else made
+
+    return chain
+
+
 def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
     global _opened, _sound
     above_normal()
@@ -72,6 +88,7 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
 
     sound = _sound = Sound(
         open_ring,
+        chain_of(),
         decoder(setup.ffmpeg),
         waveform_decoder(setup.ffmpeg),
         int(WAVE_RATE),

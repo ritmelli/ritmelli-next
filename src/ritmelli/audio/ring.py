@@ -3,8 +3,8 @@ import math
 import time
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any, Self
+from dataclasses import dataclass, replace
+from typing import Any, Protocol, Self
 
 import numpy as np
 from numpy.typing import DTypeLike, NDArray
@@ -13,10 +13,12 @@ from ritmelli.audio.core.meters import Headroom, Laps, Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.voice import To48k
 from ritmelli.audio.device import Device, Nothing
+from ritmelli.audio.effects import NO_FILTER
 from ritmelli.audio.messages import (
     BLOCK,
     RATE,
     AudioEvent,
+    ByApp,
     DryOut,
     MicRate,
     Preset,
@@ -277,6 +279,12 @@ def target_of(guid: str) -> int:
     return value or 1
 
 
+class Chain(Protocol):
+    def process(self, block: NDArray[np.float32]) -> bool: ...
+
+    def close(self) -> None: ...
+
+
 class Lap:
     def __init__(
         self,
@@ -287,9 +295,13 @@ class Lap:
         headroom: Headroom,
         outbox: deque[AudioEvent],
         state: Callable[[], str],
+        chain_of: Callable[[bytes], Chain | str],
     ) -> None:
         self.port: tuple[Device, int] = (Nothing(), 0)
         self._open_ring = open_ring
+        self._chain_of = chain_of
+        self._chain: Chain | None = None
+        self._kept: Preset | None = None
         self._mixer = mixer
         self._levels = levels
         self._laps = laps
@@ -328,6 +340,8 @@ class Lap:
                 ring.heartbeat(self._mixer.mute)
                 self._answer(ring, target)
                 self._listen(ring, target, now)
+            else:
+                self._answer_alone()
             self._fallback(device, now)
             if ring is None:
                 self._by_clock(now, device)
@@ -369,10 +383,29 @@ class Lap:
             self._opened = self._open_ring()
         return None if self._opened is None else self._opened[0]
 
+    def _take(self) -> tuple[Preset, ByApp] | None:
+        preset, self._mixer.preset = self._mixer.preset, None
+        if preset is None:
+            return None
+        if self._chain is not None:
+            self._chain.close()
+        made = self._chain_of(preset.app) if preset.app else None
+        self._chain = None if isinstance(made, str) else made
+        by_app = "chain" if self._chain else "missing" if made == "missing" else "none"
+        return preset, by_app
+
+    def _answer_alone(self) -> None:
+        taken = self._take()
+        if taken is not None:
+            preset, by_app = taken
+            self._kept = preset if by_app == "chain" else replace(preset, data=b"")
+            self._outbox.append(PresetTaken(preset.token, NO_FILTER, by_app))
+
     def _answer(self, ring: Ring, target: int) -> None:
         if target != self._aimed:
             self._aimed, self._asked, self._fx_on = target, None, False
-        preset, self._mixer.preset = self._mixer.preset, None
+        taken = self._take()
+        preset, self._kept = self._kept if taken is None else taken[0], None
         if preset is not None:
             self._asked, self._fx_on = (preset, ring.preset(preset.data)), False
         if self._asked is None:
@@ -381,7 +414,7 @@ class Lap:
         done, error = ring.preset_state()
         if done == seq:
             self._asked, self._fx_on = None, bool(asked.data) and not error
-            self._outbox.append(PresetTaken(asked.token, error))
+            self._outbox.append(PresetTaken(asked.token, error, "none"))
 
     def _listen(self, ring: Ring, target: int, now: float) -> None:
         views, hz = ring.voice()
@@ -405,6 +438,8 @@ class Lap:
             if now - self._voiced >= VOICE_ALIVE_S and not (
                 self._voice_track_alive or (self.ring and self._fx_on)
             ):
+                if self._chain is not None and not self.ring:
+                    self._chain.process(block)
                 self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:

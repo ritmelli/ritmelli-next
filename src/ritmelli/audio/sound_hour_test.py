@@ -6,6 +6,7 @@ import pytest
 
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import DryOut, Load
 from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.sound import Hour, Sound
@@ -41,7 +42,9 @@ def pumped(
     counted = Counted()
     monkeypatch.setattr("ritmelli.audio.sound.Hour", lambda: counted)
     heard, tape = Heard(), opener(Tape(music(0.5), None))
-    sound = Sound(reading(text, 0)[0], tape, drawer(), 12000, Realtime(), heard, log)
+    sound = Sound(
+        reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), heard, log
+    )
     sound.start()
     sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     sound.send(Load(7, 0, 1, 0.0))

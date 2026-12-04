@@ -10,6 +10,7 @@ import contextlib
 import sys
 import threading
 import time
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
@@ -76,11 +77,11 @@ def _listen(
     return sorted({name for key, name, _ in opened if frames[key] == 0}), failed
 
 
-def run() -> dict[str, list[str]]:
+def run(names: Collection[str] | None = None) -> dict[str, list[str]]:
     """Each active input and output of Windows, by WASAPI as the app opens them. A
     silent one gets a second chance, with twice the time: a Bluetooth headset takes
     a while to open its voice channel. The devices checked, the silent ones, and
-    those that did not open, which are not silent."""
+    those that did not open, which are not silent. With names, only those named."""
     import sounddevice as sd
 
     apis = sd.query_hostapis()
@@ -89,6 +90,7 @@ def run() -> dict[str, list[str]]:
         (index, device, kind, channels)
         for index, device in enumerate(sd.query_devices())
         if device["hostapi"] == wasapi and "[Loopback]" not in device["name"]
+        if names is None or device["name"] in names
         for kind, channels in (
             ("in", device["max_input_channels"]),
             ("out", device["max_output_channels"]),
@@ -119,6 +121,14 @@ def record(silent: list[str]) -> None:
                 winreg.HKEY_LOCAL_MACHINE, SAVED_KEY, 0, winreg.KEY_SET_VALUE
             ) as key:
                 winreg.DeleteValue(key, SILENT)
+
+
+def recorded() -> list[str]:
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, SAVED_KEY) as key:
+            return list(winreg.QueryValueEx(key, SILENT)[0])
+    except OSError:
+        return []
 
 
 def after_restart() -> Report:

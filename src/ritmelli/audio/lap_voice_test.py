@@ -19,15 +19,16 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     RingFailed,
 )
-from ritmelli.audio.ring import Lap
+from ritmelli.audio.ring import Chain, Lap
 
 
 class Bench:
     def __init__(self, *rings: Fake | None) -> None:
         self.inbox = deque[AudioCommand]([MonitorVoice(on=True, level=1.0)])
         self.events = deque[AudioEvent]()
+        self.chains: dict[bytes, Chain | str] = {}
         self.deck = Deck(4)
-        levels = Levels(0.5)
+        self.levels = levels = Levels(0.5)
         mixer = Mixer(
             [self.deck], Splice(0), levels, self.inbox, self.events, {}, *TUNING
         )
@@ -39,6 +40,7 @@ class Bench:
             Headroom(48000),
             self.events,
             lambda: "playing",
+            lambda app: self.chains.get(app, "missing"),
         )
         self.device = Memory()
         self.lap.port = (self.device, 7)
