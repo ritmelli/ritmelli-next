@@ -18,6 +18,7 @@ from ritmelli.features.queue.ops.shelved import shelved
 from ritmelli.features.queue.ops.too_long import too_long
 from ritmelli.features.queue.ops.video_id import video_id
 from ritmelli.features.queue.state import Entry
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
 
@@ -71,7 +72,8 @@ class Enqueue(Command):
             return Outcome(state, events=asked, result=queued)
         state, _, resolve = played
         queued = Queued(entry.qid, at + 1, playing=True)
-        return Outcome(state, effects=(resolve,), events=asked, result=queued)
+        events = (*asked, DeckChanged(moved=True))
+        return Outcome(state, effects=(resolve,), events=events, result=queued)
 
     def _entry(self, state: State, /) -> Entry | Rejected:
         if self.id is not None:

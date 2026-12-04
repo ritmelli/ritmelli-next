@@ -7,6 +7,7 @@ from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_resolve_failed import resolve_failed
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Message, Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve, ResolveFailed
 
@@ -15,6 +16,7 @@ LOADING = PlaybackState(DROPPED, "loading", anchor=Anchor(0, 200.0), starting=Tr
 FAILED = ResolveFailed(Resolve(DROPPED.ref, lane="deck.load"), "HTTP Error 403")
 RETRYING = QueueState(retrying=DROPPED.ref, retries=1)
 Q1 = Entry("q1", "mock:one", "One")
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_an_entry_whose_stream_was_refused_stays_out_and_the_deck_says_why() -> None:
@@ -24,6 +26,7 @@ def test_an_entry_whose_stream_was_refused_stays_out_and_the_deck_says_why() -> 
     text = 'Couldn\'t play "Refuse" (mock refused).'
     assert resolve_failed(deck, event) == Outcome(
         State().put(PlaybackState(error=Message("queue.play_failed", why, text))),
+        events=MOVED,
         rejected=Rejected("queue.play_failed", **why),
     )
 
@@ -58,7 +61,9 @@ def test_a_new_stream_that_fails_moves_the_queue_on_and_the_error_stays() -> Non
     deck = PlaybackState(one, "loading", refused, anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(history=(DROPPED,), played=(DROPPED.ref,))
     assert resolve_failed(start, FAILED) == Outcome(
-        State().put(left).put(deck), effects=(Resolve("mock:one", lane="deck.load"),)
+        State().put(left).put(deck),
+        effects=(Resolve("mock:one", lane="deck.load"),),
+        events=MOVED,
     )
 
 
@@ -77,5 +82,6 @@ def test_a_failed_stream_empties_the_deck_and_a_retried_track_goes_to_history(
     said = Message("queue.play_failed", why, text)
     assert resolve_failed(State().put(queue).put(LOADING), FAILED) == Outcome(
         State().put(left).put(PlaybackState(error=said, anchor=Anchor(0, 200.0))),
+        events=MOVED,
         rejected=Rejected("queue.play_failed", **why),
     )

@@ -8,6 +8,7 @@ from ritmelli.features.queue.ops.deleted import deleted
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.state import Entry
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Result, State
 
 
@@ -35,4 +36,9 @@ def went_back(state: State, restart: bool, /) -> Outcome[WentBack]:
         state, entry = numbered(state, entry)
         state, _ = place(state, entry, True)
     state, resolve = load(state, track, 0.0, False)
-    return Outcome(state, effects=(resolve,), result=WentBack("previous"))
+    return Outcome(
+        state,
+        effects=(resolve,),
+        events=(DeckChanged(moved=True),),
+        result=WentBack("previous"),
+    )

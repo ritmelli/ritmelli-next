@@ -7,12 +7,14 @@ from ritmelli.features.library.state import Download, LibraryState
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.on_deck_failed import deck_failed
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Message, Outcome, Rejected, State
 
 TWO = "youtube:bbbbbbbbbbb"
 RUNNING = Download(TWO, "download", "Two", "running", 0.5, None, None, True, 0.0)
 FORBIDDEN = DeckFailed(LoadDeck(f"memory:{TWO}", 0.0, False, None), "403")
 LOADING = PlaybackState(Track(TWO, "Two"), "loading", starting=True)
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_an_entry_whose_deck_failed_stays_out_and_the_deck_says_why() -> None:
@@ -24,6 +26,7 @@ def test_an_entry_whose_deck_failed_stays_out_and_the_deck_says_why() -> None:
     text = 'Couldn\'t play "Broken" (mock stream broken).'
     assert deck_failed(deck, event) == Outcome(
         State().put(PlaybackState(error=Message("queue.play_failed", why, text))),
+        events=MOVED,
         rejected=Rejected("queue.play_failed", **why),
     )
 
@@ -59,5 +62,6 @@ def test_a_deck_with_no_download_of_its_video_running_says_why(
     error = Message("queue.play_failed", why, 'Couldn\'t play "Two" (403).')
     assert deck_failed(library.put(deck), FORBIDDEN) == Outcome(
         library.put(PlaybackState(error=error)),
+        events=MOVED,
         rejected=Rejected("queue.play_failed", **why),
     )

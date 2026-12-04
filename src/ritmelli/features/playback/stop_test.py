@@ -4,8 +4,11 @@ from ritmelli.features.playback.play import Play
 from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
 from ritmelli.features.playback.stop import Stop
 from ritmelli.features.queue.state import QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.testing import run
+
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_the_record_read_goes_to_the_history_and_the_quick_sound_stops() -> None:
@@ -15,6 +18,7 @@ def test_the_record_read_goes_to_the_history_and_the_quick_sound_stops() -> None
     assert run(deck, Stop()) == Outcome(
         State().put(QueueState(history=(one,))).put(PlaybackState()),
         effects=(read, stop, SilenceQuickSounds(lane="quick.find")),
+        events=MOVED,
     )
 
 
@@ -23,6 +27,7 @@ def test_a_record_that_ended_goes_to_the_history_with_no_read() -> None:
     assert run(PlaybackState(one, "ended"), Stop()) == Outcome(
         State().put(QueueState(history=(one,))).put(PlaybackState()),
         effects=(StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
+        events=MOVED,
     )
 
 

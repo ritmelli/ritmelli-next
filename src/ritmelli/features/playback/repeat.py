@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.audio.effects import RepeatDeck, SeekDeck
 from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 
 
@@ -18,6 +19,8 @@ class Repeat(Command):
     def apply(self, state: State, /) -> Outcome[Result]:
         deck = replace(state[PlaybackState], repeat=self.on)
         if not self.on or deck.status != "ended":
-            return Outcome(state.put(deck), effects=(RepeatDeck(self.on),))
+            changed = (DeckChanged(moved=False),)
+            effects = (RepeatDeck(self.on),)
+            return Outcome(state.put(deck), effects=effects, events=changed)
         again = state.put(replace(deck, status="playing"))
         return Outcome(again, effects=(RepeatDeck(True), SeekDeck(0.0)))
