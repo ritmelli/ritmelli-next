@@ -116,3 +116,12 @@ def test_with_no_reader_the_music_and_one_s_own_voice_reach_the_headphones() -> 
     beats = [mute for call, mute in ring.calls if call == "heartbeat"]
     assert bench.heard() == [0.375]
     assert beats == [False, True]
+
+
+def test_one_s_own_voice_is_scaled_to_its_level_in_float32() -> None:
+    bench = Bench(Fake())
+    bench.inbox.append(MonitorVoice(on=True, level=0.3))
+    voice = np.linspace(-0.5, 0.5, 480, dtype=np.float32)
+    bench.device.voices.append(voice)
+    bench.lap.run(0.0)
+    assert np.array_equal(bench.device.blocks[0][:, 0], voice * np.float32(0.3))

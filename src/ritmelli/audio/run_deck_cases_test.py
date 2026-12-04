@@ -40,7 +40,7 @@ class Bench(Recorded):
     def send(self, command: AudioCommand) -> None:
         self.parts.inbox.append(command)
 
-    def set_repeat(self, on: bool) -> None:
+    def set_repeat(self, deck: int, on: bool) -> None:
         self.send(Loop(on))
 
     def turn(self, *values: float) -> float:
@@ -146,6 +146,7 @@ def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
         lambda: None, no_dll, tape, drawer(), 12000, Realtime(), run.on_event, None
     )
     run.attach(sound, post)
+    vars(run)["_attached"].deck = 1
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)
     run.repeat_deck(RepeatDeck(True), post)
     sound.start()

@@ -43,7 +43,7 @@ def test_the_pump_waits_1_15_s_the_stop_1_s_and_the_laps_keep_200_buckets(
     laps = (len(sound.laps.counts), int(sound.laps.counts[199]), sound.laps.max_ms)
     sound.start()
     sound.stop()
-    assert (waits, joins, laps) == ([1 / 15, 1 / 15], [1.0] * 4, (200, 1, 250.0))
+    assert (waits, joins, laps) == ([1 / 15, 1 / 15], [1.0] * 5, (200, 1, 250.0))
 
 
 def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
@@ -53,7 +53,7 @@ def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
     sound.use(memory, 0)
     sound.start()
     sound.send(MusicGain(1.0))
-    sound.feed(Feed(1, "a.webm", 0.0, False, False))
+    sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     sound.send(Load(7, 0, 1, 0.0))
     assert heard.wait(Ended, 1)
     meter = sound.meter()

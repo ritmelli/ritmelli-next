@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.devices.ops.warned import warned
 from ritmelli.features.devices.state import DevicesState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.sound_device.effects import DevicesOpened
@@ -19,10 +20,12 @@ def devices_opened(state: State, event: DevicesOpened, /) -> Outcome[Result]:
     elif asked.lane == "devices.choose_headphones":
         mic = devices.chosen_mic
     elif asked.lane != "devices.choose":
-        return Outcome(state.put(opened))
+        return Outcome(warned(state.put(opened), event.mic, event.headphones))
     chosen = replace(opened, chosen_mic=mic, chosen_headphones=headphones)
     saved = (
         SaveSettings("devices.chosen_mic", mic),
         SaveSettings("devices.chosen_headphones", headphones),
     )
-    return Outcome(state.put(chosen), effects=saved)
+    return Outcome(
+        warned(state.put(chosen), event.mic, event.headphones), effects=saved
+    )

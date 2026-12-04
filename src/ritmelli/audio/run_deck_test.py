@@ -3,6 +3,7 @@ from ritmelli.audio.effects import (
     DeckMoved,
     DeckPaused,
     DeckResumed,
+    LoadDeck,
     PauseDeck,
     PositionRead,
     ReadPosition,
@@ -15,10 +16,14 @@ from ritmelli.audio.feeder import Feed
 from ritmelli.audio.messages import (
     Continue,
     Continued,
+    DeckGain,
     Held,
     Hold,
     Jump,
+    Load,
+    Loop,
     Moved,
+    Unload,
 )
 from ritmelli.audio.run_test import NOW, A, B, attached
 from ritmelli.audio.run_test import detached as detached
@@ -92,3 +97,28 @@ def test_read_position_says_the_second_of_the_meter_only_with_a_track_on() -> No
         PositionRead(last, 0.0),
     ]
     assert ofs(posted) == [id(first), id(second), id(third), id(last)]
+
+
+def test_with_deck_1_on_air_each_executor_reaches_deck_1_and_its_feeder() -> None:
+    sound, posted = attached()
+    vars(run)["_attached"].deck = 1
+    run.load_deck(LoadDeck("a.webm", 0.0, False, -20.0), posted.append)
+    run.pause_deck(PauseDeck(), posted.append)
+    run.resume_deck(ResumeDeck(), posted.append)
+    run.seek_deck(SeekDeck(30.0), posted.append)
+    run.repeat_deck(RepeatDeck(True), posted.append)
+    run.stop_deck(StopDeck(), posted.append)
+    assert sound.calls == [
+        Feed(generation=1, stream="a.webm", seconds=0.0, measure=False, repeat=False),
+        Load(token=1, deck=1, generation=1, seconds=0.0),
+        Loop(on=False),
+        DeckGain(deck=1, db=9.0),
+        Hold(token=2, deck=1),
+        Continue(token=3, deck=1),
+        Feed(generation=2, stream="a.webm", seconds=30.0, measure=False, repeat=False),
+        Jump(token=4, deck=1, generation=2, seconds=30.0),
+        "repeat True",
+        "halt",
+        Unload(token=5, deck=1),
+    ]
+    assert sound.decks == [1, 1, 1, 1]

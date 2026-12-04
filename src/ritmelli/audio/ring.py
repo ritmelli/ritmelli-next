@@ -33,6 +33,8 @@ from ritmelli.audio.tuning import (
     MIC_MAX,
     RING_RETRY_S,
     VOICE_ALIVE_S,
+    VOICE_TRACK_MAX,
+    VOICE_TRACK_REFILL,
 )
 
 RING: dict[str, DTypeLike] = {
@@ -314,9 +316,11 @@ class Lap:
         self.readers = 0
         self._served: tuple[int, ...] = ()
         self._to48k = To48k(int(MIC_MAX) * BLOCK)
-        self._voice = np.zeros(int(MIC_MAX) * BLOCK + BLOCK, np.float32)
+        self._voice = np.zeros(int(VOICE_TRACK_MAX) * BLOCK + BLOCK, np.float32)
         self._voice_in = 0
         self._voice_out = 0
+        self._dry = True
+        self._voice_track_alive = False
         self._voiced = -math.inf
         self._said: tuple[int, int] | None = None
         self._fx_to48k = To48k(int(MIC_MAX) * BLOCK)
@@ -415,11 +419,15 @@ class Lap:
     def _listen(self, ring: Ring, target: int, now: float) -> None:
         views, hz = ring.voice()
         fx = ring.voice_fx()
+        voice_track = ring.voice_track()
+        self._voice_track_alive = ring.voice_track_alive()
         if views:
             self._voiced = now
-            if not self._fx_on:
+            if not (self._fx_on or self._voice_track_alive):
                 self._keep_voice(self._to48k(views, hz))
-        if fx and self._fx_on:
+        if self._voice_track_alive:
+            self._keep_voice(voice_track)
+        elif fx and self._fx_on:
             self._keep_voice(self._fx_to48k(fx, hz))
         if hz and (target, hz) != self._said:
             self._said = (target, hz)
@@ -427,23 +435,31 @@ class Lap:
 
     def _fallback(self, device: Device, now: float) -> None:
         while (block := device.voice()) is not None:
-            if now - self._voiced >= VOICE_ALIVE_S and not (self.ring and self._fx_on):
+            if now - self._voiced >= VOICE_ALIVE_S and not (
+                self._voice_track_alive or (self.ring and self._fx_on)
+            ):
                 if self._chain is not None and not self.ring:
                     self._chain.process(block)
                 self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:
-        size, count = len(self._voice), len(samples)
-        start = self._voice_in % size
+        most = VOICE_TRACK_MAX if self._voice_track_alive else MIC_MAX
+        end = self._voice_in + len(samples)
+        newest = (end // BLOCK - int(most)) * BLOCK
+        kept = samples[max(0, newest - self._voice_in) :]
+        size, count = len(self._voice), len(kept)
+        start = (end - count) % size
         first = min(count, size - start)
-        self._voice[start : start + first] = samples[:first]
-        self._voice[: count - first] = samples[first:]
-        self._voice_in += count
-        newest = (self._voice_in // BLOCK - int(MIC_MAX)) * BLOCK
+        self._voice[start : start + first] = kept[:first]
+        self._voice[: count - first] = kept[first:]
+        self._voice_in = end
         self._voice_out = max(self._voice_out, newest)
 
     def _voice_block(self) -> NDArray[np.float32] | None:
-        if self._voice_in - self._voice_out < BLOCK:
+        refilling = self._voice_track_alive and self._dry
+        wanted = VOICE_TRACK_REFILL if refilling else 1
+        self._dry = self._voice_in - self._voice_out < wanted * BLOCK
+        if self._dry:
             return None
         start = self._voice_out % len(self._voice)
         self._voice_out += BLOCK
@@ -475,6 +491,7 @@ class Lap:
         if opened is not None:
             opened[1]()
         self._said = self._aimed = None
+        self._voice_track_alive = False
         self._retry_at = now + RING_RETRY_S
         if now >= self._quiet_until:
             self._quiet_until = self._retry_at

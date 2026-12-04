@@ -44,14 +44,14 @@ def done(heard: Heard) -> set[QuickSoundDone]:
 
 def test_the_ninth_stops_the_oldest_by_name() -> None:
     slots = {10 + n: Decoded(None) for n in range(9)}
-    mixer = Metered(Deck(2), Levels(0.85), slots, lambda: None)
+    mixer = Metered([Deck(2)], Levels(0.85), slots, lambda: None)
     mixer.inbox.extend(QuickSoundPlay(token=n, slot=10 + n) for n in range(9))
     mixer.render()
     assert list(mixer.outbox) == [QuickSoundDone(token=0, slot=10, ended=False)]
 
 
 def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> None:
-    mixer = Metered(Deck(2), Levels(0.85), {}, lambda: None)
+    mixer = Metered([Deck(2)], Levels(0.85), {}, lambda: None)
     mixer.inbox.extend([DuckGame(db=20.0, frames=48000), Tone()])
     game = np.concatenate([mixer.render().game.copy() for _ in range(41)])
     t = np.arange(19200) / 48000
