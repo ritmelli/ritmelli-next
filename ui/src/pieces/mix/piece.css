@@ -105,3 +105,8 @@
 #mix:has(> canvas) .auto-level { margin-top: 14px; }
 #mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }
 #mix:has(> canvas) .crossfader { grid-column: 1 / -1; }
+/* The meters of v0.7.0 in pixel art, while their faces fit: the faces on the canvas of the mixer, and the needles on
+   the layer that ui/src/pixel/sheets/mix.js lays in the window of the meters. The meters under them are transparent. */
+#mix .meters:has(> .needles:not([hidden])) { position: relative; }
+#mix .needles { position: absolute; inset: 0; pointer-events: none; }
+#mix .meters:has(> .needles:not([hidden])) .meter { opacity: 0; }
