@@ -1,6 +1,7 @@
 """Choose the voice effect. Its preset goes to the filter at the rate of the microphone,
-and the effect is marked once the filter takes it. When the filter refuses it, the voice
-goes to the game with no effect. With no ring, the app runs it through voz.dll for the
+and the effect is marked once the filter takes it. When the filter refuses it, the app
+runs it through voz.dll for the game and marks it, or refuses and the voice goes to the
+game with no effect. With no ring, the app runs it through voz.dll for the
 headphones and marks it at once, or refuses with no voz.dll. An unknown id refuses, and
 so does an effect that does not fit the rate. Not saved: the app starts with no effect.
 The voice changer pedal sends the empty preset and starts the voice changer, and with no
