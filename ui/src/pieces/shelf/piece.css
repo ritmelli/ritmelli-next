@@ -59,9 +59,10 @@
 #shelf .quick:has(> canvas) h2 { position: absolute; opacity: 0; pointer-events: none; }
 #shelf .quick:has(> canvas) .sounds { display: grid; grid-template-columns: repeat(3, 50px); gap: 8px 6px; }
 #shelf .quick:has(> canvas) .sound {
-  display: grid; grid-template: 50px 20px / minmax(0, 1fr); gap: 4px; padding: 0; border: 0; border-radius: 0; background: none;
+  display: grid; grid-template: 50px 20px / minmax(0, 1fr); align-items: stretch; gap: 4px;
+  padding: 0; border: 0; border-radius: 0; background: none;
 }
-#shelf .quick:has(> canvas) .lamp { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; }
+#shelf .quick:has(> canvas) .lamp { width: auto; height: auto; background: none; box-shadow: none; }
 #shelf .quick:has(> canvas) .title {
   padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
   font-size: 12px; font-stretch: 70%; line-height: 20px; letter-spacing: -.01em; color: var(--ink);

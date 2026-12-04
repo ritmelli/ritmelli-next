@@ -12,6 +12,7 @@
  */
 
 import { CELL, OUTLINE, OUTLINE_SOFT, SHADOW, SHADOW_SOFT, dot, rgb } from "../engine.js";
+import { advance, write } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
@@ -101,11 +102,9 @@ const LETTERS = {
   r: ["......", "......", "##.###", "###...", "##....", "##....", "##....", "##....", "##...."],
   s: ["......", "......", ".#####", "##....", "##....", ".####.", "....##", "....##", "#####."],
   u: ["......", "......", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".#####"],
+  "á": ["...##.", "..##..", "......", ".####.", "....##", ".#####", "##..##", "##..##", "##..##", ".#####"],
+  " ": ["...."],
 };
-/** @type {Readonly<Record<string, string>>} */
-const ACCENTED = { "á": "a" };
-const ACUTE = ["..##", ".##."];
-const MISSING = ["..."];
 
 /**
  * @param {number} a
@@ -369,31 +368,6 @@ function corner(brush, width, height, sx, sy) {
   }
 }
 
-/** @param {string} letter */
-function glyph(letter) {
-  return LETTERS[Object.hasOwn(ACCENTED, letter) ? ACCENTED[letter] : letter] ?? MISSING;
-}
-
-/** @param {string} text */
-function titleWidth(text) {
-  return [...text].reduce((cells, letter, i) => cells + (letter === " " ? 4 : glyph(letter)[0].length) + (i ? 1 : 0), 0);
-}
-
-/**
- * @param {Brush} brush
- * @param {readonly string[]} rows
- * @param {number} x
- * @param {number} y
- * @param {number} color
- */
-function stamp(brush, rows, x, y, color) {
-  rows.forEach((cells, j) => {
-    [...cells].forEach((bit, i) => {
-      if (bit === "#") dot(brush, x + i, y + j, color);
-    });
-  });
-}
-
 /**
  * The title, with its shadow below and to the right, its outline, and a second tone on its lower rows.
  * @param {Brush} brush
@@ -401,34 +375,19 @@ function stamp(brush, rows, x, y, color) {
  * @param {number} x
  */
 function title(brush, text, x) {
-  const top = TITLE_BASELINE - 9;
   /**
    * @param {number} color
    * @param {number} dx
    * @param {number} dy
    */
-  const pass = (color, dx, dy) => {
-    let pen = x + dx;
-    for (const letter of text) {
-      if (letter === " ") {
-        pen += 5;
-        continue;
-      }
-      const rows = glyph(letter);
-      stamp(brush, rows, pen, top + dy, color);
-      if (Object.hasOwn(ACCENTED, letter)) {
-        stamp(brush, ACUTE, pen + Math.ceil((rows[0].length - ACUTE[0].length) / 2), top - 1 + dy, color);
-      }
-      pen += rows[0].length + 1;
-    }
-  };
+  const pass = (color, dx, dy) => write(brush, text, LETTERS, x + dx, TITLE_BASELINE + dy, color);
   for (const [dx, dy] of [[1, 1], [2, 1], [1, 2], [2, 2]]) pass(DROP, dx, dy);
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pass(OUTLINE, dx, dy);
   pass(TITLE, 0, 0);
   for (let y = TITLE_BASELINE - 4; y < TITLE_BASELINE + 3; y++) {
-    for (let column = x; column < x + titleWidth(text) + 1; column++) {
+    for (let column = x; column < x + advance(text, LETTERS); column++) {
       const at = y * brush.width + column;
-      if (column >= 0 && y >= 0 && column < brush.width && y < brush.height && brush.cells[at] === TITLE) brush.cells[at] = TITLE_LOWER;
+      if (brush.cells[at] === TITLE) brush.cells[at] = TITLE_LOWER;
     }
   }
 }
@@ -548,7 +507,7 @@ export function woodenBox(section) {
     frame(brush, width, height);
     panel(brush, width, height);
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) corner(brush, width, height, sx, sy);
-    title(brush, text, Math.floor((width - titleWidth(text)) / 2));
+    title(brush, text, Math.floor((width - advance(text, LETTERS) + 1) / 2));
     for (const each of pads) {
       pad(brush, each.x, each.y, each.size, each.tone);
       plate(brush, { x0: each.x, y0: each.name, x1: each.x + each.size, y1: each.name + tall }, each.colors);
