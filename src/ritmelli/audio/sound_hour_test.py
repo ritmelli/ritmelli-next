@@ -55,8 +55,9 @@ def pumped(
 
 def test_a_dry_out_playing_counts_a_late_block_each_10_ms_past_20_ms() -> None:
     playing = [late(lap_ms, "playing") for lap_ms in (21.0, 150.0, 20.01, 20.0, 2.0)]
+    in_a_transition = [late(21.0, state) for state in ("planning", "overlap")]
     quiet = late(150.0, "silent")
-    assert (playing, quiet) == ([1, 13, 1, 0, 0], 0)
+    assert (playing, in_a_transition, quiet) == ([1, 13, 1, 0, 0], [1, 1], 0)
 
 
 def test_an_hour_of_music_with_2_late_blocks_is_over_and_with_1_is_not() -> None:
