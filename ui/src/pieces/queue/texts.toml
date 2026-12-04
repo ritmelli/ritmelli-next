@@ -22,6 +22,14 @@ pt = "Mover {title} na fila: arraste ou use as setas para cima e para baixo"
 en = "Auto"
 pt = "Automático"
 
+["queue.downloading"]
+en = "Downloading {percent}%"
+pt = "Baixando {percent}%"
+
+["queue.not_downloaded"]
+en = "Not downloaded: plays from YouTube"
+pt = "Não baixado: toca pelo YouTube"
+
 ["queue.autoplay"]
 en = "Play similar songs"
 pt = "Tocar parecidas"

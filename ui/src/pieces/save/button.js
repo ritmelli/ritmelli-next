@@ -1,6 +1,8 @@
 /**
  * The save button of a YouTube video, for any piece: the ⊕ saves it to the shelf, a ring fills while it downloads, the ✓
  * says it is on the shelf, and the ⊕ comes back when its download failed.
+ * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
+ * shelf is found by the record_id of its download.
  * The piece places the button, sends save on a click, and paints it again on each change of the mirror.
  */
 
@@ -21,6 +23,11 @@ document.head.append(
   Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("button.css", import.meta.url).href }),
 );
 
+/** @param {string} ref */
+export function videoOf(ref) {
+  return ref.startsWith("youtube:") ? ref.slice("youtube:".length) : "";
+}
+
 /**
  * @param {string} video
  * @param {string} title
@@ -31,6 +38,24 @@ export function saveButton(video, title) {
   return button;
 }
 
+/** @param {HTMLButtonElement} button */
+export function saveArgs(button) {
+  const { video, title } = button.dataset;
+  return video?.includes("://") ? { url: video, title } : { youtube_id: video, title };
+}
+
+/**
+ * @param {State} state
+ * @param {string | undefined} video
+ * @returns {{look: keyof typeof ICONS, percent: number}}
+ */
+export function saveLook(state, video) {
+  const download = state.library?.downloads.find((each) => each.id === `youtube:${video}`);
+  const kept = state.library?.shelf.some((record) => record.youtube_id === video || record.id === download?.record_id);
+  const look = kept ? "saved" : download?.status === "running" ? "downloading" : download?.status === "error" ? "retry" : "save";
+  return { look, percent: look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0 };
+}
+
 /**
  * @param {HTMLButtonElement} button
  * @param {State} state
@@ -38,17 +63,14 @@ export function saveButton(video, title) {
  */
 export function paintSave(button, state, t) {
   const { video, title = "", drawn = "" } = button.dataset;
-  const kept = state.library?.shelf.some((record) => record.youtube_id === video);
-  const download = state.library?.downloads.find((each) => each.id === `youtube:${video}`);
-  const look = kept ? "saved" : download?.status === "running" ? "downloading" : download?.status === "error" ? "retry" : "save";
-  const percent = look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0;
-  if (drawn === `${look} ${percent}`) return;
+  const { look, percent } = saveLook(state, video);
+  if (drawn === `${look} ${percent} ${title}`) return;
   if (!drawn.startsWith(`${look} `)) {
     button.className = `save ${look}`;
     button.disabled = look === "saved" || look === "downloading";
     button.innerHTML = ICONS[look];
   }
-  button.dataset.drawn = `${look} ${percent}`;
+  button.dataset.drawn = `${look} ${percent} ${title}`;
   button.style.setProperty("--p", `${percent}%`);
   button.setAttribute("aria-label", t(`save.button.${look}`, { title, percent }));
 }
