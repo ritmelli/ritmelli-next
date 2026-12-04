@@ -8,8 +8,9 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from ritmelli.audio.voice_changer.speaker_pitch import PitchMeasure
 from ritmelli.audio.voice_changer.tuning import BATCH
-from ritmelli.audio.voice_changer.writer import Converting, Writer
+from ritmelli.audio.voice_changer.writer import Converting, Measuring, Writer
 
 TICKS_PER_S = 128
 READ = 375
@@ -94,6 +95,11 @@ class Paced:
         self.takes = takes
         self.entered: list[int] = []
         self.in_daemon = False
+        self.frozen_f0 = EMPTY
+        self.shifts: list[float] = []
+
+    def shift_to(self, semitones: float) -> None:
+        self.shifts.append(semitones)
 
     def convert(self, batch: NDArray[np.float32]) -> NDArray[np.float32]:
         self.in_daemon = threading.current_thread().daemon
@@ -107,7 +113,10 @@ class Paced:
 
 
 def run(
-    track: FakeVoiceTrack, converter: Converting, until: int
+    track: FakeVoiceTrack,
+    converter: Converting,
+    until: int,
+    measuring: Measuring | None = None,
 ) -> tuple[Writer, list[str]]:
     class Todo(SimpleQueue[NDArray[np.float32] | None]):
         def put(self, *args: Any, **kwargs: Any) -> None:
@@ -123,7 +132,11 @@ def run(
         patch.setattr("ritmelli.audio.voice_changer.writer.SimpleQueue", Todo)
         patch.setattr("ritmelli.audio.voice_changer.writer.monotonic", track.now)
         writer = Writer(
-            track, converter, said.append, lambda: lambda: track.count(left=1)
+            track,
+            converter,
+            measuring,
+            said.append,
+            lambda: lambda: track.count(left=1),
         )
         writer.run(lambda: track.ticks < until)
     with track.ticked:
@@ -186,3 +199,42 @@ def test_stopping_turns_the_track_off_in_the_turn_it_comes_and_converts_no_more(
     assert slept == [0.001] * 40
     assert len(converter.entered) == 2
     assert writer.stats.convert_ms_max == 1000 / 2048
+
+
+class FreezesPitch(Paced):
+    def convert(self, batch: NDArray[np.float32]) -> NDArray[np.float32]:
+        hz = 30.0 if len(self.entered) < 16 else 110.0
+        self.frozen_f0 = np.full(50, hz, np.float32)
+        return super().convert(batch)
+
+
+def test_measuring_writes_silence_says_each_twelfth_starts_over_then_converts() -> None:
+    voice = ramp(40 * int(BATCH))
+    track = FakeVoiceTrack(chunks(voice, int(BATCH)), 48000, reader=False)
+    converter = FreezesPitch(track, {})
+    writer, said = run(track, converter, 40, PitchMeasure(220.0))
+    said_at = (1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16)
+    listening = [f"listening {batch / 16:.3f}" for batch in said_at]
+    measured = "measured 110.0 12.00"
+    assert said == [listening[0], "ready", *listening[1:], *listening, measured]
+    assert (writer.error, converter.shifts) == (None, [12.0])
+    silence = np.zeros(CUSHION_FRAMES + 32 * int(BATCH), np.float32)
+    voiced = late_by_a_frame(voice)[32 * int(BATCH) : 39 * int(BATCH)]
+    assert np.array_equal(track.written, np.concatenate((silence, voiced)))
+
+
+class HearsNoPitch:
+    def add(self, f0: NDArray[np.float32]) -> float:
+        return 0.0
+
+    def done(self) -> tuple[float, float] | None:
+        return 110.0, 12.0
+
+
+def test_a_measure_that_hears_no_pitch_writes_silence_and_says_only_ready() -> None:
+    voice = ramp(20 * int(BATCH))
+    track = FakeVoiceTrack(chunks(voice, int(BATCH)), 48000, reader=False)
+    writer, said = run(track, Paced(track, {}), 20, HearsNoPitch())
+    assert (writer.error, said) == (None, ["ready"])
+    silence = np.zeros(CUSHION_FRAMES + 19 * int(BATCH), np.float32)
+    assert np.array_equal(track.written, silence)
