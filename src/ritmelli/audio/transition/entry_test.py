@@ -47,3 +47,4 @@ def test_only_a_quiet_start_comes_in_under_the_outgoing_track_8_beats_early() ->
     assert low_intro(quiet, 0.0, 4.22 / 8)
     assert not low_intro(quiet, 0.0, 0.53)
     assert not low_intro(levels((5.0, -10.0), (70.0, 0.0)), 0.0, 0.5)
+    assert not low_intro(levels((1.5, -40.0), (73.5, 0.0)), 0.0, 0.1)

@@ -17,13 +17,17 @@ def last_beat(beat: float, period: float, first: float, end: float, low: float) 
     return k
 
 
+def nearest_beat(beat: float, period: float, time: float) -> float:
+    return beat + round((time - beat) / period) * period
+
+
 def on_grid(beat: float, period: float, target: float, first: float) -> float:
-    return beat + round((target + first - beat) / period) * period - first
+    return nearest_beat(beat, period, target + first) - first
 
 
 def bass_swap(
     beat: float, period: float, swap: float, start: float, pad: int
 ) -> tuple[float, int, int]:
-    at = beat + round((swap - beat) / period) * period
+    at = nearest_beat(beat, period, swap)
     since = max(pad, pad + int((at - start - period / 4) * RATE))
     return at, since, since + int(period / 2 * RATE)

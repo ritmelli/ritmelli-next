@@ -63,7 +63,9 @@ END_CUT_S = Constant(
     1.0,
     "s",
     why="In a hard ending on the beat, the next track comes in at most this long"
-    " before the sound ends: what a volume transition plays is not cut.",
+    " before the end for the ear: the end of the sound, or the start of a tail"
+    " that HARD_TAIL_S leaves behind. What a volume transition plays up to there"
+    " is not cut.",
 )
 HARD_TAIL_S = Constant(
     3.0,

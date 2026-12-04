@@ -1,6 +1,7 @@
 import numpy as np
 
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.transition.beats import nearest_beat
 from ritmelli.audio.transition.ending import BlockLevels, smoothed, unzipped
 from ritmelli.audio.transition.tuning import (
     BODY_DB,
@@ -61,7 +62,7 @@ def dj_entry(
     top = int(DJ_MAX_BEATS)
     while top * period_out > DJ_MAX_S:
         top -= 4
-    on_beat = beat_in + round((found - beat_in) / period_in) * period_in
+    on_beat = nearest_beat(beat_in, period_in, found)
     bars = round((on_beat - start) / (speed * period_out) / 4)
     beats = max(int(DJ_MIN_BEATS), min(top, bars * 4))
     begins = on_beat - beats * period_out * speed
