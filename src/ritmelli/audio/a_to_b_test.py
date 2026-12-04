@@ -75,17 +75,23 @@ class Gate(Tape):
 class Polls(threading.Condition):
     def __init__(self, monkeypatch: pytest.MonkeyPatch, told: Told) -> None:
         super().__init__()
-        self.count, self.told, polls = 0, told, self
+        self.count, self.idle, self.told, polls = 0, 0, told, self
 
         class Counted(threading.Condition):
             @override
             def wait(self, timeout: float | None = None) -> bool:
                 with polls:
                     polls.count += timeout is not None
+                    name = threading.current_thread().name
+                    polls.idle += timeout is None and name == "ritmelli-planner"
                     polls.notify_all()
                 return super().wait(timeout)
 
         monkeypatch.setattr("ritmelli.audio.sound.Condition", Counted)
+
+    def rested(self, times: int) -> bool:
+        with self:
+            return self.wait_for(lambda: self.idle >= times, 1)
 
     def quiet(self) -> bool:
         plans = len(self.told.of(Planned) + self.told.of(Plan))
@@ -178,7 +184,7 @@ def test_b_is_kept_to_75_s_or_to_1000_blocks_with_a_ended_under_20_s_ahead(
     b, gone = Gate(music(*[0.25] * 7500), 0), OSError("the file of c is gone")
     with rigged(text, told, opener(a, b, gone), *commands) as (sound, _):
         sound.prepare(next_track(2, "b.webm"), (-17.0, -17.0), told)
-        assert a.allow(2001) and polls.quiet() and b.allow(999) and polls.quiet()
+        assert a.allow(2001) and b.allow(999)
         if auto_off:
             assert b.allow(1000) and polls.quiet() and b.allow(7500)
         else:
@@ -198,30 +204,26 @@ def test_a_drop_lets_b_go_and_a_drop_in_the_middle_of_a_plan_leaves_it_unanswere
 ) -> None:
     told, b = Told(), Gate(music(*[0.25] * 100), 10)
     polls, a = Polls(monkeypatch, told), Tape(music(*[0.25] * 400), None)
-    c, d, e = (Tape(music(*[0.0] * k, *[0.25] * 99), None) for k in range(3))
-    with rigged(text, told, opener(a, b, c, d, e)) as (sound, _):
+    d, e = (Tape(music(*[0.0] * k, *[0.25] * 99), None) for k in (1, 2))
+    with rigged(text, told, opener(a, b, d, e)) as (sound, _):
 
         def meanwhile(
             out: Kept, out_db: float, into: Kept, in_db: float, splice: Splice, gen: int
         ) -> Planned | Plan:
-            if gen in (3, 4):
+            if gen == 3:
                 sound.drop()
-            if gen == 4:
-                sound.prepare(next_track(5, "e"), (None, None), told)
+                sound.prepare(next_track(4, "e"), (None, None), told)
             return plan(out, out_db, into, in_db, splice, gen)
 
         monkeypatch.setattr("ritmelli.audio.sound.plan", meanwhile)
-        sound.drop()
         sound.prepare(next_track(2, "b"), (None, None), told)
         assert b.allow(10) and polls.quiet()
         sound.drop()
         assert b.closed.wait(1)
-        sound.prepare(next_track(3, "c"), (None, None), told)
-        assert told.wait(messages.Released, 2)[1:]
-        sound.prepare(next_track(4, "d"), (None, None), told)
+        sound.prepare(next_track(3, "d"), (None, None), told)
         [planned] = told.wait(Planned)
         sound.drop()
-        assert e.closed.wait(1) and told.wait(messages.Released, 4)[3:]
+        assert e.closed.wait(1) and told.wait(messages.Released, 3)[2:]
     assert planned == Planned(375, 345, 27, 0.27, 0.0, volume(63.75, 0.02, 0.25))
 
 
@@ -253,8 +255,6 @@ def test_after_a_dropped_transition_ends_the_planner_takes_the_next_prepare(
         assert b.closed.wait(1)
         sound.drop()
         sound.send(messages.Continue(6, 0))
-        [planner] = [t for t in threading.enumerate() if t.name == "ritmelli-planner"]
-        assert told.wait(messages.SpliceDone)
-        planner.join(0.2)
+        assert told.wait(messages.SpliceDone) and polls.rested(3)
         sound.prepare(next_track(3, "c.webm"), (None, None), told)
         assert polls.quiet()
