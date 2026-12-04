@@ -52,6 +52,11 @@
 #mix .meter[data-muted]::after { opacity: 1; }
 #mix .meter[data-muted] .name { color: var(--signal); }
 @media (prefers-reduced-motion: reduce) { #mix .meter::after { transition: none; } }
+/* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver. */
+@media (max-height: 699.98px) {
+  #mix:has(> canvas) .meters { position: absolute; grid-row: 1; top: 0; right: 0; width: 11.75rem; }
+  #mix:has(> canvas) .meter .name { font-stretch: 62%; }
+}
 
 #mix .crossfader { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
 #mix .side {
