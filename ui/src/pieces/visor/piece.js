@@ -1,5 +1,6 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
+import { dress } from "../../pixel/sheets/visor.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -475,4 +476,5 @@ export function mount(root, { send, mirror, t }) {
   root.addEventListener("pointercancel", drop);
   mirror.subscribe(sync);
   sync();
+  dress(root, mirror);
 }

@@ -6,6 +6,7 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.feeder import Claims, Feed
 from ritmelli.audio.feeder_test import Frozen, Tape, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import RATE, QuickSoundDone, QuickSoundPlay, Released
 from ritmelli.audio.quick_sound_test import Endless
 from ritmelli.audio.sound import Sound
@@ -34,7 +35,9 @@ class Gate(Endless):
 
 
 def idle() -> Sound:
-    return Sound(lambda: None, opener(), drawer(), 12000, Realtime(), Heard(), None)
+    return Sound(
+        lambda: None, no_dll, opener(), drawer(), 12000, Realtime(), Heard(), None
+    )
 
 
 def sized(mib: int) -> NDArray[np.float32]:
@@ -83,7 +86,9 @@ def test_one_stream_at_15_s_and_at_120_s_is_two_sounds_in_either_order() -> None
 
 def test_a_decode_that_gave_nothing_or_that_its_release_cut_short_is_not_kept() -> None:
     gate = Gate()
-    bank = Sound(lambda: None, gate, drawer(), 12000, Realtime(), Heard(), None).bank
+    bank = Sound(
+        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None
+    ).bank
     bank.load(1, "gone.webm", 15.0)
     assert gate.asked.wait(1)
     gate.threads[0].join(1)
@@ -104,7 +109,7 @@ def test_a_quick_sound_from_the_cache_holds_its_file_to_its_end_like_the_deck() 
     deck, heard = Frozen(), Heard()
     three_pump_ticks = np.full((int(3 * RATE / PUMP_HZ), 2), 0.5, np.float32)
     tape = opener(Tape(three_pump_ticks, None), deck)
-    sound = Sound(lambda: None, tape, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(lambda: None, no_dll, tape, drawer(), 12000, Realtime(), heard, None)
     sound.start()
     sound.bank.load(1, "a.webm", 15.0)
     first = sound.bank.slots[1]
@@ -114,7 +119,7 @@ def test_a_quick_sound_from_the_cache_holds_its_file_to_its_end_like_the_deck() 
     hot = sound.bank.slots[2].audio is first.audio
     sound.send(QuickSoundPlay(2, 2))
     assert heard.wait(Released, 2)
-    sound.feed(Feed(1, "a.webm", 0.0, False, False))
+    sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     assert deck.reading.wait(1)
     sound.bank.load(3, "a.webm", 15.0)
     sound.send(QuickSoundPlay(3, 3))
@@ -122,7 +127,7 @@ def test_a_quick_sound_from_the_cache_holds_its_file_to_its_end_like_the_deck() 
     sound.bank.load(4, "b.webm", 15.0)
     sound.send(QuickSoundPlay(4, 4))
     assert heard.wait(Released, 3)
-    sound.halt()
+    sound.halt(0)
     assert heard.wait(Released, 4)
     sound.stop()
     told = [event for event, _ in heard if isinstance(event, QuickSoundDone | Released)]
@@ -143,7 +148,9 @@ def test_a_stop_lets_go_of_a_quick_sound_and_its_file_once_its_decoder_closed(
 
     monkeypatch.setattr("ritmelli.audio.sound.Claims", counted)
     gate = Gate()
-    sound = Sound(lambda: None, gate, drawer(), 12000, Realtime(), Heard(), None)
+    sound = Sound(
+        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None
+    )
     sound.bank.cache("b.webm", 15.0, np.full((720000, 2), 0.5, np.float32))
     sound.start()
     sound.bank.load(1, "a.webm", 15.0)

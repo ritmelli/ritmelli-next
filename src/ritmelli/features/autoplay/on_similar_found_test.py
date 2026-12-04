@@ -4,7 +4,13 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
-from ritmelli.sources.effects import FindSimilar, Hit, Similar, SimilarFound
+from ritmelli.sources.effects import (
+    FindAlbumTrack,
+    FindSimilar,
+    Hit,
+    Similar,
+    SimilarFound,
+)
 
 ASKED = FindSimilar("youtube:seed0000000", 50, 60.0, 600.0, lane="autoplay.similar")
 ADDED = "2026-01-01T00:00:00+00:00"
@@ -18,8 +24,8 @@ TAIL = (
 VIDEOS = ("onshelf0000", "refused0000", "played00000", "fits0000001", "fits0000002")
 
 
-def similar(video: str, /) -> Similar:
-    return Similar(Hit(f"youtube:{video}", video, 200.0, "Channel", None), "song")
+def similar(video: str, kind: str | None = "song", /) -> Similar:
+    return Similar(Hit(f"youtube:{video}", video, 200.0, "Channel", None), kind)
 
 
 def entry(qid: str, video: str, /) -> Entry:
@@ -41,6 +47,17 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
     later = (entry("q5", "fits0000002"), entry("q6", "past0000003"))
     after = QueueState(items=(MINE, *TAIL, *later), played=played, next_qid=7)
     assert similar_found(deck, FOUND) == Outcome(deck.put(after))
+
+
+def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
+    clip = similar("clip0000001", "video")
+    tracks = (clip, similar("song0000001"), similar("past0000003", "video"))
+    start = State().put(QueueState(items=TAIL, next_qid=5))
+    added = (entry("q5", "clip0000001"), entry("q6", "song0000001"))
+    filled = QueueState(items=(*TAIL, *added), next_qid=7)
+    asked = (FindAlbumTrack(clip.hit, "video"),)
+    found = SimilarFound(ASKED, tracks)
+    assert similar_found(start, found) == Outcome(start.put(filled), effects=asked)
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:

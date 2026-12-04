@@ -15,3 +15,27 @@ file = "src/ritmelli/audio/ring.py"
 function = "Lap.__init__"
 change = "False -> True"
 why = "_listen and _fallback read _fx_on only with a ring, and the first lap with a ring sets it to False before: _aimed starts at None, so target != self._aimed holds."
+
+[[mutant]]
+file = "src/ritmelli/audio/messages.py"
+function = "<module>"
+change = "('chain', 'missing', 'none') -> ('missing', 'none')"
+why = "Only pyright reads the values of ByApp: no code checks by_app against them at run time."
+
+[[mutant]]
+file = "src/ritmelli/audio/messages.py"
+function = "<module>"
+change = "('chain', 'missing', 'none') -> ('chain', 'none')"
+why = "Only pyright reads the values of ByApp: no code checks by_app against them at run time."
+
+[[mutant]]
+file = "src/ritmelli/audio/messages.py"
+function = "<module>"
+change = "('chain', 'missing', 'none') -> ('chain', 'missing')"
+why = "Only pyright reads the values of ByApp: no code checks by_app against them at run time."
+
+[[mutant]]
+file = "src/ritmelli/audio/run.py"
+function = "Attached.__init__"
+change = "self.goals: dict[int, float] = {} -> pass"
+why = "_of_load reads goals only for an event of a token that load_deck put in loads, and the sound sends no event of a token before its Load, which load_deck sends after it sets goals. The line is there for reportUninitializedInstanceVariable of pyright."

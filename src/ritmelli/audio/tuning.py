@@ -15,6 +15,16 @@ LAP_SLEEP_S = Constant(
 MIC_MAX = Constant(
     8, "blocks", why="Never more than about 80 ms of delay in the voice."
 )
+VOICE_TRACK_MAX = Constant(
+    32,
+    "blocks",
+    why="The voice track comes a batch at a time; held to MIC_MAX, the headphones dried or dropped a part in 14% of the blocks.",
+)
+VOICE_TRACK_REFILL = Constant(
+    12,
+    "blocks",
+    why="Dry, the headphones wait for 120 ms of the voice track, since the time to convert a batch varies from one to the next.",
+)
 VOICE_ALIVE_S = Constant(
     0.2,
     "s",
@@ -23,6 +33,11 @@ VOICE_ALIVE_S = Constant(
 AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the sound.")
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
+)
+SPLICE_BLOCKS = Constant(
+    8000,
+    "blocks",
+    why="The next track decodes 75 s ahead, and slowed by the most it is stretched it plays for up to 79 s.",
 )
 WAVE_STEP_S = Constant(
     1 / 30,

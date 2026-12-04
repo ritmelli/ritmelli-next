@@ -6,6 +6,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.device import Memory
 from ritmelli.audio.lap_test import Fake, Opener
 from ritmelli.audio.messages import (
@@ -18,16 +19,19 @@ from ritmelli.audio.messages import (
     MonitorVoice,
     RingFailed,
 )
-from ritmelli.audio.ring import Lap
+from ritmelli.audio.ring import Chain, Lap
 
 
 class Bench:
-    def __init__(self, *rings: Fake) -> None:
+    def __init__(self, *rings: Fake | None) -> None:
         self.inbox = deque[AudioCommand]([MonitorVoice(on=True, level=1.0)])
         self.events = deque[AudioEvent]()
+        self.chains: dict[bytes, Chain | str] = {}
         self.deck = Deck(4)
-        levels = Levels(0.5)
-        mixer = Mixer([self.deck], levels, self.inbox, self.events, {}, *TUNING)
+        self.levels = levels = Levels(0.5)
+        mixer = Mixer(
+            [self.deck], Splice(0), levels, self.inbox, self.events, {}, *TUNING
+        )
         self.lap = Lap(
             Opener(*rings),
             mixer,
@@ -36,6 +40,7 @@ class Bench:
             Headroom(48000),
             self.events,
             lambda: "playing",
+            lambda app: self.chains.get(app, "missing"),
         )
         self.device = Memory()
         self.lap.port = (self.device, 7)
@@ -114,3 +119,12 @@ def test_with_no_reader_the_music_and_one_s_own_voice_reach_the_headphones() -> 
     beats = [mute for call, mute in ring.calls if call == "heartbeat"]
     assert bench.heard() == [0.375]
     assert beats == [False, True]
+
+
+def test_one_s_own_voice_is_scaled_to_its_level_in_float32() -> None:
+    bench = Bench(Fake())
+    bench.inbox.append(MonitorVoice(on=True, level=0.3))
+    voice = np.linspace(-0.5, 0.5, 480, dtype=np.float32)
+    bench.device.voices.append(voice)
+    bench.lap.run(0.0)
+    assert np.array_equal(bench.device.blocks[0][:, 0], voice * np.float32(0.3))

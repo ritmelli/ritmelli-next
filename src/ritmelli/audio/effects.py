@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from ritmelli.audio.messages import ByApp
 from ritmelli.kernel import Effect, Event
+
+NO_FILTER = -1
 
 
 @dataclass(frozen=True)
@@ -163,17 +166,24 @@ class DeckMarked(Event):
 
 @dataclass(frozen=True)
 class SendVoicePreset(Effect):
-    """The sound writes the preset of the voice effect to the ring, for the filter."""
+    """The sound writes `data`, the preset of the voice effect, to the ring, for the
+    filter. With no ring, it runs `app`, the same effect at 48 kHz, through voz.dll,
+    for the headphones."""
 
     data: bytes
+    app: bytes
 
 
 @dataclass(frozen=True)
 class VoicePresetTaken(Event):
-    """The filter answered the preset with error: 0 is taken."""
+    """The filter answered the preset with error: 0 is taken. With no ring, the sound
+    answers at once with NO_FILTER. `by_app` says what the app does with the voice:
+    `chain` runs it through the chain of `app`, `missing` would and has no voz.dll,
+    `none` runs nothing."""
 
     of: SendVoicePreset
     error: int
+    by_app: ByApp
 
 
 @dataclass(frozen=True)
@@ -232,6 +242,17 @@ class LoudnessMeasured(Event, feature="library"):
 
     of: LoadDeck | AdoptDeck
     lufs: float
+
+
+@dataclass(frozen=True)
+class GainAimed(Event, feature="playback"):
+    """The deck aims the track that the LoadDeck in `of` put on it at `db` decibels,
+    which the music takes while SetAutoLevel is on. It comes right after the
+    DeckStarted when the load brought a loudness or the stream was measured before the
+    start, then at each new measure. After an AdoptDeck, `of` is the AdoptDeck."""
+
+    of: LoadDeck | AdoptDeck
+    db: float
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,14 @@
 #deck .status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--aluminium-dark); }
 #deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
 #deck[data-status="error"] .status::before { background: var(--signal); }
+#deck .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#deck .tempo {
+  display: flex; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl); color: var(--ivory-2);
+  font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#deck .tempo b { font-weight: 600; color: var(--amber); }
+#deck .tempo .speed { color: #7FE3F5; }
+#deck .tempo .speed:empty { display: none; }
 #deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #deck .marquee { display: inline-flex; gap: 3rem; }
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }

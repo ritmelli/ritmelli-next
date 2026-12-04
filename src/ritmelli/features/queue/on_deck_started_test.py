@@ -4,10 +4,12 @@ from ritmelli.features.library.state import DeckHeard
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_started import deck_started
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 
 ONE = Track("mock:one", "One")
 NOW = NowPlaying("mock:one", "One")
+CHANGED = DeckChanged(moved=True)
 
 
 def test_the_started_deck_plays_from_the_anchor_of_the_event() -> None:
@@ -18,7 +20,7 @@ def test_the_started_deck_plays_from_the_anchor_of_the_event() -> None:
     playing = PlaybackState(ONE, "playing", anchor=Anchor(7, 30.0))
     heard = DeckHeard("mock:one", 30.0, True)
     assert deck_started(State().put(loading), event) == Outcome(
-        State().put(playing), events=(heard, SimilarAsked()), result=NOW
+        State().put(playing), events=(heard, CHANGED, SimilarAsked()), result=NOW
     )
 
 
@@ -31,6 +33,6 @@ def test_a_record_paused_while_it_loaded_is_paused_once_it_starts() -> None:
     assert deck_started(State().put(held), event) == Outcome(
         State().put(paused),
         effects=(PauseDeck(),),
-        events=(SimilarAsked(),),
+        events=(CHANGED, SimilarAsked()),
         result=NOW,
     )

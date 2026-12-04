@@ -15,10 +15,13 @@
 """
 
 from dataclasses import dataclass
+from typing import Literal
 
 RATE = 48000
 BLOCK = 480
 CHANNELS = 2
+
+ByApp = Literal["chain", "missing", "none"]
 
 
 @dataclass(frozen=True)
@@ -174,12 +177,14 @@ class Loop(AudioCommand):
 class Preset(AudioCommand):
     token: int
     data: bytes
+    app: bytes
 
 
 @dataclass(frozen=True)
 class PresetTaken(AudioEvent):
     token: int
     error: int
+    by_app: ByApp
 
 
 @dataclass(frozen=True)
@@ -238,3 +243,44 @@ class NotifyAt(AudioCommand):
 class ReachedMark(AudioEvent):
     token: int
     frame: int
+
+
+@dataclass(frozen=True)
+class StartTransition(AudioCommand):
+    token: int
+    out_deck: int
+    in_deck: int
+    in_token: int
+    in_generation: int
+    in_from_block: int
+    in_seconds: float
+    in_db: float
+    at_block: int
+    latest_block: int
+    splice_generation: int
+
+
+@dataclass(frozen=True)
+class HandedOver(AudioEvent):
+    token: int
+    frame: int
+    seconds: float
+    out_seconds: float
+
+
+@dataclass(frozen=True)
+class SpliceDone(AudioEvent):
+    token: int
+    frame: int
+    seconds: float
+    whole: bool
+
+
+@dataclass(frozen=True)
+class TransitionLate(AudioEvent):
+    token: int
+
+
+@dataclass(frozen=True)
+class CancelTransition(AudioCommand):
+    token: int

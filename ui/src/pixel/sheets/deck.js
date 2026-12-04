@@ -1,5 +1,5 @@
 /**
- * The turntable of the desk in pixel art, over the deck piece, as v0.7.0 drew it.
+ * The turntable of the desk in pixel art, over the deck piece or the next deck piece, as v0.7.0 drew it.
  *
  * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
@@ -12,15 +12,16 @@
  * loads, and stands when the deck does neither and with reduced motion; it is not painted while the page is hidden.
  * The real elements of the piece stay over the canvas, with the click, the focus, the state and the text: the
  * piece.css makes them transparent once the canvas has data-drawn, and leaves room for the lid. The sheet reads their
- * place and their text, the record, its cover and the state from the mirror, and where the arm sits from tonearm.js of
- * the piece.
- * dress(root, mirror) draws it on the desk only, and again when the piece changes.
+ * place and their text, the record, its cover and the state from what shown() gives, and where the arm sits from
+ * tonearm.js of the deck piece.
+ * dress(root, shown) draws it on the desk only, and again when the piece changes or when the function it returns
+ * runs. shown() gives the track and the status the turntable shows: the playback of the mirror on the deck piece.
  */
 
 import { needle } from "../../pieces/deck/tonearm.js";
 import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
 
-/** @import { Tools } from "../../main.js" */
+/** @import { Shown } from "../../pieces/deck/tonearm.js" */
 /** @import { Brush } from "../engine.js" */
 /** @typedef {{advance: number, width: number, height: number, dx: number, dy: number, bits: Uint8Array}} Glyph */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
@@ -407,7 +408,7 @@ function box(brush, x0, y0, x1, y1, face, light, shade, step = 1) {
  * @param {number} dy
  * @param {number} [step]
  */
-function boxShadow(brush, x0, y0, x1, y1, dx, dy, step = 1) {
+export function boxShadow(brush, x0, y0, x1, y1, dx, dy, step = 1) {
   for (let y = y0 + dy; y < y1 + dy; y++) for (let x = x0 + dx; x < x1 + dx; x++) {
     const qx = x - dx, qy = y - dy;
     if (Math.min(qx - x0, x1 - 1 - qx) + Math.min(qy - y0, y1 - 1 - qy) < step) continue;
@@ -496,7 +497,7 @@ function turntableOf(lid, record) {
  * @param {number} b
  * @param {number} [c]
  */
-const hash = (a, b, c = 0) => {
+export const hash = (a, b, c = 0) => {
   const h = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
   return h - Math.floor(h);
 };
@@ -871,7 +872,7 @@ function frameOf({ big, size, radius }, palette, step) {
  * @param {DOMRect} D
  * @returns {Box}
  */
-function rel(element, D) {
+export function rel(element, D) {
   const r = element.getBoundingClientRect();
   return { x0: Math.round((r.left - D.left) / 2), y0: Math.round((r.top - D.top) / 2), x1: Math.round((r.right - D.left) / 2), y1: Math.round((r.bottom - D.top) / 2) };
 }
@@ -1200,10 +1201,11 @@ function angleFor(g, rho) {
 
 /**
  * @param {HTMLElement} root
- * @param {Tools["mirror"]} mirror
+ * @param {() => Shown | undefined} shown
+ * @returns {() => void}
  */
-export function dress(root, mirror) {
-  if (!root.closest(".desk")) return;
+export function dress(root, shown) {
+  if (!root.closest(".desk")) return () => {};
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
@@ -1263,7 +1265,7 @@ export function dress(root, mirror) {
    * @param {number} now
    */
   function steer(now) {
-    const on = TURNING.includes(mirror.state.playback?.status ?? "idle") && !reducedMotion.matches;
+    const on = TURNING.includes(shown()?.status ?? "idle") && !reducedMotion.matches;
     if (on !== turnStart >= 0) [turns, turnStart] = [turnsAt(now), on ? now : -1];
   }
 
@@ -1312,7 +1314,7 @@ export function dress(root, mirror) {
     const errorHeight = /** @type {HTMLElement} */ (root.querySelector(".error")).offsetHeight;
     root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
     const D = root.getBoundingClientRect(), W = brush.width, H = brush.height;
-    const deck = mirror.state.playback, status = root.dataset.status ?? "idle";
+    const deck = shown(), status = root.dataset.status ?? "idle";
     const screen = rel(parts.title, D), lidY1 = rel(parts.status, D).y0 - LID_GAP;
     const lidH = lidY1 - LID_TOP, lidW = lidH * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
     const lid = { x0: lidX0, y0: LID_TOP, x1: Math.round(lidX0 + lidW), y1: lidY1 };
@@ -1377,4 +1379,5 @@ export function dress(root, mirror) {
     gridReady = true;
     redraw();
   });
+  return redraw;
 }

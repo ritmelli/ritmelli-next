@@ -5,7 +5,10 @@
 # it downloads deno.exe, the ffmpeg.exe that v0.7.0 ships, built for audio alone, and the
 # downbeat model of v0.7.0 into installer\vendor, each checked against its sha256 below.
 # After the freeze, third_party.py writes the third-party notices into
-# dist\TERCEIROS.txt. Last, it compiles ritmelli.iss into dist\Ritmelli-<version>-setup.exe.
+# dist\TERCEIROS.txt, and voices.py writes dist\voices.iss, the list of the voice files,
+# and dist\voices-license.txt, the license of the voices, downloaded and checked against
+# its sha256 in the voice manifest. Last, it compiles ritmelli.iss into
+# dist\Ritmelli-<version>-setup.exe.
 # Usage: build.ps1 -Version <x.y.z> [-Channel test]
 #   -Channel test makes a test build, 0.900.N, whose setup refuses a PC without the hook
 param(
@@ -58,6 +61,7 @@ try {
   Run 'pyinstaller' { uv run --no-sync pyinstaller --noconfirm --log-level ERROR installer\ritmelli.spec }
   & filter\apo\check_version.ps1 -Folder dist\ritmelli\_internal\microfone -Version $Version
   Run 'third_party.py' { uv run --no-sync python installer\third_party.py dist\ritmelli dist\TERCEIROS.txt }
+  Run 'voices.py' { uv run --no-sync python installer\voices.py dist }
   # the user folder first: .github/actions/inno-setup puts 6.7.3 there, and an older Inno
   # may not append to the uninstall log v0.7.0 left
   $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" |

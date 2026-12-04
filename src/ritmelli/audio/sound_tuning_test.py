@@ -4,12 +4,15 @@ from pathlib import Path
 
 import pytest
 
+from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.device import Memory
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import BLOCK, Ended, Load, MusicGain, RingFailed, Started
 from ritmelli.audio.ring import Ring
-from ritmelli.audio.sound import Sound
+from ritmelli.audio.sound import Metered, Sound
 from ritmelli.audio.sound_test import Heard, Realtime, drawer
 
 
@@ -35,22 +38,24 @@ def test_the_pump_waits_1_15_s_the_stop_1_s_and_the_laps_keep_200_buckets(
 
     monkeypatch.setattr("ritmelli.audio.sound.Event", Paced)
     monkeypatch.setattr("ritmelli.audio.sound.Thread", Joined)
-    sound = Sound(lambda: None, opener(), drawer(), 12000, Realtime(), Heard(), None)
+    sound = Sound(
+        lambda: None, no_dll, opener(), drawer(), 12000, Realtime(), Heard(), None
+    )
     sound.laps.add(0.25)
     laps = (len(sound.laps.counts), int(sound.laps.counts[199]), sound.laps.max_ms)
     sound.start()
     sound.stop()
-    assert (waits, joins, laps) == ([1 / 15, 1 / 15], [1.0] * 4, (200, 1, 250.0))
+    assert (waits, joins, laps) == ([1 / 15, 1 / 15], [1.0] * 5, (200, 1, 250.0))
 
 
 def test_a_block_with_no_new_sound_keeps_0_85_of_the_meter() -> None:
     heard, tape, memory = Heard(), opener(Tape(music(0.5), None)), Memory()
     memory.voices.extend(music(0.25)[:, 0] for _ in range(3))
-    sound = Sound(broken, tape, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(broken, no_dll, tape, drawer(), 12000, Realtime(), heard, None)
     sound.use(memory, 0)
     sound.start()
     sound.send(MusicGain(1.0))
-    sound.feed(Feed(1, "a.webm", 0.0, False, False))
+    sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     sound.send(Load(7, 0, 1, 0.0))
     assert heard.wait(Ended, 1)
     meter = sound.meter()
@@ -68,8 +73,12 @@ def test_the_m1_log_starts_again_past_1_mib_before_a_line(tmp_path: Path) -> Non
         log = tmp_path / f"{size}.jsonl"
         log.write_bytes(b"\n" * size)
         heard = Heard()
-        sound = Sound(broken, opener(), drawer(), 12000, Realtime(), heard, log)
+        sound = Sound(broken, no_dll, opener(), drawer(), 12000, Realtime(), heard, log)
         sound.start()
         assert heard.wait(RingFailed, 1)
         sound.stop()
         assert Path(f"{log}.previous").exists() == turned
+
+
+def test_the_mixer_of_the_sound_plays_a_splice_of_up_to_8000_blocks() -> None:
+    assert Metered([Deck(2)], Levels(0.85), {}, lambda: None).splice.capacity == 8000

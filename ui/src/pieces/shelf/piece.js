@@ -1,10 +1,15 @@
 import { notice } from "../../notice.js";
+import { paint } from "../../pixel/engine.js";
+import { woodenBox } from "../../pixel/sheets/quick.js";
+import { cover } from "../cover.js";
 
 /** @import { Commands, LibraryRecord } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const QUICK_SECONDS = 15;
 const RESUME_PAST_SECONDS = 5;
+const RESUME_BEFORE_END_SECONDS = 10;
+const RESUME_CARDS = 12;
 const KEYS = 9;
 const SHELF_FILE = "library/shelf.json";
 const TYPED = [
@@ -28,6 +33,19 @@ function quick(record) {
 }
 
 /**
+ * @param {LibraryRecord} record
+ * @returns {record is LibraryRecord & {readonly duration: number}}
+ */
+function stopped(record) {
+  return record.last_position > RESUME_PAST_SECONDS && (record.duration ?? 0) - record.last_position > RESUME_BEFORE_END_SECONDS;
+}
+
+/** @param {LibraryRecord} record */
+function shelfCover(record) {
+  return cover({ ...record, ref: `shelf:${record.id}` }, false);
+}
+
+/**
  * @template {keyof HTMLElementTagNameMap} Tag
  * @param {Tag} tag
  * @param {string} name
@@ -44,6 +62,7 @@ function made(tag, name, text = "") {
 export function mount(root, { send, mirror, t }) {
   root.innerHTML = `<div class="unread" role="status"></div>
 <section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
+<section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
 <h2>${t("shelf.title")}</h2><ul class="records"></ul>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
 <div class="menu" popover><button class="resume"></button><button>${t("shelf.rename")}</button>
@@ -57,8 +76,8 @@ export function mount(root, { send, mirror, t }) {
 </form></dialog>`;
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
-  const [unread, quickSounds, sounds, records, empty, menu] =
-    ["unread", "quick", "sounds", "records", "empty", "menu"].map(part);
+  const [unread, quickSounds, sounds, continueListening, cards, records, empty, menu] =
+    ["unread", "quick", "sounds", "continue", "cards", "records", "empty", "menu"].map(part);
   const [toResume, toRename, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
   const [cancel] = renaming.querySelectorAll("button");
@@ -66,6 +85,8 @@ export function mount(root, { send, mirror, t }) {
   const [question] = deleting.querySelectorAll("h2");
   /** @type {readonly LibraryRecord[]} */
   let shelf = [];
+  /** @type {string[]} */
+  const order = [];
   let drawn = "";
   /** @type {HTMLButtonElement | null} */
   let opener = null;
@@ -112,6 +133,7 @@ export function mount(root, { send, mirror, t }) {
     const play = made("button", "play");
     play.setAttribute("aria-label", t("shelf.play_from_start", { title: each.title }));
     play.addEventListener("click", () => ask("play", { id: each.id }));
+    play.append(shelfCover(each));
     if (index < KEYS) {
       const key = made("kbd", "key", String(index + 1));
       key.title = t("shelf.key_hint", { n: index + 1 });
@@ -133,6 +155,18 @@ export function mount(root, { send, mirror, t }) {
     return li;
   }
 
+  /** @param {LibraryRecord & {readonly duration: number}} each */
+  function card(each) {
+    const time = clock(each.last_position);
+    const button = made("button", "card");
+    button.setAttribute("aria-label", t("shelf.resume_from_item", { time, title: each.title }));
+    button.addEventListener("click", () => ask("play", { id: each.id, resume: true }));
+    const played = made("span", "played");
+    played.style.setProperty("--played", String(each.last_position / each.duration));
+    button.append(shelfCover(each), played, made("span", "title", each.title), made("span", "from", t("shelf.resume_from", { time })));
+    return button;
+  }
+
   /** @param {LibraryRecord} each */
   function sound(each) {
     const button = Object.assign(made("button", "sound"), { value: each.id });
@@ -147,20 +181,31 @@ export function mount(root, { send, mirror, t }) {
     return made("p", "", t(file === SHELF_FILE ? "shelf.read_only" : "shelf.unread", { file }));
   }
 
+  /** @param {readonly LibraryRecord[]} given */
+  function ordered(given) {
+    const placed = new Set(order);
+    const most = placed.size ? given : [...given].sort((a, b) => b.plays - a.plays || a.added.localeCompare(b.added));
+    order.push(...most.map((each) => each.id).filter((id) => !placed.has(id)));
+    const byId = new Map(given.map((each) => [each.id, each]));
+    return order.flatMap((id) => byId.get(id) ?? []);
+  }
+
   function draw() {
-    shelf = mirror.state.library?.shelf ?? [];
+    shelf = ordered(mirror.state.library?.shelf ?? []);
     const files = mirror.state.library?.unread ?? [];
-    const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position]);
+    const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position, each.thumb]);
     const shown = JSON.stringify([fields, files]);
     if (shown !== drawn) {
       drawn = shown;
       menu.hidePopover();
       records.replaceChildren(...shelf.map(record));
+      cards.replaceChildren(...shelf.filter(stopped).slice(0, RESUME_CARDS).map(card));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
       unread.replaceChildren(...files.map(warning));
       unread.hidden = !files.length;
     }
     quickSounds.hidden = !sounds.childElementCount;
+    continueListening.hidden = !cards.childElementCount;
     empty.hidden = mirror.rev < 0 || shelf.length > 0;
     const deck = mirror.state.playback;
     for (const li of records.querySelectorAll("li")) {
@@ -170,6 +215,7 @@ export function mount(root, { send, mirror, t }) {
     for (const button of sounds.querySelectorAll("button")) {
       button.toggleAttribute("data-playing", onTop.has(`shelf:${button.value}`));
     }
+    if (root.closest(".desk")) paint(quickSounds, woodenBox(quickSounds));
   }
 
   cancel.addEventListener("click", () => renaming.close());

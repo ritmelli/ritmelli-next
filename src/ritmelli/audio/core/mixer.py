@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 from ritmelli.audio.core.deck import Deck, Measure
 from ritmelli.audio.core.limiter import Limiter
 from ritmelli.audio.core.meters import Levels
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
@@ -16,6 +17,7 @@ from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
     AutoGain,
+    CancelTransition,
     Continue,
     Continued,
     CutVoice,
@@ -23,6 +25,7 @@ from ritmelli.audio.messages import (
     DuckGame,
     Ended,
     Failed,
+    HandedOver,
     Held,
     Hold,
     Jump,
@@ -39,9 +42,12 @@ from ritmelli.audio.messages import (
     QuickSoundPlay,
     QuickSoundsQuiet,
     ReachedMark,
+    SpliceDone,
     Started,
+    StartTransition,
     Starved,
     Tone,
+    TransitionLate,
     Unload,
 )
 
@@ -58,6 +64,8 @@ class Loaded:
     over: bool = False
     paused: bool = False
     fed: bool = False
+    cued: bool = False
+    played: int = 0
     jump: Jump | None = None
     measure: Measure | None = None
     gain: float | None = None
@@ -84,6 +92,7 @@ class Mixer:
     def __init__(
         self,
         decks: Sequence[Deck],
+        splice: Splice,
         levels: Levels,
         inbox: deque[AudioCommand],
         outbox: deque[AudioEvent],
@@ -98,6 +107,7 @@ class Mixer:
         tone_ramp_s: float,
     ) -> None:
         self._decks = decks
+        self.splice = splice
         self._levels = levels
         self._inbox = inbox
         self._outbox = outbox
@@ -132,6 +142,15 @@ class Mixer:
         self.mute = False
         self.preset: Preset | None = None
         self.frame = 0
+        self.on_air = 0
+        self._armed: tuple[StartTransition, Loaded, Loaded] | None = None
+        self._splicing: tuple[StartTransition, Loaded] | None = None
+
+    @property
+    def seconds(self) -> float:
+        if self._splicing is not None:
+            return self.splice.seconds
+        return self._decks[self.on_air].seconds
 
     def voice(self, block: NDArray[np.float32] | None) -> None:
         self._heard = block
@@ -141,10 +160,12 @@ class Mixer:
             self._apply(self._inbox.popleft())
         self._music.fill(0.0)
         self._raw.fill(0.0)
+        self._hand_over()
+        self._play_splice()
         for index, loaded in enumerate(self._loaded):
             if loaded is not None and not loaded.over:
                 self._measured(self._decks[index], loaded)
-                if not loaded.paused:
+                if not (loaded.paused or loaded.cued):
                     self._play(self._decks[index], loaded)
         self._limiter.limit(self._music, self._raw)
         self._on_top = [on_top for on_top in self._on_top if self._plays(on_top)]
@@ -256,7 +277,63 @@ class Mixer:
             case Tone():
                 self._toned = len(self._tone) if self.mute else 0
             case _:
+                self._apply_transition(command)
+
+    def _apply_transition(self, command: AudioCommand) -> None:
+        match command:
+            case StartTransition():
+                self._arm(command)
+            case CancelTransition():
+                self._cancel(command.token)
+            case _:
                 pass
+
+    def _arm(self, start: StartTransition) -> None:
+        out = self._loaded[start.out_deck]
+        if out is None or out.over or out.played >= start.latest_block:
+            self._outbox.append(TransitionLate(start.token))
+            return
+        self._decks[start.in_deck].switch(start.in_generation, start.in_seconds)
+        played = start.in_from_block
+        into = Loaded(start.in_token, started=True, cued=True, played=played)
+        self._loaded[start.in_deck] = into
+        self._armed = (start, out, into)
+
+    def _cancel(self, token: int) -> None:
+        if self._armed is None or self._armed[0].token != token:
+            return
+        start = self._armed[0]
+        self._armed = None
+        self._loaded[start.in_deck] = None
+        self._outbox.append(SpliceDone(token, self.frame, start.in_seconds, False))
+
+    def _hand_over(self) -> None:
+        if self._armed is None:
+            return
+        start, out, into = self._armed
+        deck = self._decks[start.out_deck]
+        if out.paused or (out.played < start.at_block and not deck.ended):
+            return
+        self._armed, self._splicing = None, (start, into)
+        self._loaded[start.out_deck] = None
+        self.on_air, self._loop = start.in_deck, False
+        self.splice.start(start.splice_generation)
+        handed = HandedOver(start.token, self.frame, self.splice.seconds, deck.seconds)
+        self._outbox.append(handed)
+
+    def _play_splice(self) -> None:
+        if self._splicing is None:
+            return
+        start, into = self._splicing
+        if into.paused:
+            return
+        block = self.splice.take()
+        if block is None:
+            self._splicing, into.cued = None, False
+            seconds = self._decks[start.in_deck].seconds
+            self._outbox.append(SpliceDone(start.token, self.frame, seconds, True))
+        else:
+            np.add(self._music, block, out=self._music)
 
     def _stop(self, count: int) -> None:
         for _ in range(count):
@@ -292,6 +369,7 @@ class Mixer:
         loaded.fed = False
         loaded.jump = jump
         loaded.mark = None
+        loaded.played = 0
         if loaded.paused:
             self._settle(loaded)
 
@@ -320,6 +398,7 @@ class Mixer:
                 self._outbox.append(Started(loaded.token, self.frame, seconds))
             self._settle(loaded)
             loaded.fed = True
+            loaded.played += 1
             self._lift(loaded, block)
             self._reach(deck, loaded)
         elif failed is not None and not loaded.started:
