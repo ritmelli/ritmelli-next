@@ -1,6 +1,26 @@
 ["mix.label"]
-en = "Volumes"
-pt = "Volumes"
+en = "Volumes and meters"
+pt = "Volumes e medidores"
+
+["mix.meters"]
+en = "Live meters: voice, music, and what goes to the game"
+pt = "Medidores ao vivo: voz, disco e o que vai para o jogo"
+
+["mix.meter.mic"]
+en = "voice"
+pt = "voz"
+
+["mix.meter.mic_muted"]
+en = "voice muted"
+pt = "voz silenciada"
+
+["mix.meter.track"]
+en = "music"
+pt = "disco"
+
+["mix.meter.out"]
+en = "game"
+pt = "jogo"
 
 ["mix.mute"]
 en = "Mute voice"

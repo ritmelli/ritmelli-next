@@ -32,6 +32,27 @@
 #mix .mute[aria-pressed="true"] { color: #8E1E14; background: #E2B5A7; }
 #mix .mute[aria-pressed="true"]::before { background: var(--signal); box-shadow: 0 0 6px var(--signal); }
 
+/* The three meters of v0.7.0, in its viewBox of 120 x 78: the needle turns on a pivot at 60, 96, under the window, and
+   reaches 3 past the arc of radius 66. The band of the name covers the window from 54.5 down. */
+#mix .meters { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+#mix .meter { position: relative; aspect-ratio: 120 / 78; contain: paint; border-radius: 4px; background: #FDB238; }
+#mix .meter::before {
+  content: ""; position: absolute; left: -5%; top: 38.5%; width: 110%; aspect-ratio: 1;
+  border: 2px solid #120A04; border-radius: 50%;
+}
+#mix .needle {
+  position: absolute; left: calc(50% - 1px); top: 34.6%; width: 2px; height: 88.5%;
+  background: #1D120C; transform-origin: 50% 100%; will-change: transform;
+}
+#mix .meter .name {
+  position: absolute; inset: 70% 0 0; z-index: 1; display: grid; place-items: center; background: #2D1A0F;
+  color: var(--amber-light); font-size: .625rem; font-weight: 700; line-height: 1; text-transform: uppercase; white-space: nowrap;
+}
+#mix .meter::after { content: ""; position: absolute; inset: 0; background: rgba(40, 17, 6, .64); opacity: 0; transition: opacity .3s; }
+#mix .meter[data-muted]::after { opacity: 1; }
+#mix .meter[data-muted] .name { color: var(--signal); }
+@media (prefers-reduced-motion: reduce) { #mix .meter::after { transition: none; } }
+
 /* The pixel art of ui/src/pixel/sheets/mix.js, once piece.js laid its canvas in the piece on the receiver of the desk.
    The faders stand upright side by side, as on the mixer of v0.7.0, between the mute and the automatic volume. The
    canvas sits under the HTML, and the range and the output it draws are transparent. */

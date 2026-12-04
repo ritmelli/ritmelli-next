@@ -57,7 +57,7 @@ steps = ["--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
 [line.3-voice]
 steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-volume output=50%"]
 [line.4-meters]
-waits = "a piece that shows the voice, file and output meters"
+fails = "#880"
 [line.5-results]
 steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
 [line.5-memory-hit]
