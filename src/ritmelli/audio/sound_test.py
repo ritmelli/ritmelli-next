@@ -119,9 +119,9 @@ def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -
     closed = (first.closed.is_set(), third.closed.is_set())
     assert (time.monotonic() - began < 1, closed) == (True, (True, True))
     names = sorted(t.name for t in ours)
-    threads = ("feeder-0", "feeder-1", "pump", "sound", "waveform")
+    threads = ("feeder-0", "feeder-1", "planner", "pump", "sound", "waveform")
     assert names == [f"ritmelli-{n}" for n in threads]
-    assert [(t.daemon, t.is_alive()) for t in ours] == [(True, False)] * 5
+    assert [(t.daemon, t.is_alive()) for t in ours] == [(True, False)] * 6
     assert realtime == ["enter", "undo"]
 
 
