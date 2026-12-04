@@ -89,9 +89,8 @@ class Downbeat:
             ran = self._run({"spect": chunk[None]})
             b, d = ran[0][0][EDGE:-EDGE], ran[1][0][EDGE:-EDGE]
             first = start + EDGE
-            m = min(len(b), n - first)
-            beat[first : first + m] = b[:m]
-            downbeat[first : first + m] = d[:m]
+            beat[first : first + len(b)] = b
+            downbeat[first : first + len(d)] = d
         return beat, downbeat
 
     def beats(self, x: NDArray[np.float32], rate: int) -> tuple[Times, Times]:
