@@ -17,9 +17,10 @@ class Repeat(Command):
     on: bool
 
     def apply(self, state: State, /) -> Outcome[Result]:
-        deck = replace(state[PlaybackState], repeat=self.on)
+        before = state[PlaybackState]
+        deck = replace(before, repeat=self.on)
         if not self.on or deck.status != "ended":
-            changed = (DeckChanged(moved=False),)
+            changed = (DeckChanged(moved=False),) if before.repeat != self.on else ()
             effects = (RepeatDeck(self.on),)
             return Outcome(state.put(deck), effects=effects, events=changed)
         again = state.put(replace(deck, status="playing"))
