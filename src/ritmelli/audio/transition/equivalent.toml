@@ -9,9 +9,3 @@ file = "src/ritmelli/audio/transition/ending.py"
 function = "ending"
 change = "smooth[drop:] < usual - LOW_DB -> smooth[drop:] <= usual - LOW_DB"
 why = "Only a smoothed level exactly LOW_DB under the usual level tells them apart, and a mean of levels in dB does not land on that float."
-
-[[mutant]]
-file = "src/ritmelli/audio/transition/planner.py"
-function = "plan"
-change = "0 -> 1"
-why = "It moves the position of choice from the first kept block to the next. A fade falls for 1.5 s at least, so its levels hold 150 blocks or more; its drop is the last block within 3 dB of their 90th percentile, past their first tenth, and its cross is at or after the drop. The cross is never in the first kept block, and the choice is the same."

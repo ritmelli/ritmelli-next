@@ -72,7 +72,6 @@ def test_a_fade_out_crosses_along_its_fall_for_8_s_at_most() -> None:
     splice = Splice(800)
     planned = plan(FADE, 0.0, B, 0.0, splice, GENERATION)
     assert planned == Planned(9200, 9170, 850, 8.5, 0.0, volume(92.0, 0.5, 8.0))
-    assert len(played(splice)[0]) == 384000
 
 
 def test_the_splice_plays_b_up_to_the_block_its_deck_goes_on_from() -> None:

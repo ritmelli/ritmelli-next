@@ -50,7 +50,7 @@ def plan(
     end = ending(levels(out))
     if end is None:
         return replace(VOLUME, reason="no_end")
-    chosen = choice(end, second(out, 0))
+    chosen = choice(end)
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
     hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
     if hand.cross is None:

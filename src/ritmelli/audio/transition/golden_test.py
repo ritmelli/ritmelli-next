@@ -39,8 +39,8 @@ def replayed(functions: Mapping[str, Callable[..., object]]) -> dict[str, int]:
     return count
 
 
-def chosen(end: float, drop: float, low: float, position: float) -> Choice:
-    return choice(Ending(end, drop, low), position)
+def chosen(end: float, drop: float, low: float, _: float) -> Choice:
+    return choice(Ending(end, drop, low))
 
 
 def test_ending_and_beginning_give_what_v0_7_0_gave() -> None:
