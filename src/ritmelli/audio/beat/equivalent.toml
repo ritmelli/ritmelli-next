@@ -45,3 +45,15 @@ file = "src/ritmelli/audio/beat/downbeat.py"
 function = "_hz"
 change = "mel >= KNEE_MEL -> mel > KNEE_MEL"
 why = "Only a point at exactly KNEE_MEL tells them apart, and no point of the bank lands there."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/model_grid.py"
+function = "_steady"
+change = "np.abs(gaps / np.median(gaps) - 1) <= 0.08 -> np.abs(gaps / np.median(gaps) - 1) < 0.08"
+why = "Only a gap exactly 8% off the median in floating point tells them apart. The beats of the model sit on its frames, and their gaps land near that ratio but not on it, such as 27 frames against a median of 25."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/model_grid.py"
+function = "model_phase"
+change = "np.abs(offsets) < period / 4 -> np.abs(offsets) <= period / 4"
+why = "Only a beat exactly a quarter period from the long grid in floating point tells them apart: a beat on a frame of the model, less MODEL_LEAD, against the near and the period of the long grid, which only an input built for it lands on."
