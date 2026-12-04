@@ -102,13 +102,13 @@ class Controls(Protocol):
 
     def send(self, command: AudioCommand) -> None: ...
 
-    def feed(self, feed: Feed) -> None: ...
+    def feed(self, deck: int, feed: Feed) -> None: ...
 
-    def halt(self) -> None: ...
+    def halt(self, deck: int) -> None: ...
 
     def meter(self) -> Meter | None: ...
 
-    def set_repeat(self, on: bool) -> None: ...
+    def set_repeat(self, deck: int, on: bool) -> None: ...
 
     def waveform(self, stream: str, done: Done) -> None: ...
 
@@ -119,6 +119,7 @@ class Attached:
     def __init__(self, sound: Controls, post: Emit) -> None:
         self.sound = sound
         self.post = post
+        self.deck = 0
         self.tokens = count(1)
         self.generations = count(1)
         self.loads: dict[int, LoadDeck | AdoptDeck] = {}
@@ -243,31 +244,33 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
     attached.loads, attached.fed = {token: effect}, feed
     attached.goals = {} if effect.lufs is None else {token: gain_db(effect.lufs)}
-    attached.sound.feed(feed)
-    attached.sound.send(Load(token, 0, generation, effect.start))
+    attached.sound.feed(attached.deck, feed)
+    attached.sound.send(Load(token, attached.deck, generation, effect.start))
     attached.sound.send(Loop(effect.repeat))
     if effect.lufs is not None:
-        attached.sound.send(DeckGain(0, gain_db(effect.lufs)))
+        attached.sound.send(DeckGain(attached.deck, gain_db(effect.lufs)))
 
 
 @runs(StopDeck, rail="sound")
 def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
     attached = _sound()
     attached.loads, attached.fed = {}, None
-    attached.sound.halt()
-    attached.sound.send(Unload(next(attached.tokens), 0))
+    attached.sound.halt(attached.deck)
+    attached.sound.send(Unload(next(attached.tokens), attached.deck))
 
 
 @runs(PauseDeck, rail="sound")
 def pause_deck(effect: PauseDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    attached.sound.send(Hold(attached.ask(partial(DeckPaused, effect)), 0))
+    asked = attached.ask(partial(DeckPaused, effect))
+    attached.sound.send(Hold(asked, attached.deck))
 
 
 @runs(ResumeDeck, rail="sound")
 def resume_deck(effect: ResumeDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    attached.sound.send(Continue(attached.ask(partial(DeckResumed, effect)), 0))
+    asked = attached.ask(partial(DeckResumed, effect))
+    attached.sound.send(Continue(asked, attached.deck))
 
 
 @runs(SeekDeck, rail="sound")
@@ -281,8 +284,8 @@ def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
             seconds=effect.seconds,
             measure=attached.fed.measure and attached.whole_token not in attached.loads,
         )
-        attached.sound.feed(attached.fed)
-    attached.sound.send(Jump(token, 0, generation, effect.seconds))
+        attached.sound.feed(attached.deck, attached.fed)
+    attached.sound.send(Jump(token, attached.deck, generation, effect.seconds))
 
 
 @runs(RepeatDeck, rail="sound")
@@ -290,7 +293,7 @@ def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
     attached = _sound()
     if attached.fed is not None:
         attached.fed = attached.fed._replace(repeat=effect.on)
-    attached.sound.set_repeat(effect.on)
+    attached.sound.set_repeat(attached.deck, effect.on)
 
 
 @runs(MarkDeck, rail="sound")

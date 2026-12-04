@@ -56,6 +56,15 @@ allowed_importers =
     ritmelli.sources.youtube
 broken_contract_guidance = The code of a source runs only in its child process. A handler does no I/O: return an effect of ritmelli.sources.effects.
 
+[importlinter:contract:onnx-runtime]
+name = Only ritmelli.ports.onnx imports onnxruntime
+type = protected
+protected_modules =
+    onnxruntime
+allowed_importers =
+    ritmelli.ports.onnx
+broken_contract_guidance = Open a model with ritmelli.ports.onnx.session, and pass what runs it to the code that needs it as a function.
+
 [importlinter:contract:features-apart]
 name = features-apart: a feature imports from another only its state and its ops
 type = independence
@@ -83,6 +92,7 @@ forbidden_modules =
     ritmelli.update
     ritmelli.ports.*.run
     ritmelli.ports.*.mock
+    ritmelli.ports.onnx
     ritmelli.audio
     ritmelli.sources.child
     ritmelli.sources.children

@@ -31,16 +31,19 @@ B = LoadDeck("b.webm", 0.0, False, None)
 class Recorded:
     def __init__(self) -> None:
         self.calls: list[object] = []
+        self.decks: list[int] = []
         self.laps = Laps(1)
         self.now: Meter | None = NOW
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
 
-    def feed(self, feed: Feed) -> None:
+    def feed(self, deck: int, feed: Feed) -> None:
+        self.decks.append(deck)
         self.calls.append(feed)
 
-    def halt(self) -> None:
+    def halt(self, deck: int) -> None:
+        self.decks.append(deck)
         self.calls.append("halt")
 
     def waveform(self, stream: str, done: Done) -> None:
@@ -49,7 +52,8 @@ class Recorded:
     def meter(self) -> Meter | None:
         return self.now
 
-    def set_repeat(self, on: bool) -> None:
+    def set_repeat(self, deck: int, on: bool) -> None:
+        self.decks.append(deck)
         self.calls.append(f"repeat {on}")
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:

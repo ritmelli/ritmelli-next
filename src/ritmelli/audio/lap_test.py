@@ -22,6 +22,8 @@ class Fake(Ring):
         self.beat = threading.Event()
         self.spoken: tuple[NDArray[np.float32], ...] = ()
         self.fx_spoken: tuple[NDArray[np.float32], ...] = ()
+        self.voice_track_spoken: NDArray[np.float32] = np.zeros(0, np.float32)
+        self.voice_track_lives = False
         self.hz = 0
         self.seq = 0
         self.answer: tuple[int, int] = (0, 0)
@@ -41,6 +43,14 @@ class Fake(Ring):
     def voice_fx(self) -> tuple[NDArray[np.float32], ...]:
         fx_spoken, self.fx_spoken = self.fx_spoken, ()
         return fx_spoken
+
+    def voice_track(self) -> NDArray[np.float32]:
+        spoken = self.voice_track_spoken
+        self.voice_track_spoken = spoken[:0]
+        return spoken
+
+    def voice_track_alive(self) -> bool:
+        return self.voice_track_lives
 
     def preset(self, data: bytes) -> int:
         self.calls.append(("preset", data))
