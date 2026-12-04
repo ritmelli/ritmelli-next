@@ -48,9 +48,9 @@ def test_the_cache_keeps_24_sounds_and_the_25th_drops_the_oldest() -> None:
     bank = idle().bank
     sounds = [np.zeros((1, 2), np.float32) for _ in range(25)]
     for n in range(24):
-        bank.keep(f"{n}.webm", 15.0, sounds[n])
+        bank.cache(f"{n}.webm", 15.0, sounds[n])
     bank.load(0, "0.webm", 15.0)
-    bank.keep("24.webm", 15.0, sounds[24])
+    bank.cache("24.webm", 15.0, sounds[24])
     for slot, n in enumerate((1, 0, 24), start=1):
         bank.load(slot, f"{n}.webm", 15.0)
     loaded = zip(range(4), (0, 1, 0, 24), strict=True)
@@ -61,10 +61,10 @@ def test_the_cache_keeps_24_sounds_and_the_25th_drops_the_oldest() -> None:
 def test_the_cache_holds_512_mib_and_drops_the_oldest_at_513() -> None:
     bank = idle().bank
     first, second, third = sized(256), sized(256), sized(1)
-    bank.keep("a.webm", 15.0, first)
-    bank.keep("b.webm", 15.0, second)
+    bank.cache("a.webm", 15.0, first)
+    bank.cache("b.webm", 15.0, second)
     bank.load(1, "a.webm", 15.0)
-    bank.keep("c.webm", 15.0, third)
+    bank.cache("c.webm", 15.0, third)
     for slot, stream in enumerate(("b.webm", "c.webm", "a.webm"), start=2):
         bank.load(slot, stream, 15.0)
     loaded = zip(range(1, 5), (first, second, third, first), strict=True)
@@ -77,7 +77,7 @@ def test_one_stream_at_15_s_and_at_120_s_is_two_sounds_in_either_order() -> None
     asked = [("a.webm", 15.0), ("a.webm", 120.0), ("b.webm", 120.0), ("b.webm", 15.0)]
     sounds = [np.zeros((1, 2), np.float32) for _ in asked]
     for (stream, seconds), audio in reversed([*zip(asked, sounds, strict=True)]):
-        bank.keep(stream, seconds, audio)
+        bank.cache(stream, seconds, audio)
     for slot, (stream, seconds) in enumerate(asked):
         bank.load(slot, stream, seconds)
     kept = [bank.slots[slot].audio is audio for slot, audio in enumerate(sounds)]
@@ -151,7 +151,7 @@ def test_a_stop_lets_go_of_a_quick_sound_and_its_file_once_its_decoder_closed(
     sound = Sound(
         lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None
     )
-    sound.bank.keep("b.webm", 15.0, np.full((720000, 2), 0.5, np.float32))
+    sound.bank.cache("b.webm", 15.0, np.full((720000, 2), 0.5, np.float32))
     sound.start()
     sound.bank.load(1, "a.webm", 15.0)
     sound.send(QuickSoundPlay(1, 1))

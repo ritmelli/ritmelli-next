@@ -1,0 +1,25 @@
+[type.Grid]
+bpm = {type = "float"}
+period = {type = "float"}
+phase = {type = "float"}
+start = {type = "float"}
+end = {type = "float"}
+
+[type.Plan]
+beat = {type = "bool"}
+at = {type = "float"}
+start = {type = "float"}
+cross = {type = "float"}
+speed = {type = "float"}
+held = {type = "float"}
+ramp = {type = "float"}
+lift = {type = "float"}
+fade_out = {type = "float"}
+fade_in = {type = "float"}
+hold_out = {type = "float"}
+in_level = {type = "float"}
+full_at = {type = "float"}
+bass = {type = "tuple[float, ...] | None"}
+grid_out = {type = "Grid | None"}
+grid_in = {type = "Grid | None"}
+reason = {type = "Literal['no_end', 'short_end', 'short_start', 'unsteady_end', 'unsteady_start', 'far_tempos', 'no_phase', 'failed'] | None"}

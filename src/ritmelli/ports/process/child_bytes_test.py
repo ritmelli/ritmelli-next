@@ -1,4 +1,5 @@
 import io
+import queue
 import subprocess
 import sys
 import threading
@@ -7,10 +8,20 @@ from unittest import mock
 
 import pytest
 
-from ritmelli.ports.process.child import open_child, spawn, spawn_below_normal
+from ritmelli.ports.process.child import (
+    open_below_normal,
+    open_child,
+    spawn,
+    spawn_below_normal,
+)
 
 EVERY_BYTE = "import sys; sys.stdout.buffer.write(bytes(range(256)))"
 HOLD = "import os; os.read(0, 1)"
+PRIORITY = """
+import ctypes
+kernel = ctypes.windll.kernel32
+print(kernel.GetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess())))
+"""
 OPENED = {"win32": (0x08000000, 0x80), "linux": (0, None)}
 on_windows = pytest.mark.skipif(sys.platform != "win32", reason="Windows flags")
 
@@ -67,3 +78,14 @@ def test_spawn_below_normal_opens_as_spawn_below_normal_priority(
     options = popen.call_args.kwargs
     flags = (options["creationflags"], options["stderr"])
     assert flags == (0x08004000, subprocess.DEVNULL)
+
+
+@on_windows
+@pytest.mark.timeout(5)
+def test_open_below_normal_starts_a_child_of_below_normal_priority() -> None:
+    heard: queue.SimpleQueue[str | None] = queue.SimpleQueue()
+    child = open_below_normal(
+        [sys.executable, "-c", PRIORITY], heard.put, lambda _: None, None
+    )
+    assert heard.get(timeout=2) == "16384"
+    assert child.wait(1.0) == 0
