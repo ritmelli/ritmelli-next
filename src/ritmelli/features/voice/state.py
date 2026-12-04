@@ -27,9 +27,9 @@ class VoiceEffectOption:
 @dataclass(frozen=True)
 class Pedal:
     voices: tuple[str, ...]
-    step: Literal["say", "listening", "ready"] | None
-    progress: float | None
-    error: Message | None
+    step: Literal["say", "listening", "ready"] | None = None
+    progress: float | None = None
+    error: Message | None = None
 
 
 @slice_

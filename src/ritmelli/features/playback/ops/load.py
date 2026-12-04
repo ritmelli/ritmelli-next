@@ -19,6 +19,7 @@ def load(
         error=None,
         repeat=repeat,
         anchor=Anchor(0, clamped(start, track.duration)),
+        gain_db=None,
         starting=True,
     )
     return no_retries(state.put(deck)), find_stream(track.ref, "deck.load")
