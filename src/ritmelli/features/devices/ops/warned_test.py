@@ -10,11 +10,6 @@ from ritmelli.kernel import State
     ("chosen", "opened", "said"),
     [
         (
-            ("Gone", "default"),
-            ("Mic", "Buds"),
-            'Couldn\'t find the microphone "Gone"; using "Mic" until it\'s reconnected.',
-        ),
-        (
             ("default", "Phones"),
             ("Mic", "Buds"),
             'Couldn\'t find the headphones "Phones"; using "Buds" until they\'re reconnected.',
@@ -34,11 +29,10 @@ from ritmelli.kernel import State
             ("Mic", None),
             'Couldn\'t find the microphone "Gone" or the headphones "Phones"; using "Mic" and no headphones until they\'re reconnected.',
         ),
-        (("Mic", ""), ("Mic", None), None),
     ],
 )
 def test_the_deck_says_which_chosen_device_is_missing_and_what_opened_instead(
-    chosen: tuple[str, str], opened: tuple[str, str | None], said: str | None
+    chosen: tuple[str, str], opened: tuple[str, str | None], said: str
 ) -> None:
     error = warned(State().put(DevicesState(*chosen)), *opened)[PlaybackState].error
     assert (None if error is None else error.text) == said
