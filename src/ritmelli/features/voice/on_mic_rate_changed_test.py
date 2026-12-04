@@ -74,7 +74,7 @@ def test_the_pedal_on_goes_again_with_the_empty_preset_at_the_new_rate() -> None
         State().put(
             VoiceState(effect="voice-changer", rate=44100, asked="voice-changer")
         ),
-        effects=(SendVoicePreset(b"", lane="voice.preset"),),
+        effects=(SendVoicePreset(b"", b"", lane="voice.preset"),),
     )
 
 
