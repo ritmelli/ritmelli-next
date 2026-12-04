@@ -2,5 +2,5 @@
   "caught": [
     {"file": "src/ritmelli/features/voice/ops/pedal.py", "rule": "parameter-only-tests-pass", "time": "2026-12-04T00:38:43+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "7964e8678f8514922cd758dc578e71dc797fe3377309060a97dba061ea6c4fca"
+  "fingerprint": "ce67585e4b8794a25b960265bf6f879c5cf521df9addd59ab822af61b4ef9cd1"
 }
