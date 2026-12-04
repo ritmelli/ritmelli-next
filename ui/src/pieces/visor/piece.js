@@ -169,6 +169,7 @@ export function mount(root, { send, mirror, t }) {
   let gone = null;
   let onDeck = "";
   let queued = "";
+  let overlapping = false;
   /** @type {Promise<unknown>} */
   let asking = Promise.resolve();
   let asked = false;
@@ -215,7 +216,8 @@ export function mount(root, { send, mirror, t }) {
       const now = behind(done, seconds - done.start);
       const ends = done.cross - done.at + done.fade_out;
       if (now - span / 2 < Math.max(done.held + done.ramp, ends + TURN_S)) {
-        return { plan: done, now, out: gone, into: wave, handed: true, secondOf: (u) => done.start + reach(done, u) };
+        const secondOf = (/** @type {number} */ u) => (u < 0 ? 0 : done.start + reach(done, u));
+        return { plan: done, now, out: gone, into: wave, handed: true, secondOf };
       }
     }
     if (coming && seconds - coming.at > -span) {
@@ -310,11 +312,7 @@ export function mount(root, { send, mirror, t }) {
         const x = Math.round(u / STEP_S) - page;
         if (second > grid.end || x >= width) return;
         if (x < 0) continue;
-        for (const y of rowsAt(u) ?? []) {
-          const under = cells[y * width + x];
-          const share = y === 0 || y === rows - 1 ? 1 : 0.3;
-          cells[y * width + x] = rgb(...blend([under & 255, (under >> 8) & 255, (under >> 16) & 255], color, share));
-        }
+        for (const y of rowsAt(u) ?? []) dot(brush, x, y, rgb(...color, y === 0 || y === rows - 1 ? 255 : 77));
       }
     };
 
@@ -349,7 +347,7 @@ export function mount(root, { send, mirror, t }) {
     write(elapsed, clock(seconds));
     write(left, total ? `-${clock(Math.ceil(total - seconds))}` : clock(0));
     view = scene(seconds, Math.floor(root.clientWidth / CELL) * STEP_S);
-    const key = `${Math.floor(view.now / STEP_S)} ${mirror.rev} ${wave?.count} ${next?.count} ${gone?.count}`;
+    const key = `${Math.floor(view.now / STEP_S)} ${mirror.rev} ${wave?.count} ${next?.count}`;
     if (key === painted) return;
     painted = key;
     paint(root, draw);
@@ -427,10 +425,13 @@ export function mount(root, { send, mirror, t }) {
     if (anchored !== mark) [mark, base, since, jumped] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null];
     else if (go !== running || repeat !== looping) [base, since, jumped] = [position(), performance.now(), null];
     [running, looping] = [go, repeat];
+    const overlap = mirror.state.transition?.stage === "overlap";
+    if (overlap && !overlapping) gone = wave;
+    overlapping = overlap;
     if (ref !== onDeck) {
       clearTimeout(again);
-      const kept = Boolean(ref) && ref === next?.ref;
-      [gone, wave] = kept ? [wave, next] : [null, null];
+      const kept = ref === next?.ref;
+      wave = kept ? next : null;
       [onDeck, asked, refused, stalled] = [ref, kept, false, kept && !ref.startsWith("shelf:")];
     }
     if (ref && !asked && !deck?.starting) {
