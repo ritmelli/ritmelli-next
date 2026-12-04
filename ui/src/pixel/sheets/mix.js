@@ -103,18 +103,10 @@ const VU = {
 };
 
 /**
- * The cells of the arc, from the middle out, for each reach of it: how many columns each row of the arc takes.
- * @type {Readonly<Record<number, readonly number[]>>}
+ * The cells of the arc, from the middle out: how many columns each row of the arc takes.
+ * @type {readonly number[]}
  */
-const ARCS = {
-  9: [1, 1, 1, 1, 1, 1, 1],
-  10: [2, 1, 1, 1, 1, 1, 1],
-  11: [2, 2, 1, 1, 1, 1, 1],
-  12: [2, 2, 2, 1, 1, 1, 1],
-  13: [2, 2, 2, 2, 1, 1, 1],
-  14: [3, 2, 2, 2, 1, 1, 1],
-  15: [3, 3, 2, 2, 1, 1, 1],
-};
+const ARC = [3, 3, 2, 2, 1, 1, 1];
 
 /**
  * Where the needle points for each level in dBFS, in degrees from upright: the scale of the face runs from -40 to 0.
@@ -149,7 +141,6 @@ const NAME = {
   J: ["...##", "...##", "...##", "...##", "##.##", ".###."],
   G: [".####", "##...", "##.##", "##.##", "##.##", ".####"],
   E: ["#####", "##...", "####.", "##...", "##...", "#####"],
-  R: ["####.", "##.##", "##.##", "####.", "##.##", "##.##"],
   A: [".###.", "##.##", "##.##", "#####", "##.##", "##.##"],
   M: ["##...##", "###.###", "#######", "##.#.##", "##...##", "##...##"],
   U: ["##.##", "##.##", "##.##", "##.##", "##.##", ".###."],
@@ -351,18 +342,17 @@ const same = (color) => color;
 
 /**
  * The amber face in a box of the window, 2 cells in from its edges and 20 rows high, with the middle column and the
- * row of the arc at each column it takes, counted from the face. The arc reaches as far as the width lets it, from 9
- * to 15 columns each side of the 5 at its top.
+ * row of the arc at each column it takes, counted from the face. The arc reaches 15 columns each side of the middle
+ * column.
  * @param {Box} box
  */
 function faceIn({ x0, y0, x1 }) {
   const left = x0 + 2, right = x1 - 2, top = y0 + 2, width = right - left, middle = Math.floor(width / 2);
-  const reach = Math.max(9, Math.min(15, width - 3 - middle));
   /** @type {Map<number, number>} */
   const arc = new Map();
   for (let x = middle - 2; x <= middle + 2; x++) arc.set(x, ARC_TOP);
   let low = middle - 2, high = middle + 2;
-  ARCS[reach].forEach((run, i) => {
+  ARC.forEach((run, i) => {
     for (let k = 0; k < run; k++) {
       arc.set(low - 1 - k, ARC_TOP + 1 + i);
       arc.set(high + 1 + k, ARC_TOP + 1 + i);
@@ -372,7 +362,7 @@ function faceIn({ x0, y0, x1 }) {
   });
   /** @param {number} x */
   const row = (x) => /** @type {number} */ (arc.get(x));
-  return { left, right, top, bottom: top + FACE_ROWS, middle, stretch: reach / 15, arc, row, end: high };
+  return { left, right, top, bottom: top + FACE_ROWS, middle, arc, row, end: high };
 }
 
 /**
@@ -387,7 +377,7 @@ function faceIn({ x0, y0, x1 }) {
  */
 function face(brush, box, name, muted) {
   const { x0, y0, x1, y1 } = box;
-  const { left, right, top, bottom, middle, stretch, arc, row, end } = faceIn(box);
+  const { left, right, top, bottom, middle, arc, row, end } = faceIn(box);
   const tone = muted ? darker : same;
   boxShadow(brush, x0, y0, x1, y1, 1, 1, 2);
   bevel(brush, box, VU.band, VU.bandLight, VU.bandShade, 2);
@@ -409,7 +399,7 @@ function face(brush, box, name, muted) {
   dot(brush, peak.x + 1, peak.y, tone(VU.zone));
   dot(brush, peak.x, peak.y + 1, tone(VU.zone));
   dot(brush, peak.x + 1, peak.y + 1, tone(VU.zoneEdge));
-  const three = Math.round(10 * stretch) >= 8, apart = Math.round(10 * stretch) + (three ? 1 : 0);
+  const apart = 11;
   /**
    * @param {number} x
    * @param {string} figures
@@ -419,16 +409,15 @@ function face(brush, box, name, muted) {
     const lean = Math.abs(out) > 0.3 ? Math.sign(out) : 0;
     dot(brush, left + x, top + y - 1, tone(VU.arc));
     dot(brush, left + x + lean, top + y - 2, tone(VU.arc));
-    if (!figures) return;
     const from = left + Math.round(x + lean + 0.5 - (advance(figures, TINY) - 1) / 2), above = top + y - 8;
     write(brush, figures, TINY, from, above + 5, tone(VU.figures));
     dot(brush, from - 3, above + 2, tone(VU.figures));
     dot(brush, from - 2, above + 2, tone(VU.figures));
   };
   mark(middle - apart, "40");
-  mark(middle, three ? "20" : "");
+  mark(middle, "20");
   mark(middle + apart, "10");
-  if (three) for (const x of [middle - 4, middle + 4]) dot(brush, left + x, top + row(x) - 1, tone(VU.arc));
+  for (const x of [middle - 4, middle + 4]) dot(brush, left + x, top + row(x) - 1, tone(VU.arc));
   const text = name.toUpperCase(), width = advance(text, NAME) - 1;
   const baseline = bottom + Math.ceil((y1 - 2 - bottom - NAME_ROWS) / 2) + NAME_ROWS;
   write(brush, text, NAME, Math.round((x0 + x1 - width) / 2), baseline, muted ? VU.nameMuted : VU.name);
@@ -476,13 +465,13 @@ function path(points) {
  * @param {boolean} muted
  */
 function needle(brush, box, angle, muted) {
-  const { left, top, bottom, middle, stretch, arc } = faceIn(box);
+  const { left, top, bottom, middle, arc } = faceIn(box);
   const tone = muted ? darker : same;
-  const level = -50 + 50 * Math.pow(Math.min(1, Math.max(0, (angle + 50) / 100)), 1 / 1.6);
+  const level = -50 + 50 * Math.pow((angle + 50) / 100, 1 / 1.6);
   const pivot = { x: left + middle + 0.5, y: top + PIVOT_ROW };
   const turn = (pointing(Math.max(-40, level)) * Math.PI) / 180;
   const tip = {
-    x: pivot.x + stretch * ARC_RADIUS * Math.sin(turn),
+    x: pivot.x + ARC_RADIUS * Math.sin(turn),
     y: top + ARC_FROM_ROW - ARC_RADIUS * Math.cos(turn),
   };
   const resting = level < -41;
@@ -496,7 +485,7 @@ function needle(brush, box, angle, muted) {
   const cells = path(points);
   /** @param {[number, number]} cell */
   const near = ([x, y]) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => arc.get(x - left + dx) === y - top + dy));
-  while (resting && cells.length > 2 && near(/** @type {[number, number]} */ (cells.at(-1)))) cells.pop();
+  while (resting && near(/** @type {[number, number]} */ (cells.at(-1)))) cells.pop();
   for (const [x, y] of cells) dot(brush, x, y, tone(OUTLINE));
   const dome = left + middle;
   for (let k = 0; k < 2; k++) {
