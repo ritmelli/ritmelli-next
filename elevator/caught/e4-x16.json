@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/audio/run_swap_test.py", "rule": "uv run pytest", "time": "2026-12-04T15:02:26+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/audio/run_swap_test.py", "rule": "reportCallIssue", "time": "2026-12-04T15:43:27+00:00", "tool": "pyright"}
+  ],
+  "fingerprint": "832806356db463c249f5ae959b58b7699e79d811dcfaa3ea3f381c42caf18c5c"
+}

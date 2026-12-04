@@ -1,3 +1,4 @@
+import math
 import sys
 from base64 import b64encode
 from collections.abc import Callable
@@ -51,6 +52,7 @@ from ritmelli.audio.effects import (
     SetVoiceMonitorGain,
     SilenceQuickSounds,
     StopDeck,
+    SwapStream,
     TransitionFailed,
     VoiceByAppFailed,
     VoicePresetTaken,
@@ -95,6 +97,7 @@ from ritmelli.audio.messages import (
     Tone,
     Unload,
 )
+from ritmelli.audio.tuning import SWAP_BEFORE_END_S
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Emit, Event, runs
 
@@ -108,6 +111,8 @@ class Controls(Protocol):
     def feed(self, deck: int, feed: Feed) -> None: ...
 
     def halt(self, deck: int) -> None: ...
+
+    def swap(self, deck: int, feed: Feed, before: float) -> None: ...
 
     def meter(self) -> Meter | None: ...
 
@@ -292,6 +297,15 @@ def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
         )
         attached.sound.feed(attached.deck, attached.fed)
     attached.sound.send(Jump(token, attached.deck, generation, effect.seconds))
+
+
+@runs(SwapStream, rail="sound")
+def swap_stream(effect: SwapStream, _emit: Emit, /) -> None:
+    attached = _sound()
+    if attached.fed is not None:
+        attached.fed = attached.fed._replace(stream=effect.stream)
+        duration = math.inf if effect.duration is None else effect.duration
+        attached.sound.swap(attached.deck, attached.fed, duration - SWAP_BEFORE_END_S)
 
 
 @runs(RepeatDeck, rail="sound")

@@ -134,6 +134,18 @@ class AdoptDeck(Effect):
 
 
 @dataclass(frozen=True)
+class SwapStream(Effect):
+    """The track on the deck plays on from `stream`, the same audio, from the end of
+    what the deck holds, with no DeckStarted, and a SeekDeck after it opens `stream`.
+    Near the end of `duration`, once the stream before was read to its end, or when
+    `stream` gives no audio there, the track plays on from the stream before. On an
+    empty deck, nothing changes."""
+
+    stream: str
+    duration: float | None
+
+
+@dataclass(frozen=True)
 class DeckEnded(Event, feature="queue"):
     """The track that the LoadDeck in `of` put on the deck ended, repeat off, at
     `frame` of the sound and second `seconds`. `of` stays that LoadDeck after a

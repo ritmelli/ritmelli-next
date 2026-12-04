@@ -1,4 +1,5 @@
 import contextlib
+import sys
 import threading
 from collections import OrderedDict, deque
 from collections.abc import Callable, Sequence
@@ -8,13 +9,20 @@ from time import sleep
 from typing import NamedTuple, Protocol
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.loudness.meter import Loudness, gain_db
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE, Released
-from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
+from ritmelli.audio.tuning import (
+    LOUDNESS_GUESS_S,
+    LOUDNESS_LATE_GUESS_S,
+    SWAP_PREROLL_S,
+    SWAP_WINDOW,
+    WAVE_CACHE,
+)
 from ritmelli.audio.waveform import Accumulator
 
 
@@ -67,6 +75,37 @@ class Claims:
             else:
                 gone.append(Released(stream))
         return gone
+
+
+class Swappable:
+    def __init__(self, decoder: Decoder) -> None:
+        self._decoder = decoder
+        self._held = self._tail = np.zeros((0, CHANNELS), np.float32)
+
+    def read(self, frames: int) -> NDArray[np.float32] | None:
+        more = self._decoder.read(frames)
+        held = self._held if more is None else np.concatenate([self._held, more])
+        self._tail, self._held = held[:frames], held[frames:]
+        return self._tail if len(self._tail) else None
+
+    def close(self) -> None:
+        self._decoder.close()
+
+    def swap(self, decoder: Decoder, lead: float) -> None:
+        tail, skip = self._tail, round(lead * RATE)
+        try:
+            read = decoder.read(skip + int(SWAP_WINDOW))
+            if read is None:
+                raise EOFError("the new stream gave no audio from there")
+            start = skip - min(skip, int(SWAP_WINDOW))
+            found = sliding_window_view(read[start:], len(tail), axis=0)
+            at = start + len(tail) + np.flatnonzero((found == tail.T).all(axis=(1, 2)))
+            held = read[at[np.abs(at - skip).argmin()] :] if len(at) else read[skip:]
+        except Exception:
+            decoder.close()
+            raise
+        old, self._decoder, self._held = self._decoder, decoder, held
+        old.close()
 
 
 class Feed(NamedTuple):
@@ -143,6 +182,7 @@ class Feeder:
         self._reading: Reading | None = None
         self._prepared: dict[int, int] = {}
         self._cued: tuple[int, int] | None = None
+        self._swaps: dict[int, tuple[str, float]] = {}
 
     def ask(self, feed: Feed) -> None:
         self._wanted = (feed.generation, feed.repeat)
@@ -184,6 +224,9 @@ class Feeder:
         self._cued = (generation, from_block)
         self.forget()
 
+    def swap(self, feed: Feed, before: float) -> None:
+        self._swaps = {feed.generation: (feed.stream, before)}
+
     def close_current(self) -> None:
         decoder = self._decoder
         if decoder is not None:
@@ -199,33 +242,35 @@ class Feeder:
                 self._play(self._asked.get(timeout=BLOCK / RATE))
 
     def _play(self, feed: Feed) -> None:
-        while self._wants(feed) and self._pass(feed):
+        while self._wants(feed) and (last := self._pass(feed)) is not None:
             self.forget()
+            self._swaps.pop(feed.generation, None)
             self._deck.again(feed.generation)
-            feed = feed._replace(seconds=0.0, measure=False)
+            feed = last._replace(seconds=0.0, measure=False)
         self._reading = None
 
-    def _pass(self, feed: Feed) -> bool:
+    def _pass(self, feed: Feed) -> Feed | None:
         reading = self._reading = Reading(
             self._deck, feed, self._prepared.pop(feed.generation, None)
         )
         try:
-            decoder = self._open(feed.stream, feed.seconds)
+            decoder = Swappable(self._open(feed.stream, feed.seconds))
         except Exception as error:
             self._publish(reading, 0, str(error))
-            return False
+            return None
         self._decoder = decoder
         try:
             frames, reason = self._read(reading, decoder)
             if frames and self._wanted == (feed.generation, True):
-                return True
+                return reading.feed
             self._publish(reading, frames, reason)
         finally:
             self._decoder = None
             decoder.close()
-        return bool(frames) and self._until(feed, partial(self._rewound, reading))
+        rewound = bool(frames) and self._until(feed, partial(self._rewound, reading))
+        return reading.feed if rewound else None
 
-    def _read(self, reading: Reading, decoder: Decoder) -> tuple[int, str]:
+    def _read(self, reading: Reading, decoder: Swappable) -> tuple[int, str]:
         feed = reading.feed
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
@@ -235,7 +280,10 @@ class Feeder:
         reason = "the decoder gave no audio"
         whole = feed.seconds == 0
         try:
-            while self._wants(feed) and (block := decoder.read(BLOCK)) is not None:
+            while (
+                self._wants(feed)
+                and (block := self._next(reading, decoder, frames)) is not None
+            ):
                 if accumulator is not None:
                     accumulator.add(block)
                 self._hold(reading, block)
@@ -253,6 +301,21 @@ class Feeder:
         reading.ended = True
         self._until(feed, partial(self._drained, reading, limit))
         return frames, reason
+
+    def _next(
+        self, reading: Reading, decoder: Swappable, frames: int
+    ) -> NDArray[np.float32] | None:
+        feed = reading.feed
+        swap = self._swaps.pop(feed.generation, None)
+        seconds = feed.seconds + frames / RATE
+        if swap is not None and seconds < swap[1]:
+            opened = max(seconds - SWAP_PREROLL_S, 0.0)
+            try:
+                decoder.swap(self._open(swap[0], opened), seconds - opened)
+                reading.feed = feed._replace(stream=swap[0])
+            except Exception as error:
+                print(f"the deck keeps its stream: {error}", file=sys.stderr)
+        return decoder.read(BLOCK)
 
     def _hold(self, reading: Reading, block: NDArray[np.float32]) -> None:
         reading.waiting.append(block)
