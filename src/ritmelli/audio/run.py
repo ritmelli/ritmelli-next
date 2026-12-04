@@ -131,8 +131,8 @@ class Attached:
         self.presets: dict[int, SendVoicePreset] = {}
         self.readers = 0
         self.whole_token = 0
-        self.goal_db: float | None = None
-        self.started = False
+        self.goals: dict[int, float] = {}
+        self.started_token = 0
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -169,10 +169,10 @@ def _of_load(
 ) -> None:
     match event:
         case Started() if isinstance(load, LoadDeck):
-            attached.started = True
+            attached.started_token = event.token
             attached.post(DeckStarted(load, event.frame, event.seconds))
-            if attached.goal_db is not None:
-                attached.post(GainAimed(load, attached.goal_db))
+            if (goal := attached.goals.get(event.token)) is not None:
+                attached.post(GainAimed(load, goal))
         case Failed() if isinstance(load, LoadDeck):
             attached.post(DeckFailed(load, event.reason))
         case Ended():
@@ -181,9 +181,10 @@ def _of_load(
             if event.whole:
                 attached.whole_token = event.token
                 attached.post(LoudnessMeasured(load, event.lufs))
-            attached.goal_db = gain_db(event.lufs)
-            if attached.started:
-                attached.post(GainAimed(load, attached.goal_db))
+            goal = gain_db(event.lufs)
+            attached.goals[event.token] = goal
+            if attached.started_token == event.token:
+                attached.post(GainAimed(load, goal))
         case _:
             pass
 
@@ -241,13 +242,12 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     measure = effect.lufs is None and effect.stream.startswith("http")
     feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
     attached.loads, attached.fed = {token: effect}, feed
-    attached.goal_db = None if effect.lufs is None else gain_db(effect.lufs)
-    attached.started = False
+    attached.goals = {} if effect.lufs is None else {token: gain_db(effect.lufs)}
     attached.sound.feed(feed)
     attached.sound.send(Load(token, 0, generation, effect.start))
     attached.sound.send(Loop(effect.repeat))
-    if attached.goal_db is not None:
-        attached.sound.send(DeckGain(0, attached.goal_db))
+    if effect.lufs is not None:
+        attached.sound.send(DeckGain(0, gain_db(effect.lufs)))
 
 
 @runs(StopDeck, rail="sound")
