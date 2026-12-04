@@ -66,6 +66,14 @@ def decode(feeds: Feeds) -> NDArray[Any]:
     return wave[None, None, None]
 
 
+class Trimmed(Exception):
+    pass
+
+
+def stop_at_the_trim() -> None:
+    raise Trimmed
+
+
 def converter(semitones: float) -> Converter:
     base = np.full((128, 513), 1 / 513, np.float32)
     cents = 1200 * np.log2(SPEAKER_HZ / 10) + 20 * np.arange(-180, 180)
@@ -153,3 +161,22 @@ def test_a_voice_with_pauses_and_a_shift_gives_the_output_of_v0_7_0() -> None:
     speech = [silence(0.4), voice(0.8), silence(0.72), voice(0.48) * 10]
     out = through(converter(9), np.concatenate(speech))
     np.testing.assert_allclose(out[::8], np.load(GOLDEN), rtol=0, atol=1e-6)
+
+
+@pytest.mark.timeout(10)
+def test_the_warm_up_trims_between_its_batches_and_keeps_only_its_noise() -> None:
+    stopped, plain, warmed, twin, fresh = (converter(9) for _ in range(5))
+    with pytest.raises(Trimmed):
+        stopped.warm(stop_at_the_trim)
+    through(plain, silence(0.32))
+    trims: list[None] = []
+    warmed.warm(lambda: trims.append(None))
+    through(twin, voice(0.48))
+    twin.shift_to(9)
+    outs = [
+        through(each, voice(0.08)) for each in (stopped, plain, warmed, twin, fresh)
+    ]
+    assert trims == [None]
+    assert np.array_equal(outs[0], outs[1])
+    assert np.array_equal(outs[2], outs[3])
+    assert not np.array_equal(outs[2], outs[4])

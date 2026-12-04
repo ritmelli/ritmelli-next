@@ -1,5 +1,5 @@
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple, Protocol
 
 import numpy as np
@@ -25,6 +25,8 @@ from ritmelli.audio.voice_changer.tuning import (
     SEED,
     SHORTEST,
     SPEECH_SPREAD,
+    WARM,
+    WARM_AFTER_TRIM,
 )
 
 CONTENT_RATE = 16000
@@ -121,6 +123,15 @@ class Converter:
     def shift_to(self, semitones: float) -> None:
         self.semitone_shift = semitones
         self._now = Timeline(self._models, self._latent_noise)
+
+    def warm(self, trim: Callable[[], None]) -> None:
+        silence = np.zeros(int(BATCH), np.float32)
+        for _ in range(int(WARM)):
+            self.convert(silence)
+        trim()
+        for _ in range(int(WARM_AFTER_TRIM)):
+            self.convert(silence)
+        self.shift_to(self.semitone_shift)
 
     def convert(self, batch: NDArray[np.float32]) -> NDArray[np.float32]:
         now = self._now

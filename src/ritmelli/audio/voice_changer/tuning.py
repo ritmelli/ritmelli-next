@@ -82,3 +82,13 @@ SPEECH_SPREAD = Constant(
 SEED = Constant(
     7, "seed", why="The noise of a batch comes from it and the number of the batch."
 )
+WARM = Constant(
+    4,
+    "batches",
+    why="The batches the warm-up converts before the trim of the working set: by then the models have run on the graphics card, and their weights sit there.",
+)
+WARM_AFTER_TRIM = Constant(
+    2,
+    "batches",
+    why="The batches the warm-up converts after the trim: what the converter still uses comes back to memory, so the first real batch is not slow.",
+)
