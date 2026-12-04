@@ -2,9 +2,12 @@ from ritmelli.audio.effects import ReadPosition, SilenceQuickSounds, StopDeck
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.skip import Skip, Stopped
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run
+
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_the_first_entry_loads_with_repeat_off_and_the_track_goes_to_history() -> None:
@@ -24,6 +27,7 @@ def test_the_first_entry_loads_with_repeat_off_and_the_track_goes_to_history() -
             )
         ),
         effects=(ReadPosition("save:mock:zero"),),
+        events=MOVED,
         reply_on=Resolve("mock:one", lane="deck.load"),
     )
 
@@ -34,6 +38,7 @@ def test_an_empty_queue_stops_the_deck_and_a_second_skip_refuses() -> None:
     assert stop == Outcome(
         State().put(QueueState(history=(zero,))).put(PlaybackState()),
         effects=(StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
+        events=MOVED,
         result=Stopped(stopped=True),
     )
     assert run(stop.state, Skip()) == Outcome(
@@ -53,5 +58,6 @@ def test_a_skip_while_a_dropped_stream_resolves_again_forgets_its_retries() -> N
     left = QueueState(history=(dropped,), played=(dropped.ref,))
     assert run(State().put(queue).put(deck), Skip()) == Outcome(
         State().put(left).put(loading),
+        events=MOVED,
         reply_on=Resolve("mock:one", lane="deck.load"),
     )

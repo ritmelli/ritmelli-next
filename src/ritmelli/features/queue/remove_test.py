@@ -1,6 +1,7 @@
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.queue.remove import Remove
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.testing import run
 
@@ -20,7 +21,7 @@ def test_a_similar_entry_leaves_the_queue_and_the_built_order_and_stays_out() ->
 
 def test_a_common_entry_leaves_and_is_not_refused() -> None:
     left = QueueState(items=(TWO,), built_order=("q2",))
-    assert run(START, Remove("q1")) == Outcome(START.put(left))
+    assert run(START, Remove("q1")) == Outcome(START.put(left), events=(NextChanged(),))
 
 
 def test_an_entry_that_already_left_refuses_and_changes_nothing() -> None:

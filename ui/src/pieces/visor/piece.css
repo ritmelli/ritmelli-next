@@ -12,3 +12,5 @@
    It comes before the canvas of the waveform, so it lies under it, and it takes no click. */
 #visor:has(> .cabinet:not([hidden])) { margin: 34px 68px 34px 26px; }
 #visor > .cabinet { position: absolute; inset: -30px -68px -34px -26px; pointer-events: none; }
+#visor .badge { top: auto; bottom: 0; color: #7FE3F5; }
+#visor .badge.fade { color: var(--ivory-2); }

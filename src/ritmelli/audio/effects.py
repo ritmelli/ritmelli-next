@@ -180,7 +180,8 @@ class DeckMarked(Event):
 class SendVoicePreset(Effect):
     """The sound writes `data`, the preset of the voice effect, to the ring, for the
     filter. With no ring, it runs `app`, the same effect at 48 kHz, through voz.dll,
-    for the headphones."""
+    for the headphones. When the filter refuses `data`, it runs `app` for the game
+    too, in place of the raw voice."""
 
     data: bytes
     app: bytes

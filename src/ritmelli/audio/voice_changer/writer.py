@@ -27,7 +27,18 @@ class VoiceTrack(Protocol):
 
 
 class Converting(Protocol):
+    @property
+    def frozen_f0(self) -> NDArray[np.float32]: ...
+
     def convert(self, batch: NDArray[np.float32]) -> NDArray[np.float32]: ...
+
+    def shift_to(self, semitones: float) -> None: ...
+
+
+class Measuring(Protocol):
+    def add(self, f0: NDArray[np.float32]) -> float: ...
+
+    def done(self) -> tuple[float, float] | None: ...
 
 
 @dataclass
@@ -43,11 +54,14 @@ class Writer:
         self,
         track: VoiceTrack,
         converter: Converting,
+        measuring: Measuring | None,
         say: Callable[[str], None],
         enter_realtime: Callable[[], Callable[[], None]],
     ) -> None:
         self._track = track
         self._converter = converter
+        self._measuring = measuring
+        self._twelfth: int | None = None
         self._say = say
         self._enter_realtime = enter_realtime
         self._to48k = To48k(int(BATCH))
@@ -128,6 +142,8 @@ class Writer:
             while not self._stopped and (batch := self._todo.get()) is not None:
                 began = perf_counter()
                 converted = self._converter.convert(batch)
+                if (measuring := self._measuring) is not None:
+                    converted = self._measure(measuring, converted)
                 took_ms = (perf_counter() - began) * 1000
                 self.stats.convert_ms_max = max(self.stats.convert_ms_max, took_ms)
                 self._done.append(converted)
@@ -135,3 +151,18 @@ class Writer:
             self.error = f"{type(error).__name__}: {error}"
         finally:
             leave()
+
+    def _measure(
+        self, measuring: Measuring, converted: NDArray[np.float32]
+    ) -> NDArray[np.float32]:
+        progress = measuring.add(self._converter.frozen_f0)
+        twelfth = int(progress * 12)
+        if progress and twelfth != self._twelfth:
+            self._twelfth = twelfth
+            self._say(f"listening {progress:.3f}")
+        if progress >= 1.0 and (measured := measuring.done()) is not None:
+            speaker_hz, shift = measured
+            self._converter.shift_to(shift)
+            self._measuring = None
+            self._say(f"measured {speaker_hz:.1f} {shift:.2f}")
+        return np.zeros_like(converted)

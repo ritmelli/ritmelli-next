@@ -27,3 +27,7 @@ class TransitionState:
 @dataclass(frozen=True)
 class DeckChanged(Event, feature="transition"):
     moved: bool
+
+
+@dataclass(frozen=True)
+class NextChanged(Event, feature="transition"): ...

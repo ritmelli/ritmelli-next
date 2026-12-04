@@ -6,7 +6,7 @@ import pytest
 from numpy.typing import NDArray
 from scipy import ndimage
 
-from ritmelli.audio.beat import onsets, period
+from ritmelli.audio.beat import grid, onsets, period
 from ritmelli.audio.beat.tuning import HOP, SNARE_HIGH_HZ, SNARE_LOW_HZ
 from ritmelli.audio.messages import RATE
 
@@ -25,18 +25,23 @@ AUTOCORRELATIONS = (
     (600, 0.0, {33: 1.0, 66: 1.0}),
 )
 Call = tuple[str, Callable[..., object], tuple[object, ...]]
+OLD_REASONS = {"judges disagree": "guesses_disagree", "weak beat": "weak_beat"}
 
 
-def _hit(seconds: float, low: float, high: float, decay: float) -> NDArray[np.float64]:
+def hit(
+    seconds: float, start_hz: float, end_hz: float, decay: float
+) -> NDArray[np.float64]:
     t = np.arange(round(seconds * RATE)) / RATE
-    sweep = low * t + (high - low) * t * t / (2 * seconds)
+    sweep = start_hz * t + (end_hz - start_hz) * t * t / (2 * seconds)
     return np.sin(2 * np.pi * sweep) * np.exp(-t / decay)
 
 
-def _at(times: NDArray[np.float64], hit: NDArray[np.float64]) -> NDArray[np.float64]:
+def placed(
+    times: NDArray[np.float64], sound: NDArray[np.float64]
+) -> NDArray[np.float64]:
     x = np.zeros(SECONDS * RATE)
     for start in np.round(times * RATE).astype(int):
-        x[start : start + len(hit)] += hit
+        x[start : start + len(sound)] += sound
     return x
 
 
@@ -45,19 +50,19 @@ def _beats(bpm: float, offset: float) -> NDArray[np.float64]:
 
 
 def signals() -> dict[str, NDArray[np.float32]]:
-    click, kick = _hit(0.02, 200, 9000, 0.004), _hit(0.15, 150, 50, 0.05)
+    click, kick = hit(0.02, 200, 9000, 0.004), hit(0.15, 150, 50, 0.05)
     kick[: len(click)] += 0.3 * click
     bar = np.arange(0.0, SECONDS, 2.0)
     made = {
-        "clicks_120": _at(_beats(120, 0), click),
-        "bass_offbeat_90": _at(_beats(90, 0), kick)
-        + 0.5 * _at(_beats(90, 1 / 3), _hit(0.3, 55, 55, 1)),
-        "tresillo_snare_120": _at(np.r_[bar, bar + 0.75, bar + 1.5], kick)
-        + 0.15 * _at(np.r_[bar + 0.5, bar + 1.5], _hit(*CLAP)),
+        "clicks_120": placed(_beats(120, 0), click),
+        "bass_offbeat_90": placed(_beats(90, 0), kick)
+        + 0.5 * placed(_beats(90, 1 / 3), hit(0.3, 55, 55, 1)),
+        "tresillo_snare_120": placed(np.r_[bar, bar + 0.75, bar + 1.5], kick)
+        + 0.15 * placed(np.r_[bar + 0.5, bar + 1.5], hit(*CLAP)),
         "tone": np.tile(np.sin(np.pi * np.arange(512) / 51.2), SECONDS * RATE // 512),
         "silence": np.zeros(SECONDS * RATE),
-        "clicks_70_weak": _at(_beats(70, 0), click)
-        + 0.3 * _at(_beats(70, 3 / 7), click),
+        "clicks_70_weak": placed(_beats(70, 0), click)
+        + 0.3 * placed(_beats(70, 3 / 7), click),
     }
     return {name: (0.5 * x).astype(np.float32) for name, x in made.items()}
 
@@ -91,13 +96,28 @@ def period_calls() -> Iterator[Call]:
     triangle = 25 - np.abs((k - 17 + 25) % 50 - 25.0) + k / 1501
     yield "triangle", period.scores, (triangle, 50.0, np.arange(0.0, 50.0, 0.25))
     yield "triangle/48.0", period.comb, (triangle, 50.0, False, 48.0)
-    claps = (0.5 * _at(_beats(75.0, 0), _hit(*CLAP))).astype(np.float32)
+    claps = (0.5 * placed(_beats(75.0, 0), hit(*CLAP))).astype(np.float32)
     for size in (104960, 105472, 144000):
         yield f"claps/{size}", period.snare, (claps[:size], RATE, 50.0)
     for i, lag in enumerate(np.linspace(20.0, 200.0, 61)):
         yield f"slow_octave/{i}", period.slow_octave, (lag, ONSET_RATE)
     for i, ratio in enumerate(np.linspace(0.3, 2.2, 77)):
         yield f"agrees/{i}", period.agrees, (100.0 * ratio, 100.0)
+
+
+def test_the_grid_and_its_phase_give_what_v0_7_0_gave() -> None:
+    with np.load(GOLDEN) as golden:
+        for name, x in signals().items():
+            both = np.stack((x, x), axis=1)
+            found = grid.measure(both, RATE)
+            said, colon, _ = str(golden[f"{name}/measure_reason"]).partition(":")
+            assert found.reason == (OLD_REASONS[said] if colon else None), name
+            measured = golden[f"{name}/measure"]
+            np.testing.assert_allclose(found[:4], measured, 1e-5, 1e-5, err_msg=name)
+            beat = grid.phase(both, RATE, measured[1], measured[2])
+            np.testing.assert_allclose(
+                beat, golden[f"{name}/phase"], 1e-5, 1e-5, err_msg=name
+            )
 
 
 @pytest.mark.parametrize("calls", [onset_calls, period_calls])

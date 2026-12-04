@@ -12,6 +12,9 @@ const SHAPE = `<button class="open" type="button"></button>
 <span class="disc" aria-hidden="true"><span class="label"></span></span>
 <span class="title" aria-hidden="true"></span>
 <span class="sub" aria-hidden="true"></span>
+<button class="effect" type="button" hidden><span></span><svg viewBox="0 0 8 8" shape-rendering="crispEdges"
+aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h-2zM6 0h2v1h-2zM0 1h3v1h-3zM5 1h3v1h-3zM1 2h6v1h-6zM2 3h4v2h-4zM1
+5h6v1h-6zM0 6h3v1h-3zM5 6h3v1h-3zM0 7h2v1h-2zM6 7h2v1h-2z"/></svg></button>
 <button class="mute" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
 stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/>
 <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M4 4l16 16" stroke-width="2.2"/></svg></button>
@@ -46,7 +49,8 @@ export function mount(root, { send, mirror, t }) {
   root.innerHTML = SHAPE;
   /** @param {string} selector */
   const pick = (selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
-  const [open, label, title, sub, mute, progress] = [".open", ".label", ".title", ".sub", ".mute", ".progress span"].map(pick);
+  const [open, label, title, sub, mute, progress, effect, effectName] =
+    [".open", ".label", ".title", ".sub", ".mute", ".progress span", ".effect", ".effect span"].map(pick);
   const play = /** @type {HTMLButtonElement} */ (pick(".play"));
   const icon = /** @type {SVGElement} */ (play.firstElementChild);
   let mark = "";
@@ -81,6 +85,11 @@ export function mount(root, { send, mirror, t }) {
       label.replaceChildren(...(track ? [cover(track, true)] : []));
     }
     mute.setAttribute("aria-pressed", String(Boolean(voice?.muted)));
+    const on = voice?.effect ?? "none";
+    effectName.textContent = t(`effect.${on}.name`).replaceAll("\u00AD", "");
+    effect.setAttribute("aria-label", t("bar.effect_on", { name: effectName.textContent }));
+    effect.hidden = on === "none";
+    sub.hidden = !effect.hidden;
     const word = busy(playback) || over ? "bar.pause"
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
     play.disabled = !track && !over;
@@ -97,6 +106,7 @@ export function mount(root, { send, mirror, t }) {
   }
 
   mute.addEventListener("click", () => told(send("mute", { on: !mirror.state.voice?.muted })));
+  effect.addEventListener("click", () => told(send("voice_effect", { id: "none" })));
   play.addEventListener("click", () => {
     const playback = mirror.state.playback;
     told(playback?.on_top.length && !busy(playback) ? send("pause", {}) : send("toggle", {}));

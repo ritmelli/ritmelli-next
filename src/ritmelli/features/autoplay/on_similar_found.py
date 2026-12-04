@@ -1,6 +1,7 @@
 from ritmelli.features.autoplay.ops.left_out import left_out
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.ops.add_similar import add_similar
+from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Constant, Outcome, Result, State, on
 from ritmelli.sources.effects import FindAlbumTrack, SimilarFound
@@ -19,5 +20,5 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     asked = tuple(
         FindAlbumTrack(each.hit, each.kind) for each in added if each.kind != "song"
     )
-    hits = tuple(each.hit for each in added)
-    return Outcome(add_similar(state, hits), effects=asked)
+    filled = add_similar(state, tuple(each.hit for each in added))
+    return Outcome(filled, effects=asked, events=next_changed(state, filled))

@@ -1,0 +1,59 @@
+["visor.sync"]
+en = "SYNC"
+pt = "NO RITMO"
+
+["visor.fade"]
+en = "FADE"
+pt = "FADE"
+
+["visor.beat"]
+en = "Beat-matched transition"
+pt = "Transição no ritmo"
+
+["visor.beat_bpm"]
+en = "Beat-matched transition: {out} BPM out, {in} BPM in"
+pt = "Transição no ritmo: {out} BPM saindo, {in} BPM entrando"
+
+["visor.beat_pitch"]
+en = "Beat-matched transition, with the next song's speed adjusted by {pitch}% so the beats line up"
+pt = "Transição no ritmo, com a velocidade da próxima música ajustada em {pitch}% para que as batidas coincidam"
+
+["visor.beat_bpm_pitch"]
+en = "Beat-matched transition: {out} BPM out, {in} BPM in, with the next song's speed adjusted by {pitch}% so the beats line up"
+pt = "Transição no ritmo: {out} BPM saindo, {in} BPM entrando, com a velocidade da próxima música ajustada em {pitch}% para que as batidas coincidam"
+
+["visor.volume"]
+en = "Volume-only transition"
+pt = "Transição apenas pelo volume"
+
+["visor.reason.no_end"]
+en = "Volume-only transition: the end of the song going out was not measured"
+pt = "Transição apenas pelo volume: o fim da música que sai não foi medido"
+
+["visor.reason.short_end"]
+en = "Volume-only transition: too little of the end of the song going out to find its beat"
+pt = "Transição apenas pelo volume: pouco do fim da música que sai para achar a batida"
+
+["visor.reason.short_start"]
+en = "Volume-only transition: too little of the start of the next song to find its beat"
+pt = "Transição apenas pelo volume: pouco do começo da próxima música para achar a batida"
+
+["visor.reason.unsteady_end"]
+en = "Volume-only transition: the end of the song going out has no steady beat"
+pt = "Transição apenas pelo volume: o fim da música que sai não tem batida firme"
+
+["visor.reason.unsteady_start"]
+en = "Volume-only transition: the start of the next song has no steady beat"
+pt = "Transição apenas pelo volume: o começo da próxima música não tem batida firme"
+
+["visor.reason.far_tempos"]
+en = "Volume-only transition: the tempos of the two songs are too far apart"
+pt = "Transição apenas pelo volume: os andamentos das duas músicas estão longe demais"
+
+["visor.reason.no_phase"]
+en = "Volume-only transition: the beats of the two songs don't line up"
+pt = "Transição apenas pelo volume: as batidas das duas músicas não coincidem"
+
+["visor.reason.failed"]
+en = "Volume-only transition: the plan of the beat-matched transition failed"
+pt = "Transição apenas pelo volume: o plano da transição no ritmo falhou"

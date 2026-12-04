@@ -4,6 +4,7 @@ from ritmelli.features.playback.ops.errored import errored
 from ritmelli.features.playback.ops.load import load
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Constant, Outcome, Result, State
 
 STREAM_DROPPED = Constant(
@@ -26,4 +27,6 @@ def retry(state: State, seconds: float, /) -> Outcome[Result] | None:
         return None
     state, resolve = load(state, track, seconds, deck.repeat)
     again = replace(state[QueueState], retrying=track.ref, retries=queue.retries + 1)
-    return Outcome(errored(state.put(again), deck.error), effects=(resolve,))
+    changed = (DeckChanged(moved=True),)
+    retried = errored(state.put(again), deck.error)
+    return Outcome(retried, effects=(resolve,), events=changed)
