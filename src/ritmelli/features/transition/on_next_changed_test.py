@@ -26,11 +26,13 @@ def test_the_new_first_entry_is_looked_up_with_nothing_to_drop(
     )
 
 
-def test_a_transition_being_planned_is_dropped_and_the_new_first_looked_up() -> None:
+def test_a_transition_being_planned_is_dropped_only_for_another_first_entry() -> None:
     state = NOW_FIRST.put(TransitionState(stage="planning", qid="q2"))
     assert next_changed(state, NextChanged()) == Outcome(
         state.put(FINDING), effects=(DropTransition(), LOOKUP)
     )
+    same = NOW_FIRST.put(TransitionState(stage="planning", qid="q3"))
+    assert next_changed(same, NextChanged()) == Outcome(same)
 
 
 def test_an_emptied_queue_drops_the_plan_coming_and_keeps_what_was_armed() -> None:
