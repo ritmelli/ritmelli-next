@@ -90,7 +90,8 @@ def period_calls() -> Iterator[Call]:
     k = np.arange(1501)
     triangle = 25 - np.abs((k - 17 + 25) % 50 - 25.0) + k / 1501
     yield "triangle", period.scores, (triangle, 50.0, np.arange(0.0, 50.0, 0.25))
-    yield "triangle/10.0", period.comb, (triangle, 50.0, False, 10.0)
+    for near in (10.0, 48.0):
+        yield f"triangle/{near}", period.comb, (triangle, 50.0, False, near)
     claps = (0.5 * _at(_beats(75.0, 0), _hit(*CLAP))).astype(np.float32)
     for size in (104960, 105472, 144000):
         yield f"claps/{size}", period.snare, (claps[:size], RATE, 50.0)

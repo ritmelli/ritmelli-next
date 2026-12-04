@@ -3,5 +3,5 @@
     {"file": "migration/beat_golden_script_test.py", "rule": "plant-after-import-without-cache-clear", "time": "2026-12-03T20:49:59+00:00", "tool": "python tools/lint/run.py"},
     {"file": "src/ritmelli/audio/beat/golden_test.py", "rule": "uv run pytest", "time": "2026-12-03T20:50:32+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "bf3e44a490b6dc190cb4ed1f1db4145b71cd73768e44c9fd9a9d9438e6c942ae"
+  "fingerprint": "1d0157135da15bec5caa21fd515f4c7d7f808cdff03bc7287893c1f0710b560f"
 }
