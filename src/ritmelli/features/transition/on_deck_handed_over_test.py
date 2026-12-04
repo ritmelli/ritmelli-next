@@ -31,7 +31,7 @@ def _overlap(entry: Entry) -> TransitionState:
 
 
 def test_the_next_track_takes_the_deck_and_the_overlap_keeps_the_plan() -> None:
-    queue = QueueState(items=(TWO, SIMILAR), built_order=("q2",))
+    queue = QueueState(items=(TWO, SIMILAR))
     state = State().put(PlaybackState(ONE, "playing")).put(queue).put(_armed(TWO))
     two = Track("youtube:bbbbbbbbbbb", "Two")
     on_air = PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
@@ -63,9 +63,10 @@ def test_an_entry_taken_off_the_queue_comes_on_air_from_the_arm() -> None:
     assert done[TransitionState] == _overlap(full)
 
 
-def test_a_handover_after_a_stop_leaves_the_next_track_in_the_queue() -> None:
+def test_a_handover_with_the_deck_loading_another_track_changes_nothing() -> None:
     idle = TransitionState(armed=Armed(TWO, PLAN))
-    state = State().put(PlaybackState()).put(QueueState(items=(TWO,))).put(idle)
+    loading = PlaybackState(Track("mock:three", "Three"), "loading", starting=True)
+    state = State().put(loading).put(QueueState(items=(TWO,))).put(idle)
     assert deck_handed_over(state, HANDED) == Outcome(state)
 
 
