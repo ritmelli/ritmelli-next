@@ -74,6 +74,7 @@ from ritmelli.audio.tuning import (
 from ritmelli.audio.waveform import Done, columns
 
 BLOCKS_AN_HOUR = 3600 * RATE // BLOCK
+PLAYING = ("playing", "planning", "overlap")
 
 type Prepare = tuple[
     Feed, tuple[float | None, float | None], Callable[[Planned | Plan], None]
@@ -104,10 +105,11 @@ class Metered(Mixer):
         )
         self._publish = publish
         self.blocks_played = 0
+        self.planning = False
 
     def render(self) -> Out:
         out = super().render()
-        if self.state() == "playing":
+        if self.state() in PLAYING:
             self.blocks_played += 1
         self._publish()
         return out
@@ -122,7 +124,11 @@ class Metered(Mixer):
             return "silent"
         if loaded.paused:
             return "paused"
-        return "playing" if loaded.started else "loading"
+        if not loaded.started:
+            return "loading"
+        if self._splicing is not None:
+            return "overlap"
+        return "planning" if self.planning else "playing"
 
 
 class Hour:
@@ -131,7 +137,7 @@ class Hour:
         self._ends = BLOCKS_AN_HOUR
 
     def add(self, dry_out: DryOut) -> None:
-        if dry_out.state == "playing":
+        if dry_out.state in PLAYING:
             lap_blocks = dry_out.lap_ms * RATE / BLOCK / 1000
             self._late += max(math.ceil(lap_blocks - (HEADROOM_BLOCKS - 1)), 0)
 
@@ -352,6 +358,7 @@ class Sound:
                 self.halt(into)
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
+        self._mixer.planning = False
         with self._planning:
             prepare: Prepare | None = None
             while prepare is None:
@@ -364,6 +371,7 @@ class Sound:
             self._deck_holds(into, (prepare[0].stream,))
             self._feeders[into].prepare(prepare[0], int(NEXT_AHEAD))
             self._feeders[out].keep(self._decks[out].generation)
+            self._mixer.planning = True
             return prepare, out, into
 
     def _startable(self) -> bool:
