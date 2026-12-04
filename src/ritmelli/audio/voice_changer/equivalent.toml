@@ -9,3 +9,9 @@ file = "src/ritmelli/audio/voice_changer/loudness_match.py"
 function = "LoudnessMatch._next_db"
 change = "wanted > ceiling -> wanted >= ceiling"
 why = "Only a match equal to the ceiling to the bit, with the gain over it, tells them apart. The ceiling is the float32 log of a peak, and the match is the float64 log of a ratio of means, which meets it only by chance on the last bit, or a clip, which never does: -24 dB needs a peak over 14, 12 dB a gain over the 12 dB it never passes, and the 0 dB of a quiet block a peak of 0.89 where every peak is under 0.04."
+
+[[mutant]]
+file = "src/ritmelli/audio/voice_changer/converter.py"
+function = "Timeline.__init__"
+change = "0.0 -> 1.0"
+why = "The phase counts turns of the decoder's sine, so 1.0 is the point 0.0 is. The first batch brings it back under one turn, off by at most the last bit of a float64."
