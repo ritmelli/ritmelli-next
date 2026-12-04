@@ -202,9 +202,8 @@ export function mount(root, { send, mirror, t }) {
     li.append(sleeve, made("span", "title", each.label));
     if (each.error) {
       const target = each.id.replace(/^youtube:/, "");
-      const video = /^https?:\/\//.test(target) ? { url: target } : { youtube_id: target };
       const retry = made("button", "retry", t("shelf.retry"));
-      retry.addEventListener("click", () => ask("save", { ...video, title: each.label }));
+      retry.addEventListener("click", () => ask("save", { query: target, title: each.label }));
       li.append(made("p", "error", said(each.error)), retry);
     }
     return li;

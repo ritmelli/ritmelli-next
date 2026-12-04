@@ -78,7 +78,7 @@ seed = '''{"library": {"shelf": [{"id": "a1b2c3d4e5f", "title": "Kept", "duratio
   {"id": "youtube:dQw4w9WgXcQ", "kind": "download", "label": "Coming", "status": "running", "progress": 0.404, "error": null, "record_id": null, "play": false, "started": 0.0},
   {"id": "youtube:zzzzzzzzzzz", "kind": "download", "label": "Broken", "status": "error", "progress": 0.0, "error": {"key": "download.failed", "params": {"detail": "HTTP Error 403"}, "text": "The download failed (HTTP Error 403). Check the link or try another video."}, "record_id": null, "play": false, "started": 0.0},
   {"id": "youtube:a1b2c3d4e5f", "kind": "download", "label": "Kept", "status": "done", "progress": 1.0, "error": null, "record_id": "a1b2c3d4e5f", "play": false, "started": 0.0}
-]}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'''
+]}}'''
 steps = ["--expect-style", "#shelf .records li:nth-child(2):--progress=40%", "--expect", "#shelf .records li:nth-child(2) .title=Coming", "--expect", "#shelf .records li:nth-child(3) .error=(HTTP Error 403)", "--expect", "#shelf .records li:nth-child(3):last-child .retry=Try again", "--send", "pc", "delete", '{"id": "a1b2c3d4e5f"}', "--expect", "#shelf .records li:nth-child(2):last-child .retry", "--expect", "#shelf .empty[hidden]"]
 [line.7-devices]
 seed = '{"devices": {"inputs": ["Usb mic"], "outputs": ["Speakers"], "default_input": "Usb mic", "default_output": "Speakers", "active_mic": "Usb mic", "active_headphones": "Speakers"}, "telemetry": {"choice": "off", "text_version": "2"}, "window": {"welcome_seen": true}}'
@@ -154,7 +154,7 @@ steps = ["--expect", "#queue li:nth-child(11)"]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
 seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "library": {"shelf": [{"id": "r2", "title": "Two", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}]}}'
-steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu button:nth-child(2)", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(243, 167, 60)"]
+steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu .rename", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(243, 167, 60)"]
 [line.smooth-scroll]
 out = "the pixel art"
 [line.reduced-motion]
