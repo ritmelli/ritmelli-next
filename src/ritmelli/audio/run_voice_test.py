@@ -18,20 +18,20 @@ class Wired:
     def send(self, command: AudioCommand) -> None:
         self.parts.inbox.append(command)
 
-    def feed(self, feed: Feed) -> None:
+    def feed(self, deck: int, feed: Feed) -> None:
         raise AssertionError(feed)
 
-    def halt(self) -> None:
+    def halt(self, deck: int) -> None:
         raise AssertionError("the voice halts no feeder")
+
+    def set_repeat(self, deck: int, on: bool) -> None:
+        raise AssertionError(on)
 
     def waveform(self, stream: str, done: Done) -> None:
         raise AssertionError(stream)
 
     def meter(self) -> Meter | None:
         return None
-
-    def set_repeat(self, on: bool) -> None:
-        raise AssertionError(on)
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:
         raise AssertionError(stream)
