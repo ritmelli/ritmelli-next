@@ -9,8 +9,8 @@ from ritmelli.audio.voice_changer.writer_test import (
     EMPTY,
     READ,
     TICKS_PER_S,
+    FakeVoiceTrack,
     Paced,
-    Track,
     chunks,
     late_by_a_frame,
     ramp,
@@ -22,7 +22,7 @@ pytestmark = pytest.mark.timeout(5)
 
 
 def test_a_converter_stuck_on_the_second_batch_turns_the_track_off_after_1_s() -> None:
-    track = Track(chunks(ramp(30 * int(BATCH)), READ), 48000, reader=True)
+    track = FakeVoiceTrack(chunks(ramp(30 * int(BATCH)), READ), 48000, reader=True)
     converter = Paced(track, {1: STUCK})
     writer, _ = run(track, converter, 400)
     second_batch = math.ceil(2 * BATCH / READ)
@@ -33,7 +33,7 @@ def test_a_converter_stuck_on_the_second_batch_turns_the_track_off_after_1_s() -
 
 def test_a_raw_voice_at_rate_0_goes_in_as_48_khz() -> None:
     voice = ramp(2 * int(BATCH))
-    track = Track(chunks(voice, READ), 0, reader=False)
+    track = FakeVoiceTrack(chunks(voice, READ), 0, reader=False)
     writer, _ = run(track, Paced(track, {}), 64)
     assert (writer.error, writer.stats.mic_rate) == (None, 0)
     cushion = np.zeros(CUSHION_FRAMES, np.float32)
@@ -44,7 +44,7 @@ def test_a_pause_past_1_s_keeps_the_track_on_and_a_ready_batch_resets_1_s() -> N
     voice = ramp(4 * int(BATCH))
     half = 2 * int(BATCH)
     pause = [EMPTY] * (TICKS_PER_S + 32)
-    track = Track(
+    track = FakeVoiceTrack(
         chunks(voice[:half], READ) + pause + chunks(voice[half:], READ),
         48000,
         reader=True,

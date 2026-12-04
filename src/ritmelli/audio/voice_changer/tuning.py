@@ -28,17 +28,11 @@ MEAN_BLOCKS = Constant(
     why="The powers the match compares are means of about 2 blocks of 10 ms.",
 )
 CUSHION_MS = Constant(
-    120,
-    "ms",
-    why="Silence in front of the first converted batch: a late batch plays it, not a gap.",
+    120, "ms", why="Silence before the first batch: a late batch plays it, not a gap."
 )
 HOLD_S = Constant(
-    0.1,
-    "s",
-    why="The first batch waits this long at most for a filter to start on the cushion.",
+    0.1, "s", why="The first batch waits at most this long for a reader of the track."
 )
 STALL_S = Constant(
-    1.0,
-    "s",
-    why="A batch in flight and none ready this long: the converter is stuck in the card.",
+    1.0, "s", why="A batch in flight and none ready this long: the converter is stuck."
 )

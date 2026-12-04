@@ -10,7 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.voice import To48k
-from ritmelli.audio.messages import RATE
+from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.voice_changer.tuning import BATCH, CUSHION_MS, HOLD_S, STALL_S
 
 
@@ -58,6 +58,7 @@ class Writer:
         self._held: list[NDArray[np.float32]] = []
         self._started_at: float | None = None
         self._dry = False
+        self._stopped = False
         self.stats = Stats(0, 0, 0.0, 0)
         self.error: str | None = None
 
@@ -69,6 +70,7 @@ class Writer:
                 self._turn(monotonic())
                 sleep(0.001)
         finally:
+            self._stopped = True
             self._todo.put(None)
             self._track.voice_track_on(False)
             leave()
@@ -94,14 +96,15 @@ class Writer:
 
     def _hear(self, now: float) -> None:
         views, rate = self._track.voice()
-        if not views:
-            return
         if rate:
             self.stats.mic_rate = rate
-            voice = self._to48k(views, rate)
-        else:
-            voice = np.concatenate(views)
-        self._heard = np.concatenate((self._heard, voice))
+            mic_block = BLOCK * rate // RATE
+            views = tuple(
+                self._to48k((view[start : start + mic_block],), rate).copy()
+                for view in views
+                for start in range(0, len(view), mic_block)
+            )
+        self._heard = np.concatenate((self._heard, *views))
         while len(self._heard) >= BATCH:
             self._in_flight.append(now)
             self._todo.put(self._heard[: int(BATCH)])
@@ -122,7 +125,7 @@ class Writer:
     def _convert_all(self) -> None:
         leave = self._enter_realtime()
         try:
-            while (batch := self._todo.get()) is not None:
+            while not self._stopped and (batch := self._todo.get()) is not None:
                 began = perf_counter()
                 converted = self._converter.convert(batch)
                 took_ms = (perf_counter() - began) * 1000
