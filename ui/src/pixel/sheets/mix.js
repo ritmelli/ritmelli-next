@@ -367,9 +367,9 @@ function faceIn({ x0, y0, x1 }) {
 
 /**
  * The dark box of a meter with its hard shadow and its corners in steps of 2, the face with its light on top and its
- * edges, the arc with its last 4 columns in the red zone and a darker red under them, the lamp of the peak past it,
- * the marks of -40, -20 and -10 with their figures, a short mark each side of -20, and the name on the band under the
- * face. A muted meter is darker, but for its box and its name, and its name is red.
+ * edges, the arc with its last 5 columns in the red zone and a darker red under the first 4 of them, the lamp of the
+ * peak past it, the marks of -40, -20 and -10 with their figures, a short mark each side of -20, and the name on the
+ * band under the face. A muted meter is darker, but for its box and its name, and its name is red.
  * @param {Brush} brush
  * @param {Box} box
  * @param {string} name
