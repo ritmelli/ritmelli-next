@@ -204,15 +204,16 @@ def test_a_drop_lets_b_go_and_a_drop_in_the_middle_of_a_plan_leaves_it_unanswere
 ) -> None:
     told, b = Told(), Gate(music(*[0.25] * 100), 10)
     polls, a = Polls(monkeypatch, told), Tape(music(*[0.25] * 400), None)
-    d, e = (Tape(music(*[0.0] * k, *[0.25] * 99), None) for k in (1, 2))
-    with rigged(text, told, opener(a, b, d, e)) as (sound, _):
+    c, d, e = (Tape(music(*[0.0] * k, *[0.25] * 99), None) for k in range(3))
+    with rigged(text, told, opener(a, b, c, d, e)) as (sound, _):
 
         def meanwhile(
             out: Kept, out_db: float, into: Kept, in_db: float, splice: Splice, gen: int
         ) -> Planned | Plan:
             if gen == 3:
                 sound.drop()
-                sound.prepare(next_track(4, "e"), (None, None), told)
+            if gen == 4:
+                sound.prepare(next_track(5, "e"), (None, None), told)
             return plan(out, out_db, into, in_db, splice, gen)
 
         monkeypatch.setattr("ritmelli.audio.sound.plan", meanwhile)
@@ -220,10 +221,12 @@ def test_a_drop_lets_b_go_and_a_drop_in_the_middle_of_a_plan_leaves_it_unanswere
         assert b.allow(10) and polls.quiet()
         sound.drop()
         assert b.closed.wait(1)
-        sound.prepare(next_track(3, "d"), (None, None), told)
+        sound.prepare(next_track(3, "c"), (None, None), told)
+        assert told.wait(messages.Released, 2)[1:]
+        sound.prepare(next_track(4, "d"), (None, None), told)
         [planned] = told.wait(Planned)
         sound.drop()
-        assert e.closed.wait(1) and told.wait(messages.Released, 3)[2:]
+        assert e.closed.wait(1) and told.wait(messages.Released, 4)[3:]
     assert planned == Planned(375, 345, 27, 0.27, 0.0, volume(63.75, 0.02, 0.25))
 
 
