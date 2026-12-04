@@ -252,6 +252,7 @@ class StartTransition(AudioCommand):
     in_deck: int
     in_token: int
     in_generation: int
+    in_from_block: int
     in_seconds: float
     in_db: float
     at_block: int

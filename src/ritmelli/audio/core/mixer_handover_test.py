@@ -53,7 +53,7 @@ class TwoDecks:
 
 
 def start(token: int, at_block: int, latest_block: int) -> StartTransition:
-    return StartTransition(token, 0, 1, 8, 2, 30.0, 0.0, at_block, latest_block, 9)
+    return StartTransition(token, 0, 1, 8, 2, 5, 30.0, 0.0, at_block, latest_block, 9)
 
 
 def test_the_handover_comes_at_its_block_counted_from_the_last_jump() -> None:
@@ -135,8 +135,11 @@ def test_after_the_splice_the_next_deck_plays_and_ends_with_the_repeat_off() -> 
     rig.decks[1].end(2, BLOCK)
     assert rig.heard(2) == [0.125, 0.375]
     rig.inbox.append(CancelTransition(2))
-    assert rig.heard(3) == [0.625, 0.75, 0.0]
+    assert rig.heard(2) == [0.625, 0.75]
+    rig.inbox.append(StartTransition(3, 1, 0, 9, 3, 0, 0.0, 0.0, 9, 6, 9))
+    assert rig.heard(1) == [0.0]
     handed = HandedOver(2, 2 * BLOCK, 29.98, BLOCK / RATE)
     done = SpliceDone(2, 4 * BLOCK, 30.0, True)
     ended = Ended(8, 5 * BLOCK, 30.0 + BLOCK / RATE)
-    assert list(rig.outbox) == [Started(1, BLOCK, 0.0), handed, done, ended]
+    late = TransitionLate(3)
+    assert list(rig.outbox) == [Started(1, BLOCK, 0.0), handed, done, late, ended]

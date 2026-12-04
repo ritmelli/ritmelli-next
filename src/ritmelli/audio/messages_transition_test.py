@@ -27,6 +27,7 @@ def transition(token: int, latest_block: int) -> StartTransition:
         in_deck=1,
         in_token=9,
         in_generation=4,
+        in_from_block=0,
         in_seconds=30.0,
         in_db=0.0,
         at_block=1,

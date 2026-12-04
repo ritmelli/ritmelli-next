@@ -294,7 +294,8 @@ class Mixer:
             self._outbox.append(TransitionLate(start.token))
             return
         self._decks[start.in_deck].switch(start.in_generation, start.in_seconds)
-        into = Loaded(start.in_token, started=True, cued=True)
+        played = start.in_from_block
+        into = Loaded(start.in_token, started=True, cued=True, played=played)
         self._loaded[start.in_deck] = into
         self._armed = (start, out, into)
 
