@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.ops.drop_similar import drop_similar
+from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.kernel import Command, Outcome, Result, Role, State, command
 from ritmelli.storage.effects import SaveSettings
 
@@ -31,4 +32,5 @@ class Autoplay(Command):
         switched = state.put(replace(state[AutoplayState], on=self.on))
         left = switched if self.on else drop_similar(switched)
         saved = SaveSettings("autoplay.on", self.on)
-        return Outcome(left, effects=(saved, *ask_similar(left)))
+        changed = next_changed(state, left)
+        return Outcome(left, effects=(saved, *ask_similar(left)), events=changed)

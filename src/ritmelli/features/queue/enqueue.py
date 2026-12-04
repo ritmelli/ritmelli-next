@@ -12,6 +12,7 @@ from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.advance import advance
+from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
@@ -62,6 +63,7 @@ class Enqueue(Command):
         found = self._entry(state)
         if isinstance(found, Rejected):
             return Outcome(state, rejected=found)
+        before = state
         state, entry = numbered(state, found)
         state, at = place(state, entry, self.next)
         asked = (DownloadAsked(entry.ref, entry.title, False),) if entry.job else ()
@@ -69,7 +71,8 @@ class Enqueue(Command):
         played = advance(state, qid=entry.qid) if idle else None
         if played is None:
             queued = Queued(entry.qid, at + 1, playing=False)
-            return Outcome(state, events=asked, result=queued)
+            events = (*asked, *next_changed(before, state))
+            return Outcome(state, events=events, result=queued)
         state, _, resolve = played
         queued = Queued(entry.qid, at + 1, playing=True)
         events = (*asked, DeckChanged(moved=True))
