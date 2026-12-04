@@ -183,6 +183,15 @@ function Get-WebView2 {
   @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object CommandLine -like "*$data*")
 }
 
+# The app that v0.7.0 opened again closes on its shutdown, as its Turn off button does. A shutdown that comes before
+# its window shows closes nothing, so it first waits for the page of that window to talk to the app.
+function Close-Reopened([string]$App) {
+  $page = { Get-NetTCPConnection -RemotePort 8799 -State Established -ErrorAction SilentlyContinue | Where-Object OwningProcess -in @(Get-WebView2).ProcessId }
+  if (-not (Wait-Until 120 $page)) { throw 'the window of the app that 0.7.0 opened again showed no page in 2 min' }
+  $null = Invoke-RestMethod 'http://127.0.0.1:8799/api/command/shutdown' -Method Post -ContentType 'application/json' -Body '{}'
+  if (-not (Wait-Until 60 { -not (Get-Busy $App) })) { throw "still running 60 s after the shutdown of the app that 0.7.0 opened again: $((Get-Busy $App).Name -join ', ')" }
+}
+
 # The window state of v0.7.0, janela.json and the WebView2 data in janela\, is the window state of the new line too.
 # R12 moves it to window\ in the proof folder before v0.7.0 opens the new app again, so that app makes its own. Once
 # that app is closed, Undo-Reopen deletes what was made in the data folder since the move, and moves the state back.
@@ -202,7 +211,7 @@ function Undo-Reopen {
   $since = (Get-Item -LiteralPath $aside).CreationTimeUtc
   $made = { @(Get-ChildItem -LiteralPath $Local -Recurse -Force | Where-Object CreationTimeUtc -ge $since) }
   $gone = Wait-Until 60 {
-    if (-not (Get-WebView2)) { & $made | Sort-Object { $_.FullName.Length } -Descending | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not (Get-WebView2)) { & $made | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
     -not (Get-WebView2) -and -not (& $made)
   }
   if (Get-WebView2) { throw "the WebView2 of $Local\janela still runs 60 s after the app that 0.7.0 opened again: close it and run the finish again" }
@@ -357,6 +366,9 @@ function Stop-Rounds([string]$App, [string]$Then) {
 function Invoke-Finish {
   $photo = Read-Map 'photo.json'
   $app = Get-App $photo
+  if ((Test-Path -LiteralPath (Join-Path $Proof 'window')) -and (Get-Busy $app | Where-Object Name -eq 'ritmelli.exe')) {
+    try { Close-Reopened $app } catch { "finish: $_" }
+  }
   Stop-Rounds $app 'Run the finish again later.'
   $pidFile = Join-Path $Proof 'server.pid'
   if (Test-Path -LiteralPath $pidFile) {
