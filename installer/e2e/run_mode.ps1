@@ -9,6 +9,7 @@
 # It alone holds pc-8799.lock, open with no sharing. Before a change it writes to rito.json, beside it, what R15 undoes.
 # A run that died leaves that file, and the next run undoes it first; an undo that failed stays in it and holds the PC.
 # The log is %TEMP%\run_mode-<pid>.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
+# A step that fails after the photo leaves failure\ in the proof folder, before R15 stops the app: see Save-Failure.
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
   [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][string]$Video,
@@ -161,6 +162,61 @@ function Compare-Saved([string]$Name, [string[]]$Now) {
   if (Test-Path -LiteralPath $file) { @(Compare-Object @(Get-Content -LiteralPath $file -Encoding UTF8) $Now) }
 }
 
+# Where the app was when a step failed: each ritmelli.exe with its modules and its windows, the PC and 8799, and the logs.
+# Each part alone, as in R15, so one that fails does not skip the next nor R15. A window that stops answering holds each
+# search of the desktop 15 s, each read of it 5 s or more, and PrintWindow for good: the desktop is searched once, and
+# the windows of a process that does not respond are only listed. The traceback of a PyInstaller dialog is in its text.
+function Save-Failure([string]$Draft) {
+  $kept = (New-Item -ItemType Directory (Join-Path $Proof 'failure')).FullName
+  try { $tops = @([Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) }
+  catch { $tops = @(); "the failure has no windows: $_" }
+  try {
+    $apps = foreach ($a in Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'") {
+      $shot = [ordered]@{ pid = $a.ProcessId; parent = $a.ParentProcessId; command = $a.CommandLine }
+      try {
+        $p = Get-Process -Id $a.ProcessId
+        $shot.start, $shot.cpu_seconds = $a.CreationDate.ToUniversalTime().ToString('o'), $p.TotalProcessorTime.TotalSeconds
+        $shot.memory, $shot.threads, $shot.responding = $p.WorkingSet64, $p.Threads.Count, $p.Responding
+        $shot.modules = @(try { $p.Modules.FileName } catch { "$_" })
+        $shot.windows = @(foreach ($w in $tops | Where-Object { $_.Current.ProcessId -eq $a.ProcessId }) {
+          $seen = [ordered]@{ handle = $w.Current.NativeWindowHandle }
+          if (-not $shot.responding) { $seen.failed = 'not read: the process does not respond' }
+          else {
+            try {
+              $seen.name, $seen.class = $w.Current.Name, $w.Current.ClassName
+              $seen.text = @(@(foreach ($c in $w.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+                $c.Current.Name
+                $page = $null
+                if ($c.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$page)) { $page.DocumentRange.GetText(-1) }
+              }) | Where-Object { $_ } | Select-Object -Unique)
+              $seen.png = "window-$($a.ProcessId)-$($seen.handle).png"
+              Save-Window $w (Join-Path $kept $seen.png)
+            } catch { $seen.failed = "$_" }
+          }
+          $seen
+        })
+      } catch { $shot.failed = "$_" }
+      $shot
+    }
+    ConvertTo-Json -InputObject @($apps) -Depth 5 | Set-Content -LiteralPath (Join-Path $kept 'processes.json') -Encoding UTF8
+  } catch { "the failure has no processes.json: $_" }
+  $pc = [ordered]@{ utc = [DateTime]::UtcNow.ToString('o') }
+  try { $pc.cpu = @(1..3 | ForEach-Object { (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average }) }
+  catch { $pc.cpu = "$_" }
+  try { $pc.most = @(Get-Process | Group-Object ProcessName | Sort-Object Count -Descending | Select-Object -First 5 | ForEach-Object { "$($_.Count) $($_.Name)" }) }
+  catch { $pc.most = "$_" }
+  try {
+    $pc.port_8799 = @(Get-NetTCPConnection -LocalPort 8799 -ErrorAction SilentlyContinue |
+      ForEach-Object { "$($_.LocalAddress):$($_.LocalPort) $($_.RemoteAddress):$($_.RemotePort) $($_.State) pid $($_.OwningProcess)" })
+  } catch { $pc.port_8799 = "$_" }
+  try { ConvertTo-Json -InputObject $pc | Set-Content -LiteralPath (Join-Path $kept 'pc.json') -Encoding UTF8 }
+  catch { "the failure has no pc.json: $_" }
+  foreach ($from in "$Draft\local\Ritmelli\logs", "$Draft\exits.txt", "$Draft\run.cmd") {
+    try { Copy-Item -LiteralPath $from -Destination $kept -Recurse } catch { "the failure has no $(Split-Path -Leaf $from): $_" }
+  }
+  "the failure is kept in ${kept}: $((Get-ChildItem -LiteralPath $kept -Recurse -File -Name) -join ', ')"
+}
+
 # R15. Each step runs alone, so one that fails does not skip the next. It gives back what did not come back.
 function Undo-Run($Rite) {
   $Proof = $Rite.proof
@@ -297,14 +353,16 @@ try {
     "@`"$exe`"", "@>> `"$exits`" echo %errorlevel%"
   Wait-Quiet
   $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
+  $started = [DateTime]::UtcNow
   Start-AsUser $rite.task $cmd
   $run = Wait-Until 30 { Get-Runs $exe }
   if (@($run).Count -ne 1) { throw "$(@($run).Count) $exe with no argument in 30 s, not one" }
   $owner = (Wait-Until 30 { Get-Listeners '127.0.0.1' }).OwningProcess
+  $listened = [math]::Round(([DateTime]::UtcNow - $started).TotalSeconds)
   if ($owner -ne $run.ProcessId -or (Test-Elevated $run.ProcessId)) {
     throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe with no argument is pid $($run.ProcessId), elevated: $(Test-Elevated $run.ProcessId)"
   }
-  "R3: PASS: the task opened $exe with no argument, as the Start menu shortcut does, $version, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799"
+  "R3: PASS: the task opened $exe with no argument, as the Start menu shortcut does, $version, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799 $listened s after the task started"
 
   $at = 'R4'
   $caps = Get-Caps $Pc
@@ -445,15 +503,38 @@ try {
   }
   $back = Wait-Until 5 { @("$($shape.Current.WindowVisualState)") -match '^(Normal|Maximized)$' }
   if (-not $back) { throw 'the window stayed minimized' }
+  # The handle keeps the exit time. Past the 5 s the step has failed, and the watch goes on to 60 s only to say when.
+  # The watch reads 8799 from the TCP table, which takes milliseconds, so the 5 s wait polls as often as before.
+  $closing = Get-Process -Id $run.ProcessId
+  $null = $closing.Handle
+  $watch = {
+    if (-not $heard.gone) {
+      $now = [DateTime]::UtcNow
+      if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains 8799) { $heard.last = $now }
+      else { $heard.gone = [DateTime]::UtcNow }
+    }
+    $closing.HasExited
+  }
+  $since = { param([DateTime]$At) [math]::Round(($At - $shut).TotalSeconds, 1) }
+  $shut = [DateTime]::UtcNow
+  $heard = @{ last = $shut; gone = $null }
   $null = Send-Command $Pc 'shutdown'
-  if (-not (Wait-Until 5 { -not (Get-Process -Id $run.ProcessId -ErrorAction SilentlyContinue) })) { throw 'ritmelli.exe still runs 5 s after shutdown' }
+  if (-not (Wait-Until 5 $watch)) {
+    $exited = if (Wait-Until 55 $watch) { "it exited $(& $since $closing.ExitTime.ToUniversalTime()) s after it" } else { 'it still ran 60 s after it' }
+    $stopped = if ($heard.gone) { "8799 stopped listening between $(& $since $heard.last) and $(& $since $heard.gone) s after it" } else { '8799 still listened' }
+    throw "ritmelli.exe was not seen gone in the 5 s after the shutdown at $($shut.ToString('HH:mm:ss')) UTC: $exited, and $stopped"
+  }
   if (-not (Wait-Until 10 { -not (Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId) })) {
     throw "$(@(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId).Count) source children of pid $($run.ProcessId) still run 10 s after shutdown"
   }
-  "R11: PASS: the second click, with no argument, exited with 0, the window came back $back, shutdown closed the app and its source children"
+  "R11: PASS: the second click, with no argument, exited with 0, the window came back $back, the shutdown at $($shut.ToString('HH:mm:ss')) UTC " +
+    "closed the app $(& $since $closing.ExitTime.ToUniversalTime()) s after it, and its source children"
 } catch {
   $failed = "${at}: $_ (line $($_.InvocationInfo.ScriptLineNumber))"
   "${at}: FAIL: $_"
+  if ($rite -and (Test-Path -LiteralPath (Join-Path $Proof 'photo.json'))) {
+    try { Save-Failure $rite.draft } catch { "the failure was not kept: $_" }
+  }
 } finally {
   Unregister-Event -SourceIdentifier alert -ErrorAction SilentlyContinue
   if ($rite) {

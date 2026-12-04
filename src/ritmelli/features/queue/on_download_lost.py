@@ -12,6 +12,7 @@ def download_lost(state: State, event: DownloadLost, /) -> Outcome[Result]:
         case PlaybackState(track=Track(ref), status="loading") if ref == event.ref:
             failed = stream_failed(errored(state, None), event.reason, None)
             stop = StopDeck(lane="deck.load")
-            return Outcome(failed.state, effects=(stop, *failed.effects))
+            effects = (stop, *failed.effects)
+            return Outcome(failed.state, effects=effects, events=failed.events)
         case _:
             return Outcome(state)

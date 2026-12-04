@@ -82,3 +82,22 @@ SPEECH_SPREAD = Constant(
 SEED = Constant(
     7, "seed", why="The noise of a batch comes from it and the number of the batch."
 )
+CUSHION_MS = Constant(
+    120, "ms", why="Silence before the first batch: a late batch plays it, not a gap."
+)
+HOLD_S = Constant(
+    0.1, "s", why="The first batch waits at most this long for a reader of the track."
+)
+STALL_S = Constant(
+    1.0, "s", why="A batch in flight and none ready this long: the converter is stuck."
+)
+WARM = Constant(
+    4,
+    "batches",
+    why="The batches the warm-up converts before the trim of the working set: by then the models have run on the graphics card, and their weights sit there.",
+)
+WARM_AFTER_TRIM = Constant(
+    2,
+    "batches",
+    why="The batches the warm-up converts after the trim: what the converter still uses comes back to memory, so the first real batch is not slow.",
+)

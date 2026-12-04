@@ -6,6 +6,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
@@ -33,7 +34,8 @@ def mixed(
 ) -> tuple[Mixer, deque[AudioCommand], deque[AudioEvent]]:
     inbox: deque[AudioCommand] = deque(commands)
     outbox: deque[AudioEvent] = deque()
-    return Mixer([deck], Levels(0.5), inbox, outbox, {}, *TUNING), inbox, outbox
+    mixer = Mixer([deck], Splice(0), Levels(0.5), inbox, outbox, {}, *TUNING)
+    return mixer, inbox, outbox
 
 
 def test_a_hundred_blocks_of_480_by_2_from_second_0_reach_second_1() -> None:
