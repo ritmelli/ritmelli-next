@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { cover } from "../cover.js";
 
 /** @import { State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -8,7 +9,7 @@ const TICK_MS = 500;
 const PLAY = '<path d="M7 4.5v15l12.5-7.5z"/>';
 const PAUSE = '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>';
 const SHAPE = `<button class="open" type="button"></button>
-<span class="disc" aria-hidden="true"><span class="cover"></span></span>
+<span class="disc" aria-hidden="true"><span class="label"></span></span>
 <span class="title" aria-hidden="true"></span>
 <span class="sub" aria-hidden="true"></span>
 <button class="mute" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -37,13 +38,6 @@ async function told(sent) {
   if (!reply.ok) notice(reply.error);
 }
 
-/** @param {string} src */
-function picture(src) {
-  const image = Object.assign(new Image(), { alt: "", decoding: "async", referrerPolicy: "no-referrer", src });
-  image.addEventListener("error", () => image.remove(), { once: true });
-  return image;
-}
-
 /**
  * @param {HTMLElement} root
  * @param {Tools} tools
@@ -52,12 +46,12 @@ export function mount(root, { send, mirror, t }) {
   root.innerHTML = SHAPE;
   /** @param {string} selector */
   const pick = (selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
-  const [open, cover, title, sub, mute, progress] = [".open", ".cover", ".title", ".sub", ".mute", ".progress span"].map(pick);
+  const [open, label, title, sub, mute, progress] = [".open", ".label", ".title", ".sub", ".mute", ".progress span"].map(pick);
   const play = /** @type {HTMLButtonElement} */ (pick(".play"));
   const icon = /** @type {SVGElement} */ (play.firstElementChild);
   let mark = "";
   let since = 0;
-  let thumb = "";
+  let covered = "";
   let ticking = 0;
   mute.title = t("bar.mute");
 
@@ -81,9 +75,10 @@ export function mount(root, { send, mirror, t }) {
       : !track ? t(library?.shelf.length ? "bar.hint" : "bar.hint_empty")
       : track.channel || t("bar.no_channel");
     open.setAttribute("aria-label", `${t("bar.open")}: ${title.textContent}, ${sub.textContent}`);
-    if ((track?.thumb ?? "") !== thumb) {
-      thumb = track?.thumb ?? "";
-      cover.replaceChildren(...(thumb ? [picture(thumb)] : []));
+    const shown = JSON.stringify([track?.ref, track?.title, track?.thumb]);
+    if (shown !== covered) {
+      covered = shown;
+      label.replaceChildren(...(track ? [cover(track, true)] : []));
     }
     mute.setAttribute("aria-pressed", String(Boolean(voice?.muted)));
     const word = busy(playback) || over ? "bar.pause"
