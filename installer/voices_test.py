@@ -40,14 +40,23 @@ def manifest(*each: Voice) -> VoiceManifest:
 
 
 TWO = manifest(voice("deep", FIRST), voice("high", SECOND))
+COPY = "Flags: external ignoreversion; Check: VoiceMissing"
 LISTED = f"""#define VoicesMB "2"
+#define VoicesUrl "{RELEASES}"
 #define VoicesList \\
-  "engine-v1|content.onnx|1000000|{ENGINE_SHA};" + \\
-  "deep-v1|voz.json|100000|{VOZ_SHA};" + \\
-  "deep-v1|LICENSE.md|150000|{FIRST_SHA};" + \\
-  "high-v1|voz.json|100000|{VOZ_SHA};" + \\
-  "high-v1|LICENSE.md|150000|{SECOND_SHA};" + \\
+  "engine-v1|content.onnx|{ENGINE_SHA};" + \\
+  "deep-v1|voz.json|{VOZ_SHA};" + \\
+  "deep-v1|LICENSE.md|{FIRST_SHA};" + \\
+  "high-v1|voz.json|{VOZ_SHA};" + \\
+  "high-v1|LICENSE.md|{SECOND_SHA};" + \\
   ""
+
+[Files]
+Source: "{{tmp}}\\voices-engine-v1-content.onnx"; DestName: "content.onnx"; DestDir: "{{app}}\\vozes\\engine-v1"; ExternalSize: 1000000; {COPY}('engine-v1\\content.onnx', '{ENGINE_SHA}')
+Source: "{{tmp}}\\voices-deep-v1-voz.json"; DestName: "voz.json"; DestDir: "{{app}}\\vozes\\deep-v1"; ExternalSize: 100000; {COPY}('deep-v1\\voz.json', '{VOZ_SHA}')
+Source: "{{tmp}}\\voices-deep-v1-LICENSE.md"; DestName: "LICENSE.md"; DestDir: "{{app}}\\vozes\\deep-v1"; ExternalSize: 150000; {COPY}('deep-v1\\LICENSE.md', '{FIRST_SHA}')
+Source: "{{tmp}}\\voices-high-v1-voz.json"; DestName: "voz.json"; DestDir: "{{app}}\\vozes\\high-v1"; ExternalSize: 100000; {COPY}('high-v1\\voz.json', '{VOZ_SHA}')
+Source: "{{tmp}}\\voices-high-v1-LICENSE.md"; DestName: "LICENSE.md"; DestDir: "{{app}}\\vozes\\high-v1"; ExternalSize: 150000; {COPY}('high-v1\\LICENSE.md', '{SECOND_SHA}')
 """
 
 

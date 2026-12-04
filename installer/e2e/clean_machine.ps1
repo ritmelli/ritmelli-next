@@ -2,8 +2,12 @@
 # Ritmelli is. Without the hook, the setup exits with 1 and changes nothing. With it, a
 # folder outside Program Files fails the protected folder rule: the setup exits with 7 and
 # changes nothing. Then it installs in silence into a folder that is not the default, and
-# again over itself, as an update does: it must find that folder alone. The uninstaller then
-# takes it all out, and of the lines both setups left in its log, each RunOnceId runs once.
+# again over itself, as an update does: it must find that folder alone. The first install
+# downloads each file of the voice manifest; the second, over a spoiled voice file and a
+# release folder that left the manifest, downloads that file alone and removes that folder.
+# With GitHub cut in hosts, a third over the file spoiled again exits with 1 and changes
+# neither ritmelli.exe nor a voice file. The uninstaller then takes it all out, and of the
+# lines the setups left in its log, each RunOnceId runs once.
 # Last, it installs once more with no folder given: it must go to the default.
 # Usage: clean_machine.ps1 -Build <the folder with build-info.json and the setup>
 #Requires -RunAsAdministrator
@@ -15,6 +19,40 @@ $ErrorActionPreference = 'Stop'
 $info, $setup = Get-Build $Build
 $app = Join-Path $env:ProgramFiles 'Ritmelli-2'
 $logs = New-Item -ItemType Directory -Force (Join-Path $env:TEMP 'clean-machine')
+
+# Each file of the voice manifest, named in the output by its release's place in the
+# manifest: the tag of a voice holds its id, which goes nowhere but voices.json
+$manifest = Get-Content -LiteralPath "$PSScriptRoot\..\..\src\ritmelli\ports\voice_changer\voices.json" -Raw | ConvertFrom-Json
+$releases = @($manifest.voice_engine) + @($manifest.voices)
+$voiceFiles = @(for ($n = 0; $n -lt $releases.Count; $n++) {
+  foreach ($f in $releases[$n].files) {
+    $label = if ($n) { "voice $n $($f.name)" } else { "voice engine $($f.name)" }
+    [pscustomobject]@{ Label = $label; Path = "$($releases[$n].tag)\$($f.name)"; Sha256 = $f.sha256; Size = $f.size }
+  }
+})
+$spoiled = $voiceFiles | Sort-Object Size | Select-Object -First 1
+
+function Read-Voices {
+  $m = [ordered]@{ 'ritmelli.exe' = (Get-FileHash -LiteralPath "$app\ritmelli.exe").Hash }
+  foreach ($f in $voiceFiles) {
+    $p = Join-Path $app "vozes\$($f.Path)"
+    $m[$f.Label] = if (Test-Path -LiteralPath $p) { (Get-FileHash -LiteralPath $p).Hash } else { 'missing' }
+  }
+  $m
+}
+
+# The setup downloaded the voice files $Expected, by their paths, and each voice file has its sha256.
+function Test-Voices([string]$Log, [string[]]$Expected, [string]$Who) {
+  $read = Read-Voices
+  $wrong = @($voiceFiles | Where-Object { $read[$_.Label] -ne $_.Sha256 } | ForEach-Object Label)
+  $got = @(Select-String -LiteralPath $Log -Pattern ' voices: downloading (\S+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+  if ($wrong -or ((@($got) | Sort-Object) -join '|') -ne ((@($Expected) | Sort-Object) -join '|')) {
+    throw "$Who downloaded $($got.Count) voice files, not the $($Expected.Count) missing, or left without their sha256: $($wrong -join '; ')"
+  }
+  $mb = [math]::Round((@($voiceFiles | Where-Object { $_.Path -in $got }) | Measure-Object Size -Sum).Sum / 1e6)
+  "$Who downloaded $($got.Count) voice files, $mb MB, and each has its sha256:"
+  foreach ($f in $voiceFiles) { "  $($f.Label): $($read[$f.Label])" }
+}
 
 $before = Read-State $app
 $log = Join-Path $logs 'no-hook.log'
@@ -36,18 +74,26 @@ try {
     $diff; throw 'with /DIR=C:\Ritmelli, the setup changed the lines above, made a folder, or did not say why it refused'
   }
   'with /DIR=C:\Ritmelli, the setup exited with 7 and changed nothing'
-  Install $setup 0 (Join-Path $logs 'first.log') $app
-  # of the version before, what the setup takes out and what it leaves
+  $log = Join-Path $logs 'first.log'
+  Install $setup 0 $log $app
+  Test-Voices $log $voiceFiles.Path 'the first setup'
+  # of the version before, what the setup takes out and what it leaves; v1, a release that
+  # left the voice manifest, goes whole
   $gone = "$app\_internal\old.pyd", "$app\bin\ffmpeg.exe"
-  $kept = "$app\vozes\v1\voz.onnx", "$app\atualizacao\estado.json"
-  foreach ($f in $gone + $kept) { New-Item -ItemType File -Force $f | Out-Null }
-  Install $setup 0 (Join-Path $logs 'second.log')
+  $kept = "$app\atualizacao\estado.json"
+  $old = "$app\vozes\v1"
+  foreach ($f in $gone + $kept + "$old\voz.onnx") { New-Item -ItemType File -Force $f | Out-Null }
+  $spoil = Join-Path $app "vozes\$($spoiled.Path)"
+  [IO.File]::AppendAllText($spoil, ' ')
+  $log = Join-Path $logs 'second.log'
+  Install $setup 0 $log
+  Test-Voices $log $spoiled.Path "the second setup, with $($spoiled.Label) spoiled,"
   $entry = Get-ItemProperty -LiteralPath $Is1
   $firewall = Get-NetFirewallRule -DisplayName $Rule -ErrorAction SilentlyContinue | ForEach-Object {
     "$($_.Direction) $($_.Action) $($_.Enabled) $($_.Profile) $(($_ | Get-NetFirewallApplicationFilter).Program)"
   }
   $there = @("$app\_internal\microfone\micfx.dll", "$app\microfone\micfx.dll", "$app\LICENSE.txt", "$app\TERCEIROS.txt") + $kept
-  $left = @("$app\bin", $Links[1], "$env:ProgramFiles\Ritmelli") + $gone
+  $left = @("$app\bin", $old, $Links[1], "$env:ProgramFiles\Ritmelli") + $gone
   $found = [ordered]@{
     DisplayName = $entry.DisplayName; DisplayVersion = $entry.DisplayVersion
     InstallLocation = $entry.InstallLocation; UninstallString = $entry.UninstallString
@@ -68,6 +114,26 @@ try {
     if ("$($found[$k])" -ne $want[$k]) { throw "after the update, $k is '$($found[$k])', not '$($want[$k])'" }
   }
   'after the update: ' + (($want.Keys | ForEach-Object { "$_ $($found[$_])" }) -join '; ')
+
+  # the file spoiled again, so the setup must download it, with GitHub cut. Not $Hosts: that
+  # name holds the host CLSIDs Read-State reads, and PowerShell names ignore case
+  [IO.File]::AppendAllText($spoil, ' ')
+  $hold = Read-Voices
+  $hostsFile = "$env:SystemRoot\System32\drivers\etc\hosts"
+  $hostsBefore = [IO.File]::ReadAllBytes($hostsFile)
+  $log = Join-Path $logs 'cut.log'
+  try {
+    [IO.File]::AppendAllText($hostsFile, "`r`n0.0.0.0 github.com`r`n")
+    Clear-DnsClientCache
+    Install $setup 1 $log
+  } finally {
+    [IO.File]::WriteAllBytes($hostsFile, $hostsBefore)
+    Clear-DnsClientCache
+  }
+  $diff = @(Compare-State $hold (Read-Voices) '')
+  $why = Select-String -LiteralPath $log -Pattern ' voices: not downloaded: ' | Select-Object -First 1
+  if ($diff -or -not $why) { $diff; throw 'with GitHub cut, the setup changed the lines above, or exited with 1 for another reason' }
+  'with GitHub cut, the setup exited with 1 and changed neither ritmelli.exe nor a voice file: ' + ($why.Line -replace 'https?://\S+', '<url>')
 
   $log = Join-Path $logs 'uninstall.log'
   $ran = @(Invoke-Uninstall $app $log)
