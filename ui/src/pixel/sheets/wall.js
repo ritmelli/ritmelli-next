@@ -5,18 +5,17 @@
  * right end. A letter in a slice names a color of the plate, and a dot leaves the cell clear. A plate with `again` gets
  * to a height by laying the rows from `again[0]` to `again[1]` again before its last rows, or by leaving out rows just
  * before `again[1]`.
- * The boards, the records, their keys, their tag and the body of the case are the sprites of v0.7.0. A shadow follows
- * the outline of what it falls from, as the drop shadow of v0.7.0 did.
- * The titles write with the bold letters of the plates. The tag of the record on the deck writes with the letters of
- * its sprite, only those of its text in Portuguese: ask coversTag() first, and leave a text with another letter in the
- * HTML. The line of an empty queue writes with the 5x7 letters of the screens of the decks, only those its two texts
- * use: capitals 7 cells high, an x 5, and 2 more under the baseline. Its text is bold: each lit cell also lights the one
- * on its right, unless one of the next two is lit already. The á is the a with its mark on top, one cell higher, so it
- * does not touch the letter. Ask coversSmall() first, and leave a text with another letter in the HTML.
+ * The boards, the records, their keys and the body of the case are the sprites of v0.7.0. A shadow follows the outline
+ * of what it falls from, as the drop shadow of v0.7.0 did.
+ * The titles write with the bold letters of the plates. The line of an empty queue writes with the 5x7 letters of the
+ * screens of the decks, only those its two texts use: capitals 7 cells high, an x 5, and 2 more under the baseline. Its
+ * text is bold: each lit cell also lights the one on its right, unless one of the next two is lit already. The á is
+ * the a with its mark on top, one cell higher, so it does not touch the letter. Ask coversSmall() first, and leave a
+ * text with another letter in the HTML.
  */
 
 import { INK, OUTLINE, SHADOW, dot, rgb } from "../engine.js";
-import { BOLD, advance, covers, write } from "../letters.js";
+import { BOLD, advance, write } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
 /** @import { Face } from "../letters.js" */
@@ -26,8 +25,8 @@ import { BOLD, advance, covers, write } from "../letters.js";
  */
 /** @typedef {{width: number, bits: Uint8Array<ArrayBuffer>}} Glyph */
 /**
- * @typedef {{x: number, y: number, width: number, height: number, key: {x: number, y: number, digit: string} | null,
- *   tag: {y: number, text: string} | null}} Shelved
+ * @typedef {{x: number, y: number, width: number, height: number, key: {x: number, y: number, digit: string} | null}}
+ *   Shelved
  */
 
 /** @type {Plate} */
@@ -63,9 +62,6 @@ const DROP = 2;
 const BOARDS_OVER_TITLE = 3;
 const KEY_SIZE = 7;
 const KEY_INK = rgb(14, 7, 3);
-const TAG_WIDTH = 65;
-const TAG_INK = rgb(251, 239, 217);
-const TAG_SHADOW = rgb(14, 7, 3);
 const HANDLE_WIDTH = 68;
 const HANDLE_TOP = 102;
 const HANDLE_FROM_AXIS = 33.5;
@@ -227,9 +223,6 @@ function writeSmall(brush, text, x, baseline, color) {
   }
 }
 
-/** @param {string} text */
-export const coversTag = (text) => covers(text.toUpperCase(), TAG_FACE);
-
 /**
  * The plate of the shelf with its title, and the shadow of the plate one cell to the right and one down.
  * @param {string} title
@@ -242,8 +235,7 @@ export const shelfPlate = (title) => (brush) => {
 };
 
 /**
- * The boards of the shelf from a few cells over the row of its title down, and each record on them with its key and,
- * on the deck, its tag in place of the line that says so.
+ * The boards of the shelf from a few cells over the row of its title down, and each record on them with its key.
  * @param {number} title
  * @param {readonly Shelved[]} records
  * @returns {Sheet}
@@ -257,17 +249,11 @@ export const shelfBoards = (title, records) => (brush) => {
     lay(lifted, BOTTOM_BOARD, 0, top + TOP_BOARD.rows.length + back, width);
   });
   dropped(brush, SHELF_DROP, DROP, (lifted) => {
-    for (const { x, y, width, height, key, tag } of records) {
+    for (const { x, y, width, height, key } of records) {
       lay(lifted, RECORD, x, y, width, height);
       if (key) {
         lay(lifted, KEY, key.x, key.y, KEY_SIZE);
         write(lifted, key.digit, DIGIT_FACE, key.x + 2, key.y + 6, KEY_INK);
-      }
-      if (tag) {
-        const text = tag.text.toUpperCase();
-        lay(lifted, TAG, x + 1, tag.y, TAG_WIDTH);
-        write(lifted, text, TAG_FACE, x + 21, tag.y + 7, TAG_SHADOW);
-        write(lifted, text, TAG_FACE, x + 21, tag.y + 6, TAG_INK);
       }
     }
   });
@@ -452,24 +438,6 @@ const RECORD = {
     ["..", "a", ".."],
   ],
 };
-
-/** @type {Plate} */
-const TAG = {
-  colors: { a: rgb(14, 7, 3), b: rgb(96, 64, 46), c: rgb(42, 26, 18), d: rgb(255, 220, 150), e: rgb(232, 140, 40), f: rgb(170, 80, 20) },
-  rows: [
-    ["..", "a", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.."],
-    [".a", "c", "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccca."],
-    ["ab", "c", "ccccccccccccaaccccccccccccccccccccccccccccccccccccccccccccccca"],
-    ["ab", "c", "cccccccccccadeacccccccccccccccccccccccccccccccccccccccccccccca"],
-    ["ab", "c", "cccccccccccaefacccccccccccccccccccccccccccccccccccccccccccccca"],
-    ["ab", "c", "ccccccccccccaaccccccccccccccccccccccccccccccccccccccccccccccca"],
-    ["ab", "c", "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccca"],
-    ["aa", "a", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
-  ],
-};
-
-/** @type {Face} */
-const TAG_FACE = { N: ["#..#", "##.#", "#.##", "#..#"], O: ["###", "#.#", "#.#", "###"], " ": [".", ".", ".", "."], P: ["##.", "#.#", "##.", "#.."], R: ["##.", "#.#", "##.", "#.#"], A: [".#.", "#.#", "###", "#.#"], T: ["###", ".#.", ".#.", ".#."] };
 
 /** @type {Plate} */
 const KEY = {

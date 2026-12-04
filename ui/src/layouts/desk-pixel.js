@@ -1,6 +1,6 @@
 import { CELL, paint } from "../pixel/engine.js";
 import { BOLD, covers } from "../pixel/letters.js";
-import { caseBody, casePlate, coversSmall, coversTag, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
+import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
 /** @import { Shelved } from "../pixel/sheets/wall.js" */
@@ -33,7 +33,7 @@ function cellsIn(host, part) {
 
 /**
  * The boards of the shelf under its records, measured at each paint, and painted again when a record comes, goes or
- * goes on the deck. The line of the record on the deck is marked where its tag is drawn.
+ * goes on the deck.
  * @param {HTMLElement} shelf
  */
 function boarded(shelf) {
@@ -44,22 +44,12 @@ function boarded(shelf) {
    * @returns {Shelved}
    */
   const shelved = (li) => {
-    const key = li.querySelector(".key"), line = /** @type {HTMLElement} */ (li.querySelector(".on-deck"));
-    const tagged = li.hasAttribute("data-on-deck") && coversTag(line.textContent);
-    return {
-      ...cellsIn(shelf, li),
-      key: key && { ...cellsIn(shelf, key), digit: key.textContent },
-      tag: tagged ? { y: cellsIn(shelf, line).y, text: line.textContent } : null,
-    };
+    const key = li.querySelector(".key");
+    return { ...cellsIn(shelf, li), key: key && { ...cellsIn(shelf, key), digit: key.textContent } };
   };
   /** @type {Sheet} */
   const sheet = (brush) => shelfBoards(cellsIn(shelf, title).y, [...records.children].map(shelved))(brush);
-  const again = () => {
-    for (const line of records.querySelectorAll("[data-on-deck] .on-deck")) {
-      line.toggleAttribute("data-drawn", coversTag(line.textContent));
-    }
-    paint(shelf, sheet);
-  };
+  const again = () => paint(shelf, sheet);
   new MutationObserver(again).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
   again();
 }
