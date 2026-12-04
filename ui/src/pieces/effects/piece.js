@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { dress } from "../../pixel/sheets/stompboxes.js";
 import { elsewhere } from "../deck/piece.js";
 
 /** @import { VoiceVoiceEffectOption } from "../../contract.js" */
@@ -57,6 +58,16 @@ export function mount(root, { send, mirror, t }) {
     said.textContent = button.title = text;
     button.setAttribute("aria-describedby", said.id);
     button.append(said);
+    if (each.look) {
+      button.style.setProperty("--color", each.look.color);
+      button.style.setProperty("--ink", each.look.ink);
+    }
+    if (each.latency_ms > 0) {
+      const delay = Object.assign(document.createElement("span"), { id: `${said.id}-delay`, className: "delay" });
+      delay.textContent = t("effects.delay", { ms: Math.round(each.latency_ms) });
+      button.setAttribute("aria-describedby", `${said.id} ${delay.id}`);
+      button.append(delay);
+    }
     return button;
   }
 
@@ -99,4 +110,5 @@ export function mount(root, { send, mirror, t }) {
   });
   mirror.subscribe(draw);
   draw();
+  dress(root, () => mirror.state.voice?.effects ?? []);
 }

@@ -5,11 +5,32 @@
   text-transform: uppercase; color: var(--ivory-2);
 }
 #effects button {
+  --color: var(--rosewood-2); --ink: var(--ivory);
   display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px;
-  border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--rosewood-2);
+  border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--color); color: var(--ink);
   font-size: .75rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: anywhere;
 }
 #effects button::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vinyl); }
 #effects [aria-pressed="true"] { border-color: var(--amber); }
 #effects [aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
 #effects [data-asked] { border-style: dashed; border-color: var(--amber-light); }
+#effects .delay {
+  padding: 1px 5px 2px; font: 400 8px/1.25 "Silkscreen", "Archivo", sans-serif; white-space: nowrap;
+  color: var(--rosewood); background: #EFE4CF;
+}
+
+/* The stompboxes of ui/src/pixel/sheets/stompboxes.js on the desk. Each canvas covers its button, as many rows of 2 px
+   high as the --rows its name needs, plus the border, and the button turns transparent under it. A column is at least
+   88 px wide, the narrow stompbox of v0.7.0, where the names fit. The heading of a group is hidden, as on the desk of
+   v0.7.0, and screen readers still read it. */
+#effects .group:has(> button > canvas) {
+  position: relative; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+#effects .group:has(> button > canvas) h3 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+#effects button:has(> canvas) { position: relative; min-height: calc(var(--rows) * 2px + 2px); }
+#effects button:has(> canvas[data-drawn]) { background: none; color: transparent; }
+#effects button:has(> canvas[data-drawn]):not([data-asked]) { border-color: transparent; }
+#effects button:has(> canvas[data-drawn])::before,
+#effects button:has(> canvas[data-drawn]) > :not(canvas) { opacity: 0; }
