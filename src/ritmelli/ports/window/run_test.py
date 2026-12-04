@@ -183,7 +183,11 @@ def test_with_nothing_saved_a_maximized_window_of_1280_by_820_lives_until_close_
 
     assert lived(monkeypatch, tmp_path, life) == [
         ("Ritmelli", URL, opened_at(1280, 820, None, None, maximized=True)),
-        {"gui": "edgechromium", "private_mode": True},
+        {
+            "gui": "edgechromium",
+            "private_mode": False,
+            "storage_path": str(tmp_path / "janela"),
+        },
         "destroy",
     ]
 

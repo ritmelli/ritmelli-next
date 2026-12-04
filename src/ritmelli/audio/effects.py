@@ -257,6 +257,17 @@ class LoudnessMeasured(Event, feature="library"):
 
 
 @dataclass(frozen=True)
+class GainAimed(Event, feature="playback"):
+    """The deck aims the track that the LoadDeck in `of` put on it at `db` decibels,
+    which the music takes while SetAutoLevel is on. It comes right after the
+    DeckStarted when the load brought a loudness or the stream was measured before the
+    start, then at each new measure. After an AdoptDeck, `of` is the AdoptDeck."""
+
+    of: LoadDeck | AdoptDeck
+    db: float
+
+
+@dataclass(frozen=True)
 class PlayQuickSound(Effect):
     """The stream plays over the music for `seconds`, or to its end when that comes
     first. It takes the gain and the duck of the music, and plays in the headphones

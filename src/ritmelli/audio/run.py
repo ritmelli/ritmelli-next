@@ -26,6 +26,7 @@ from ritmelli.audio.effects import (
     FileReleased,
     FilterReaderBack,
     FilterReaderLost,
+    GainAimed,
     LoadDeck,
     LoudnessMeasured,
     MarkDeck,
@@ -136,6 +137,8 @@ class Attached:
         self.presets: dict[int, SendVoicePreset] = {}
         self.readers = 0
         self.whole_token = 0
+        self.goals: dict[int, float] = {}
+        self.started_token = 0
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -172,14 +175,22 @@ def _of_load(
 ) -> None:
     match event:
         case Started() if isinstance(load, LoadDeck):
+            attached.started_token = event.token
             attached.post(DeckStarted(load, event.frame, event.seconds))
+            if (goal := attached.goals.get(event.token)) is not None:
+                attached.post(GainAimed(load, goal))
         case Failed() if isinstance(load, LoadDeck):
             attached.post(DeckFailed(load, event.reason))
         case Ended():
             attached.post(DeckEnded(load, event.frame, event.seconds))
-        case Measured(whole=True):
-            attached.whole_token = event.token
-            attached.post(LoudnessMeasured(load, event.lufs))
+        case Measured():
+            if event.whole:
+                attached.whole_token = event.token
+                attached.post(LoudnessMeasured(load, event.lufs))
+            goal = gain_db(event.lufs)
+            attached.goals[event.token] = goal
+            if attached.started_token == event.token:
+                attached.post(GainAimed(load, goal))
         case _:
             pass
 
@@ -237,6 +248,7 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     measure = effect.lufs is None and effect.stream.startswith("http")
     feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
     attached.loads, attached.fed = {token: effect}, feed
+    attached.goals = {} if effect.lufs is None else {token: gain_db(effect.lufs)}
     attached.sound.feed(attached.deck, feed)
     attached.sound.send(Load(token, attached.deck, generation, effect.start))
     attached.sound.send(Loop(effect.repeat))

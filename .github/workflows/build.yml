@@ -151,7 +151,7 @@ jobs:
         run: |
           $broken = New-Item -ItemType Directory "$env:RUNNER_TEMP\no-filter-dll"
           Copy-Item dist\ritmelli $broken -Recurse
-          Copy-Item dist\TERCEIROS.txt $broken
+          Copy-Item dist\TERCEIROS.txt, dist\voices.iss, dist\voices-license.txt $broken
           Remove-Item "$broken\ritmelli\_internal\microfone\micfx.dll"
           & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /Q "/DVersion=$env:VERSION" "/DApp=$broken\ritmelli" "/O$broken" "/FRitmelli-$env:VERSION-no-filter-dll-setup" /DTestBuild installer\ritmelli.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }

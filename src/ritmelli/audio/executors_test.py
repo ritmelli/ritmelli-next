@@ -47,6 +47,7 @@ FEATURE_OF = {
     effects.WaveformFailed: None,
     effects.FileReleased: "library",
     effects.LoudnessMeasured: "library",
+    effects.GainAimed: "playback",
     effects.QuickSoundEnded: None,
     effects.TransitionPlanned: None,
     effects.TransitionFailed: None,
