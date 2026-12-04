@@ -225,3 +225,16 @@ class DuckGame(AudioCommand):
 @dataclass(frozen=True)
 class Tone(AudioCommand):
     pass
+
+
+@dataclass(frozen=True)
+class NotifyAt(AudioCommand):
+    token: int
+    deck: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class ReachedMark(AudioEvent):
+    token: int
+    frame: int

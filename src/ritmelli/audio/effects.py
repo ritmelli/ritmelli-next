@@ -143,6 +143,25 @@ class DeckEnded(Event, feature="queue"):
 
 
 @dataclass(frozen=True)
+class MarkDeck(Effect):
+    """DeckMarked comes once, at the block in which the deck plays second `seconds` of
+    its track, or at its next block when it is already past it. A paused deck waits. A
+    new MarkDeck replaces the one before, and a LoadDeck, a SeekDeck or a StopDeck takes
+    it away. It never comes on an empty deck, nor when the track ends first."""
+
+    seconds: float
+
+
+@dataclass(frozen=True)
+class DeckMarked(Event):
+    """The deck reaches the second of the MarkDeck in `of` in the block at `frame` of
+    the sound, or was already past it."""
+
+    of: MarkDeck
+    frame: int
+
+
+@dataclass(frozen=True)
 class SendVoicePreset(Effect):
     """The sound writes the preset of the voice effect to the ring, for the filter."""
 

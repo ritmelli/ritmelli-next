@@ -72,6 +72,14 @@ class Deck:
         self._start = seconds
         self.generation = generation
 
+    def pending(self, generation: int) -> list[NDArray[np.float32]]:
+        slots = len(self._tags)
+        return [
+            self._blocks[n % slots].copy()
+            for n in range(self._tail, self._head)
+            if self._tags[n % slots] == generation
+        ]
+
     def rewind(self) -> None:
         self._rewind = self._end
 
