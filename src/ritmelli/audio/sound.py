@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
-from threading import Condition, Event, Thread
+from threading import Condition, Event, Lock, Thread
 
 import numpy as np
 from numpy.typing import NDArray
@@ -33,6 +33,7 @@ from ritmelli.audio.messages import (
     RATE,
     AudioCommand,
     AudioEvent,
+    CancelTransition,
     DryOut,
     HandedOver,
     Loop,
@@ -74,6 +75,7 @@ from ritmelli.audio.tuning import (
 from ritmelli.audio.waveform import Done, columns
 
 BLOCKS_AN_HOUR = 3600 * RATE // BLOCK
+PLAYING = ("playing", "planning", "overlap")
 
 type Prepare = tuple[
     Feed, tuple[float | None, float | None], Callable[[Planned | Plan], None]
@@ -104,10 +106,11 @@ class Metered(Mixer):
         )
         self._publish = publish
         self.blocks_played = 0
+        self.planning = False
 
     def render(self) -> Out:
         out = super().render()
-        if self.state() == "playing":
+        if self.state() in PLAYING:
             self.blocks_played += 1
         self._publish()
         return out
@@ -122,7 +125,11 @@ class Metered(Mixer):
             return "silent"
         if loaded.paused:
             return "paused"
-        return "playing" if loaded.started else "loading"
+        if not loaded.started:
+            return "loading"
+        if self._splicing is not None:
+            return "overlap"
+        return "planning" if self.planning else "playing"
 
 
 class Hour:
@@ -131,7 +138,7 @@ class Hour:
         self._ends = BLOCKS_AN_HOUR
 
     def add(self, dry_out: DryOut) -> None:
-        if dry_out.state == "playing":
+        if dry_out.state in PLAYING:
             lap_blocks = dry_out.lap_ms * RATE / BLOCK / 1000
             self._late += max(math.ceil(lap_blocks - (HEADROOM_BLOCKS - 1)), 0)
 
@@ -159,6 +166,7 @@ class Sound:
         decks = self._decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
+        self._holding = Lock()
         self._feeders = [
             Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD)) for deck in decks
         ]
@@ -276,18 +284,22 @@ class Sound:
 
     def drop(self) -> None:
         self._preparing = None
-        if self._next is not None:
+        armed = self._armed
+        if armed is not None:
+            self.send(CancelTransition(armed.token))
+        elif self._next is not None:
             self.halt(self._next)
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
 
     def _deck_holds(self, deck: int, streams: tuple[str, ...]) -> None:
-        for stream in streams:
-            self._claims.hold(stream)
-        for stream in self._on_deck[deck]:
-            self._claims.drop(stream)
-        self._on_deck[deck] = streams
+        with self._holding:
+            for stream in streams:
+                self._claims.hold(stream)
+            for stream in self._on_deck[deck]:
+                self._claims.drop(stream)
+            self._on_deck[deck] = streams
 
     def _running(self) -> bool:
         return not self._stopped.is_set()
@@ -357,16 +369,20 @@ class Sound:
                 self._write_journal(self._journal, said)
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
+        self._mixer.planning = False
         with self._planning:
-            self._planning.wait_for(self._startable)
-            prepare = self._preparing if self._running() else None
-            if prepare is None:
-                return None
+            prepare: Prepare | None = None
+            while prepare is None:
+                self._planning.wait_for(self._startable)
+                if not self._running():
+                    return None
+                prepare = self._preparing
             out = self._mixer.on_air
             into = 1 - out
             self._deck_holds(into, (prepare[0].stream,))
             self._feeders[into].prepare(prepare[0], int(NEXT_AHEAD))
             self._feeders[out].keep(self._decks[out].generation)
+            self._mixer.planning = True
             return prepare, out, into
 
     def _startable(self) -> bool:

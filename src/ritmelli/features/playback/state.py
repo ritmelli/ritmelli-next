@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from ritmelli.kernel import Message, Role, shown, slice_
+from ritmelli.kernel import Event, Message, Role, shown, slice_
 
 
 @dataclass(frozen=True)
@@ -38,3 +38,8 @@ class PlaybackState:
     on_top: tuple[QuickSound, ...] = shown((), to={Role.PHONE})
     gain_db: float | None = shown(None, to={Role.PHONE})
     starting: bool = False
+
+
+@dataclass(frozen=True)
+class SwapAsked(Event, feature="playback"):
+    record: str
