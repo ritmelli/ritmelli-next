@@ -167,4 +167,5 @@ def test_an_error_in_a_keep_ends_the_list_with_what_it_read_and_its_lufs(
         assert polls.until(partial(ended, feeder))
         kept = feeder.kept()
     assert kept is not None and kept.lufs == pytest.approx(-6.0206, abs=0.001)
-    assert (kept.first, np.array_equal(np.concatenate(kept.blocks), audio)) == (0, True)
+    assert kept.first == 0
+    np.testing.assert_array_equal(np.concatenate(kept.blocks), audio, strict=True)

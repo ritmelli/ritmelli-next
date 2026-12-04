@@ -101,7 +101,7 @@ def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
         DeckEnded,
     ]
     assert mixed.deck.taken == list(range(5995, 6010))
-    assert clicks.opened == [("https://a", 5995), ("a.webm", 6005)]
+    assert clicks.opened == [("https://a", 5995), ("a.webm", 5905)]
 
 
 def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -> None:

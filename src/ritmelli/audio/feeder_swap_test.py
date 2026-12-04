@@ -22,7 +22,9 @@ class Clicks:
 
     def __call__(self, stream: str, seconds: float) -> Tape:
         first = round(seconds * RATE / BLOCK)
-        tape = self.odd.get(stream) or Tape(music(*range(first, self.blocks)), None)
+        start = max(first * BLOCK - (0 if stream.startswith("http") else 1008), 0)
+        audio = music(*range(start // BLOCK, self.blocks))[start % BLOCK :]
+        tape = self.odd.get(stream) or Tape(audio, None)
         with self.changed:
             self.opened.append((stream, first))
             self.tapes[stream] = tape
@@ -54,24 +56,25 @@ def test_a_swap_that_comes_at_its_last_second_leaves_the_stream_on(
     assert [taken, *played] == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 
 
-def test_a_file_that_fails_or_gives_no_audio_leaves_the_stream_on_and_says_why(
+def test_only_a_file_that_fails_or_gives_no_audio_leaves_the_stream_on_and_says_why(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     taken: list[float | None] = []
     deck.switch(1, 0.0)
     bad, empty = Tape(music(), RuntimeError("exit code 1")), Tape(music(), None)
-    clicks = Clicks(6, {"bad.webm": bad, "empty.webm": empty})
+    other = Tape(music(*range(10, 16)), None)
+    clicks = Clicks(6, {"bad.webm": bad, "empty.webm": empty, "other.webm": other})
     feeder = Feeder(deck, clicks, 2, 2)
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
-        for stream in ("bad.webm", "empty.webm"):
+        for stream in ("bad.webm", "empty.webm", "other.webm"):
             assert polls.until(partial(full, deck)) and polls.passed(1)
             feeder.swap(Feed(1, stream, 0.0, False, False), math.inf)
             taken.append(value(deck))
         assert polls.until(partial(drained, deck, played))
-    assert [*taken, *played] == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
-    assert clicks.opened == [("https://a", 0), ("bad.webm", 3), ("empty.webm", 4)]
+    assert [*taken, *played] == [0.0, 1.0, 2.0, 3.0, 4.0, 15.0]
+    assert clicks.opened == [(name, 0) for name in ["https://a", *clicks.odd]]
     assert bad.closed.is_set() and empty.closed.is_set()
     assert capsys.readouterr().err.splitlines() == [
         "the deck keeps its stream: exit code 1",
@@ -92,7 +95,7 @@ def test_a_pass_of_repeat_after_a_swap_reads_the_file_from_0(
         played = [value(deck), value(deck)]
         assert polls.until(lambda: len(clicks.opened) == 3)
     assert played == [0.0, 1.0]
-    assert clicks.opened == [("https://a", 0), ("a.webm", 3), ("a.webm", 0)]
+    assert clicks.opened == [("https://a", 0), ("a.webm", 0), ("a.webm", 0)]
     assert clicks.tapes["https://a"].closed.is_set()
 
 

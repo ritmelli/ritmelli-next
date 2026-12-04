@@ -9,13 +9,20 @@ from time import sleep
 from typing import NamedTuple, Protocol
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.loudness.meter import Loudness, gain_db
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE, Released
-from ritmelli.audio.tuning import LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S, WAVE_CACHE
+from ritmelli.audio.tuning import (
+    LOUDNESS_GUESS_S,
+    LOUDNESS_LATE_GUESS_S,
+    SWAP_PREROLL_S,
+    SWAP_WINDOW,
+    WAVE_CACHE,
+)
 from ritmelli.audio.waveform import Accumulator
 
 
@@ -73,24 +80,30 @@ class Claims:
 class Swappable:
     def __init__(self, decoder: Decoder) -> None:
         self._decoder = decoder
-        self._first: NDArray[np.float32] | None = None
+        self._held = self._tail = np.zeros((0, CHANNELS), np.float32)
 
     def read(self, frames: int) -> NDArray[np.float32] | None:
-        first, self._first = self._first, None
-        return self._decoder.read(frames) if first is None else first
+        more = self._decoder.read(frames)
+        held = self._held if more is None else np.concatenate([self._held, more])
+        self._tail, self._held = held[:frames], held[frames:]
+        return self._tail if len(self._tail) else None
 
     def close(self) -> None:
         self._decoder.close()
 
-    def swap(self, decoder: Decoder) -> None:
+    def swap(self, decoder: Decoder, lead: float) -> None:
+        tail, skip = self._tail, round(lead * RATE)
         try:
-            first = decoder.read(BLOCK)
-            if first is None:
+            read = decoder.read(skip + int(SWAP_WINDOW))
+            if read is None:
                 raise EOFError("the new stream gave no audio from there")
+            found = sliding_window_view(read[skip - len(tail) :], len(tail), axis=0)
+            exact = np.flatnonzero((found == tail.T).all(axis=(1, 2)))
+            held = read[skip + int(exact[0]) :] if len(exact) else read[skip:]
         except Exception:
             decoder.close()
             raise
-        old, self._decoder, self._first = self._decoder, decoder, first
+        old, self._decoder, self._held = self._decoder, decoder, held
         old.close()
 
 
@@ -295,8 +308,9 @@ class Feeder:
         swap = self._swaps.pop(feed.generation, None)
         seconds = feed.seconds + frames / RATE
         if swap is not None and seconds < swap[1]:
+            opened = max(seconds - SWAP_PREROLL_S, 0.0)
             try:
-                decoder.swap(self._open(swap[0], seconds))
+                decoder.swap(self._open(swap[0], opened), seconds - opened)
                 reading.feed = feed._replace(stream=swap[0])
             except Exception as error:
                 print(f"the deck keeps its stream: {error}", file=sys.stderr)

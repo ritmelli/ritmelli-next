@@ -34,6 +34,12 @@ AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the so
 SWAP_BEFORE_END_S = Constant(
     2.0, "s", why="Closer to the end of the track, v0.7.0 let its stream end it."
 )
+SWAP_PREROLL_S = Constant(
+    1.0, "s", why="Past a seek, the decoder matched a read from 0 within 0.65 s."
+)
+SWAP_WINDOW = Constant(
+    4800, "frames", why="ffmpeg's -ss starts an Opus WebM up to 1009 frames early."
+)
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
