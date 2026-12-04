@@ -1,9 +1,10 @@
 import { notice } from "../../notice.js";
 import { paint } from "../../pixel/engine.js";
 import { woodenBox } from "../../pixel/sheets/quick.js";
+import { said } from "../../texts.js";
 import { cover } from "../cover.js";
 
-/** @import { Commands, LibraryRecord } from "../../contract.js" */
+/** @import { Commands, LibraryDownload, LibraryRecord } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const QUICK_SECONDS = 15;
@@ -28,8 +29,13 @@ function clock(seconds) {
 }
 
 /** @param {LibraryRecord} record */
+function short(record) {
+  return (record.duration || Infinity) <= QUICK_SECONDS;
+}
+
+/** @param {LibraryRecord} record */
 function quick(record) {
-  return record.quick || (record.duration || Infinity) <= QUICK_SECONDS;
+  return record.quick || short(record);
 }
 
 /**
@@ -62,10 +68,12 @@ function made(tag, name, text = "") {
 export function mount(root, { send, mirror, t }) {
   root.innerHTML = `<div class="unread" role="status"></div>
 <section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
-<section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
 <h2>${t("shelf.title")}</h2><ul class="records"></ul>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
-<div class="menu" popover><button class="resume"></button><button>${t("shelf.rename")}</button>
+<section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
+<div class="menu" popover><button class="resume"></button><button class="next">${t("shelf.play_next")}</button>
+<button class="enqueue">${t("shelf.add_to_queue")}</button><button class="quick-sounds"></button>
+<button class="rename">${t("shelf.rename")}</button><button class="youtube">${t("shelf.open_youtube")}</button>
 <button class="delete">${t("shelf.delete")}</button></div>
 <dialog><form method="dialog"><h2>${t("shelf.rename_title")}</h2>
 <label>${t("shelf.rename_label")} <input></label>
@@ -78,7 +86,7 @@ export function mount(root, { send, mirror, t }) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [unread, quickSounds, sounds, continueListening, cards, records, empty, menu] =
     ["unread", "quick", "sounds", "continue", "cards", "records", "empty", "menu"].map(part);
-  const [toResume, toRename, toDelete] = menu.querySelectorAll("button");
+  const [toResume, toPlayNext, toQueue, toQuick, toRename, toYoutube, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
   const [cancel] = renaming.querySelectorAll("button");
   const [field] = renaming.querySelectorAll("input");
@@ -88,6 +96,9 @@ export function mount(root, { send, mirror, t }) {
   /** @type {string[]} */
   const order = [];
   let drawn = "";
+  /** @type {HTMLLIElement[]} */
+  let downloadItems = [];
+  let downloadsDrawn = "";
   /** @type {HTMLButtonElement | null} */
   let opener = null;
 
@@ -106,6 +117,13 @@ export function mount(root, { send, mirror, t }) {
     toResume.hidden = each.last_position <= RESUME_PAST_SECONDS;
     toResume.textContent = t("shelf.resume_from", { time: clock(each.last_position) });
     toResume.onclick = () => ask("play", { id: each.id, resume: true });
+    toPlayNext.onclick = () => ask("enqueue", { id: each.id, next: true });
+    toQueue.onclick = () => ask("enqueue", { id: each.id });
+    toQuick.hidden = short(each);
+    toQuick.textContent = t(each.quick ? "shelf.remove_quick" : "shelf.add_quick");
+    toQuick.onclick = () => ask("edit", { id: each.id, quick: !each.quick });
+    toYoutube.hidden = !each.youtube_id;
+    toYoutube.onclick = () => window.open(`https://www.youtube.com/watch?v=${each.youtube_id}`, "_blank", "noopener");
     toRename.onclick = () => {
       field.value = each.title;
       renaming.onclose = () => {
@@ -176,6 +194,21 @@ export function mount(root, { send, mirror, t }) {
     return button;
   }
 
+  /** @param {LibraryDownload} each */
+  function download(each) {
+    const li = made("li", "download");
+    const sleeve = made("span", "sleeve");
+    sleeve.append(made("span", "hole"));
+    li.append(sleeve, made("span", "title", each.label));
+    if (each.error) {
+      const target = each.id.replace(/^youtube:/, "");
+      const retry = made("button", "retry", t("shelf.retry"));
+      retry.addEventListener("click", () => ask("save", { query: target, title: each.label }));
+      li.append(made("p", "error", said(each.error)), retry);
+    }
+    return li;
+  }
+
   /** @param {string} file */
   function warning(file) {
     return made("p", "", t(file === SHELF_FILE ? "shelf.read_only" : "shelf.unread", { file }));
@@ -195,10 +228,19 @@ export function mount(root, { send, mirror, t }) {
     const files = mirror.state.library?.unread ?? [];
     const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position, each.thumb]);
     const shown = JSON.stringify([fields, files]);
+    const downloads = (mirror.state.library?.downloads ?? []).filter((each) => each.status !== "done");
+    const downloadsShown = JSON.stringify(downloads.map(({ id, label, status, error }) => [id, label, status, error]));
+    if (downloadsShown !== downloadsDrawn) {
+      downloadsDrawn = downloadsShown;
+      for (const li of downloadItems) li.remove();
+      downloadItems = downloads.map(download);
+      records.append(...downloadItems);
+    }
+    downloads.forEach((each, at) => downloadItems[at].style.setProperty("--progress", `${Math.round(each.progress * 100)}%`));
     if (shown !== drawn) {
       drawn = shown;
       menu.hidePopover();
-      records.replaceChildren(...shelf.map(record));
+      records.replaceChildren(...shelf.map(record), ...downloadItems);
       cards.replaceChildren(...shelf.filter(stopped).slice(0, RESUME_CARDS).map(card));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
       unread.replaceChildren(...files.map(warning));
@@ -206,7 +248,7 @@ export function mount(root, { send, mirror, t }) {
     }
     quickSounds.hidden = !sounds.childElementCount;
     continueListening.hidden = !cards.childElementCount;
-    empty.hidden = mirror.rev < 0 || shelf.length > 0;
+    empty.hidden = mirror.rev < 0 || records.childElementCount > 0;
     const deck = mirror.state.playback;
     for (const li of records.querySelectorAll("li")) {
       li.toggleAttribute("data-on-deck", deck?.track?.ref === `shelf:${li.dataset.id}`);
