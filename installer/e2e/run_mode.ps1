@@ -35,9 +35,10 @@ function Get-Listeners([string]$Address) {
 }
 # The test build as the shortcut opens it: $Exe with no argument. Its --source children and a round of the update task
 # have one. Before R2 and after the finish, $Exe is v0.7.0, which the same shortcut opens: that one stays out.
+# The version is read from the file $Exe: a process that is starting has its command line but no ExecutablePath yet.
 function Get-Runs([string]$Exe) {
   @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object {
-    "$($_.CommandLine)".Trim() -eq "`"$Exe`"" -and (Get-Item -LiteralPath $_.ExecutablePath).VersionInfo.ProductVersion -ne '0.7.0' })
+    "$($_.CommandLine)".Trim() -eq "`"$Exe`"" -and (Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion -ne '0.7.0' })
 }
 function Get-Sources { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--source*') }
 function Read-Rite { if (Test-Path -LiteralPath $RiteFile) { Get-Content -LiteralPath $RiteFile -Raw -Encoding UTF8 | ConvertFrom-Json } }
