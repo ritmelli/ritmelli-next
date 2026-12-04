@@ -17,6 +17,7 @@ from ritmelli.audio.effects import (
 )
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import BLOCK, RATE, AudioCommand, Loop, MusicGain
 from ritmelli.audio.run_deck_test import ofs
 from ritmelli.audio.run_test import Recorded
@@ -141,7 +142,9 @@ def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
             again.set()
         return Tape(music(0.5), None)
 
-    sound = Sound(lambda: None, tape, drawer(), 12000, Realtime(), run.on_event, None)
+    sound = Sound(
+        lambda: None, no_dll, tape, drawer(), 12000, Realtime(), run.on_event, None
+    )
     run.attach(sound, post)
     vars(run)["_attached"].deck = 1
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)

@@ -18,7 +18,7 @@ def with_the_voice_track_alive() -> tuple[Fake, Bench]:
 
 def test_the_headphones_hear_an_alive_voice_track_not_the_raw_or_effect_voice() -> None:
     ring, bench = with_the_voice_track_alive()
-    bench.inbox.append(Preset(token=1, data=b"fx"))
+    bench.inbox.append(Preset(token=1, data=b"fx", app=b""))
     ring.answer = (2, 0)
     ring.spoken = (blocks(1, 0.25),)
     bench.lap.run(0.0)
