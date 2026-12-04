@@ -2,16 +2,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.beat.downbeat import Downbeat, Times
-from ritmelli.audio.beat.grid import BeatGrid
+from ritmelli.audio.beat.grid import BeatGrid, decides
 from ritmelli.audio.beat.onsets import onsets
 from ritmelli.audio.beat.period import scores, slow_octave, smooth
-from ritmelli.audio.beat.tuning import (
-    HOP,
-    KICK_DECIDES,
-    KICK_HZ,
-    MODEL_LEAD,
-    MODEL_STEADY,
-)
+from ritmelli.audio.beat.tuning import HOP, KICK_HZ, MODEL_LEAD, MODEL_STEADY
 
 
 def _steady(gaps: Times) -> bool:
@@ -29,7 +23,7 @@ def model_grid(
     gaps = np.diff(beats)
     if len(beats) < 8 or not _steady(gaps):
         return None
-    in_beats = np.maximum(np.round(gaps / np.median(gaps)), 1)
+    in_beats = np.round(gaps / np.median(gaps))
     numbers: Times = np.r_[0, np.cumsum(in_beats)]
     step, start = map(float, np.polyfit(numbers, beats, 1))
     period = slow_octave(step, 1.0)
@@ -40,8 +34,8 @@ def model_grid(
     onset_rate = rate / HOP
     kick_onsets = smooth(onsets(mono, rate, KICK_HZ))
     hits = scores(kick_onsets, period * onset_rate, sides * onset_rate)
-    if hits[0] < KICK_DECIDES * hits[1]:
-        phase = float(sides[1])
+    if decides(hits):
+        phase = float(sides[int(np.argmax(hits))])
     return BeatGrid(60 / period, period, phase, True, None)
 
 
