@@ -1,5 +1,4 @@
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from ritmelli.ports.analysis.effects import (
     TrackAnalyzed,
 )
 from ritmelli.ports.analysis.tuning import ANALYZE_S
-from ritmelli.ports.process.child import Child, open_below_normal
+from ritmelli.ports.process.child import Child, app_argv, open_below_normal
 
 _paths: dict[str, Path | None] = {}
 _running: dict[Child, AnalyzeTrack] = {}
@@ -58,10 +57,8 @@ def analyze_track(effect: AnalyzeTrack, emit: Emit, /) -> None:
         if _running.pop(child, None) is not None:
             emit(_answer(effect, line, began))
 
-    frozen = getattr(sys, "frozen", False)
-    app = [sys.executable] if frozen else [sys.executable, "-m", "ritmelli.app"]
     began = time.perf_counter()
-    child = open_below_normal([*app, "--analyze"], heard, lambda _: None, ANALYZE_S)
+    child = open_below_normal(app_argv("--analyze"), heard, lambda _: None, ANALYZE_S)
     _running[child] = effect
     child.send(json.dumps({"stream": effect.stream, **_paths}, default=str))
     child.close()

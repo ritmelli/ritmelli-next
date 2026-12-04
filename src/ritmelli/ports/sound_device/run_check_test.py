@@ -45,7 +45,6 @@ def checked(apart: Apart, effect: CheckDevices) -> list[Event]:
 def test_the_start_checks_apart_only_the_recorded_silent_devices(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delattr(sys, "frozen", raising=False)
     monkeypatch.setattr(run, "recorded", lambda: [UMC_IN, UMC_OUT])
     found = {"checked": [UMC_IN, UMC_OUT], "silent": [UMC_IN, UMC_OUT], "failed": []}
     apart = Apart(monkeypatch, f"a line of PortAudio\n{json.dumps(found)}\n")

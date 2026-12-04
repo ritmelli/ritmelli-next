@@ -17,7 +17,7 @@ class Failed(Exception):
         self.report = report
 
 
-def device_of(name: str) -> str:
+def _device_of(name: str) -> str:
     if not name.endswith(")"):
         return name
     depth = 0
@@ -26,6 +26,10 @@ def device_of(name: str) -> str:
         if depth == 0:
             return name[i + 1 : -1]
     return name
+
+
+def devices_of(names: Sequence[str]) -> list[str]:
+    return list(dict.fromkeys(map(_device_of, names)))
 
 
 def _put_on_all() -> mic_check.Report | None:
@@ -115,7 +119,7 @@ def _change(action: str, task: bool, result_file: str | None) -> int:
         result = {"ok": False, "erro": f"{type(error).__name__}: {error}"}
     if report is not None:
         result["conferencia"] = report.summary
-        result["aparelhos"] = list(dict.fromkeys(map(device_of, report.silent)))
+        result["aparelhos"] = devices_of(report.silent)
     code = 1
     try:
         if result_file:

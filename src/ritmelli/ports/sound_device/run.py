@@ -1,12 +1,12 @@
 import json
-import sys
 import threading
 
 from ritmelli.kernel import Emit, runs
 from ritmelli.machine.installed import MIC_MODE, MIC_TASK
 from ritmelli.machine.mic_check import CHECK_MAX_S, recorded
-from ritmelli.machine.mic_setup import device_of
+from ritmelli.machine.mic_setup import devices_of
 from ritmelli.machine.tasks import run_to_end
+from ritmelli.ports.process.child import app_argv
 from ritmelli.ports.process.run import run
 from ritmelli.ports.sound_device.effects import (
     CheckDevices,
@@ -48,13 +48,11 @@ def run_mic_setup(effect: RunMicSetup, emit: Emit, /) -> None:
 
 
 def _check_apart(effect: CheckDevices, names: list[str], emit: Emit) -> None:
-    frozen = getattr(sys, "frozen", False)
-    app = [sys.executable] if frozen else [sys.executable, "-m", "ritmelli.app"]
     named = [f"--aparelho={name}" for name in names]
     try:
-        _, out = run([*app, MIC_MODE, "confere", *named], CHECK_MAX_S)
+        _, out = run(app_argv(MIC_MODE, "confere", *named), CHECK_MAX_S)
         found = json.loads(out.splitlines()[-1])["silent"]
-        silent = tuple(dict.fromkeys(map(device_of, found)))
+        silent = tuple(devices_of(found))
     except Exception as error:
         print(f"devices: not checked ({error!a})")
     else:

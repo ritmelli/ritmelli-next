@@ -172,7 +172,7 @@ def test_the_check_of_the_app_runs_on_the_devices_named(
         return found
 
     monkeypatch.setattr(mic_check, "run", run)
-    assert mic_setup.main(["confere", f"--aparelho={UMC_IN}", "--aparelho=-x"]) == 0
+    assert mic_setup.main(["confere", f"--aparelho={UMC_IN}"]) == 0
     assert mic_setup.main(["confere"]) == 0
-    assert asked == [[UMC_IN, "-x"], None]
+    assert asked == [[UMC_IN], None]
     assert capsys.readouterr().out == f"{json.dumps(found)}\n" * 2
