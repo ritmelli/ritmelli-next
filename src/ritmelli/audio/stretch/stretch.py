@@ -66,7 +66,7 @@ def stretch(
 
 
 def stretch_head(
-    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int
+    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int, pad: int
 ) -> Stretched | None:
     ramp = int(max(abs(speed - 1) / RAMP_RATE, RAMP_MIN_S) * RATE)
     mean = (1 + speed) / 2
@@ -76,6 +76,7 @@ def stretch_head(
         return None
     target = (from_block - start) * BLOCK
     ramp += round((target - goal) / mean)
+    ramp -= (pad + held + ramp) % BLOCK
     audio = stretch(np.concatenate(blocks[start:from_block]), speed, held, ramp, target)
     return Stretched(
         audio, _positions(_curve(speed, held, ramp, target)), from_block, ramp

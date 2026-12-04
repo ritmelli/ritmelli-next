@@ -54,6 +54,10 @@ def volume(at: float, start: float, overlap: float) -> Plan:
     )
 
 
+def hard(start: float) -> Plan:
+    return replace(volume(99.75, start, 0.25), reason="short_end")
+
+
 B = kept(0.0, 0, track((50, 0.0), (2000, 0.25)))
 HARD = kept(30.0, 6000, [*track((1000, 0.5)), block(0.5)[:240]])
 FADE = kept(0.0, 3000, [*track((6000, 0.5), (1000, 0.125)), block(0.125)[:240]])
@@ -62,7 +66,7 @@ FADE = kept(0.0, 3000, [*track((6000, 0.5), (1000, 0.125)), block(0.125)[:240]])
 def test_a_hard_ending_crosses_on_the_end_of_its_sound_into_the_sound_of_b() -> None:
     splice = Splice(25)
     planned = plan(HARD, 0.0, B, 0.0, splice, GENERATION)
-    assert planned == Planned(6975, 6945, 75, 0.75, 0.0, volume(99.75, 0.5, 0.25))
+    assert planned == Planned(6975, 6945, 75, 0.75, 0.0, hard(0.5))
     audio, _ = played(splice)
     expected = [0.5, 0.53033, 0.25007]
     assert audio[[0, 6000, 11999]].tolist() == pytest.approx(expected, abs=1e-5)
@@ -78,7 +82,7 @@ def test_the_splice_plays_b_up_to_the_block_its_deck_goes_on_from() -> None:
     steps = kept(0.0, 0, [*track((10, 0.0)), *(block(n / 100) for n in range(1, 99))])
     splice = Splice(25)
     planned = plan(HARD, -1000.0, steps, 0.0, splice, GENERATION)
-    assert planned == Planned(6975, 6945, 35, 0.35, 0.0, volume(99.75, 0.1, 0.25))
+    assert planned == Planned(6975, 6945, 35, 0.35, 0.0, hard(0.1))
     audio, seconds = played(splice)
     assert audio[-480:] == pytest.approx(steps.blocks[34][:, 0], rel=3e-3)
     assert seconds == pytest.approx([n / 100 for n in range(11, 36)])
@@ -87,7 +91,7 @@ def test_the_splice_plays_b_up_to_the_block_its_deck_goes_on_from() -> None:
 def test_the_level_gain_of_a_and_of_b_comes_in_the_splice() -> None:
     splice = Splice(25)
     planned = plan(HARD, -6.0, kept(0.0, 0, track((26, 0.25))), 3.0, splice, GENERATION)
-    assert planned == Planned(6975, 6945, 25, 0.25, 3.0, volume(99.75, 0.0, 0.25))
+    assert planned == Planned(6975, 6945, 25, 0.25, 3.0, hard(0.0))
     audio, _ = played(splice)
     expected = [0.25059, 0.4269, 0.35317]
     assert audio[[0, 6000, 11999]].tolist() == pytest.approx(expected, abs=1e-5)

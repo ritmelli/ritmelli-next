@@ -7,11 +7,12 @@ from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.transition.beat_plan import on_beat
 from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.handover import handover
 from ritmelli.audio.transition.levels import block_at, levels, second
-from ritmelli.audio.transition.render import render
+from ritmelli.audio.transition.render import Draft, render, unstretched
 from ritmelli.audio.transition.tuning import HEADROOM_S
 
 VOLUME = Plan(
@@ -52,35 +53,28 @@ def plan(
         return replace(VOLUME, reason="no_end")
     chosen = choice(end)
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
-    hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
-    if hand.cross is None:
-        return replace(VOLUME, reason="short_end")
     start = beginning(levels(into))
     entry = block_at(into, start)
-    overlap = round(chosen.overlap * RATE / BLOCK)
+    timed = not chosen.fade and bool(into.blocks)
+    draft = on_beat(out, into, end, start, starts) if timed else None
+    if not isinstance(draft, Draft):
+        overlap = round(chosen.overlap * RATE / BLOCK)
+        if len(into.blocks) <= entry + overlap:
+            return replace(VOLUME, reason="short_start")
+        hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
+        fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
+        volume = replace(VOLUME, start=start, reason=draft, **fades)
+        coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
+        draft = Draft(hand, *coming, overlap, overlap * BLOCK, volume)
+    cross = draft.hand.cross
+    if cross is None:
+        return replace(VOLUME, reason="short_end")
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
-    at_block = render(
-        out,
-        hand.cross,
-        hand.silent_blocks,
-        into,
-        entry,
-        overlap,
-        gains,
-        splice,
-        generation,
-    )
+    at_block = render(out, cross, draft, gains, splice, generation)
     if at_block is None:
         return replace(VOLUME, reason="short_start")
-    volume = replace(
-        VOLUME,
-        at=hand.cross,
-        start=start,
-        cross=hand.cross,
-        fade_out=chosen.overlap,
-        fade_in=chosen.overlap,
-        full_at=chosen.overlap,
-    )
+    at = draft.plan.at if draft.plan.beat else cross
     latest = at_block - round(HEADROOM_S * RATE / BLOCK)
-    resumed = entry + overlap
-    return Planned(at_block, latest, resumed, second(into, resumed), in_db, volume)
+    resumed = draft.from_block
+    made = replace(draft.plan, at=at, cross=cross)
+    return Planned(at_block, latest, resumed, second(into, resumed), in_db, made)
