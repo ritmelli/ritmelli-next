@@ -133,7 +133,7 @@ export function mount(root, { send, mirror, t }) {
   function draw() {
     const voice = mirror.state.voice;
     const effects = voice?.effects ?? [];
-    const listed = JSON.stringify([effects.map((each) => [each.id, each.group]), voice?.pedal?.voices]);
+    const listed = JSON.stringify(effects.map((each) => [each.id, each.group]));
     if (listed !== drawn) {
       drawn = listed;
       lay(effects);
@@ -142,7 +142,7 @@ export function mount(root, { send, mirror, t }) {
       button.setAttribute("aria-pressed", String(button.value === (voice?.effect ?? NONE)));
       button.toggleAttribute("data-asked", button.value === voice?.asked);
     }
-    if (voice?.pedal) drawPedal(voice.pedal, voice.pedal_voice ?? voice.pedal.voices[0]);
+    if (voice?.pedal) drawPedal(voice.pedal, voice.pedal_voice || voice.pedal.voices[0]);
   }
 
   document.addEventListener("keydown", (event) => {
