@@ -1,0 +1,21 @@
+[seed.voice]
+pedal = {voices = ["deep", "high"]}
+
+[[step]]
+role = "phone"
+command = "pedal_voice"
+args = {voice = "nope"}
+reply = {ok = false, status = 409, error = {key = "voice.no_voice"}}
+
+[[step]]
+role = "pc"
+command = "pedal_voice"
+args = {voice = "high"}
+reply = {ok = true}
+state = {"voice.pedal_voice" = "high"}
+
+[[step]]
+restart = true
+
+[[step]]
+state = {"voice.pedal_voice" = "high"}

@@ -13,3 +13,11 @@ pt = "O arquivo voz.dll do Ritmelli não foi encontrado: os efeitos de voz não 
 ["voice.refused"]
 en = "Couldn't turn on the voice effect. Your voice goes to the game with no effect."
 pt = "Não foi possível ativar o efeito de voz. A sua voz vai para o jogo sem efeito."
+
+["voice.no_pedal"]
+en = "There's no voice changer pedal here."
+pt = "Não há pedal de troca de voz aqui."
+
+["voice.no_voice"]
+en = "Unknown voice: \"{name}\"."
+pt = "Voz desconhecida: \"{name}\"."
