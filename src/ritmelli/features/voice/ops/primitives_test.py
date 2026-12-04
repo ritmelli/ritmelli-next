@@ -76,6 +76,6 @@ def test_a_highpass_a_band_or_a_multiband_cut_at_049_of_the_rate_does_not_fit() 
     multiband = Stage("multiband", dict.fromkeys(NUMBERS, 1) | {"cut_3_hz": 23520})
     words = ("Teste", "Test", "Teste", "Test")
     for each in (highpass, band, multiband):
-        alone = VoiceEffectDefinition("test", 1, "radio", *words, 0, (each,), ())
+        alone = VoiceEffectDefinition("test", 1, "radio", *words, 0, (each,), (), None)
         with pytest.raises(DoesNotFit, match=f"test: a {each.kind} stage does not fit"):
             preset(alone, 48000.0)

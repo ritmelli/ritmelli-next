@@ -64,7 +64,7 @@ def numbers(written: bytes) -> list[float]:
 
 def chain(*stages: Stage) -> VoiceEffectDefinition:
     words = ("Teste", "Test", "Teste", "Test")
-    return VoiceEffectDefinition("test", 1, "radio", *words, 0, stages, ())
+    return VoiceEffectDefinition("test", 1, "radio", *words, 0, stages, (), None)
 
 
 @pytest.mark.parametrize("rate", [48000.0, 44100.0])
