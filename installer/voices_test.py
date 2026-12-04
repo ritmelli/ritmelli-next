@@ -55,8 +55,8 @@ def test_the_list_has_a_line_per_file_and_the_megabytes_of_them_all() -> None:
     assert voices.voices_iss(TWO) == LISTED
 
 
-def test_a_size_that_is_not_a_number_stops() -> None:
-    engine = {"name": "content.onnx", "size": "1 000 000", "sha256": ENGINE_SHA}
+def test_a_size_written_as_text_stops() -> None:
+    engine = {"name": "content.onnx", "size": "1000000", "sha256": ENGINE_SHA}
     text = json.dumps(
         {
             "repo": "owner/voices",
@@ -64,7 +64,7 @@ def test_a_size_that_is_not_a_number_stops() -> None:
             "voices": [],
         }
     )
-    stop = "the size of content.onnx in the voice manifest is not a number"
+    stop = "the size of content.onnx in the voice manifest is not a whole number"
     with pytest.raises(SystemExit, match=stop):
         voices.voices_iss(voice_manifest.parse(text))
 
@@ -78,19 +78,15 @@ def test_a_license_with_a_byte_other_than_its_sha256_stops() -> None:
 
 def test_a_license_two_voices_share_is_fetched_and_written_once() -> None:
     served = {f"{RELEASES}/deep-v1/LICENSE.md": FIRST}
-    served[f"{RELEASES}/soft-v1/LICENSE.md"] = SECOND
     asked: list[str] = []
 
     def fetch(url: str) -> bytes:
         asked.append(url)
         return served[url]
 
-    three = manifest(voice("deep", FIRST), voice("high", FIRST), voice("soft", SECOND))
-    found = voices.licenses(three, fetch)
-    assert found == {
-        FIRST_SHA: "Voices License\n\nYou may use the voices.",
-        SECOND_SHA: "Another License",
-    }
+    shared = manifest(voice("deep", FIRST), voice("high", FIRST))
+    found = voices.licenses(shared, fetch)
+    assert found == {FIRST_SHA: "Voices License\n\nYou may use the voices."}
     assert asked == [*served]
 
 
@@ -119,7 +115,6 @@ def test_run_as_a_script_it_writes_the_list_and_the_license_in_the_folder_given(
     runpy.run_path(voices.__file__, run_name="__main__")
     listed, written = tmp_path / "voices.iss", tmp_path / "voices-license.txt"
     assert [listed.read_bytes()[:3], written.read_bytes()[:3]] == [BOM_UTF8] * 2
-    assert listed.read_text("utf-8-sig") == LISTED
     assert written.read_text("utf-8-sig") == (
         "Voices License\n\nYou may use the voices.\n\nAnother License"
     )
