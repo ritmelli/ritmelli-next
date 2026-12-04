@@ -1,10 +1,15 @@
+import ritmelli.features
 from ritmelli.features.autoplay.on_similar_found import similar_found
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
+from ritmelli.kernel.command import discover
 from ritmelli.sources.effects import (
+    AlbumTrack,
+    AlbumTrackFailed,
+    AlbumTrackFound,
     FindAlbumTrack,
     FindSimilar,
     Hit,
@@ -58,6 +63,35 @@ def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
     asked = (FindAlbumTrack(clip.hit, "video"),)
     found = SimilarFound(ASKED, tracks)
     assert similar_found(start, found) == Outcome(start.put(filled), effects=asked)
+
+
+def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> None:
+    album = AlbumTrack("youtube:album000001", "Song", "Artist", None, 238.0)
+    looked_up = (
+        VideoAlbumTrack("youtube:clip0000001", album),
+        VideoAlbumTrack("youtube:clip0000002", None),
+    )
+    clips = ("clip0000001", "clip0000002", "clip0000003")
+    tracks = tuple(similar(video, "video") for video in clips)
+    start = (
+        State()
+        .put(QueueState(items=TAIL[:1], next_qid=5))
+        .put(AutoplayState(looked_up=looked_up))
+    )
+    swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True)
+    added = (swapped, entry("q6", clips[1]), entry("q7", clips[2]))
+    filled = QueueState(items=(TAIL[0], *added), next_qid=8)
+    autoplay = AutoplayState(refused=("youtube:clip0000001",), looked_up=looked_up)
+    asked = (FindAlbumTrack(tracks[2].hit, "video"),)
+    after = start.put(filled).put(autoplay)
+    found = SimilarFound(ASKED, tracks)
+    assert similar_found(start, found) == Outcome(after, effects=asked)
+
+
+def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
+    reactions = discover(ritmelli.features).reactions
+    answers = {event for feature, event in reactions if feature == "autoplay"}
+    assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:

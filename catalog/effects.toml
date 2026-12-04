@@ -1,3 +1,10 @@
+[type.AlbumTrack]
+ref = {type = "str"}
+title = {type = "str"}
+artist = {type = "str | None"}
+cover = {type = "str | None"}
+duration = {type = "float | None"}
+
 [type.Grid]
 bpm = {type = "float"}
 period = {type = "float"}
