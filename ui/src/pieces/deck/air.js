@@ -40,7 +40,6 @@ export function clock(seconds) {
  * @param {number} out
  */
 function played(plan, out) {
-  if (out <= 0) return out;
   if (out <= plan.held) return plan.speed * out;
   const back = out - plan.held, ramp = plan.ramp, before = plan.speed * plan.held;
   if (back > ramp) return before + ramp + (plan.lift * ramp) / 2 + (back - ramp);
