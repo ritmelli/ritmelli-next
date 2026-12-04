@@ -2,6 +2,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
+from ritmelli.features.autoplay.state import VideoAlbumTrack
 from ritmelli.features.library.state import Record
 from ritmelli.kernel import Event
 from ritmelli.storage.effects import (
@@ -11,17 +12,20 @@ from ritmelli.storage.effects import (
     AudioReleased,
     DeleteAudio,
     FindAudio,
+    SaveAlbumTracks,
     SavePhones,
     SaveSettings,
     SaveShelf,
 )
 from ritmelli.storage.mock import (
+    album_tracks,
     audio_released,
     delete_audio,
     deleted,
     find_audio,
     phones,
     released,
+    save_album_tracks,
     save_phones,
     save_settings,
     save_shelf,
@@ -51,10 +55,12 @@ def test_an_audio_file_is_frozen() -> None:
         delattr(AudioFile("fixture0001", "fixture0001.webm"), "name")
 
 
-def test_the_mock_keeps_each_list_of_phones_and_emits_nothing() -> None:
+def test_the_mock_keeps_the_phones_and_the_album_tracks_and_emits_nothing() -> None:
+    looked_up = SaveAlbumTracks((VideoAlbumTrack("youtube:fixture0012", None),))
     events: list[Event] = []
     save_phones(SavePhones(()), events.append)
-    assert (phones, events) == ([SavePhones(())], [])
+    save_album_tracks(looked_up, events.append)
+    assert (phones, album_tracks, events) == ([SavePhones(())], [looked_up], [])
 
 
 def test_the_mock_keeps_each_delete_and_each_release_and_emits_nothing() -> None:

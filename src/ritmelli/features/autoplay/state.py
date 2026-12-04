@@ -2,12 +2,19 @@ from dataclasses import dataclass
 
 from ritmelli.features.library.state import Tempo
 from ritmelli.kernel import Event, Role, shown, slice_
+from ritmelli.sources.effects import AlbumTrack
 
 
 @dataclass(frozen=True)
 class VideoTempo:
     ref: str
     tempo: Tempo | None
+
+
+@dataclass(frozen=True)
+class VideoAlbumTrack:
+    ref: str
+    track: AlbumTrack | None
 
 
 @slice_
@@ -17,6 +24,7 @@ class AutoplayState:
     refused: tuple[str, ...] = ()
     analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
+    looked_up: tuple[VideoAlbumTrack, ...] = ()
 
 
 @dataclass(frozen=True)
