@@ -101,12 +101,15 @@ def main(args: Sequence[str]) -> int:
         voice = Path(asked["voice"])
         speaker_hz = asked["speaker_hz"]
         layout = Path(asked["layout"])
-    except (ValueError, KeyError):
+    except (ValueError, KeyError, TypeError):
         print(USAGE, file=sys.stderr)
         return CANNOT_RUN
-    tom_hz = hz_or_none(json.loads((voice / "voz.json").read_bytes()).get("tom_hz"))
+    try:
+        tom_hz = hz_or_none(json.loads((voice / "voz.json").read_bytes()).get("tom_hz"))
+    except Exception:
+        tom_hz = None
     if tom_hz is None:
-        say("error voice no tom_hz of a voice pitch in voz.json")
+        say("error voice no voz.json with the tom_hz of a voice pitch")
         return CANNOT_RUN
     stopped = Event()
     Thread(target=listen, args=(sys.stdin, stopped), daemon=True).start()

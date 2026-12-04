@@ -41,8 +41,8 @@ def ran(voice: Path, layout: Path) -> tuple[int | None, list[str | None]]:
 
 
 def test_a_voice_with_no_voice_pitch_says_error_voice(tmp_path: Path) -> None:
-    (tmp_path / "voz.json").write_text("{}", "utf-8")
-    said = "error voice no tom_hz of a voice pitch in voz.json"
+    (tmp_path / "voz.json").write_text("[]", "utf-8")
+    said = "error voice no voz.json with the tom_hz of a voice pitch"
     assert ran(tmp_path, tmp_path) == (2, [said])
 
 
