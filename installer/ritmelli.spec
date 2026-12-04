@@ -17,6 +17,7 @@ filter_files += [(os.path.join(SPECPATH, os.pardir, "filter", "abi", "ring.layou
 data = collect_data_files("ritmelli", includes=["**/messages.toml", "features/voice/effects/*.toml"])
 data += collect_data_files("ytmusicapi")
 data += [(os.path.join(SPECPATH, "vendor", name), "bin") for name in ("deno.exe", "ffmpeg.exe")]
+data += [(os.path.join(SPECPATH, "vendor", "downbeat.onnx"), "models")]
 ui = os.path.join(SPECPATH, os.pardir, "ui")
 page = Tree(os.path.join(ui, "src"), prefix=os.path.join("ui", "src"), excludes=["contract.d.ts"])
 pytest_ini = configparser.ConfigParser()
