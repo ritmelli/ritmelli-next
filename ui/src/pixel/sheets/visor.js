@@ -75,7 +75,7 @@ function within(x, y, [x0, y0, x1, y1]) {
  * @param {number} grow
  */
 function rounded(x, y, R, grow) {
-  const x0 = R[0] - grow, y0 = R[1] - grow, x1 = R[2] + grow, y1 = R[3] + grow, r = Math.max(0, ROUND + grow);
+  const x0 = R[0] - grow, y0 = R[1] - grow, x1 = R[2] + grow, y1 = R[3] + grow, r = ROUND + grow;
   if (x < x0 || y < y0 || x >= x1 || y >= y1) return false;
   const cx = x < x0 + r ? x0 + r : x > x1 - 1 - r ? x1 - 1 - r : x, cy = y < y0 + r ? y0 + r : y > y1 - 1 - r ? y1 - 1 - r : y;
   return Math.hypot(x - cx, y - cy) <= r + 0.4;
@@ -106,7 +106,7 @@ const toLight = (edge) => edge === "t" || edge === "l";
 function lean(x, y, R, r) {
   const cx = Math.min(Math.max(x, R[0] + r), R[2] - 1 - r), cy = Math.min(Math.max(y, R[1] + r), R[3] - 1 - r);
   const nx = x - cx, ny = y - cy;
-  return nx || ny ? -(nx + ny) / (Math.hypot(nx, ny) * Math.SQRT2) : 0;
+  return -(nx + ny) / (Math.hypot(nx, ny) * Math.SQRT2);
 }
 
 /**
@@ -117,14 +117,7 @@ function lean(x, y, R, r) {
  * @param {number} r
  */
 function facing(x, y, R, r) {
-  const cx = Math.min(Math.max(x, R[0] + r), R[2] - 1 - r), cy = Math.min(Math.max(y, R[1] + r), R[3] - 1 - r);
-  let nx = x - cx, ny = y - cy;
-  if (!nx && !ny) {
-    const edge = side(x, y, R);
-    nx = edge === "l" ? -1 : edge === "r" ? 1 : 0;
-    ny = edge === "t" ? -1 : edge === "b" ? 1 : 0;
-  }
-  const d = -(nx + ny) / (Math.hypot(nx, ny) * Math.SQRT2);
+  const d = lean(x, y, R, r);
   return d > 0.35 ? 1 : d < -0.35 ? -1 : 0;
 }
 
@@ -167,7 +160,7 @@ function roundSprite(P, x0, y0, n, colorOf, profile) {
 
 /**
  * The wood: the outline with round corners, the light of 1 cell on the top and the left, the thickness of 2 dark cells
- * at the bottom and 1 on the right, the face, and the edge of the opening B: shade on the top and the left, light at
+ * at the bottom and on the right, the face, and the edge of the opening B: shade on the top and the left, light at
  * the bottom and the right.
  * @param {Brush} P
  * @param {number} W
@@ -194,8 +187,8 @@ function wood(P, W, H, B) {
 
 /**
  * The grain: fibres of 2 to 4 strokes with breaks, on the rows and the columns given, only on cells of the face and
- * not beside an outline or a control. A stroke shows only where 3 cells or more of it are free; some have a darker
- * heart at one end, or a light thread beside them.
+ * not beside a dark cell of the wood. A stroke shows only where 3 cells or more of it are free; a stroke of 5 cells or
+ * more has paler ends, some are darker, and some have a light thread beside them.
  * @param {Brush} P
  * @param {readonly (readonly [number, number, number])[]} rows
  * @param {readonly Fibre[]} columns
@@ -215,24 +208,19 @@ function grains(P, rows, columns) {
    * @param {number} a
    * @param {number} b
    */
-  const on = (a, b) => a >= 0 && b >= 0 && a < P.width && b < P.height;
+  const face = (a, b) => P.cells[b * P.width + a] === CABINET.face;
+  const hard = new Set([CABINET.side, CABINET.dark]);
   /**
    * @param {number} a
    * @param {number} b
    */
-  const face = (a, b) => on(a, b) && P.cells[b * P.width + a] === CABINET.face;
-  const hard = new Set([OUTLINE, CHARCOAL, CABINET.side, CABINET.dark, CABINET.bead, BRASS.face, BRASS.light]);
-  /**
-   * @param {number} a
-   * @param {number} b
-   */
-  const free = (a, b) => !on(a, b) || !hard.has(P.cells[b * P.width + a]);
+  const free = (a, b) => !hard.has(P.cells[b * P.width + a]);
   const grained = new Set([CABINET.grain, CABINET.grainDark, CABINET.grainPale]);
   /**
    * @param {number} a
    * @param {number} b
    */
-  const grain = (a, b) => on(a, b) && grained.has(P.cells[b * P.width + a]);
+  const grain = (a, b) => grained.has(P.cells[b * P.width + a]);
   /**
    * @param {number} a
    * @param {number} b
@@ -420,7 +408,7 @@ function brass(Q, W, H, sx, sy) {
     const under = cell(a, b), next = NEIGHBORS.map(([p, r]) => cell(a + p, b + r));
     if (woody.has(under) || under === CABINET.light) {
       if ((has(a - 1, b) || has(a, b - 1)) && !next.includes(CABINET.dark)) dot(Q, a, b, CABINET.side);
-    } else if (!(under >>> 24) || under === SHADOW) dot(Q, a, b, SHADOW);
+    } else if (!(under >>> 24)) dot(Q, a, b, SHADOW);
     const a2 = x + 2, b2 = y + 2;
     if (!has(a2, b2) && !(cell(a2, b2) >>> 24)) dot(Q, a2, b2, SHADOW);
   }
@@ -541,7 +529,7 @@ function cabinet(brush, screen, lit) {
   /** @type {Rect} */
   const sunk = [B[2] + 3, B[1] + 2, W - 4, B[3] - 1];
   const cx = Math.floor((sunk[0] + sunk[2]) / 2), room = sunk[3] - sunk[1] - 2, content = 10 + 3 + 12 + 4;
-  const gap = Math.max(1, Math.floor((room - content) / 4)), spare = room - content - 4 * gap;
+  const gap = Math.floor((room - content) / 4), spare = room - content - 4 * gap;
   const yLamp = sunk[1] + 1 + gap + Math.floor(spare / 2), yKnob = yLamp + 10 + gap + 3, ySlit = yKnob + 12 + gap;
   const P = { cells: new Uint32Array((W + SHADE) * (H + SHADE)), width: W + SHADE, height: H + SHADE };
   boxShadow(P, 0, 0, W, H, 2, 2, 2);
@@ -551,12 +539,10 @@ function cabinet(brush, screen, lit) {
   lamp(P, cx - 4, yLamp, lit);
   knob(P, cx - 5, yKnob);
   slit(P, cx - 5, ySlit);
-  const knots = [[Math.round(W * 0.63), H - 5, 1, 0], [Math.round(W * 0.3), 3, 1, 0], [2, Math.round(H * 0.55), 0, 1], [W - 5, Math.round(H * 0.4), 0, 1]];
+  const knots = [[Math.round(W * 0.63), H - 5, 1, 0], [Math.round(W * 0.3), 3, 1, 0], [2, Math.round(H * 0.55), 0, 1]];
   for (const [a, b, dx, dy] of knots) {
-    if (P.cells[b * P.width + a] === CABINET.face && P.cells[(b + dy) * P.width + a + dx] === CABINET.face) {
-      dot(P, a, b, CABINET.grainDark);
-      dot(P, a + dx, b + dy, CABINET.grainDark);
-    }
+    dot(P, a, b, CABINET.grainDark);
+    dot(P, a + dx, b + dy, CABINET.grainDark);
   }
   grains(
     P,
@@ -590,7 +576,7 @@ function cabinet(brush, screen, lit) {
 export function dress(root, mirror) {
   const host = Object.assign(document.createElement("div"), { className: "cabinet", hidden: true });
   const area = /** @type {HTMLElement} */ (root.parentElement);
-  const playing = () => Boolean(mirror.state.playback?.track) && mirror.state.playback?.status === "playing";
+  const playing = () => mirror.state.playback?.status === "playing";
   let lit = playing();
   const draw = () => paint(host, (brush) => cabinet(brush, rel(root, host.getBoundingClientRect()), lit));
   const fit = () => {
@@ -602,6 +588,7 @@ export function dress(root, mirror) {
   root.append(host);
   draw();
   mirror.subscribe(() => {
+    fit();
     if (playing() === lit) return;
     lit = !lit;
     draw();
