@@ -1,0 +1,63 @@
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from numpy.testing import assert_allclose
+from numpy.typing import NDArray
+
+from ritmelli.audio.transition.choice import Choice, choice
+from ritmelli.audio.transition.ending import Ending, beginning, ending
+from ritmelli.audio.transition.handover import handover
+
+GOLDEN = Path(__file__).with_name("golden.npz")
+PORTED = "ending beginning choice handover".split()
+PENDING = "ratio low_intro dj_entry level body last_beat on_grid bass_swap".split()
+LEFT_OUT = "velocity_out ramp_out phase_excerpt_start".split()
+
+
+def given(golden: Any, value: NDArray[Any]) -> object:
+    if value.ndim:
+        return value
+    if isinstance(item := value.item(), str):
+        return golden[item]
+    return item
+
+
+def replayed(functions: Mapping[str, Callable[..., object]]) -> dict[str, int]:
+    count = dict.fromkeys(functions, 0)
+    with np.load(GOLDEN) as golden:
+        for name, function in functions.items():
+            while (prefix := f"{name}/{count[name]}/") + "returned" in golden.files:
+                called: list[object] = []
+                while (slot := f"{prefix}{len(called)}") in golden.files:
+                    called.append(given(golden, golden[slot]))
+                returned = np.array(function(*called), dtype=np.float64)
+                expected = golden[f"{prefix}returned"]
+                assert_allclose(returned, expected, rtol=0, atol=0, err_msg=prefix)
+                count[name] += 1
+    return count
+
+
+def chosen(end: float, drop: float, low: float, position: float) -> Choice:
+    return choice(Ending(end, drop, low), position)
+
+
+def test_ending_and_beginning_give_what_v0_7_0_gave() -> None:
+    counted = replayed({"ending": ending, "beginning": beginning})
+    assert counted == {"ending": 8, "beginning": 8}
+
+
+def test_choice_gives_what_v0_7_0_gave() -> None:
+    assert replayed({"choice": chosen}) == {"choice": 8}
+
+
+def test_handover_gives_what_v0_7_0_gave() -> None:
+    assert replayed({"handover": handover}) == {"handover": 4}
+
+
+def test_the_golden_file_holds_each_function_of_the_transition_math() -> None:
+    with np.load(GOLDEN) as golden:
+        cases = [key for key in golden.files if key.endswith("/returned")]
+    assert len(cases) == 75
+    assert {case.split("/")[0] for case in cases} == {*PORTED, *PENDING, *LEFT_OUT}
