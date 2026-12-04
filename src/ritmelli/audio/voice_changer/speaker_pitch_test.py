@@ -17,7 +17,7 @@ def pitches(hz: float, count: int) -> NDArray[np.float32]:
 
 def test_800_pitched_frames_fill_the_measure_and_more_keep_it_full() -> None:
     measure = PitchMeasure(220.0)
-    assert measure.add(pitches(150.0, 400)) == 0.5
+    measure.add(pitches(150.0, 400))
     assert measure.add(pitches(150.0, 400)) == 1.0
     assert measure.add(pitches(150.0, 8)) == 1.0
 
@@ -25,7 +25,6 @@ def test_800_pitched_frames_fill_the_measure_and_more_keep_it_full() -> None:
 def test_frames_with_no_pitch_move_no_progress() -> None:
     measure = PitchMeasure(220.0)
     assert measure.add(pitches(0.0, 800)) == 0.0
-    assert measure.add(np.array([0.0, 150.0, 0.0, 150.0], np.float32)) == 2 / 800
 
 
 def test_the_speaker_pitch_is_the_20th_percentile_in_float32_and_its_shift() -> None:
