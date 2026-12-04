@@ -6,3 +6,4 @@ filter/apo/saida/
 ui/node_modules/
 ui/src/contract.d.ts
 installer/vendor/
+vozes/
