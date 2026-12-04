@@ -110,3 +110,27 @@ def test_the_import_turns_the_telemetry_off(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(onnxruntime, "disable_telemetry_events", off)
     runpy.run_path(session.__file__)
     assert calls == ["off"]
+
+
+def test_a_cpu_session_has_no_arena_no_memory_pattern_and_no_spinning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[tuple[onnxruntime.SessionOptions, list[str]]] = []
+    real = onnxruntime.InferenceSession
+
+    def probe(
+        path: Path, chosen: onnxruntime.SessionOptions, providers: list[str]
+    ) -> onnxruntime.InferenceSession:
+        opened.append((chosen, providers))
+        return real(path, chosen, providers=providers)
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", probe)
+    assert session.on_cpu(tmp_path / "missing.onnx", 2, 1) is None
+    on_cpu = session.on_cpu(identity(tmp_path), 2, 1)
+    [(chosen, providers)] = opened
+    assert providers == CPU
+    assert (chosen.enable_cpu_mem_arena, chosen.enable_mem_pattern) == (False, False)
+    assert (chosen.intra_op_num_threads, chosen.inter_op_num_threads) == (2, 1)
+    assert chosen.get_session_config_entry("session.intra_op.allow_spinning") == "0"
+    assert on_cpu is not None
+    assert on_cpu.run({"x": np.ones((1, 3), np.float32)})[0].tolist() == [[1, 1, 1]]

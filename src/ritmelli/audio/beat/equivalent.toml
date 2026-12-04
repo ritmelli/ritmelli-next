@@ -39,3 +39,9 @@ file = "src/ritmelli/audio/beat/grid.py"
 function = "_decides"
 change = "hits.min() <= KICK_DECIDES * hits.max() -> hits.min() < KICK_DECIDES * hits.max()"
 why = "Only a lower hit of exactly KICK_DECIDES of the higher tells them apart. Both hits are 0 when no onset sounds below KICK_HZ at either side, and any attack leaks into that band: only silence and a tone with no attack get there, and their peak of 0 makes the grid weak_beat with either."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/downbeat.py"
+function = "_hz"
+change = "mel >= KNEE_MEL -> mel > KNEE_MEL"
+why = "Only a point at exactly KNEE_MEL tells them apart, and no point of the bank lands there."

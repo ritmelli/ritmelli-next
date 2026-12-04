@@ -17,3 +17,6 @@ RIVAL_MAX = Constant(0.92, "ratio", why="A far phase this close: maybe the offbe
 KICK_DECIDES = Constant(0.8, "ratio", why="Weaker side under this: the kick decides.")
 SNARE_MARGIN = Constant(1.3, "times", why="Snare hits another tempo this much harder.")
 SNARE_SWAP = Constant(2.0, "times", why="Harder by this, halves agreeing: snare wins.")
+MODEL_FRAMES_PER_S = Constant(
+    50, "frames/s", why="The frame rate the downbeat model was trained on."
+)
