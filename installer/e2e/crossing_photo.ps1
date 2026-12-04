@@ -4,7 +4,8 @@
 #   crossing_photo.ps1 -Step before-uninstall -Proof <folder>   (right before the uninstall of the crossing)
 #   crossing_photo.ps1 -Step finish -Proof <folder>             (also alone, when the crossing died halfway)
 # Dot-sourced without -Step, it only defines the functions. The crossing keeps the pid of its local server in
-# server.pid, the served folder in served\ and the throwaway public key in public.txt, all in the proof folder.
+# server.pid, the served folder in served\ and the throwaway public key in public.txt, all in the proof folder, and
+# from R12 to R13 the window state of v0.7.0 in window\.
 #Requires -RunAsAdministrator
 param([string]$Step, [string]$Proof, [string]$Setup)
 $ErrorActionPreference = 'Stop'
@@ -176,6 +177,49 @@ function Get-Busy([string]$App) {
     ($_.Name -eq 'ritmelli.exe' -and $_.ExecutablePath -like "$App\*") }
 }
 
+# The WebView2 of a window on the data folder. It outlives its ritmelli.exe by a few seconds.
+function Get-WebView2 {
+  $data = [WildcardPattern]::Escape("$Local\janela")
+  @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object CommandLine -like "*$data*")
+}
+
+# The app that v0.7.0 opened again closes on its shutdown, as its Turn off button does. A shutdown that comes before
+# its window shows closes nothing, so it first waits for the page of that window to talk to the app.
+function Close-Reopened([string]$App) {
+  $page = { Get-NetTCPConnection -RemotePort 8799 -State Established -ErrorAction SilentlyContinue | Where-Object OwningProcess -in @(Get-WebView2).ProcessId }
+  if (-not (Wait-Until 120 $page)) { throw 'the window of the app that 0.7.0 opened again showed no page in 2 min' }
+  $null = Invoke-RestMethod 'http://127.0.0.1:8799/api/command/shutdown' -Method Post -ContentType 'application/json' -Body '{}'
+  if (-not (Wait-Until 60 { -not (Get-Busy $App) })) { throw "still running 60 s after the shutdown of the app that 0.7.0 opened again: $((Get-Busy $App).Name -join ', ')" }
+}
+
+# The window state of v0.7.0, janela.json and the WebView2 data in janela\, is the window state of the new line too.
+# R12 moves it to window\ in the proof folder before v0.7.0 opens the new app again, so that app makes its own. Once
+# that app is closed, Undo-Reopen deletes what was made in the data folder since the move, and moves the state back.
+function Move-Window {
+  $aside = (New-Item -ItemType Directory (Join-Path $Proof 'window')).FullName
+  $left = { @("$Local\janela", "$Local\janela.json" | Where-Object { Test-Path -LiteralPath $_ }) }
+  $moved = Wait-Until 60 {
+    if (-not (Get-WebView2)) { & $left | ForEach-Object { Move-Item -LiteralPath $_ $aside -ErrorAction SilentlyContinue } }
+    -not (& $left)
+  }
+  if (-not $moved) { throw "the window state of 0.7.0 did not move from $Local to $aside in 60 s" }
+}
+
+function Undo-Reopen {
+  $aside = Join-Path $Proof 'window'
+  if (-not (Test-Path -LiteralPath $aside)) { return }
+  $since = (Get-Item -LiteralPath $aside).CreationTimeUtc
+  $made = { @(Get-ChildItem -LiteralPath $Local -Recurse -Force | Where-Object CreationTimeUtc -ge $since) }
+  $gone = Wait-Until 60 {
+    if (-not (Get-WebView2)) { & $made | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }
+    -not (Get-WebView2) -and -not (& $made)
+  }
+  if (Get-WebView2) { throw "the WebView2 of $Local\janela still runs 60 s after the app that 0.7.0 opened again: close it and run the finish again" }
+  if (-not $gone) { throw "what the app that 0.7.0 opened again made in $Local is still there after 60 s: close what holds it and run the finish again" }
+  Get-ChildItem -LiteralPath $aside -Force | Move-Item -Destination $Local
+  Remove-Item -LiteralPath $aside
+}
+
 # The uninstaller in silence, and the lines of [UninstallRun] its log says it ran. Its copy in the temporary folder,
 # _unins.tmp in Inno 6.7.3, removes the folder after unins000.exe exits: it waits up to 5 min, until neither runs
 # and the folder is gone.
@@ -322,6 +366,9 @@ function Stop-Rounds([string]$App, [string]$Then) {
 function Invoke-Finish {
   $photo = Read-Map 'photo.json'
   $app = Get-App $photo
+  if ((Test-Path -LiteralPath (Join-Path $Proof 'window')) -and (Get-Busy $app | Where-Object Name -eq 'ritmelli.exe')) {
+    try { Close-Reopened $app } catch { "finish: $_" }
+  }
   Stop-Rounds $app 'Run the finish again later.'
   $pidFile = Join-Path $Proof 'server.pid'
   if (Test-Path -LiteralPath $pidFile) {
@@ -330,6 +377,7 @@ function Invoke-Finish {
   }
   $served = $pidFile, (Join-Path $Proof 'served'), (Join-Path $Proof 'public.txt')
   Remove-Item -LiteralPath $served -Recurse -Force -ErrorAction SilentlyContinue
+  Undo-Reopen
   Restore-Registry $photo
   $diff = @()
   if (-not (Test-Path -LiteralPath $Is1) -and (Test-Path -LiteralPath $app)) {
