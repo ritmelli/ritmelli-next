@@ -2,6 +2,8 @@
 and the effect is marked once the filter takes it. When the filter refuses it, the voice
 goes to the game with no effect. An id that is not in the list of effects refuses, and
 so does an effect that does not fit the rate. Not saved: the app starts with no effect.
+The voice changer pedal sends the empty preset and starts the voice changer, and with no
+speaker pitch the pedal asks to say something. Leaving the pedal stops it.
 See the effect of POST /api/settings in `server.py:2229-2235` of `v0.7.0` and
 `engine.py:1696-1712` of `v0.7.0`.
 """
@@ -9,11 +11,12 @@ See the effect of POST /api/settings in `server.py:2229-2235` of `v0.7.0` and
 from dataclasses import dataclass, replace
 
 from ritmelli.audio.effects import SendVoicePreset
-from ritmelli.features.voice.ops.effects import effects
+from ritmelli.features.voice.ops.pedal import started, switched
 from ritmelli.features.voice.ops.preset import DoesNotFit
 from ritmelli.features.voice.ops.preset_of import preset_of
-from ritmelli.features.voice.state import VoiceState
+from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
+from ritmelli.ports.voice_changer.effects import StartVoiceChanger, StopVoiceChanger
 
 
 @command(roles={Role.PC, Role.PHONE}, example={"id": "none"})
@@ -26,7 +29,7 @@ class VoiceEffect(Command):
 
     def apply(self, state: State, /) -> Outcome[Result]:
         voice = state[VoiceState]
-        if self.id not in ("none", *(each.id for each in effects())):
+        if self.id not in ("none", *(each.id for each in voice.effects)):
             return Outcome(state, rejected=Rejected("voice.no_effect", name=self.id))
         try:
             data = preset_of(self.id, voice.rate)
@@ -34,4 +37,13 @@ class VoiceEffect(Command):
             refused = Rejected("voice.does_not_fit", name=self.id)
             return Outcome(state, rejected=refused)
         sent = SendVoicePreset(data, lane="voice.preset")
-        return Outcome(state.put(replace(voice, asked=self.id)), reply_on=sent)
+        changed = switched(voice, self.id)
+        match changed, voice.pedal:
+            case (StartVoiceChanger(speaker_hz=hz),), Pedal() as pedal:
+                voice = replace(voice, pedal=started(pedal, hz))
+            case (StopVoiceChanger(),), Pedal() as pedal:
+                voice = replace(voice, pedal=replace(pedal, step=None, progress=None))
+            case _:
+                pass
+        asked = replace(voice, asked=self.id)
+        return Outcome(state.put(asked), effects=changed, reply_on=sent)

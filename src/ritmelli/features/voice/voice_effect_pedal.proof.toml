@@ -1,0 +1,16 @@
+[seed.voice]
+pedal = {voices = ["deep", "high"]}
+speaker_hz = 120.0
+
+[[step]]
+role = "pc"
+command = "voice_effect"
+args = {id = "voice-changer"}
+reply = {ok = true}
+state = {"voice.effect" = "voice-changer", "voice.speaker_hz" = 120.0}
+
+[[step]]
+role = "pc"
+command = "voice_effect"
+args = {id = "alien"}
+reply = {ok = false, status = 409, error = {key = "voice.no_effect"}}

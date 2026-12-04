@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/features/voice/ops/pedal.py", "rule": "parameter-only-tests-pass", "time": "2026-12-04T00:38:43+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "e4dc10ad779f130e4b78e6952221e0812baa1b10aee50948128edaa4578b6358"
+}
