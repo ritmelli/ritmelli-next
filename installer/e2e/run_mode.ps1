@@ -8,7 +8,7 @@
 # It alone holds pc-8799.lock, open with no sharing. Before a change it writes to rito.json, beside it, what R15 undoes.
 # A run that died leaves that file, and the next run undoes it first; an undo that failed stays in it and holds the PC.
 # The log is %TEMP%\run_mode-<pid>.log until the photo, then run_mode.log in the proof folder, with the pages and the PNGs.
-# A step that fails leaves failure\ in the proof folder, before R15 stops the app: see Save-Failure.
+# A step that fails after the photo leaves failure\ in the proof folder, before R15 stops the app: see Save-Failure.
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build,
   [Parameter(Mandatory)][string]$Lock, [Parameter(Mandatory)][string]$Video,
@@ -163,35 +163,36 @@ function Save-Failure([string]$Draft) {
   $kept = (New-Item -ItemType Directory (Join-Path $Proof 'failure')).FullName
   try { $tops = @([Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) }
   catch { $tops = @(); "the failure has no windows: $_" }
-  $apps = foreach ($a in Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'") {
-    $shot = [ordered]@{ pid = $a.ProcessId; parent = $a.ParentProcessId; command = $a.CommandLine }
-    try {
-      $p = Get-Process -Id $a.ProcessId
-      $shot.start, $shot.cpu_seconds = $a.CreationDate.ToUniversalTime().ToString('o'), $p.TotalProcessorTime.TotalSeconds
-      $shot.memory, $shot.threads, $shot.responding = $p.WorkingSet64, $p.Threads.Count, $p.Responding
-      $shot.modules = @(try { $p.Modules.FileName } catch { "$_" })
-      $shot.windows = @(foreach ($w in $tops | Where-Object { $_.Current.ProcessId -eq $a.ProcessId }) {
-        $seen = [ordered]@{ handle = $w.Current.NativeWindowHandle }
-        if (-not $shot.responding) { $seen.failed = 'not read: the process does not respond' }
-        else {
-          try {
-            $seen.name, $seen.class = $w.Current.Name, $w.Current.ClassName
-            $seen.text = @(@(foreach ($c in $w.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
-              $c.Current.Name
-              $page = $null
-              if ($c.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$page)) { $page.DocumentRange.GetText(-1) }
-            }) | Where-Object { $_ } | Select-Object -Unique)
-            $seen.png = "window-$($a.ProcessId)-$($seen.handle).png"
-            Save-Window $w (Join-Path $kept $seen.png)
-          } catch { $seen.failed = "$_" }
-        }
-        $seen
-      })
-    } catch { $shot.failed = "$_" }
-    $shot
-  }
-  try { ConvertTo-Json -InputObject @($apps) -Depth 5 | Set-Content -LiteralPath (Join-Path $kept 'processes.json') -Encoding UTF8 }
-  catch { "the failure has no processes.json: $_" }
+  try {
+    $apps = foreach ($a in Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'") {
+      $shot = [ordered]@{ pid = $a.ProcessId; parent = $a.ParentProcessId; command = $a.CommandLine }
+      try {
+        $p = Get-Process -Id $a.ProcessId
+        $shot.start, $shot.cpu_seconds = $a.CreationDate.ToUniversalTime().ToString('o'), $p.TotalProcessorTime.TotalSeconds
+        $shot.memory, $shot.threads, $shot.responding = $p.WorkingSet64, $p.Threads.Count, $p.Responding
+        $shot.modules = @(try { $p.Modules.FileName } catch { "$_" })
+        $shot.windows = @(foreach ($w in $tops | Where-Object { $_.Current.ProcessId -eq $a.ProcessId }) {
+          $seen = [ordered]@{ handle = $w.Current.NativeWindowHandle }
+          if (-not $shot.responding) { $seen.failed = 'not read: the process does not respond' }
+          else {
+            try {
+              $seen.name, $seen.class = $w.Current.Name, $w.Current.ClassName
+              $seen.text = @(@(foreach ($c in $w.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+                $c.Current.Name
+                $page = $null
+                if ($c.TryGetCurrentPattern([Windows.Automation.TextPattern]::Pattern, [ref]$page)) { $page.DocumentRange.GetText(-1) }
+              }) | Where-Object { $_ } | Select-Object -Unique)
+              $seen.png = "window-$($a.ProcessId)-$($seen.handle).png"
+              Save-Window $w (Join-Path $kept $seen.png)
+            } catch { $seen.failed = "$_" }
+          }
+          $seen
+        })
+      } catch { $shot.failed = "$_" }
+      $shot
+    }
+    ConvertTo-Json -InputObject @($apps) -Depth 5 | Set-Content -LiteralPath (Join-Path $kept 'processes.json') -Encoding UTF8
+  } catch { "the failure has no processes.json: $_" }
   $pc = [ordered]@{ utc = [DateTime]::UtcNow.ToString('o') }
   try { $pc.cpu = @(1..3 | ForEach-Object { (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average }) }
   catch { $pc.cpu = "$_" }
@@ -512,7 +513,7 @@ try {
   if (-not (Wait-Until 5 $watch)) {
     $exited = if (Wait-Until 55 $watch) { "it exited $(& $since $closing.ExitTime.ToUniversalTime()) s after it" } else { 'it still ran 60 s after it' }
     $stopped = if ($heard.gone) { "8799 stopped listening between $(& $since $heard.last) and $(& $since $heard.gone) s after it" } else { '8799 still listened' }
-    throw "ritmelli.exe still runs 5 s after the shutdown at $($shut.ToString('HH:mm:ss')) UTC: $exited, and $stopped"
+    throw "ritmelli.exe was not seen gone in the 5 s after the shutdown at $($shut.ToString('HH:mm:ss')) UTC: $exited, and $stopped"
   }
   if (-not (Wait-Until 10 { -not (Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId) })) {
     throw "$(@(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId).Count) source children of pid $($run.ProcessId) still run 10 s after shutdown"
