@@ -1,7 +1,8 @@
 # The test install of the real mode, R1 to R11 and R15, on the owner's PC with no one at it. It closes v0.7.0 by its API
 # when it is open and plays nothing, takes the photo of crossing_photo.ps1, installs a test build of the new line with
-# the hook, opens ritmelli.exe --run as the user, pairs a phone over the home network by HTTP, and searches, plays and
-# saves the short public YouTube video -Video, with the music and the headphones at 5 %. The finally puts
+# the hook, opens ritmelli.exe as the user with no argument, as the Start menu shortcut does, pairs a phone over the
+# home network by HTTP, and searches, plays and saves the short public YouTube video -Video, with the music and the
+# headphones at 5 %. The finally puts
 # v0.7.0 back as the photo saw it, and opens it again when R1 closed it. As administrator, in the 64-bit PowerShell:
 #   run_mode.ps1 -Proof <new folder> -Setup <published Ritmelli-0.7.0-setup.exe> -Build <folder of build-0.900.N>
 #     -Lock <folder of pc-8799.lock> -Video <its id> [-Memory <what runs in memory, as run.log says it>]
@@ -33,7 +34,13 @@ $NoCancel = [Threading.CancellationToken]::None
 function Get-Listeners([string]$Address) {
   Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
 }
-function Get-Runs { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--run*') }
+# The test build as the shortcut opens it: $Exe with no argument. Its --source children and a round of the update task
+# have one. Before R2 and after the finish, $Exe is v0.7.0, which the same shortcut opens: that one stays out.
+# The version is read from the file $Exe: a process that is starting has its command line but no ExecutablePath yet.
+function Get-Runs([string]$Exe) {
+  @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object {
+    "$($_.CommandLine)".Trim() -eq "`"$Exe`"" -and (Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion -ne '0.7.0' })
+}
 function Get-Sources { @(Get-CimInstance Win32_Process -Filter "Name = 'ritmelli.exe'" | Where-Object CommandLine -like '*--source*') }
 function Read-Rite { if (Test-Path -LiteralPath $RiteFile) { Get-Content -LiteralPath $RiteFile -Raw -Encoding UTF8 | ConvertFrom-Json } }
 function Save-Rite($Rite) { $Rite | ConvertTo-Json | Set-Content -LiteralPath $RiteFile -Encoding UTF8 }
@@ -216,14 +223,14 @@ function Undo-Run($Rite) {
   $photo = Test-Path -LiteralPath (Join-Path $Proof 'photo.json')
   $bad = @()
   try {
-    Get-Runs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Get-Runs $Rite.exe | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
     Stop-Under $Rite.draft
     $sources = { @(Get-Sources | Where-Object { $Rite.exe -and $_.ExecutablePath -eq $Rite.exe }) }
     & $sources | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    if (-not (Wait-Until 30 { -not (Get-Runs) -and -not (& $sources) })) {
-      throw "$(@(Get-Runs).Count) ritmelli.exe --run and $(@(& $sources).Count) $($Rite.exe) --source still there after 30 s"
+    if (-not (Wait-Until 30 { -not (Get-Runs $Rite.exe) -and -not (& $sources) })) {
+      throw "$(@(Get-Runs $Rite.exe).Count) $($Rite.exe) with no argument and $(@(& $sources).Count) --source still there after 30 s"
     }
-  } catch { $bad += "the stop of ritmelli.exe --run and --source: $_" }
+  } catch { $bad += "the stop of ritmelli.exe with no argument and --source: $_" }
   try {
     $logs = "$($Rite.draft)\local\Ritmelli\logs\run.*"
     if ($photo -and (Test-Path -Path $logs)) { Copy-Item -Path $logs -Destination $Proof }
@@ -336,24 +343,26 @@ try {
   "R2: PASS: with the hook $Hook the setup exited with 0, $exe is $version, inbound rules: $($allowed.DisplayName) $($rite.rule)"
 
   $at = 'R3'
+  $link = (New-Object -ComObject WScript.Shell).CreateShortcut($Links[0])
+  if ($link.TargetPath -ne $exe -or $link.Arguments) { throw "the Start menu shortcut opens '$($link.TargetPath)' with '$($link.Arguments)', not $exe with no argument" }
   $cmd = Join-Path $rite.draft 'run.cmd'
   $quiet = New-Item -ItemType Directory (Join-Path $rite.draft 'local\Ritmelli\library')
   Set-Content -LiteralPath (Join-Path $quiet 'settings.json') -Encoding ASCII -Value '{"version": 1, "values": {"mix.volume": 0.05, "mix.monitor_volume": 0.05}}'
   $exits = Join-Path $rite.draft 'exits.txt'
   Set-Content -LiteralPath $cmd -Encoding ASCII -Value "@set `"LOCALAPPDATA=$($rite.draft)\local`"", "@set `"XDG_CACHE_HOME=$($rite.draft)\cache`"",
-    "@`"$exe`" --run", "@>> `"$exits`" echo %errorlevel%"
+    "@`"$exe`"", "@>> `"$exits`" echo %errorlevel%"
   Wait-Quiet
   $null = Register-CimIndicationEvent -Query $AlertQuery -SourceIdentifier alert
   $started = [DateTime]::UtcNow
   Start-AsUser $rite.task $cmd
-  $run = Wait-Until 30 { Get-Runs | Where-Object ExecutablePath -eq $exe }
-  if (@($run).Count -ne 1) { throw "$(@($run).Count) ritmelli.exe --run of $exe in 30 s, not one" }
+  $run = Wait-Until 30 { Get-Runs $exe }
+  if (@($run).Count -ne 1) { throw "$(@($run).Count) $exe with no argument in 30 s, not one" }
   $owner = (Wait-Until 30 { Get-Listeners '127.0.0.1' }).OwningProcess
   $listened = [math]::Round(([DateTime]::UtcNow - $started).TotalSeconds)
   if ($owner -ne $run.ProcessId -or (Test-Elevated $run.ProcessId)) {
-    throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe --run is pid $($run.ProcessId), elevated: $(Test-Elevated $run.ProcessId)"
+    throw "127.0.0.1:8799 listens by pid $owner; ritmelli.exe with no argument is pid $($run.ProcessId), elevated: $(Test-Elevated $run.ProcessId)"
   }
-  "R3: PASS: the task opened $exe --run, $version, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799 $listened s after the task started"
+  "R3: PASS: the task opened $exe with no argument, as the Start menu shortcut does, $version, pid $($run.ProcessId), not elevated, on 127.0.0.1:8799 $listened s after the task started"
 
   $at = 'R4'
   $caps = Get-Caps $Pc
@@ -488,9 +497,9 @@ try {
   if (-not (Wait-Until 5 { $shape.Current.WindowVisualState -eq 'Minimized' })) { throw 'the window did not minimize' }
   Start-ScheduledTask -TaskName $rite.task
   $second = Wait-Until 30 { Get-Content -LiteralPath $exits -ErrorAction SilentlyContinue | Select-Object -First 1 }
-  $others = @(Get-Listeners | Where-Object OwningProcess -ne $run.ProcessId) + @(Get-Runs | Where-Object ProcessId -ne $run.ProcessId)
+  $others = @(Get-Listeners | Where-Object OwningProcess -ne $run.ProcessId) + @(Get-Runs $exe | Where-Object ProcessId -ne $run.ProcessId)
   if ("$second".Trim() -ne '0' -or $others) {
-    throw "the second --run did not exit with 0 in 30 s ('$second'), or left $($others.Count) processes or listeners"
+    throw "the second click, with no argument, did not exit with 0 in 30 s ('$second'), or left $($others.Count) processes or listeners"
   }
   $back = Wait-Until 5 { @("$($shape.Current.WindowVisualState)") -match '^(Normal|Maximized)$' }
   if (-not $back) { throw 'the window stayed minimized' }
@@ -518,7 +527,7 @@ try {
   if (-not (Wait-Until 10 { -not (Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId) })) {
     throw "$(@(Get-Sources | Where-Object ParentProcessId -eq $run.ProcessId).Count) source children of pid $($run.ProcessId) still run 10 s after shutdown"
   }
-  "R11: PASS: the second --run exited with 0, the window came back $back, the shutdown at $($shut.ToString('HH:mm:ss')) UTC " +
+  "R11: PASS: the second click, with no argument, exited with 0, the window came back $back, the shutdown at $($shut.ToString('HH:mm:ss')) UTC " +
     "closed the app $(& $since $closing.ExitTime.ToUniversalTime()) s after it, and its source children"
 } catch {
   $failed = "${at}: $_ (line $($_.InvocationInfo.ScriptLineNumber))"
