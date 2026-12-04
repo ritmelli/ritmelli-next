@@ -15,3 +15,9 @@ file = "src/ritmelli/audio/voice_changer/converter.py"
 function = "Timeline.__init__"
 change = "0.0 -> 1.0"
 why = "The phase counts turns of the decoder's sine, so 1.0 is the point 0.0 is. The first batch brings it back under one turn, off by at most the last bit of a float64."
+
+[[mutant]]
+file = "src/ritmelli/audio/voice_changer/writer.py"
+function = "Writer._turn"
+change = "now >= self._started_at + HOLD_S -> now > self._started_at + HOLD_S"
+why = "They part only on a turn whose clock reads the start plus HOLD_S to the bit, which the clock of a turn meets by chance alone; then the first batch waits one turn more, well inside the cushion."

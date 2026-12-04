@@ -8,6 +8,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
@@ -57,7 +58,7 @@ def rms_db(samples: NDArray[np.float32]) -> float:
 def test_a_load_and_a_gain_at_block_1500_change_the_tone_and_the_level_there() -> None:
     inbox: deque[AudioCommand] = deque([Load(1, 0, 1, 0.0), MusicGain(1.0)])
     outbox: deque[AudioEvent] = deque()
-    mixer = Mixer([FedAhead()], Levels(0.5), inbox, outbox, {}, *TUNING)
+    mixer = Mixer([FedAhead()], Splice(0), Levels(0.5), inbox, outbox, {}, *TUNING)
     game = np.zeros((2 * HALF, BLOCK, CHANNELS), np.float32)
     for index in range(2 * HALF):
         if index == HALF:

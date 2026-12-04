@@ -15,6 +15,7 @@ from numpy.typing import NDArray
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
 from ritmelli.audio.core.mixer import Mixer, Out, Slots
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.device import Device
 from ritmelli.audio.feeder import (
     Claims,
@@ -50,6 +51,7 @@ from ritmelli.audio.tuning import (
     QUICK_SOUND_CACHE,
     QUICK_SOUND_CACHE_MB,
     QUICK_SOUND_MAX,
+    SPLICE_BLOCKS,
     STREAM_AHEAD,
     TONE_DB,
     TONE_HZ,
@@ -73,6 +75,7 @@ class Metered(Mixer):
         on_top = (int(QUICK_SOUND_MAX), TONE_S, TONE_HZ, TONE_DB, TONE_RAMP_S)
         super().__init__(
             decks,
+            Splice(int(SPLICE_BLOCKS)),
             levels,
             self.inbox,
             self.outbox,
