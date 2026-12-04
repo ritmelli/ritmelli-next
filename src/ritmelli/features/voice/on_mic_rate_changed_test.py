@@ -68,6 +68,16 @@ def test_an_effect_that_does_not_fit_the_new_rate_leaves_the_voice_with_no_effec
     assert taken == Outcome(State().put(VoiceState(effect="none", rate=16000)))
 
 
+def test_the_pedal_on_goes_again_with_the_empty_preset_at_the_new_rate() -> None:
+    on = State().put(VoiceState(effect="voice-changer"))
+    assert mic_rate_changed(on, MicRateChanged(44100)) == Outcome(
+        State().put(
+            VoiceState(effect="voice-changer", rate=44100, asked="voice-changer")
+        ),
+        effects=(SendVoicePreset(b"", b"", lane="voice.preset"),),
+    )
+
+
 def test_with_no_effect_and_nothing_asked_only_the_rate_changes() -> None:
     raw = State().put(VoiceState())
     assert mic_rate_changed(raw, MicRateChanged(44100)) == Outcome(

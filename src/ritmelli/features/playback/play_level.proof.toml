@@ -1,0 +1,10 @@
+[seed.library]
+shelf = [
+    {id = "r1", title = "Quiet", duration = 200.0, youtube_id = "mockvideo01", thumb = "", channel = "Mock", added = "2000-01-01T00:00:00", lufs = -30.0},
+]
+
+[[step]]
+role = "pc"
+command = "play"
+args = {id = "r1"}
+state = {"playback.gain_db" = 9.0}
