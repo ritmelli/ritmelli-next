@@ -2,7 +2,6 @@ import pytest
 
 from ritmelli.audio.effects import LoadDeck, PrepareTransition
 from ritmelli.features.library.state import LibraryState, Record
-from ritmelli.features.transition.on_deck_changed_test import PLAN
 from ritmelli.features.transition.on_resolved import resolved
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
@@ -10,8 +9,8 @@ from ritmelli.sources.effects import Resolve, Resolved
 
 TWO = Record("r2", "Two", 200.0, "abcdefghijk", None, None, "2026-01-01", lufs=-9.0)
 FOUND = Resolved(Resolve("youtube:abcdefghijk", lane="transition.next"), "memory:two")
-FINDING = TransitionState(done=PLAN, stage="finding", qid="q2")
-PLANNING = TransitionState(done=PLAN, stage="planning", qid="q2")
+FINDING = TransitionState(stage="finding", qid="q2")
+PLANNING = TransitionState(stage="planning", qid="q2")
 
 
 def prepared(stream: str, lufs: float | None) -> PrepareTransition:

@@ -10,9 +10,9 @@ TWO = Armed(Entry("q2", "mock:two", "Two"), PLAN)
 
 
 def test_a_missed_transition_lets_the_track_end_and_goes_idle() -> None:
-    armed = TransitionState(coming=PLAN, done=PLAN, stage="armed", qid="q2", armed=TWO)
+    armed = TransitionState(coming=PLAN, stage="armed", qid="q2", armed=TWO)
     state = State().put(armed)
-    idle = TransitionState(done=PLAN)
+    idle = TransitionState()
     assert transition_missed(state, MISSED) == Outcome(state.put(idle))
 
 

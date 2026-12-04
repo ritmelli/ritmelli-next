@@ -5,7 +5,6 @@ import pytest
 
 from ritmelli.audio.effects import LoadDeck, PrepareTransition, TransitionFailed
 from ritmelli.features.transition.on_audio_missing import audio_missing
-from ritmelli.features.transition.on_deck_changed_test import PLAN
 from ritmelli.features.transition.on_resolve_failed import resolve_failed
 from ritmelli.features.transition.on_transition_failed import transition_failed
 from ritmelli.features.transition.state import TransitionState
@@ -31,8 +30,8 @@ def test_a_failed_lookup_or_plan_lets_the_track_end_with_no_transition(
     event: Event,
     stage: Literal["finding", "planning"],
 ) -> None:
-    state = State().put(TransitionState(done=PLAN, stage=stage, qid="q2"))
-    assert react(state, event) == Outcome(state.put(TransitionState(done=PLAN)))
+    state = State().put(TransitionState(stage=stage, qid="q2"))
+    assert react(state, event) == Outcome(state.put(TransitionState()))
 
 
 def test_a_failure_that_comes_after_the_transition_left_its_stage_does_nothing() -> (
