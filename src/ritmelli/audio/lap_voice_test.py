@@ -6,6 +6,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.device import Memory
 from ritmelli.audio.lap_test import Fake, Opener
 from ritmelli.audio.messages import (
@@ -27,7 +28,9 @@ class Bench:
         self.events = deque[AudioEvent]()
         self.deck = Deck(4)
         levels = Levels(0.5)
-        mixer = Mixer([self.deck], levels, self.inbox, self.events, {}, *TUNING)
+        mixer = Mixer(
+            [self.deck], Splice(0), levels, self.inbox, self.events, {}, *TUNING
+        )
         self.lap = Lap(
             Opener(*rings),
             mixer,
