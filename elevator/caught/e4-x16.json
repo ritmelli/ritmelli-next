@@ -3,5 +3,5 @@
     {"file": "src/ritmelli/audio/run_swap_test.py", "rule": "uv run pytest", "time": "2026-12-04T15:02:26+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/audio/run_swap_test.py", "rule": "reportCallIssue", "time": "2026-12-04T15:43:27+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "35252f197ecee3c302776627de37becca7d13aa6c5f0dcf1487894c11eeef567"
+  "fingerprint": "a672827eb49fa89860cbf4b3646e95e9fbe0cff9e226a3d6ef5094d2006700ac"
 }
