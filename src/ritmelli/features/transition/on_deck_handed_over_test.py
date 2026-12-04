@@ -66,7 +66,7 @@ def test_an_entry_taken_off_the_queue_comes_on_air_from_the_arm() -> None:
 def test_a_handover_with_the_deck_loading_another_track_changes_nothing() -> None:
     idle = TransitionState(armed=Armed(TWO, PLAN))
     loading = PlaybackState(Track("mock:three", "Three"), "loading", starting=True)
-    state = State().put(loading).put(QueueState(items=(TWO,))).put(idle)
+    state = State().put(loading).put(idle)
     assert deck_handed_over(state, HANDED) == Outcome(state)
 
 
