@@ -38,9 +38,29 @@ pt = "Continuar de {time}: {title}"
 en = "Continue listening"
 pt = "Continuar ouvindo"
 
+["shelf.play_next"]
+en = "Play next"
+pt = "Tocar a seguir"
+
+["shelf.add_to_queue"]
+en = "Add to queue"
+pt = "Adicionar à fila"
+
+["shelf.add_quick"]
+en = "Add to Quick sounds"
+pt = "Adicionar a Sons rápidos"
+
+["shelf.remove_quick"]
+en = "Remove from Quick sounds"
+pt = "Remover de Sons rápidos"
+
 ["shelf.rename"]
 en = "Rename"
 pt = "Renomear"
+
+["shelf.open_youtube"]
+en = "Open on YouTube"
+pt = "Abrir no YouTube"
 
 ["shelf.delete"]
 en = "Delete"
@@ -85,3 +105,7 @@ pt = "O arquivo {file} da pasta de dados do Ritmelli não abriu. Os discos que s
 ["shelf.read_only"]
 en = "The file {file} in the Ritmelli data folder didn't open. The records only it holds are not on the shelf, and the shelf can't change while Ritmelli is open. Ritmelli keeps the file as it is."
 pt = "O arquivo {file} da pasta de dados do Ritmelli não abriu. Os discos que só ele guarda não estão na prateleira, e a prateleira não pode mudar enquanto o Ritmelli estiver aberto. O Ritmelli mantém o arquivo como está."
+
+["shelf.retry"]
+en = "Try again"
+pt = "Tentar novamente"
