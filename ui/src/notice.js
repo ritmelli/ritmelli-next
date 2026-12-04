@@ -1,20 +1,54 @@
 import { said } from "./texts.js";
 
 /** @import { Message } from "./contract.js" */
+/** @typedef {{label: string, run: () => void}} Action */
 
-const SHOWN_MS = 6000;
+const REFUSED_MS = 6000;
+const DONE_MS = 3200;
+const ACTION_MS = 5000;
 
 const box = Object.assign(document.createElement("p"), { id: "notice", hidden: true });
+const lamp = Object.assign(document.createElement("span"), { className: "lamp" });
+const words = document.createElement("span");
+const act = Object.assign(document.createElement("button"), { type: "button" });
 box.setAttribute("role", "status");
+box.append(lamp, words, act);
 document.body.append(box);
 let hideTimer = 0;
+/** @type {Action | undefined} */
+let shown;
+act.addEventListener("click", () => {
+  box.hidden = true;
+  shown?.run();
+});
 
-/** @param {Message} error */
-export function notice(error) {
-  box.textContent = said(error);
+/**
+ * @param {string} text
+ * @param {boolean} refused
+ * @param {Action} [action]
+ */
+function show(text, refused, action) {
+  lamp.hidden = !refused;
+  words.textContent = text;
+  shown = action;
+  act.hidden = !action;
+  act.textContent = action?.label ?? "";
   box.hidden = false;
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
     box.hidden = true;
-  }, SHOWN_MS);
+  }, refused ? REFUSED_MS : action ? ACTION_MS : DONE_MS);
+}
+
+/** @param {Message} error */
+export function notice(error) {
+  show(said(error), true);
+}
+
+/**
+ * @param {string} text
+ * @param {Action} [action]
+ */
+export function noticeDone(text, action) {
+  show(text, false, action);
 }

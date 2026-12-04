@@ -109,3 +109,19 @@ pt = "O arquivo {file} da pasta de dados do Ritmelli não abriu. Os discos que s
 ["shelf.retry"]
 en = "Try again"
 pt = "Tentar novamente"
+
+["shelf.renamed"]
+en = "Name changed."
+pt = "Nome alterado."
+
+["shelf.deleted"]
+en = "Record deleted."
+pt = "Disco excluído."
+
+["shelf.quick_added"]
+en = "Added to Quick sounds."
+pt = "Adicionado a Sons rápidos."
+
+["shelf.quick_removed"]
+en = "Removed from Quick sounds."
+pt = "Removido de Sons rápidos."
