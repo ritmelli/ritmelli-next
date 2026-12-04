@@ -19,6 +19,7 @@ from ritmelli.audio.messages import (
     RATE,
     AudioEvent,
     ByApp,
+    ChainFailed,
     DryOut,
     MicRate,
     Preset,
@@ -417,7 +418,7 @@ class Lap:
         asked, seq = self._asked
         done, error = ring.preset_state()
         if done == seq:
-            by_app = self._by_app if error else "none"
+            by_app = self._by_app if error or not asked.data else "none"
             self._asked, self._fx_on = None, bool(asked.data) and not error
             self._voice_by_app = by_app == "chain"
             self._outbox.append(PresetTaken(asked.token, error, by_app))
@@ -448,7 +449,10 @@ class Lap:
 
     def _keep_raw_voice(self, block: NDArray[np.float32]) -> None:
         if self._chain is not None and (self._voice_by_app or not self.ring):
-            self._chain.process(block)
+            if not self._chain.process(block):
+                self._chain.close()
+                self._chain, self._voice_by_app = None, False
+                self._outbox.append(ChainFailed())
         self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:

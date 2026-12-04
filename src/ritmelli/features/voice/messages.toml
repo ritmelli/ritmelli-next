@@ -1,7 +1,3 @@
-["voice.does_not_fit"]
-en = "The voice effect \"{name}\" doesn't work at the rate of this microphone."
-pt = "O efeito de voz \"{name}\" não funciona na taxa deste microfone."
-
 ["voice.no_effect"]
 en = "Unknown voice effect: \"{name}\"."
 pt = "Efeito de voz desconhecido: \"{name}\"."
