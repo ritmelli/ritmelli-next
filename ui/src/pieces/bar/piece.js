@@ -91,7 +91,7 @@ export function mount(root, { send, mirror, t }) {
     }
     mute.setAttribute("aria-pressed", String(Boolean(voice?.muted)));
     const on = voice?.effect ?? "none";
-    effectName.textContent = t(`effect.${on}.name`);
+    effectName.textContent = t(`effect.${on}.name`).replaceAll("\u00AD", "");
     effect.setAttribute("aria-label", t("bar.effect_on", { name: effectName.textContent }));
     effect.hidden = on === "none";
     sub.hidden = !effect.hidden;

@@ -44,6 +44,7 @@ export function mount(root, { send, mirror, t }) {
    */
   function stompbox(id, name) {
     const button = Object.assign(document.createElement("button"), { type: "button", value: id, textContent: name });
+    button.setAttribute("aria-label", name.replaceAll("\u00AD", ""));
     button.addEventListener("click", () => pick(id));
     return button;
   }
