@@ -5,6 +5,7 @@ import pytest
 from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import AlbumTrack, AlbumTrackFound, FindAlbumTrack, Hit
 
@@ -50,3 +51,13 @@ def test_no_album_track_one_that_played_or_an_entry_gone_from_the_queue_changes_
     start: State, event: AlbumTrackFound
 ) -> None:
     assert swap_for_album_track(start, event) == Outcome(start)
+
+
+def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
+    start = State().put(QueueState(items=(VIDEO, OTHER)))
+    album = Entry("q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True)
+    after = start.put(QueueState(items=(album, OTHER))).put(
+        AutoplayState(refused=(CLIP,))
+    )
+    events = (NextChanged(swapped=True),)
+    assert swap_for_album_track(start, found(COVER)) == Outcome(after, events=events)
