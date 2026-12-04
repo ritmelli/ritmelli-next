@@ -2,24 +2,32 @@ import pytest
 
 from ritmelli.kernel import Event
 from ritmelli.kernel.effect import executors
+from ritmelli.ports.analysis import effects as analysis
 from ritmelli.ports.clock import effects as clock
 from ritmelli.ports.http import effects as http
 from ritmelli.ports.secret import effects as secret
 from ritmelli.ports.sound_device import effects as sound_device
+from ritmelli.ports.voice_changer import effects as voice_changer
 from ritmelli.ports.win_volume import effects as win_volume
 from ritmelli.ports.window import effects as window
 
 RAIL_OF = {
+    analysis.AnalyzeTrack: "general",
+    analysis.StopAnalysis: "general",
     clock.Wait: "general",
     http.Post: "general",
     secret.Draw: "general",
     sound_device.OpenDevices: "devices",
     sound_device.RunMicSetup: "devices",
+    voice_changer.StartVoiceChanger: "general",
+    voice_changer.StopVoiceChanger: "general",
     win_volume.SetMicVolume: "devices",
     window.RaiseWindow: "general",
     window.CloseWindow: "general",
 }
 FEATURE_OF = {
+    analysis.TrackAnalyzed: None,
+    analysis.AnalysisFailed: None,
     clock.Waited: None,
     http.Posted: None,
     http.PostFailed: None,
@@ -31,6 +39,9 @@ FEATURE_OF = {
     sound_device.DeviceListChanged: "devices",
     sound_device.MicChecked: "devices",
     sound_device.MicSetupEnded: None,
+    voice_changer.VoiceChangerListening: "voice",
+    voice_changer.VoiceChangerMeasured: "voice",
+    voice_changer.VoiceChangerFailed: "voice",
     win_volume.MicVolumeRead: "voice",
     window.WindowRaised: None,
     window.WindowMissing: None,

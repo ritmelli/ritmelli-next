@@ -73,13 +73,12 @@ def _text(raw: bytes) -> str:
     return raw.decode(errors="replace").rstrip("\r\n")
 
 
-def open_child(
-    argv: Sequence[str],
+def _listen(
+    process: subprocess.Popen[bytes],
     heard: Callable[[str | None], None],
     said: Callable[[str], None],
     timeout: float | None,
 ) -> Child:
-    process = _open(argv, subprocess.PIPE, 0)
     child = Child(process)
     errors = cast(IO[bytes], process.stderr)
 
@@ -101,6 +100,25 @@ def open_child(
     for target in (hear, tell) if timeout is None else (hear, tell, expire):
         threading.Thread(target=target, daemon=True).start()
     return child
+
+
+def open_child(
+    argv: Sequence[str],
+    heard: Callable[[str | None], None],
+    said: Callable[[str], None],
+    timeout: float | None,
+) -> Child:
+    return _listen(_open(argv, subprocess.PIPE, 0), heard, said, timeout)
+
+
+def open_below_normal(
+    argv: Sequence[str],
+    heard: Callable[[str | None], None],
+    said: Callable[[str], None],
+    timeout: float | None,
+) -> Child:
+    process = _open(argv, subprocess.PIPE, BELOW_NORMAL_PRIORITY_CLASS)
+    return _listen(process, heard, said, timeout)
 
 
 def spawn(argv: Sequence[str]) -> Child:
