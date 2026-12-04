@@ -88,7 +88,7 @@ def test_a_v041_folder_under_vitrola_opens_with_its_records_choices_and_phone(
     assert {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")} == before
 
 
-def test_a_v070_folder_opens_with_its_records_its_11_choices_and_the_phone_key_hash(
+def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_hash(
     tmp_path: Path,
 ) -> None:
     shutil.copytree(FIXTURES / "v0.7.0", tmp_path, dirs_exist_ok=True)
@@ -128,7 +128,7 @@ def test_a_v070_folder_opens_with_its_records_its_11_choices_and_the_phone_key_h
     )
     assert (state[MixState], state[VoiceState], state[DevicesState]) == (
         MixState(volume=0.6, monitor_volume=0.5, monitor=True, auto_level=True),
-        VoiceState(monitor_volume=0.8),
+        VoiceState(monitor_volume=0.8, pedal_voice="high", speaker_hz=112.4),
         DevicesState(
             chosen_mic=MIC, chosen_headphones="Fones de ouvido (Áudio USB inventado)"
         ),
