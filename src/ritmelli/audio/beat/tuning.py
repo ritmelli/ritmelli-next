@@ -16,4 +16,4 @@ PEAK_MIN = Constant(0.25, "ratio", why="Less autocorrelation at the period: no b
 RIVAL_MAX = Constant(0.92, "ratio", why="A far phase this close: maybe the offbeat.")
 KICK_DECIDES = Constant(0.8, "ratio", why="Weaker side under this: the kick decides.")
 SNARE_MARGIN = Constant(1.3, "times", why="Snare hits another tempo this much harder.")
-SNARE_SWAP = Constant(2.0, "times", why="Harder by this, in both halves: snare wins.")
+SNARE_SWAP = Constant(2.0, "times", why="Harder by this, halves agreeing: snare wins.")

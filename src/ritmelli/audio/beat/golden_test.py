@@ -28,9 +28,11 @@ Call = tuple[str, Callable[..., object], tuple[object, ...]]
 OLD_REASONS = {"judges disagree": "guesses_disagree", "weak beat": "weak_beat"}
 
 
-def hit(seconds: float, low: float, high: float, decay: float) -> NDArray[np.float64]:
+def hit(
+    seconds: float, start_hz: float, end_hz: float, decay: float
+) -> NDArray[np.float64]:
     t = np.arange(round(seconds * RATE)) / RATE
-    sweep = low * t + (high - low) * t * t / (2 * seconds)
+    sweep = start_hz * t + (end_hz - start_hz) * t * t / (2 * seconds)
     return np.sin(2 * np.pi * sweep) * np.exp(-t / decay)
 
 

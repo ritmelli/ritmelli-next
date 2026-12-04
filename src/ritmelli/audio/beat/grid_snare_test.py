@@ -15,7 +15,9 @@ def _three_three_two(bpm: float) -> NDArray[np.float64]:
 def test_the_snare_on_2_and_4_takes_a_3_3_2_back_from_4_3_of_its_tempo() -> None:
     claps = placed(times(96, (1, 3), 4, 0, END), CLAPPED)
     grid = measure(stereo(_three_three_two(96) + 0.15 * claps), RATE)
+    bare = measure(stereo(_three_three_two(96)), RATE)
     assert (grid.firm, round(grid.bpm, 1)) == (True, 96.0)
+    assert (bare.firm, round(bare.bpm, 1), bare.reason) == (False, 96.0, "weak_beat")
 
 
 @pytest.mark.parametrize(

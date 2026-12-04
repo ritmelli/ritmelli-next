@@ -38,8 +38,8 @@ def _kicks_under_offbeat_clicks_and_bass() -> NDArray[np.float32]:
 
 
 def test_a_tempo_that_changes_at_the_middle_is_not_firm() -> None:
-    clicks = np.r_[times(100, (0,), 1, 0, 10), times(110, (0,), 1, 10, END)]
-    grid = measure(stereo(placed(clicks, CLICK)), RATE)
+    kicks = np.r_[times(200, (0,), 1, 0, 10), times(220, (0,), 1, 10, END)]
+    grid = measure(stereo(placed(kicks, KICK)), RATE)
     assert (grid.firm, grid.reason) == (False, "halves_disagree")
 
 
@@ -60,10 +60,11 @@ def test_the_kick_without_the_held_bass_puts_a_short_phase_on_the_beat() -> None
     x = _kicks_under_offbeat_clicks_and_bass()
     grid = measure(x, RATE)
     near = (grid.phase - 7) % grid.period
-    found = phase(x[7 * RATE : 13 * RATE], RATE, grid.period, near)[0]
+    found, score = phase(x[7 * RATE : 13 * RATE], RATE, grid.period, near)
     assert grid.firm
     assert _from_the_beat(grid.phase) < 0.05
     assert abs(found - near) < 0.01
+    assert round(score, 2) == 13.79
 
 
 def test_the_short_phase_keeps_the_period_it_is_given() -> None:
