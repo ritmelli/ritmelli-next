@@ -1,0 +1,50 @@
+import pytest
+
+from ritmelli.audio.effects import DropTransition
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.on_deck_changed_test import PLAN
+from ritmelli.features.transition.on_next_changed import next_changed
+from ritmelli.features.transition.state import Armed, NextChanged, TransitionState
+from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import Resolve
+
+TWO = Entry("q2", "mock:two", "Two")
+NOW_FIRST = State().put(QueueState(items=(Entry("q3", "mock:three", "Three"), TWO)))
+LOOKUP = Resolve("mock:three", lane="transition.next")
+FINDING = TransitionState(stage="finding", qid="q3")
+
+
+@pytest.mark.parametrize(
+    "before", [TransitionState(stage="due"), TransitionState(stage="finding", qid="q2")]
+)
+def test_the_new_first_entry_is_looked_up_with_nothing_to_drop(
+    before: TransitionState,
+) -> None:
+    state = NOW_FIRST.put(before)
+    assert next_changed(state, NextChanged()) == Outcome(
+        state.put(FINDING), effects=(LOOKUP,)
+    )
+
+
+def test_a_transition_being_planned_is_dropped_and_the_new_first_looked_up() -> None:
+    state = NOW_FIRST.put(TransitionState(stage="planning", qid="q2"))
+    assert next_changed(state, NextChanged()) == Outcome(
+        state.put(FINDING), effects=(DropTransition(), LOOKUP)
+    )
+
+
+def test_an_emptied_queue_drops_the_plan_coming_and_keeps_what_was_armed() -> None:
+    armed = Armed(TWO, PLAN)
+    state = State().put(
+        TransitionState(coming=PLAN, stage="armed", qid="q2", armed=armed)
+    )
+    assert next_changed(state, NextChanged()) == Outcome(
+        state.put(TransitionState(stage="due", armed=armed)),
+        effects=(DropTransition(),),
+    )
+
+
+def test_a_change_during_the_overlap_waits_for_the_end_of_the_splice() -> None:
+    overlap = TransitionState(done=PLAN, stage="overlap", armed=Armed(TWO, PLAN))
+    state = NOW_FIRST.put(overlap)
+    assert next_changed(state, NextChanged()) == Outcome(state)

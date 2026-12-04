@@ -1,0 +1,17 @@
+from dataclasses import replace
+
+from ritmelli.audio.effects import DropTransition
+from ritmelli.features.transition.ops.find_next import find_next
+from ritmelli.features.transition.ops.prepared import prepared
+from ritmelli.features.transition.state import NextChanged, TransitionState
+from ritmelli.kernel import Outcome, Result, State, on
+
+
+@on(NextChanged)
+def next_changed(state: State, _event: NextChanged, /) -> Outcome[Result]:
+    transition = state[TransitionState]
+    if transition.stage not in ("due", "finding", "planning", "armed"):
+        return Outcome(state)
+    drop = (DropTransition(),) if prepared(state) else ()
+    found = find_next(state.put(replace(transition, coming=None, qid=None)))
+    return replace(found, effects=(*drop, *found.effects))

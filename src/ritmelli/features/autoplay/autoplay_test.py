@@ -2,6 +2,7 @@ from ritmelli.features.autoplay.autoplay import Autoplay
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import FindSimilar
 from ritmelli.storage.effects import SaveSettings
@@ -19,6 +20,7 @@ def test_off_takes_the_similar_entries_out_and_saves_it_off() -> None:
         .put(QueueState(items=(MINE,)))
         .put(AutoplayState(on=False, refused=("mock:gone",))),
         effects=(SaveSettings("autoplay.on", False),),
+        events=(NextChanged(),),
     )
 
 

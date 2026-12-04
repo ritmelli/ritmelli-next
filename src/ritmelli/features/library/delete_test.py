@@ -4,6 +4,7 @@ from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.storage.effects import DeleteAudio, SaveShelf
 from ritmelli.testing import run
@@ -52,6 +53,7 @@ def test_a_record_on_top_waits_for_the_sound_and_one_off_both_goes_at_once() -> 
     assert run(START, Delete("r3")) == Outcome(
         START.put(LibraryState(shelf=(ONE, TWO))).put(left),
         effects=(SaveShelf((ONE, TWO)), DeleteAudio("r3", in_use=False)),
+        events=(NextChanged(),),
     )
 
 
