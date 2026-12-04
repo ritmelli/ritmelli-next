@@ -23,7 +23,7 @@ import { OUTLINE, dot, paint, rgb } from "../engine.js";
 /** @typedef {[text: string, x: number, top: number]} Line */
 
 const PEDAL = "voice-changer";
-const NARROWEST = 42;
+const NARROWEST = 44;
 const NAME_TOP = 11;
 const NAME_TO_LED = 5;
 const LED_TO_FOOT = 16;
@@ -223,7 +223,7 @@ function lines(name, room) {
 }
 
 /** @param {number} count */
-const tallOf = (count) => (PITCH[count] ?? 9) * (count - 1) + CAP;
+const tallOf = (count) => PITCH[count] * (count - 1) + CAP;
 
 /** @param {number} count */
 const rowsOf = (count) => NAME_TOP + tallOf(count) - 1 + NAME_TO_LED + LED_TO_FOOT + 2;
@@ -423,7 +423,7 @@ function stompbox(name, enamel, on, seed) {
     const first = NAME_TOP + Math.floor((ledTop - NAME_TO_LED - NAME_TOP + 1 - tallOf(shown.length)) / 2);
     const placed = shown.map((text, k) => {
       /** @type {Line} */
-      const line = [text, Math.round(width / 2 - widthOf(text) / 2), first + k * (PITCH[shown.length] ?? 9)];
+      const line = [text, Math.round(width / 2 - widthOf(text) / 2), first + k * PITCH[shown.length]];
       return line;
     });
     const near = new Set(placed.flatMap(([text, x, y]) => cellsOf(text, x, y)).flatMap(([x, y]) =>
