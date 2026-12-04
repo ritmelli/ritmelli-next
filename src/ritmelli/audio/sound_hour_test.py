@@ -43,7 +43,7 @@ def pumped(
     monkeypatch.setattr("ritmelli.audio.sound.Hour", lambda: counted)
     heard, tape = Heard(), opener(Tape(music(0.5), None))
     sound = Sound(
-        reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), heard, log
+        reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), heard, log, None
     )
     sound.start()
     sound.feed(0, Feed(1, "a.webm", 0.0, False, False))

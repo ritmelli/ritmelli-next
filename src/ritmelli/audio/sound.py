@@ -44,6 +44,7 @@ from ritmelli.audio.messages import (
     TransitionLate,
 )
 from ritmelli.audio.ring import Chain, Lap, Ring, loop
+from ritmelli.audio.transition.journal import line, write
 from ritmelli.audio.transition.levels import second
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.tuning import (
@@ -153,6 +154,7 @@ class Sound:
         enter_realtime: Callable[[], Callable[[], None]],
         on_event: Callable[[AudioEvent], None],
         m1_log: Path | None,
+        journal: Path | None,
     ) -> None:
         decks = self._decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
         self._claims, self._open_decoder = Claims(), open_decoder
@@ -177,6 +179,7 @@ class Sound:
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()
+        self._journal = journal
         self._hour = Hour()
         self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
         self._asked, self._asking = deque[tuple[str, Done]](), Condition()
@@ -338,12 +341,20 @@ class Sound:
             with self._planning:
                 while (both := self._both(out, into)) is None and self._wanted(prepare):
                     self._planning.wait(BLOCK / RATE)
-            planned = None if both is None else self._planned(prepare, *both)
-            if planned is not None and self._preparing is prepare:
+            if both is None:
+                self.halt(into)
+                continue
+            began = time.perf_counter()
+            planned = self._planned(prepare, *both)
+            took = time.perf_counter() - began
+            if self._preparing is prepare:
                 self._answered, self._next = prepare, into
                 prepare[2](planned)
             else:
                 self.halt(into)
+            if self._journal is not None:
+                said = line(both[0], planned, took, self._mixer.seconds)
+                write(self._journal, time.time(), said)
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
         with self._planning:

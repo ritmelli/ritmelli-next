@@ -2,6 +2,8 @@ import sys
 import threading
 import types
 from collections.abc import Callable, Iterable
+from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -62,7 +64,7 @@ def started(
     pc.target_of_mic.side_effect = targets
     monkeypatch.setattr(start, "_sound", None)
     layout = request.config.rootpath / "filter/abi/ring.layout.json"
-    setup = SoundSetup("in 1", "out 1", FFMPEG, layout, None, None)
+    setup = SoundSetup("in 1", "out 1", FFMPEG, layout, None, None, None)
     stop = start.start(list[Event]().append, setup)
     request.addfinalizer(stop)
     return stop
@@ -134,3 +136,15 @@ def test_a_reopen_before_the_start_raises(monkeypatch: pytest.MonkeyPatch) -> No
     with pytest.raises(RuntimeError) as raised:
         start.reopen(UMC, None)
     assert str(raised.value) == "the sound is not started"
+
+
+def test_the_sound_takes_the_journal_folder_of_the_setup(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, tmp_path: Path
+) -> None:
+    made = mock.Mock(wraps=Sound)
+    monkeypatch.setattr(start, "Sound", made)
+    Pc(monkeypatch, None, voiced(lambda: None), 0)
+    layout = request.config.rootpath / "filter/abi/ring.layout.json"
+    setup = SoundSetup(UMC, None, FFMPEG, layout, None, None, tmp_path)
+    request.addfinalizer(start.start(list[Event]().append, setup))
+    assert made.call_args.args[-1] == tmp_path

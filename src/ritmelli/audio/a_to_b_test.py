@@ -118,7 +118,7 @@ def rigged(
     text: str, told: Told, opened: OpenDecoder, *commands: messages.AudioCommand
 ) -> Generator[tuple[Sound, Clocked]]:
     ring = reading(text, messages.BLOCK)[0]
-    sound = Sound(ring, no_dll, opened, drawer(), 12000, Realtime(), told, None)
+    sound = Sound(ring, no_dll, opened, drawer(), 12000, Realtime(), told, None, None)
     device, before = Clocked(sound), {*threading.enumerate()}
     sound.use(device, 0)
     sound.start()

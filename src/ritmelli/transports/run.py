@@ -87,6 +87,7 @@ def sound_setup(devices: DevicesState, data_folder: Path, /) -> SoundSetup:
         abi / "ring.layout.json",
         data_folder / "logs" / "m1.jsonl",
         downbeat,
+        data_folder / "logs" / "passagens",
     )
 
 

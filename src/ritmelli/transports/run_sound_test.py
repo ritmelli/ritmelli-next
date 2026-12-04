@@ -59,8 +59,11 @@ def test_the_sound_starts_on_the_devices_of_the_start_and_logs_in_the_data_folde
     sound = quiet(monkeypatch, [])
     run.served(0).close()
     program = ffmpeg if on_path else Path("ffmpeg")
-    m1_log = tmp_path / "Ritmelli" / "logs" / "m1.jsonl"
-    assert sound.setups == [SoundSetup(mic, headphones, program, LAYOUT, m1_log, None)]
+    logs = tmp_path / "Ritmelli" / "logs"
+    m1_log, journal = logs / "m1.jsonl", logs / "passagens"
+    assert sound.setups == [
+        SoundSetup(mic, headphones, program, LAYOUT, m1_log, None, journal)
+    ]
 
 
 def test_the_exe_gives_the_sound_the_ffmpeg_the_ring_layout_and_the_model_it_carries(

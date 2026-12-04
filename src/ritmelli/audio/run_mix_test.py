@@ -40,7 +40,15 @@ def test_a_quick_sound_that_ends_at_its_seconds_comes_back_with_its_tag() -> Non
 
     endless = Endless()
     sound = Sound(
-        lambda: None, no_dll, endless, drawer(), 12000, Realtime(), run.on_event, None
+        lambda: None,
+        no_dll,
+        endless,
+        drawer(),
+        12000,
+        Realtime(),
+        run.on_event,
+        None,
+        None,
     )
     run.attach(sound, post)
     asked = PlayQuickSound("a.webm", 0.051, "shelf:7")

@@ -90,3 +90,8 @@ LEVELS_MAX = Constant(
     "blocks",
     why="90 s, more than the next track decodes ahead: with less, its start fell out of the levels and it came in late.",
 )
+JOURNAL_DAYS = Constant(
+    7,
+    "days",
+    why="The journal of transitions keeps this long: it grew a file a day forever.",
+)

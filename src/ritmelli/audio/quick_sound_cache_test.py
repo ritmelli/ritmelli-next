@@ -36,7 +36,7 @@ class Gate(Endless):
 
 def idle() -> Sound:
     return Sound(
-        lambda: None, no_dll, opener(), drawer(), 12000, Realtime(), Heard(), None
+        lambda: None, no_dll, opener(), drawer(), 12000, Realtime(), Heard(), None, None
     )
 
 
@@ -87,7 +87,7 @@ def test_one_stream_at_15_s_and_at_120_s_is_two_sounds_in_either_order() -> None
 def test_a_decode_that_gave_nothing_or_that_its_release_cut_short_is_not_kept() -> None:
     gate = Gate()
     bank = Sound(
-        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None
+        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None, None
     ).bank
     bank.load(1, "gone.webm", 15.0)
     assert gate.asked.wait(1)
@@ -109,7 +109,9 @@ def test_a_quick_sound_from_the_cache_holds_its_file_to_its_end_like_the_deck() 
     deck, heard = Frozen(), Heard()
     three_pump_ticks = np.full((int(3 * RATE / PUMP_HZ), 2), 0.5, np.float32)
     tape = opener(Tape(three_pump_ticks, None), deck)
-    sound = Sound(lambda: None, no_dll, tape, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(
+        lambda: None, no_dll, tape, drawer(), 12000, Realtime(), heard, None, None
+    )
     sound.start()
     sound.bank.load(1, "a.webm", 15.0)
     first = sound.bank.slots[1]
@@ -149,7 +151,7 @@ def test_a_stop_lets_go_of_a_quick_sound_and_its_file_once_its_decoder_closed(
     monkeypatch.setattr("ritmelli.audio.sound.Claims", counted)
     gate = Gate()
     sound = Sound(
-        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None
+        lambda: None, no_dll, gate, drawer(), 12000, Realtime(), Heard(), None, None
     )
     sound.bank.cache("b.webm", 15.0, np.full((720000, 2), 0.5, np.float32))
     sound.start()
