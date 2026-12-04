@@ -1,0 +1,16 @@
+[seed.voice]
+pedal = {voices = ["deep", "high"]}
+effect = "voice-changer"
+
+[[step]]
+role = "pc"
+command = "pedal_voice"
+args = {voice = "deep"}
+reply = {ok = true}
+state = {"voice.speaker_hz" = 112.0}
+
+[[step]]
+restart = true
+
+[[step]]
+state = {"voice.speaker_hz" = 112.0}

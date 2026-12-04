@@ -40,6 +40,7 @@ FEATURE_OF = {
     effects.DeckEnded: "queue",
     effects.DeckMarked: None,
     effects.VoicePresetTaken: None,
+    effects.VoiceByAppFailed: "voice",
     effects.MicRateChanged: "voice",
     effects.FilterReaderLost: "devices",
     effects.FilterReaderBack: "devices",

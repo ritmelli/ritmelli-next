@@ -180,8 +180,8 @@ class DeckMarked(Event):
 class SendVoicePreset(Effect):
     """The sound writes `data`, the preset of the voice effect, to the ring, for the
     filter. With no ring, it runs `app`, the same effect at 48 kHz, through voz.dll,
-    for the headphones. When the filter refuses `data`, it runs `app` for the game
-    too, in place of the raw voice."""
+    for the headphones. When the filter refuses `data`, or `data` is empty and `app`
+    is not, it runs `app` for the game too, in place of the raw voice."""
 
     data: bytes
     app: bytes
@@ -197,6 +197,11 @@ class VoicePresetTaken(Event):
     of: SendVoicePreset
     error: int
     by_app: ByApp
+
+
+@dataclass(frozen=True)
+class VoiceByAppFailed(Event, feature="voice"):
+    pass
 
 
 @dataclass(frozen=True)

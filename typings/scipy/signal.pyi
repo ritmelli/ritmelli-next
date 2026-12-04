@@ -19,7 +19,12 @@ def correlate(
 ) -> NDArray[np.float32]: ...
 def kaiser_beta(a: float) -> float: ...
 def firwin(
-    numtaps: int, cutoff: float, *, window: tuple[str, float]
+    numtaps: int,
+    cutoff: float,
+    *,
+    window: tuple[str, float] = ...,
+    width: float = ...,
+    fs: float = ...,
 ) -> NDArray[np.float64]: ...
 def firwin2(
     numtaps: int, freq: NDArray[np.float64], gain: NDArray[np.float64]
@@ -31,5 +36,8 @@ def stft(
     x: NDArray[np.float32], *, nperseg: int, noverlap: int, boundary: None, padded: bool
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.complex64]]: ...
 def get_window(
-    window: tuple[str, float], Nx: int, fftbins: bool
+    window: str | tuple[str, float], Nx: int, fftbins: bool = ...
+) -> NDArray[np.float64]: ...
+def resample_poly(
+    x: NDArray[np.float32], up: int, down: int, *, window: NDArray[np.float64]
 ) -> NDArray[np.float64]: ...

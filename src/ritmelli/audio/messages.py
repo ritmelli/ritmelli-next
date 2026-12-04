@@ -188,6 +188,11 @@ class PresetTaken(AudioEvent):
 
 
 @dataclass(frozen=True)
+class ChainFailed(AudioEvent):
+    pass
+
+
+@dataclass(frozen=True)
 class Released(AudioEvent):
     stream: str
 

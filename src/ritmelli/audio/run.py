@@ -1,4 +1,5 @@
 import math
+import sys
 from base64 import b64encode
 from collections.abc import Callable
 from dataclasses import replace
@@ -53,6 +54,7 @@ from ritmelli.audio.effects import (
     StopDeck,
     SwapStream,
     TransitionFailed,
+    VoiceByAppFailed,
     VoicePresetTaken,
     WaveformDrawn,
     WaveformFailed,
@@ -64,6 +66,7 @@ from ritmelli.audio.messages import (
     AudioCommand,
     AudioEvent,
     AutoGain,
+    ChainFailed,
     Continue,
     Continued,
     CutVoice,
@@ -209,6 +212,9 @@ def on_event(event: AudioEvent) -> None:
             attached.post(DeckMarked(attached.marks.pop(event.token), event.frame))
         case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
             attached.post(VoicePresetTaken(sent, event.error, event.by_app))
+        case ChainFailed():
+            print("voice effect off: voz.dll gave a non-finite sample", file=sys.stderr)
+            attached.post(VoiceByAppFailed())
         case MicRate():
             attached.post(MicRateChanged(event.hz))
         case ReadersChanged():

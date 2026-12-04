@@ -53,19 +53,19 @@ def test_no_effect_asked_and_not_yet_taken_goes_again_empty() -> None:
     )
 
 
-def test_an_effect_that_does_not_fit_the_new_rate_leaves_the_voice_with_no_effect(
+def test_an_effect_that_does_not_fit_the_new_rate_goes_empty_and_the_app_runs_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
         "ritmelli.features.voice.ops.preset_of.effects", lambda: (UNFIT_AT_16000,)
     )
     asked = State().put(VoiceState(effect="eco", asked="locutor"))
-    empty = SendVoicePreset(b"", b"", lane="voice.preset")
+    sent = SendVoicePreset(b"", preset(UNFIT_AT_16000, 48000), lane="voice.preset")
     again = mic_rate_changed(asked, MicRateChanged(16000))
-    dropped = VoiceState(effect="eco", rate=16000, asked="none")
-    assert again == Outcome(State().put(dropped), effects=(empty,))
-    taken = voice_preset_taken(again.state, VoicePresetTaken(empty, 0, "none"))
-    assert taken == Outcome(State().put(VoiceState(effect="none", rate=16000)))
+    resent = VoiceState(effect="eco", rate=16000, asked="locutor")
+    assert again == Outcome(State().put(resent), effects=(sent,))
+    taken = voice_preset_taken(again.state, VoicePresetTaken(sent, 0, "chain"))
+    assert taken == Outcome(State().put(VoiceState(effect="locutor", rate=16000)))
 
 
 def test_the_pedal_on_goes_again_with_the_empty_preset_at_the_new_rate() -> None:

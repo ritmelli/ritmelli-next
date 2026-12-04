@@ -1,0 +1,27 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One", duration = 200.0}
+status = "playing"
+
+[seed.transition]
+stage = "armed"
+
+[[step]]
+role = "phone"
+command = "repeat"
+args = {on = false}
+reply = {ok = true}
+state = {"playback.repeat" = false, "transition.stage" = "armed"}
+
+[[step]]
+role = "phone"
+command = "repeat"
+args = {on = true}
+reply = {ok = true}
+state = {"playback.repeat" = true, "transition.stage" = "idle"}
+
+[[step]]
+role = "phone"
+command = "repeat"
+args = {on = false}
+reply = {ok = true}
+state = {"playback.repeat" = false, "transition.stage" = "due"}

@@ -1,7 +1,3 @@
-["voice.does_not_fit"]
-en = "The voice effect \"{name}\" doesn't work at the rate of this microphone."
-pt = "O efeito de voz \"{name}\" não funciona na taxa deste microfone."
-
 ["voice.no_effect"]
 en = "Unknown voice effect: \"{name}\"."
 pt = "Efeito de voz desconhecido: \"{name}\"."
@@ -21,3 +17,27 @@ pt = "Não há pedal de troca de voz aqui."
 ["voice.no_voice"]
 en = "Unknown voice: \"{name}\"."
 pt = "Voz desconhecida: \"{name}\"."
+
+["voice.changer.filter"]
+en = "The voice changer needs Ritmelli's filter on the microphone, and this microphone doesn't have it. Your voice goes to the game with no effect."
+pt = "A troca de voz precisa do filtro do Ritmelli no microfone, e este microfone está sem o filtro. A sua voz vai para o jogo sem efeito."
+
+["voice.changer.voice"]
+en = "The files of the chosen voice are missing or damaged. Reinstall Ritmelli. Your voice goes to the game with no effect."
+pt = "Os arquivos da voz escolhida faltam ou estão danificados. Reinstale o Ritmelli. A sua voz vai para o jogo sem efeito."
+
+["voice.changer.engine"]
+en = "Couldn't load the models of the voice changer. Reinstall Ritmelli. Your voice goes to the game with no effect."
+pt = "Não foi possível carregar os modelos da troca de voz. Reinstale o Ritmelli. A sua voz vai para o jogo sem efeito."
+
+["voice.changer.card"]
+en = "The voice changer couldn't run on the graphics card. Your voice goes to the game with no effect."
+pt = "A troca de voz não conseguiu rodar na placa de vídeo. A sua voz vai para o jogo sem efeito."
+
+["voice.changer.convert"]
+en = "The voice changer stopped converting the voice. Your voice goes to the game with no effect."
+pt = "A troca de voz parou de converter a voz. A sua voz vai para o jogo sem efeito."
+
+["voice.changer.ended"]
+en = "The voice changer closed unexpectedly. Your voice goes to the game with no effect."
+pt = "A troca de voz fechou de repente. A sua voz vai para o jogo sem efeito."
