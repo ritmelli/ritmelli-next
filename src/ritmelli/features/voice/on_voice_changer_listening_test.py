@@ -13,7 +13,8 @@ START = StartVoiceChanger("deep", None, lane="voice.changer")
 
 
 @pytest.mark.parametrize(
-    ("progress", "shown"), [(0.083, 0.083), (0.95, 0.917), (1.2, 1.0)]
+    ("progress", "shown"),
+    [(0.083, 0.083), (0.95, 0.917), (1.2, 1.0), (-0.2, 0.0)],
 )
 def test_the_progress_goes_to_the_nearest_twelfth_from_0_to_1(
     progress: float, shown: float
