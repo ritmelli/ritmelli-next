@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.left_out import left_out
+from ritmelli.features.autoplay.ops.refuse import refuse
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.sources.effects import AlbumTrackFound
@@ -23,4 +24,4 @@ def swap_for_album_track(state: State, event: AlbumTrackFound, /) -> Outcome[Res
         thumb=track.cover or entry.thumb,
     )
     items = tuple(swapped if each is entry else each for each in queue.items)
-    return Outcome(state.put(replace(queue, items=items)))
+    return Outcome(refuse(state.put(replace(queue, items=items)), (entry,)))

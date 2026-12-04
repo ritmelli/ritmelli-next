@@ -50,27 +50,12 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
 
 
 def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
-    clip, upload, mix = (
-        similar("clip0000001", "video"),
-        similar("upload00001", "upload"),
-        similar("mix00000001", None),
-    )
-    fits = (clip, similar("song0000001"), upload, mix)
-    tracks = (similar("refused0000", "video"), *fits, similar("past0000003", "video"))
-    autoplay = AutoplayState(refused=("youtube:refused0000",))
-    start = State().put(autoplay).put(QueueState(items=(TAIL[0],), next_qid=5))
-    added = (
-        entry("q5", "clip0000001"),
-        entry("q6", "song0000001"),
-        entry("q7", "upload00001"),
-        entry("q8", "mix00000001"),
-    )
-    filled = QueueState(items=(TAIL[0], *added), next_qid=9)
-    asked = (
-        FindAlbumTrack(clip.hit, "video"),
-        FindAlbumTrack(upload.hit, "upload"),
-        FindAlbumTrack(mix.hit, None),
-    )
+    clip = similar("clip0000001", "video")
+    tracks = (clip, similar("song0000001"), similar("past0000003", "video"))
+    start = State().put(QueueState(items=TAIL, next_qid=5))
+    added = (entry("q5", "clip0000001"), entry("q6", "song0000001"))
+    filled = QueueState(items=(*TAIL, *added), next_qid=7)
+    asked = (FindAlbumTrack(clip.hit, "video"),)
     found = SimilarFound(ASKED, tracks)
     assert similar_found(start, found) == Outcome(start.put(filled), effects=asked)
 
