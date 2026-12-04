@@ -121,6 +121,12 @@ def open_below_normal(
     return _listen(process, heard, said, timeout)
 
 
+def app_argv(*args: str) -> list[str]:
+    frozen = getattr(sys, "frozen", False)
+    app = [sys.executable] if frozen else [sys.executable, "-m", "ritmelli.app"]
+    return [*app, *args]
+
+
 def spawn(argv: Sequence[str]) -> Child:
     return Child(_open(argv, subprocess.DEVNULL, 0))
 
