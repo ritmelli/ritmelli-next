@@ -25,18 +25,21 @@ UNFIT_AT_16000 = effect(
 
 def test_the_effect_on_goes_again_at_the_new_rate_and_its_answer_keeps_it() -> None:
     on = State().put(VoiceState(effect="radio-policia"))
-    sent = SendVoicePreset(preset(BY_ID["radio-policia"], 44100), lane="voice.preset")
+    radio = BY_ID["radio-policia"]
+    sent = SendVoicePreset(
+        preset(radio, 44100), preset(radio, 48000), lane="voice.preset"
+    )
     again = mic_rate_changed(on, MicRateChanged(44100))
     resent = VoiceState(effect="radio-policia", rate=44100, asked="radio-policia")
     assert again == Outcome(State().put(resent), effects=(sent,))
-    assert voice_preset_taken(again.state, VoicePresetTaken(sent, 0)) == Outcome(
-        State().put(VoiceState(effect="radio-policia", rate=44100))
-    )
+    taken = voice_preset_taken(again.state, VoicePresetTaken(sent, 0, "none"))
+    assert taken == Outcome(State().put(VoiceState(effect="radio-policia", rate=44100)))
 
 
 def test_an_effect_asked_and_not_yet_taken_goes_at_the_new_rate() -> None:
     asked = State().put(VoiceState(asked="eco"))
-    sent = SendVoicePreset(preset(BY_ID["eco"], 44100), lane="voice.preset")
+    eco = BY_ID["eco"]
+    sent = SendVoicePreset(preset(eco, 44100), preset(eco, 48000), lane="voice.preset")
     assert mic_rate_changed(asked, MicRateChanged(44100)) == Outcome(
         State().put(VoiceState(rate=44100, asked="eco")), effects=(sent,)
     )
@@ -46,7 +49,7 @@ def test_no_effect_asked_and_not_yet_taken_goes_again_empty() -> None:
     asked = State().put(VoiceState(effect="robo", asked="none"))
     assert mic_rate_changed(asked, MicRateChanged(44100)) == Outcome(
         State().put(VoiceState(effect="robo", rate=44100, asked="none")),
-        effects=(SendVoicePreset(b"", lane="voice.preset"),),
+        effects=(SendVoicePreset(b"", b"", lane="voice.preset"),),
     )
 
 
@@ -57,13 +60,12 @@ def test_an_effect_that_does_not_fit_the_new_rate_leaves_the_voice_with_no_effec
         "ritmelli.features.voice.ops.preset_of.effects", lambda: (UNFIT_AT_16000,)
     )
     asked = State().put(VoiceState(effect="eco", asked="locutor"))
-    empty = SendVoicePreset(b"", lane="voice.preset")
+    empty = SendVoicePreset(b"", b"", lane="voice.preset")
     again = mic_rate_changed(asked, MicRateChanged(16000))
     dropped = VoiceState(effect="eco", rate=16000, asked="none")
     assert again == Outcome(State().put(dropped), effects=(empty,))
-    assert voice_preset_taken(again.state, VoicePresetTaken(empty, 0)) == Outcome(
-        State().put(VoiceState(effect="none", rate=16000))
-    )
+    taken = voice_preset_taken(again.state, VoicePresetTaken(empty, 0, "none"))
+    assert taken == Outcome(State().put(VoiceState(effect="none", rate=16000)))
 
 
 def test_the_pedal_on_goes_again_with_the_empty_preset_at_the_new_rate() -> None:

@@ -28,6 +28,8 @@ unread = {type = "tuple[str, ...]", default = "()", shown = ["phone"]}
 listen_ref = {type = "str | None", default = "None"}
 listen_from = {type = "float", default = "0.0"}
 listen_left = {type = "float", default = "0.0"}
+analyzed = {type = "tuple[str, ...]", default = "()"}
+analyzing = {type = "str | None", default = "None"}
 
 [type.Download]
 id = {type = "str"}
@@ -57,3 +59,8 @@ album_title = {type = "str | None", default = "None"}
 album_artist = {type = "str | None", default = "None"}
 video_thumb = {type = "str | None", default = "None"}
 cover_looked_up = {type = "bool", default = "False"}
+tempo = {type = "Tempo | None", default = "None"}
+
+[type.Tempo]
+start = {type = "float | None"}
+end = {type = "float | None"}

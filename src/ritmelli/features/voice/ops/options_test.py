@@ -1,13 +1,17 @@
 from ritmelli.features.voice.ops.options import options
-from ritmelli.features.voice.state import VoiceEffectOption
+from ritmelli.features.voice.state import EffectLook, VoiceEffectOption
 
 
-def test_the_list_holds_each_effect_in_order_with_its_name_in_en_and_its_group() -> (
+def test_the_list_holds_each_effect_in_order_with_its_name_in_en_group_look_and_delay() -> (
     None
 ):
     listed = options()
-    assert (len(listed), listed[0], listed[-1]) == (
+    alien = EffectLook(
+        "#7D8C3C", "#1D220E", "MOD", "italic", "plain", "alien", "#607C32"
+    )
+    assert (len(listed), listed[0].name, listed[-2], listed[-1].name) == (
         12,
-        VoiceEffectOption("radio-policia", "Police radio", "radio"),
-        VoiceEffectOption("estourado", "Blown speaker", "personagem"),
+        "Police radio",
+        VoiceEffectOption("alien", "Alien", "personagem", alien, 16),
+        "Blown speaker",
     )

@@ -3,8 +3,8 @@ import math
 import time
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any, Self
+from dataclasses import dataclass, replace
+from typing import Any, Protocol, Self
 
 import numpy as np
 from numpy.typing import DTypeLike, NDArray
@@ -13,10 +13,12 @@ from ritmelli.audio.core.meters import Headroom, Laps, Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.voice import To48k
 from ritmelli.audio.device import Device, Nothing
+from ritmelli.audio.effects import NO_FILTER
 from ritmelli.audio.messages import (
     BLOCK,
     RATE,
     AudioEvent,
+    ByApp,
     DryOut,
     MicRate,
     Preset,
@@ -31,6 +33,8 @@ from ritmelli.audio.tuning import (
     MIC_MAX,
     RING_RETRY_S,
     VOICE_ALIVE_S,
+    VOICE_TRACK_MAX,
+    VOICE_TRACK_REFILL,
 )
 
 RING: dict[str, DTypeLike] = {
@@ -275,6 +279,12 @@ def target_of(guid: str) -> int:
     return value or 1
 
 
+class Chain(Protocol):
+    def process(self, block: NDArray[np.float32]) -> bool: ...
+
+    def close(self) -> None: ...
+
+
 class Lap:
     def __init__(
         self,
@@ -285,9 +295,13 @@ class Lap:
         headroom: Headroom,
         outbox: deque[AudioEvent],
         state: Callable[[], str],
+        chain_of: Callable[[bytes], Chain | str],
     ) -> None:
         self.port: tuple[Device, int] = (Nothing(), 0)
         self._open_ring = open_ring
+        self._chain_of = chain_of
+        self._chain: Chain | None = None
+        self._kept: Preset | None = None
         self._mixer = mixer
         self._levels = levels
         self._laps = laps
@@ -302,9 +316,11 @@ class Lap:
         self.readers = 0
         self._served: tuple[int, ...] = ()
         self._to48k = To48k(int(MIC_MAX) * BLOCK)
-        self._voice = np.zeros(int(MIC_MAX) * BLOCK + BLOCK, np.float32)
+        self._voice = np.zeros(int(VOICE_TRACK_MAX) * BLOCK + BLOCK, np.float32)
         self._voice_in = 0
         self._voice_out = 0
+        self._dry = True
+        self._voice_track_alive = False
         self._voiced = -math.inf
         self._said: tuple[int, int] | None = None
         self._fx_to48k = To48k(int(MIC_MAX) * BLOCK)
@@ -324,6 +340,8 @@ class Lap:
                 ring.heartbeat(self._mixer.mute)
                 self._answer(ring, target)
                 self._listen(ring, target, now)
+            else:
+                self._answer_alone()
             self._fallback(device, now)
             if ring is None:
                 self._by_clock(now, device)
@@ -365,10 +383,29 @@ class Lap:
             self._opened = self._open_ring()
         return None if self._opened is None else self._opened[0]
 
+    def _take(self) -> tuple[Preset, ByApp] | None:
+        preset, self._mixer.preset = self._mixer.preset, None
+        if preset is None:
+            return None
+        if self._chain is not None:
+            self._chain.close()
+        made = self._chain_of(preset.app) if preset.app else None
+        self._chain = None if isinstance(made, str) else made
+        by_app = "chain" if self._chain else "missing" if made == "missing" else "none"
+        return preset, by_app
+
+    def _answer_alone(self) -> None:
+        taken = self._take()
+        if taken is not None:
+            preset, by_app = taken
+            self._kept = preset if by_app == "chain" else replace(preset, data=b"")
+            self._outbox.append(PresetTaken(preset.token, NO_FILTER, by_app))
+
     def _answer(self, ring: Ring, target: int) -> None:
         if target != self._aimed:
             self._aimed, self._asked, self._fx_on = target, None, False
-        preset, self._mixer.preset = self._mixer.preset, None
+        taken = self._take()
+        preset, self._kept = self._kept if taken is None else taken[0], None
         if preset is not None:
             self._asked, self._fx_on = (preset, ring.preset(preset.data)), False
         if self._asked is None:
@@ -377,16 +414,20 @@ class Lap:
         done, error = ring.preset_state()
         if done == seq:
             self._asked, self._fx_on = None, bool(asked.data) and not error
-            self._outbox.append(PresetTaken(asked.token, error))
+            self._outbox.append(PresetTaken(asked.token, error, "none"))
 
     def _listen(self, ring: Ring, target: int, now: float) -> None:
         views, hz = ring.voice()
         fx = ring.voice_fx()
+        voice_track = ring.voice_track()
+        self._voice_track_alive = ring.voice_track_alive()
         if views:
             self._voiced = now
-            if not self._fx_on:
+            if not (self._fx_on or self._voice_track_alive):
                 self._keep_voice(self._to48k(views, hz))
-        if fx and self._fx_on:
+        if self._voice_track_alive:
+            self._keep_voice(voice_track)
+        elif fx and self._fx_on:
             self._keep_voice(self._fx_to48k(fx, hz))
         if hz and (target, hz) != self._said:
             self._said = (target, hz)
@@ -394,21 +435,31 @@ class Lap:
 
     def _fallback(self, device: Device, now: float) -> None:
         while (block := device.voice()) is not None:
-            if now - self._voiced >= VOICE_ALIVE_S and not (self.ring and self._fx_on):
+            if now - self._voiced >= VOICE_ALIVE_S and not (
+                self._voice_track_alive or (self.ring and self._fx_on)
+            ):
+                if self._chain is not None and not self.ring:
+                    self._chain.process(block)
                 self._keep_voice(block)
 
     def _keep_voice(self, samples: NDArray[np.float32]) -> None:
-        size, count = len(self._voice), len(samples)
-        start = self._voice_in % size
+        most = VOICE_TRACK_MAX if self._voice_track_alive else MIC_MAX
+        end = self._voice_in + len(samples)
+        newest = (end // BLOCK - int(most)) * BLOCK
+        kept = samples[max(0, newest - self._voice_in) :]
+        size, count = len(self._voice), len(kept)
+        start = (end - count) % size
         first = min(count, size - start)
-        self._voice[start : start + first] = samples[:first]
-        self._voice[: count - first] = samples[first:]
-        self._voice_in += count
-        newest = (self._voice_in // BLOCK - int(MIC_MAX)) * BLOCK
+        self._voice[start : start + first] = kept[:first]
+        self._voice[: count - first] = kept[first:]
+        self._voice_in = end
         self._voice_out = max(self._voice_out, newest)
 
     def _voice_block(self) -> NDArray[np.float32] | None:
-        if self._voice_in - self._voice_out < BLOCK:
+        refilling = self._voice_track_alive and self._dry
+        wanted = VOICE_TRACK_REFILL if refilling else 1
+        self._dry = self._voice_in - self._voice_out < wanted * BLOCK
+        if self._dry:
             return None
         start = self._voice_out % len(self._voice)
         self._voice_out += BLOCK
@@ -440,6 +491,7 @@ class Lap:
         if opened is not None:
             opened[1]()
         self._said = self._aimed = None
+        self._voice_track_alive = False
         self._retry_at = now + RING_RETRY_S
         if now >= self._quiet_until:
             self._quiet_until = self._retry_at

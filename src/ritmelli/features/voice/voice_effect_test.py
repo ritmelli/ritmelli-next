@@ -19,7 +19,7 @@ SENT = VoiceEffect(**json.loads(json.dumps(VoiceEffect.EXAMPLE)))
 ECHO = next(each for each in effects() if each.id == "eco")
 LISTED = options()
 WITH_PEDAL = with_pedal(lambda: 380.0)
-EMPTY = SendVoicePreset(b"", lane="voice.preset")
+EMPTY = SendVoicePreset(b"", b"", lane="voice.preset")
 VOICES = ("deep", "high")
 
 
@@ -27,7 +27,9 @@ def test_an_effect_sends_its_preset_at_the_rate_of_the_microphone() -> None:
     before = VoiceState(effect="robo", rate=44100, effects=LISTED)
     assert run(before, VoiceEffect("eco")) == Outcome(
         State().put(VoiceState(effect="robo", rate=44100, effects=LISTED, asked="eco")),
-        reply_on=SendVoicePreset(preset(ECHO, 44100), lane="voice.preset"),
+        reply_on=SendVoicePreset(
+            preset(ECHO, 44100), preset(ECHO, 48000), lane="voice.preset"
+        ),
     )
 
 

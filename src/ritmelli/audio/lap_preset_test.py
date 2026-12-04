@@ -23,7 +23,7 @@ def started(*rings: Fake) -> Bench:
     for ring in rings:
         ring.hz = 48000
     bench = Bench(*rings)
-    bench.inbox.append(Preset(token=1, data=b"fx"))
+    bench.inbox.append(Preset(token=1, data=b"fx", app=b""))
     bench.lap.run(0.0)
     bench.lap.run(1.0)
     return bench
@@ -32,7 +32,7 @@ def started(*rings: Fake) -> Bench:
 def test_preset_taken_waits_for_its_seq_and_a_newer_preset_drops_the_older() -> None:
     ring = Fake()
     bench = started(ring)
-    bench.inbox.append(Preset(token=2, data=b"b"))
+    bench.inbox.append(Preset(token=2, data=b"b", app=b""))
     bench.lap.run(2.0)
     ring.answer = (2, 0)
     bench.lap.run(3.0)
@@ -40,7 +40,7 @@ def test_preset_taken_waits_for_its_seq_and_a_newer_preset_drops_the_older() -> 
     bench.lap.run(4.0)
     written = [call for call in ring.calls if call[0] == "preset"]
     assert written == [("preset", b"fx"), ("preset", b"b")]
-    assert list(bench.events) == [MicRate(hz=48000), PresetTaken(token=2, error=0)]
+    assert list(bench.events) == [MicRate(hz=48000), PresetTaken(2, 0, "none")]
 
 
 @pytest.mark.parametrize(("error", "heard"), [(0, 0.5), (3, 0.25)])
@@ -50,14 +50,14 @@ def test_a_taken_effect_brings_the_filter_voice_and_a_refused_one_the_raw(
     ring = Fake()
     ring.hz = 48000
     bench = Bench(ring)
-    bench.inbox.append(Preset(token=4, data=b"fx"))
+    bench.inbox.append(Preset(token=4, data=b"fx", app=b""))
     for now, answer, level in [(0.0, 0, 0.75), (1.0, 0, 0.75), (2.0, 2, 0.5)]:
         ring.answer = (answer, error)
         speak(bench, ring, now, level)
     bench.device.voices.append(np.full(480, 0.125, np.float32))
     bench.lap.run(3.0)
     assert bench.heard() == [0.25, 0.25, heard] + ([] if error == 0 else [0.125])
-    assert list(bench.events) == [MicRate(hz=48000), PresetTaken(token=4, error=error)]
+    assert list(bench.events) == [MicRate(hz=48000), PresetTaken(4, error, "none")]
 
 
 def test_the_empty_preset_taken_brings_the_raw_voice_back() -> None:
@@ -65,7 +65,7 @@ def test_the_empty_preset_taken_brings_the_raw_voice_back() -> None:
     bench = started(ring)
     ring.answer = (2, 0)
     speak(bench, ring, 2.0, 0.5)
-    bench.inbox.append(Preset(token=2, data=b""))
+    bench.inbox.append(Preset(token=2, data=b"", app=b""))
     speak(bench, ring, 3.0, 0.5)
     speak(bench, ring, 4.0)
     ring.answer = (4, 0)
@@ -79,7 +79,7 @@ def test_on_a_new_target_the_late_answer_counts_for_nothing() -> None:
     bench.lap.port = (bench.device, 9)
     bench.lap.run(2.0)
     ring.answer = (2, 0)
-    bench.inbox.append(Preset(token=2, data=b"fx"))
+    bench.inbox.append(Preset(token=2, data=b"fx", app=b""))
     speak(bench, ring, 3.0, 0.5)
     speak(bench, ring, 4.0, 0.5)
     ring.answer = (4, 0)
@@ -88,7 +88,7 @@ def test_on_a_new_target_the_late_answer_counts_for_nothing() -> None:
     assert list(bench.events) == [
         MicRate(hz=48000),
         MicRate(hz=48000),
-        PresetTaken(token=2, error=0),
+        PresetTaken(token=2, error=0, by_app="none"),
     ]
 
 

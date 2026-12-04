@@ -9,6 +9,7 @@ from ritmelli.audio.core.mixer import Decoded
 from ritmelli.audio.device import Memory
 from ritmelli.audio.feeder import Claims, QuickSoundBank
 from ritmelli.audio.feeder_test import Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import (
     DuckGame,
     MonitorMusic,
@@ -43,14 +44,14 @@ def done(heard: Heard) -> set[QuickSoundDone]:
 
 def test_the_ninth_stops_the_oldest_by_name() -> None:
     slots = {10 + n: Decoded(None) for n in range(9)}
-    mixer = Metered(Deck(2), Levels(0.85), slots, lambda: None)
+    mixer = Metered([Deck(2)], Levels(0.85), slots, lambda: None)
     mixer.inbox.extend(QuickSoundPlay(token=n, slot=10 + n) for n in range(9))
     mixer.render()
     assert list(mixer.outbox) == [QuickSoundDone(token=0, slot=10, ended=False)]
 
 
 def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> None:
-    mixer = Metered(Deck(2), Levels(0.85), {}, lambda: None)
+    mixer = Metered([Deck(2)], Levels(0.85), {}, lambda: None)
     mixer.inbox.extend([DuckGame(db=20.0, frames=48000), Tone()])
     game = np.concatenate([mixer.render().game.copy() for _ in range(41)])
     t = np.arange(19200) / 48000
@@ -62,7 +63,9 @@ def test_the_tone_is_0_4_s_of_880_hz_at_minus_18_db_past_the_gain_and_duck() -> 
 
 def test_a_decode_reads_float32_from_0_to_its_seconds_a_failure_or_a_release() -> None:
     endless, memory, heard = Endless(), Memory(), Heard()
-    sound = Sound(lambda: None, endless, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(
+        lambda: None, no_dll, endless, drawer(), 12000, Realtime(), heard, None
+    )
     sound.use(memory, 0)
     sound.start()
     sound.send(MonitorMusic(True, 1.0))
@@ -89,7 +92,7 @@ def test_a_decode_reads_float32_from_0_to_its_seconds_a_failure_or_a_release() -
 def test_after_30_quick_sounds_end_the_bank_keeps_no_slot() -> None:
     heard, tapes = Heard(), [Tape(music(0.5), None) for _ in range(30)]
     sound = Sound(
-        lambda: None, opener(*tapes), drawer(), 12000, Realtime(), heard, None
+        lambda: None, no_dll, opener(*tapes), drawer(), 12000, Realtime(), heard, None
     )
     sound.start()
     for slot in range(30):

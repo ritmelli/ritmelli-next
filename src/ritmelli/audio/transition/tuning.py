@@ -1,0 +1,87 @@
+from ritmelli.kernel.constant import Constant
+
+OVERLAP_MAX_S = Constant(8.0, "s", why="The longest overlap, the one of a fade-out.")
+HARD_OVERLAP_S = Constant(
+    0.25, "s", why="A hard ending overlaps only as much as keeps a click away."
+)
+SILENCE = Constant(
+    10 ** (-48 / 20),
+    "rms",
+    why="A block under it is silence, before and after the sound.",
+)
+FADE_DB = Constant(
+    3.0,
+    "dB",
+    why="The drop starts where the level falls this far under its usual level.",
+)
+FADE_MIN_S = Constant(1.5, "s", why="A shorter drop is a hard ending.")
+LOW_DB = Constant(
+    20.0,
+    "dB",
+    why="This far under the usual level a fade is over for the ear: its tail is cut.",
+)
+HEADROOM_S = Constant(
+    0.3, "s", why="A plan comes in only while its handover is still this far ahead."
+)
+DJ_BEATS = Constant(
+    16,
+    "beats",
+    why="Four bars: with no body measured, a quiet next track comes in this many"
+    " beats of the outgoing one before the bass swap.",
+)
+DJ_MIN_BEATS = Constant(
+    8,
+    "beats",
+    why="A quiet intro comes in under the outgoing track early enough for its body"
+    " to land on the bass swap, in steps of a bar, and never later than this.",
+)
+DJ_MAX_BEATS = Constant(
+    32, "beats", why="A quiet intro never comes in earlier than this many beats."
+)
+DJ_MAX_S = Constant(
+    24.0,
+    "s",
+    why="Nor longer than this before the bass swap: a longer intro comes in from"
+    " inside itself, a whole number of bars before its body.",
+)
+BODY_DB = Constant(
+    3.0,
+    "dB",
+    why="The body of a track, what comes after its intro, starts where the level"
+    " comes this close to its usual level.",
+)
+BODY_STAYS_S = Constant(
+    2.0, "s", why="And stays there this long: a lone hit of the intro is no body."
+)
+BODY_MAX_S = Constant(
+    45.0,
+    "s",
+    why="A body found later than this after the start sits too near the end of"
+    " what is decoded of the next track.",
+)
+END_CUT_S = Constant(
+    1.0,
+    "s",
+    why="In a hard ending on the beat, the next track comes in at most this long"
+    " before the end for the ear: the end of the sound, or the start of a tail"
+    " that HARD_TAIL_S leaves behind. What a volume transition plays up to there"
+    " is not cut.",
+)
+HARD_TAIL_S = Constant(
+    3.0,
+    "s",
+    why="In a hard ending on the beat, a tail under LOW_DB this short after the drop"
+    " is the echo of the last hit, left behind. A longer one is quiet music.",
+)
+LOW_INTRO_BEATS = Constant(
+    8,
+    "beats",
+    why="In a hard ending on the beat, a quiet next track that reaches its body only"
+    " this many beats after its start comes in under the outgoing one, as in a fade.",
+)
+LOW_INTRO_S = Constant(
+    2.0,
+    "s",
+    why="A next track this long under LOW_DB from its start comes in underneath."
+    " One heard from its start comes in at the swap, or it plays voice over voice.",
+)

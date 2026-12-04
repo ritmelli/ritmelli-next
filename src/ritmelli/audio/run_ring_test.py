@@ -13,16 +13,16 @@ from ritmelli.audio.run_test import detached as detached
 
 def test_a_preset_goes_to_the_sound_and_only_the_newest_comes_back_taken() -> None:
     sound, posted = attached()
-    run.on_event(PresetTaken(token=9, error=0))
-    old, new = SendVoicePreset(b"\x01"), SendVoicePreset(b"")
+    run.on_event(PresetTaken(token=9, error=0, by_app="none"))
+    old, new = SendVoicePreset(b"\x01", b"\x02"), SendVoicePreset(b"", b"")
     run.send_voice_preset(old, posted.append)
     run.send_voice_preset(new, posted.append)
-    run.on_event(PresetTaken(token=1, error=0))
-    run.on_event(PresetTaken(token=2, error=3))
-    assert sound.calls == [Preset(token=1, data=b"\x01"), Preset(token=2, data=b"")]
+    run.on_event(PresetTaken(token=1, error=0, by_app="none"))
+    run.on_event(PresetTaken(token=2, error=3, by_app="missing"))
+    assert sound.calls == [Preset(1, b"\x01", b"\x02"), Preset(2, b"", b"")]
     (event,) = posted
     assert isinstance(event, VoicePresetTaken)
-    assert event.of is new and event.error == 3
+    assert (event.of, event.error, event.by_app) == (new, 3, "missing")
 
 
 def test_the_mic_rate_comes_back_as_mic_rate_changed() -> None:

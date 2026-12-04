@@ -1,6 +1,7 @@
 """Choose the voice effect. Its preset goes to the filter at the rate of the microphone,
 and the effect is marked once the filter takes it. When the filter refuses it, the voice
-goes to the game with no effect. An id that is not in the list of effects refuses, and
+goes to the game with no effect. With no ring, the app runs it through voz.dll for the
+headphones and marks it at once, or refuses with no voz.dll. An unknown id refuses, and
 so does an effect that does not fit the rate. Not saved: the app starts with no effect.
 The voice changer pedal sends the empty preset and starts the voice changer, and with no
 speaker pitch the pedal asks to say something. Leaving the pedal stops it.
@@ -36,7 +37,7 @@ class VoiceEffect(Command):
         except DoesNotFit:
             refused = Rejected("voice.does_not_fit", name=self.id)
             return Outcome(state, rejected=refused)
-        sent = SendVoicePreset(data, lane="voice.preset")
+        sent = SendVoicePreset(data, preset_of(self.id, 48000), lane="voice.preset")
         changed = switched(voice, self.id)
         match changed, voice.pedal:
             case (StartVoiceChanger(speaker_hz=hz),), Pedal() as pedal:

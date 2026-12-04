@@ -6,6 +6,10 @@ pt = "O efeito de voz \"{name}\" não funciona na taxa deste microfone."
 en = "Unknown voice effect: \"{name}\"."
 pt = "Efeito de voz desconhecido: \"{name}\"."
 
+["voice.no_voice_dll"]
+en = "Ritmelli's voz.dll file is missing, so voice effects won't work on this microphone. Your voice still reaches the game as usual. Reinstall Ritmelli."
+pt = "O arquivo voz.dll do Ritmelli não foi encontrado: os efeitos de voz não funcionam neste microfone, mas a sua voz continua normal no jogo. Reinstale o Ritmelli."
+
 ["voice.refused"]
 en = "Couldn't turn on the voice effect. Your voice goes to the game with no effect."
 pt = "Não foi possível ativar o efeito de voz. A sua voz vai para o jogo sem efeito."

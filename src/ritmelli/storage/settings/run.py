@@ -7,7 +7,7 @@ from ritmelli.kernel import Emit, Rejected, State, message, runs
 from ritmelli.kernel.codec import Json, decode
 from ritmelli.storage import disk
 from ritmelli.storage.effects import SaveSettings
-from ritmelli.storage.legacy import config
+from ritmelli.storage.legacy import config, pedal
 from ritmelli.storage.legacy.folder import LIBRARY
 
 NAME = "settings.json"
@@ -48,6 +48,14 @@ def _choices(folder: Path, /) -> dict[str, float | bool | str] | disk.Unreadable
     return disk.Unreadable("it is not a JSON object") if found is None else found
 
 
+def _old_pedal(folder: Path, /) -> dict[str, float | str] | disk.Unreadable:
+    match disk.read(folder / LIBRARY / pedal.NAME):
+        case disk.Unreadable() as unreadable:
+            return unreadable
+        case data:
+            return pedal.values(data)
+
+
 def opened(
     folder: Path, slices: Sequence[type[object]], state: State, /
 ) -> tuple[State, tuple[str, ...]]:
@@ -64,6 +72,14 @@ def opened(
             " none of its choices come in this run, and it is kept as it is"
         )
         choices = {}
+    old_pedal = _old_pedal(folder)
+    if isinstance(old_pedal, disk.Unreadable):
+        notes.append(
+            f"library/{pedal.NAME} is unreadable ({old_pedal.reason}):"
+            " the voice and the speaker pitch it holds do not come in this run,"
+            " and it is kept as it is"
+        )
+        old_pedal = {}
     path = folder / LIBRARY / NAME
     data = disk.read(path)
     if not isinstance(data, disk.Unreadable | None):
@@ -79,7 +95,7 @@ def opened(
             blocked = None
         case _:
             values, unknown, blocked = {}, {}, None
-    for name, value in {**choices, **values}.items():
+    for name, value in {**old_pedal, **choices, **values}.items():
         if name not in fields:
             notes.append(f"setting {name}: no slice has this field. {LEFT_OUT}")
             continue
