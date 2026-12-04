@@ -1,8 +1,9 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { paint } from "../../pixel/engine.js";
 import { woodenBox } from "../../pixel/sheets/quick.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
+import { noticeQueued } from "../queue/queued.js";
 
 /** @import { Commands, LibraryDownload, LibraryRecord } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -106,10 +107,20 @@ export function mount(root, { send, mirror, t }) {
    * @template {keyof Commands} Name
    * @param {Name} name
    * @param {Commands[Name]["args"]} args
+   * @param {string} [done]
    */
-  async function ask(name, args) {
+  async function ask(name, args, done = "") {
     const reply = await send(name, args);
     if (!reply.ok) notice(reply.error);
+    else if (done) noticeDone(done);
+  }
+
+  /**
+   * @param {LibraryRecord} each
+   * @param {boolean} next
+   */
+  async function enqueue(each, next) {
+    noticeQueued(await send("enqueue", { id: each.id, next }), each.title, next, { mirror, t });
   }
 
   /** @param {LibraryRecord} each */
@@ -117,17 +128,22 @@ export function mount(root, { send, mirror, t }) {
     toResume.hidden = each.last_position <= RESUME_PAST_SECONDS;
     toResume.textContent = t("shelf.resume_from", { time: clock(each.last_position) });
     toResume.onclick = () => ask("play", { id: each.id, resume: true });
-    toPlayNext.onclick = () => ask("enqueue", { id: each.id, next: true });
-    toQueue.onclick = () => ask("enqueue", { id: each.id });
+    toPlayNext.onclick = () => enqueue(each, true);
+    toQueue.onclick = () => enqueue(each, false);
     toQuick.hidden = short(each);
     toQuick.textContent = t(each.quick ? "shelf.remove_quick" : "shelf.add_quick");
-    toQuick.onclick = () => ask("edit", { id: each.id, quick: !each.quick });
+    toQuick.onclick = () => {
+      ask("edit", { id: each.id, quick: !each.quick }, t(each.quick ? "shelf.quick_removed" : "shelf.quick_added"));
+    };
     toYoutube.hidden = !each.youtube_id;
     toYoutube.onclick = () => window.open(`https://www.youtube.com/watch?v=${each.youtube_id}`, "_blank", "noopener");
     toRename.onclick = () => {
       field.value = each.title;
       renaming.onclose = () => {
-        if (renaming.returnValue === "save") ask("edit", { id: each.id, title: field.value.trim() });
+        const title = field.value.trim();
+        if (renaming.returnValue === "save" && title && title !== each.title) {
+          ask("edit", { id: each.id, title }, t("shelf.renamed"));
+        }
       };
       renaming.returnValue = "";
       renaming.showModal();
@@ -136,7 +152,7 @@ export function mount(root, { send, mirror, t }) {
     toDelete.onclick = () => {
       question.textContent = t("shelf.delete_title", { title: each.title });
       deleting.onclose = () => {
-        if (deleting.returnValue === "delete") ask("delete", { id: each.id });
+        if (deleting.returnValue === "delete") ask("delete", { id: each.id }, t("shelf.deleted"));
       };
       deleting.returnValue = "";
       deleting.showModal();
@@ -203,7 +219,7 @@ export function mount(root, { send, mirror, t }) {
     if (each.error) {
       const target = each.id.replace(/^youtube:/, "");
       const retry = made("button", "retry", t("shelf.retry"));
-      retry.addEventListener("click", () => ask("save", { query: target, title: each.label }));
+      retry.addEventListener("click", () => ask("save", { query: target, title: each.label }, t("save.started")));
       li.append(made("p", "error", said(each.error)), retry);
     }
     return li;

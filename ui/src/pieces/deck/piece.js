@@ -1,4 +1,4 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
@@ -48,9 +48,13 @@ export function elsewhere(target) {
   return field !== null && !UNTYPED.includes(field.type);
 }
 
-/** @param {Reply} reply */
-function told(reply) {
+/**
+ * @param {Reply} reply
+ * @param {string} [done]
+ */
+function told(reply, done = "") {
   if (!reply.ok) notice(reply.error);
+  else if (done) noticeDone(done);
 }
 
 /**
@@ -172,7 +176,7 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
-  save.addEventListener("click", () => send("save", saveArgs(save)).then(told));
+  save.addEventListener("click", () => send("save", saveArgs(save)).then((reply) => told(reply, t("save.started"))));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });

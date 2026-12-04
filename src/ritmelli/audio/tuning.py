@@ -31,6 +31,15 @@ VOICE_ALIVE_S = Constant(
     why="The microphone the app opens already carries the music while the filter runs.",
 )
 AHEAD = Constant(200, "blocks", why="About 2 s of a file decoded ahead of the sound.")
+SWAP_BEFORE_END_S = Constant(
+    2.0, "s", why="Closer to the end of the track, v0.7.0 let its stream end it."
+)
+SWAP_PREROLL_S = Constant(
+    1.0, "s", why="Past a seek, the decoder matched a read from 0 within 0.65 s."
+)
+SWAP_WINDOW = Constant(
+    4800, "frames", why="ffmpeg's -ss starts an Opus WebM up to 1009 frames early."
+)
 STREAM_AHEAD = Constant(
     3000, "blocks", why="About 30 s of a stream: it outlasts a freeze and a reconnect."
 )
@@ -39,6 +48,11 @@ SPLICE_BLOCKS = Constant(
     "blocks",
     why="The next track decodes 75 s ahead, and slowed by the most it is stretched it plays for up to 79 s.",
 )
+NEXT_AHEAD = Constant(
+    7500, "blocks", why="The start of the next track is measured and stretched in it."
+)
+NEXT_MIN = Constant(1000, "blocks", why="10 s of the next track do with the end near.")
+NEXT_SOON_S = Constant(20.0, "s", why="So a slow stream does not hold up the handover.")
 WAVE_STEP_S = Constant(
     1 / 30,
     "s",

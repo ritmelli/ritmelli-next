@@ -1,5 +1,6 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { said } from "../../texts.js";
+import { noticeQueued } from "../queue/queued.js";
 import { paintSave, saveButton, videoOf } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -46,9 +47,13 @@ function made(tag, name, text = "") {
   return Object.assign(document.createElement(tag), { className: name, textContent: text });
 }
 
-/** @param {Reply} reply */
-function told(reply) {
+/**
+ * @param {Reply} reply
+ * @param {string} [done]
+ */
+function told(reply, done = "") {
   if (!reply.ok) notice(reply.error);
+  else if (done) noticeDone(done);
 }
 
 /**
@@ -207,8 +212,10 @@ export function mount(root, { send, mirror, t }) {
     line.setAttribute("aria-label", t("search.result.play", { title }));
     queue.setAttribute("aria-label", t("search.result.queue", { title }));
     line.addEventListener("click", () => send("play_now", about).then(told));
-    save.addEventListener("click", () => send("save", kept).then(told));
-    queue.addEventListener("click", () => send("enqueue", about).then(told));
+    save.addEventListener("click", () => send("save", kept).then((reply) => told(reply, t("save.started"))));
+    queue.addEventListener("click", () => {
+      send("enqueue", about).then((reply) => noticeQueued(reply, title, false, { mirror, t }));
+    });
     li.append(save, queue);
     return li;
   }
@@ -234,6 +241,10 @@ export function mount(root, { send, mirror, t }) {
     if (!text) input.focus();
     else if (fresh(text)) look(text);
   });
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || document.activeElement !== input) return;
+    if (!pick("form").contains(/** @type {Node} */ (event.target))) input.blur();
+  }, true);
   input.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();
   });

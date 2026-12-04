@@ -15,6 +15,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import ritmelli
+import ritmelli.ports.voice_changer.child
 import ritmelli.sources.child
 import ritmelli.transports.mock
 import ritmelli.transports.run
@@ -120,6 +121,7 @@ MODES: dict[str, Callable[[Sequence[str]], int]] = {
     "--mock": ritmelli.transports.mock.main,
     "--run": ritmelli.transports.run.main,
     "--source": ritmelli.sources.child.main,
+    "--voice-changer": ritmelli.ports.voice_changer.child.main,
     UPDATE_MODE: update,
     MIC_MODE: mic_setup.main,
 }

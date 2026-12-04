@@ -1,6 +1,6 @@
 import { notice } from "../../notice.js";
 import * as pixel from "../../pixel/engine.js";
-import { mixer } from "../../pixel/sheets/mix.js";
+import { dressMeters, mixer } from "../../pixel/sheets/mix.js";
 import { clock, crossed, position, since } from "../deck/air.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -80,6 +80,7 @@ export function mount(root, { send, mirror, t }) {
   let falling = 0;
   let live = false;
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
+  if (root.closest(".receiver")) dressMeters(root, LEVELS.map((key) => t(`mix.meter.${key}`)));
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
   const crossfader = /** @type {HTMLElement} */ (root.querySelector(".crossfader"));

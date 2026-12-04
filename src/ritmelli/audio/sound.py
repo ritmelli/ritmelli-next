@@ -17,26 +17,35 @@ from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
 from ritmelli.audio.core.mixer import Mixer, Out, Slots
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.device import Device
+from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import (
     Claims,
     Decoder,
     Feed,
     Feeder,
+    Kept,
     OpenDecoder,
     QuickSoundBank,
 )
+from ritmelli.audio.loudness.meter import gain_db
 from ritmelli.audio.messages import (
     BLOCK,
     RATE,
     AudioCommand,
     AudioEvent,
     DryOut,
+    HandedOver,
     Loop,
     QuickSoundDone,
     QuickSoundPlay,
     RingFailed,
+    SpliceDone,
+    StartTransition,
+    TransitionLate,
 )
 from ritmelli.audio.ring import Chain, Lap, Ring, loop
+from ritmelli.audio.transition.levels import second
+from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
@@ -47,6 +56,9 @@ from ritmelli.audio.tuning import (
     LIMIT_AHEAD,
     LIMIT_RELEASE_S,
     M1_LOG_BYTES,
+    NEXT_AHEAD,
+    NEXT_MIN,
+    NEXT_SOON_S,
     PUMP_HZ,
     QUICK_SOUND_CACHE,
     QUICK_SOUND_CACHE_MB,
@@ -61,6 +73,10 @@ from ritmelli.audio.tuning import (
 from ritmelli.audio.waveform import Done, columns
 
 BLOCKS_AN_HOUR = 3600 * RATE // BLOCK
+
+type Prepare = tuple[
+    Feed, tuple[float | None, float | None], Callable[[Planned | Plan], None]
+]
 
 
 class Metered(Mixer):
@@ -94,6 +110,10 @@ class Metered(Mixer):
             self.blocks_played += 1
         self._publish()
         return out
+
+    @property
+    def auto_gain(self) -> bool:
+        return self._auto_gain
 
     def state(self) -> str:
         loaded = self._loaded[self.on_air]
@@ -134,7 +154,7 @@ class Sound:
         on_event: Callable[[AudioEvent], None],
         m1_log: Path | None,
     ) -> None:
-        decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
+        decks = self._decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._feeders = [
@@ -161,6 +181,11 @@ class Sound:
         self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
         self._asked, self._asking = deque[tuple[str, Done]](), Condition()
         self._drawing: Decoder | None = None
+        self._planning = Condition()
+        self._preparing: Prepare | None = None
+        self._answered: Prepare | None = None
+        self._next: int | None = None
+        self._armed: StartTransition | None = None
         self._threads = [
             Thread(target=body, name=f"ritmelli-{name}", daemon=True)
             for name, body in (
@@ -169,6 +194,7 @@ class Sound:
                 ("feeder-1", partial(self._feeders[1].run, self._running)),
                 ("pump", self._pump),
                 ("waveform", self._draw),
+                ("planner", self._plan),
             )
         ]
 
@@ -184,6 +210,8 @@ class Sound:
             waiting = [*self._asked]
             self._asked.clear()
             self._asking.notify()
+        with self._planning:
+            self._planning.notify()
         drawing = self._drawing
         if drawing is not None:
             drawing.close()
@@ -205,6 +233,10 @@ class Sound:
         self._deck_holds(deck, ())
         self._feeders[deck].halt()
 
+    def swap(self, deck: int, feed: Feed, before: float) -> None:
+        self._deck_holds(deck, (feed.stream,))
+        self._feeders[deck].swap(feed, before)
+
     def set_repeat(self, deck: int, on: bool) -> None:
         self._feeders[deck].set_repeat(on)
         self.send(Loop(on))
@@ -223,6 +255,26 @@ class Sound:
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:
         self.bank.load(token, stream, seconds)
         self.send(QuickSoundPlay(token, token))
+
+    def prepare(
+        self,
+        feed: Feed,
+        lufs: tuple[float | None, float | None],
+        done: Callable[[Planned | Plan], None],
+    ) -> None:
+        with self._planning:
+            self._preparing = (feed, lufs, done)
+            self._planning.notify()
+
+    def arm(self, start: StartTransition) -> None:
+        self._armed = start
+        self._feeders[start.in_deck].cue(start.in_generation, start.in_from_block)
+        self.send(start)
+
+    def drop(self) -> None:
+        self._preparing = None
+        if self._next is not None:
+            self.halt(self._next)
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
@@ -281,6 +333,76 @@ class Sound:
             decoder.close()
         return np.concatenate(pieces)
 
+    def _plan(self) -> None:
+        for prepare, out, into in iter(self._begun, None):
+            with self._planning:
+                while (both := self._both(out, into)) is None and self._wanted(prepare):
+                    self._planning.wait(BLOCK / RATE)
+            planned = None if both is None else self._planned(prepare, *both)
+            if planned is not None and self._preparing is prepare:
+                self._answered, self._next = prepare, into
+                prepare[2](planned)
+            else:
+                self.halt(into)
+
+    def _begun(self) -> tuple[Prepare, int, int] | None:
+        with self._planning:
+            self._planning.wait_for(self._startable)
+            prepare = self._preparing if self._running() else None
+            if prepare is None:
+                return None
+            out = self._mixer.on_air
+            into = 1 - out
+            self._deck_holds(into, (prepare[0].stream,))
+            self._feeders[into].prepare(prepare[0], int(NEXT_AHEAD))
+            self._feeders[out].keep(self._decks[out].generation)
+            return prepare, out, into
+
+    def _startable(self) -> bool:
+        free = self._preparing not in (None, self._answered) and self._armed is None
+        return free or not self._running()
+
+    def _wanted(self, prepare: Prepare) -> bool:
+        return self._running() and self._preparing is prepare
+
+    def _both(self, out: int, into: int) -> tuple[Kept, Kept] | None:
+        a, b = self._feeders[out].kept(), self._feeders[into].kept()
+        return (
+            (a, b)
+            if a is not None and a.ended and b is not None and self._enough(a, b)
+            else None
+        )
+
+    def _enough(self, out: Kept, into: Kept) -> bool:
+        left = second(out, len(out.blocks)) - self._mixer.seconds
+        soon = left < NEXT_SOON_S and len(into.blocks) >= NEXT_MIN
+        return into.ended or len(into.blocks) >= NEXT_AHEAD or soon
+
+    def _planned(self, prepare: Prepare, out: Kept, into: Kept) -> Planned | Plan:
+        out_db, in_db = map(self._db, prepare[1], (out, into))
+        splice, generation = self._mixer.splice, prepare[0].generation
+        return plan(out, out_db, into, in_db, splice, generation)
+
+    def _db(self, lufs: float | None, kept: Kept) -> float:
+        measured = kept.lufs if lufs is None else lufs
+        if measured is None or not self._mixer.auto_gain:
+            return 0.0
+        return gain_db(measured)
+
+    def _follow(self, event: AudioEvent) -> None:
+        with self._planning:
+            match event, self._armed:
+                case HandedOver(), StartTransition(out_deck=out):
+                    self.halt(out)
+                    self._next = None
+                case SpliceDone() | TransitionLate(), StartTransition():
+                    if self._next is not None:
+                        self.halt(self._next)
+                    self._armed = None
+                    self._planning.notify()
+                case _:
+                    pass
+
     def _play(self) -> None:
         undo = self._enter_realtime()
         try:
@@ -309,6 +431,7 @@ class Sound:
                         self._m1_log, {"event": type(event).__name__, **asdict(event)}
                     )
                 self._on_event(event)
+                self._follow(event)
             for released in self._claims.released():
                 self._on_event(released)
             hour = self._hour.ended(self._mixer.blocks_played)

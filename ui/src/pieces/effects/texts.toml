@@ -6,6 +6,10 @@ pt = "Efeitos de voz"
 en = "No effect"
 pt = "Sem efeito"
 
+["effects.delay"]
+en = "{ms} ms delay"
+pt = "atraso de {ms} ms"
+
 ["effect.group.radio"]
 en = "Radio and speakers"
 pt = "Rádio e alto-falantes"

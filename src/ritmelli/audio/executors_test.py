@@ -11,6 +11,7 @@ RAIL_OF = {
     effects.SeekDeck: "sound",
     effects.ReadPosition: "sound",
     effects.RepeatDeck: "sound",
+    effects.SwapStream: "sound",
     effects.MarkDeck: "sound",
     effects.SendVoicePreset: "sound",
     effects.DrawWaveform: "general",
