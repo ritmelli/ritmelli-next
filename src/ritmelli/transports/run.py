@@ -105,6 +105,7 @@ def voices_folder() -> Path:
 
 
 def pedal_of(manifest: VoiceManifest, voices: Path, /) -> Pedal | None:
+    blocker = None
     if not graphics.cards():
         blocker = "no graphics card for DirectML"
     elif lacking := voice_manifest.missing(manifest, voices):
@@ -112,10 +113,10 @@ def pedal_of(manifest: VoiceManifest, voices: Path, /) -> Pedal | None:
             f"{len(lacking)} of the voice files missing or of another size"
             f" in {voices}, the first {lacking[0]}"
         )
-    else:
-        return Pedal(tuple(voice.id for voice in manifest.voices))
-    print(f"voice changer pedal off: {blocker}", file=sys.stderr)
-    return None
+    if blocker is not None:
+        print(f"voice changer pedal off: {blocker}", file=sys.stderr)
+        return None
+    return Pedal(tuple(voice.id for voice in manifest.voices))
 
 
 def offered(voice: VoiceState, layout: Path, /) -> VoiceState:

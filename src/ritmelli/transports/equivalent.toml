@@ -1,5 +1,0 @@
-[[mutant]]
-file = "src/ritmelli/transports/run.py"
-function = "pedal_of"
-change = "return None -> pass"
-why = "Falling off the end gives None as well. The line is there for RET503 of ruff, since the function also returns a pedal."
