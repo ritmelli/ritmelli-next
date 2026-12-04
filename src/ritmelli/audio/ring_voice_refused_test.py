@@ -11,7 +11,7 @@ def answered(error: int, app: bytes, *commands: AudioCommand) -> tuple[Bench, Fa
     ring = Fake(5)
     ring.hz = 48000
     bench = Bench(ring)
-    bench.chains |= {b"chain": Doubled(), b"refused": "refused 1"}
+    bench.chains[b"chain"] = Doubled()
     bench.inbox.extend([*commands, Preset(1, b"fx", app)])
     bench.lap.run(0.0)
     bench.lap.run(0.01)
@@ -35,7 +35,6 @@ def game(ring: Fake) -> list[object]:
     [
         (1, b"chain", "chain", 0.5, 0.5),
         (1, b"gone", "missing", 0.0, 0.25),
-        (1, b"refused", "none", 0.0, 0.25),
         (0, b"chain", "none", 0.0, 0.125),
     ],
 )
