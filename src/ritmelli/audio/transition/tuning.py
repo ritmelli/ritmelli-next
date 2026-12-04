@@ -23,3 +23,8 @@ LOW_DB = Constant(
 HEADROOM_S = Constant(
     0.3, "s", why="A plan comes in only while its handover is still this far ahead."
 )
+LEVELS_MAX = Constant(
+    9000,
+    "blocks",
+    why="90 s, more than the next track decodes ahead: with less, its start fell out of the levels and it came in late.",
+)
