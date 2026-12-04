@@ -2,5 +2,5 @@
   "caught": [
     {"file": "src/ritmelli/features/voice/on_voice_changer_failed_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-04T14:59:22+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "a025b2f699a46b5a23a0319fc96d0aeb439a57e8a4452a574531f6d5ecb16abf"
+  "fingerprint": "006ac17fdfe5106352f9eb7a1fd63bcc784dd19b420031b1657792fa4bf46c2f"
 }
