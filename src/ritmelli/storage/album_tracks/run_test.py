@@ -42,7 +42,7 @@ def test_the_old_and_the_new_file_open_together_and_a_save_writes_the_new_one(
     found = (OPENED[0], VideoAlbumTrack("youtube:fixture0012", SONG))
     assert (state[AutoplayState].looked_up, notes) == (found, ())
 
-    later = (*found, VideoAlbumTrack("youtube:fixture0016", SONG))
+    later = (*found, VideoAlbumTrack("youtube:fixture0016", None))
     run.save_album_tracks(SaveAlbumTracks(later), list[Event]().append)
     again, _ = run.opened(tmp_path, State())
     assert again[AutoplayState].looked_up == later
