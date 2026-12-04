@@ -14,6 +14,9 @@ def sosfilt(
 def butter(
     N: int, Wn: float | list[float], btype: str, *, output: Literal["sos"], fs: float
 ) -> NDArray[np.float64]: ...
+def correlate(
+    in1: NDArray[np.float32], in2: NDArray[np.float32], mode: str
+) -> NDArray[np.float32]: ...
 def kaiser_beta(a: float) -> float: ...
 def firwin(
     numtaps: int, cutoff: float, *, window: tuple[str, float]
