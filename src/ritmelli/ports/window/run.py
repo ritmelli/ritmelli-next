@@ -23,6 +23,7 @@ WEBVIEW2 = (
     "{0D50BFEC-CD6A-4F9A-964C-C7416E3ACB10}",
     "{65C35B14-6C1D-4122-AC46-7148CC9D6497}",
 )
+WEBVIEW2_DATA = "janela"
 SIZE = (1280, 820)
 SMALLEST = (720, 540)
 TITLE_BAR_MIDDLE = 20
@@ -101,7 +102,9 @@ def show(url: str, title: str, folder: Path, /) -> None:
         folder, place if place["maximized"] else _now(window)
     )
     window.events.closed += windows.clear
-    webview.start(gui="edgechromium", private_mode=True)
+    webview.start(
+        gui="edgechromium", private_mode=False, storage_path=str(folder / WEBVIEW2_DATA)
+    )
 
 
 @runs(RaiseWindow, rail="general")
