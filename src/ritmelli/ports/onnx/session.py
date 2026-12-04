@@ -49,3 +49,14 @@ def on_card(path: Path, fixed: bool) -> Session:
         raise NotOnTheCard(f"{path.name} opened on {provider}")
     opened.disable_fallback()
     return Session(opened)
+
+
+def on_cpu(path: Path, intra: int, inter: int) -> Session | None:
+    if not path.exists():
+        return None
+    chosen = options(path, fixed=False)
+    chosen.enable_cpu_mem_arena = False
+    chosen.intra_op_num_threads = intra
+    chosen.inter_op_num_threads = inter
+    chosen.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return Session(onnxruntime.InferenceSession(path, chosen, providers=[CPU_PROVIDER]))

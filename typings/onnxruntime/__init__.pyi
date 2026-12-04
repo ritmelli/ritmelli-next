@@ -8,12 +8,17 @@ class GraphOptimizationLevel:
     ORT_DISABLE_ALL: GraphOptimizationLevel
 
 class SessionOptions:
+    enable_cpu_mem_arena: bool
     enable_mem_pattern: bool
     graph_optimization_level: GraphOptimizationLevel
+    inter_op_num_threads: int
+    intra_op_num_threads: int
     log_severity_level: int
     def add_free_dimension_override_by_name(
         self, dim_name: str, dim_value: int
     ) -> None: ...
+    def add_session_config_entry(self, config_key: str, config_value: str) -> None: ...
+    def get_session_config_entry(self, config_key: str) -> str: ...
 
 class NodeArg:
     name: str

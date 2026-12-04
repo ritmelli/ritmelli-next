@@ -3,3 +3,9 @@ file = "src/ritmelli/audio/beat/period.py"
 function = "agrees"
 change = "min((abs(a / b * m - 1) for m in (0.5, 1.0, 2.0))) <= AGREE -> min((abs(a / b * m - 1) for m in (0.5, 1.0, 2.0))) < AGREE"
 why = "Only a ratio y with abs(y - 1) equal to AGREE tells them apart, and neither 1 + AGREE nor 1 - AGREE is a double, so no ratio lands there."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/downbeat.py"
+function = "_hz"
+change = "mel >= KNEE_MEL -> mel > KNEE_MEL"
+why = "Only a point at exactly KNEE_MEL tells them apart, and no point of the bank lands there."

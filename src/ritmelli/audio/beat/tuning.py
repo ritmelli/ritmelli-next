@@ -12,3 +12,6 @@ KICK_HZ = Constant(150.0, "Hz", why="The kick band, which tells beat from offbea
 NEAR = Constant(0.125, "periods", why="How far a short stretch moves a long grid.")
 SNARE_LOW_HZ = Constant(1500.0, "Hz", why="The snare and the clap start here.")
 SNARE_HIGH_HZ = Constant(5000.0, "Hz", why="The snare and the clap end here.")
+MODEL_FRAMES_PER_S = Constant(
+    50, "frames/s", why="The frame rate the downbeat model was trained on."
+)
