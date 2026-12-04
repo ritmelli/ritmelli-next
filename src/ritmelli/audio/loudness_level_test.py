@@ -9,6 +9,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Feed, Feeder
 from ritmelli.audio.feeder_test import Frozen, Tape, feeding, opener
 from ritmelli.audio.loudness.meter_test import tone
@@ -108,7 +109,7 @@ class EndsAsItIsTaken(Deck):
 def test_a_measure_goes_out_once_and_a_whole_one_before_its_end() -> None:
     deck, outbox = EndsAsItIsTaken(2), deque[AudioEvent]()
     inbox = deque[AudioCommand]([Load(token=7, deck=0, generation=2, seconds=0.0)])
-    mixer = Mixer([deck], Levels(0.5), inbox, outbox, {}, *TUNING)
+    mixer = Mixer([deck], Splice(0), Levels(0.5), inbox, outbox, {}, *TUNING)
     mixer.render()
     assert deck.put(2, np.zeros((480, 2), np.float32))
     mixer.render()

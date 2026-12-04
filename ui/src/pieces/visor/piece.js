@@ -1,5 +1,6 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
+import { dress } from "../../pixel/sheets/visor.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Brush } from "../../pixel/engine.js" */
@@ -230,4 +231,5 @@ export function mount(root, { send, mirror }) {
   root.addEventListener("pointercancel", drop);
   mirror.subscribe(sync);
   sync();
+  dress(root, mirror);
 }
