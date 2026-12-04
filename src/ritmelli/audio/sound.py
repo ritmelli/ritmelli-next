@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from functools import partial
 from pathlib import Path
-from threading import Condition, Event, Thread
+from threading import Condition, Event, Lock, Thread
 
 import numpy as np
 from numpy.typing import NDArray
@@ -33,6 +33,7 @@ from ritmelli.audio.messages import (
     RATE,
     AudioCommand,
     AudioEvent,
+    CancelTransition,
     DryOut,
     HandedOver,
     Loop,
@@ -157,6 +158,7 @@ class Sound:
         decks = self._decks = (Deck(int(STREAM_AHEAD)), Deck(int(STREAM_AHEAD)))
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
+        self._holding = Lock()
         self._feeders = [
             Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD)) for deck in decks
         ]
@@ -273,18 +275,22 @@ class Sound:
 
     def drop(self) -> None:
         self._preparing = None
-        if self._next is not None:
+        armed = self._armed
+        if armed is not None:
+            self.send(CancelTransition(armed.token))
+        elif self._next is not None:
             self.halt(self._next)
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
 
     def _deck_holds(self, deck: int, streams: tuple[str, ...]) -> None:
-        for stream in streams:
-            self._claims.hold(stream)
-        for stream in self._on_deck[deck]:
-            self._claims.drop(stream)
-        self._on_deck[deck] = streams
+        with self._holding:
+            for stream in streams:
+                self._claims.hold(stream)
+            for stream in self._on_deck[deck]:
+                self._claims.drop(stream)
+            self._on_deck[deck] = streams
 
     def _running(self) -> bool:
         return not self._stopped.is_set()
@@ -347,10 +353,12 @@ class Sound:
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
         with self._planning:
-            self._planning.wait_for(self._startable)
-            prepare = self._preparing if self._running() else None
-            if prepare is None:
-                return None
+            prepare: Prepare | None = None
+            while prepare is None:
+                self._planning.wait_for(self._startable)
+                if not self._running():
+                    return None
+                prepare = self._preparing
             out = self._mixer.on_air
             into = 1 - out
             self._deck_holds(into, (prepare[0].stream,))

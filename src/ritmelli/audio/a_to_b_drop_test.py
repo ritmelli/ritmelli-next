@@ -1,0 +1,180 @@
+import threading
+from collections.abc import Callable
+from typing import override
+
+import pytest
+
+from ritmelli.audio import messages
+from ritmelli.audio.a_to_b_test import Told, next_track, rigged, started
+from ritmelli.audio.core.splice import Splice
+from ritmelli.audio.effects import Plan
+from ritmelli.audio.feeder import Claims, Kept
+from ritmelli.audio.feeder_test import Tape, music, opener
+from ritmelli.audio.ring_test import text as text
+from ritmelli.audio.transition.planner import Planned, plan
+from ritmelli.audio.transition.planner_test import volume
+
+pytestmark = pytest.mark.filterwarnings(
+    "error::pytest.PytestUnhandledThreadExceptionWarning"
+)
+
+
+class Watched(Told):
+    def __init__(self, b: Tape) -> None:
+        super().__init__()
+        self.b, self.open_at_splice_done = b, list[bool]()
+
+    @override
+    def __call__(self, said: object) -> None:
+        if isinstance(said, messages.SpliceDone):
+            self.open_at_splice_done.append(not self.b.closed.is_set())
+        super().__call__(said)
+
+
+class Meeting(threading.Condition):
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        super().__init__()
+        self.drop: Callable[[], None] | None = None
+        self.steps, self.dropped, met = list[str](), list[str](), self
+
+        class Holding:
+            def __init__(self) -> None:
+                self.lock = threading.Lock()
+
+            def __enter__(self) -> None:
+                if threading.current_thread().name == "dropper":
+                    met.step("blocked")
+                self.lock.acquire()
+
+            def __exit__(self, *_: object) -> None:
+                self.lock.release()
+
+        class Raced(Claims):
+            @override
+            def drop(self, stream: str) -> None:
+                name = threading.current_thread().name
+                if name == "dropper":
+                    met.dropped.append(stream)
+                if name == "ritmelli-planner" and stream == "b.webm":
+                    met.meet()
+                super().drop(stream)
+
+        monkeypatch.setattr("ritmelli.audio.sound.Lock", Holding)
+        monkeypatch.setattr("ritmelli.audio.sound.Claims", Raced)
+
+    def meet(self) -> None:
+        drop, self.drop = self.drop, None
+        if drop is not None:
+            threading.Thread(target=self._drop, args=(drop,), name="dropper").start()
+            assert self.until("blocked", "dropped")
+
+    def _drop(self, drop: Callable[[], None]) -> None:
+        drop()
+        self.step("dropped")
+
+    def step(self, name: str) -> None:
+        with self:
+            self.steps.append(name)
+            self.notify_all()
+
+    def until(self, *names: str) -> bool:
+        with self:
+            return self.wait_for(lambda: any(name in self.steps for name in names), 1)
+
+
+def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told, ends = Told(), list[tuple[int, int]]()
+
+    def kept_end(
+        out: Kept, out_db: float, into: Kept, in_db: float, splice: Splice, gen: int
+    ) -> Planned | Plan:
+        ends.append((out.first, len(out.blocks)))
+        return plan(out, out_db, into, in_db, splice, gen)
+
+    monkeypatch.setattr("ritmelli.audio.sound.plan", kept_end)
+    a = Tape(music(*[0.25] * 400), None)
+    b, c = (Tape(music(*[0.25] * 100), None) for _ in range(2))
+    with rigged(text, told, opener(a, b, c)) as (sound, _):
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert told.wait(Planned)
+        sound.drop()
+        sound.send(messages.NotifyAt(5, 0, 61.0))
+        sound.send(messages.Continue(6, 0))
+        assert told.wait(messages.ReachedMark)
+        sound.prepare(next_track(3, "c.webm"), (None, None), told)
+        assert len(told.wait(Planned, 2)) == 2
+    assert ends == [(0, 400)] * 2
+
+
+def test_a_drop_with_the_transition_armed_cancels_it_and_lets_b_go_at_its_splice_done(
+    text: str,
+) -> None:
+    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 3000), None)
+    told = Watched(b)
+    with rigged(text, told, opener(a, b)) as (sound, _):
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        [planned] = told.wait(Planned)
+        sound.arm(started(planned, 2))
+        sound.drop()
+        told.wait(messages.Released)
+    [done] = told.of(messages.SpliceDone)
+    assert (done.token, done.whole, told.open_at_splice_done) == (3, False, [True])
+    assert told.of(messages.Released) == [messages.Released("b.webm")]
+
+
+def test_a_prepare_asked_with_the_transition_armed_waits_for_the_splice_and_plans_out_of_b(
+    text: str,
+) -> None:
+    told, a = Told(), Tape(music(*[0.25] * 400), None)
+    b, c = Tape(music(*[0.25] * 3000), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b, c)) as (sound, _):
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        [planned] = told.wait(Planned)
+        sound.arm(started(planned, 2))
+        sound.prepare(next_track(3, "c.webm"), (None, None), told)
+        sound.send(messages.Continue(6, 0))
+        [_, following] = told.wait(Planned, 2)
+    assert told.index(told.of(messages.SpliceDone)[0]) < told.index(following)
+    assert following == Planned(2975, 2945, 25, 0.25, 0.0, volume(29.75, 0.0, 0.25))
+
+
+def test_a_drop_as_the_planner_wakes_leaves_it_waiting_for_the_next_prepare(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told, drops, dropped = Told(), list[Callable[[], None]](), threading.Event()
+
+    class Woken(threading.Condition):
+        @override
+        def wait_for[T](
+            self, predicate: Callable[[], T], timeout: float | None = None
+        ) -> T:
+            woke = super().wait_for(predicate, timeout)
+            if drops and threading.current_thread().name == "ritmelli-planner":
+                drops.pop()()
+                dropped.set()
+            return woke
+
+    monkeypatch.setattr("ritmelli.audio.sound.Condition", Woken)
+    a, c = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, c)) as (sound, _):
+        drops.append(sound.drop)
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert dropped.wait(1)
+        sound.prepare(next_track(3, "c.webm"), (None, None), told)
+        assert len(told.wait(Planned)) == 1
+
+
+def test_a_drop_as_the_planner_takes_the_next_deck_lets_go_of_c_and_not_of_b_again(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told, met, a = Told(), Meeting(monkeypatch), Tape(music(*[0.25] * 400), None)
+    b, c = Tape(music(*[0.25] * 100), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b, c)) as (sound, _):
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert told.wait(Planned)
+        met.drop = sound.drop
+        sound.prepare(next_track(3, "c.webm"), (None, None), told)
+        assert met.until("dropped")
+    assert met.dropped == ["c.webm"]
