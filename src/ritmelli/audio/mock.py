@@ -130,7 +130,7 @@ def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
 
 @runs(SendVoicePreset, rail="sound")
 def send_voice_preset(effect: SendVoicePreset, emit: Emit, /) -> None:
-    emit(VoicePresetTaken(effect, 0))
+    emit(VoicePresetTaken(effect, 0, "none"))
 
 
 @runs(DrawWaveform, rail="general")

@@ -2,5 +2,5 @@
   "caught": [
     {"file": "src/ritmelli/audio/run_level_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-04T01:27:01+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "6b3bade8e3282b5e1b6360d7e795d3ed957c8fd48d76a5c67937ac8c5face60d"
+  "fingerprint": "f40fc5e4c8b522d1bc9b5660288e77356070c5980a55aca6df3c22d386887ccc"
 }

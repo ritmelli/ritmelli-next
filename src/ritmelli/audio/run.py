@@ -203,7 +203,7 @@ def on_event(event: AudioEvent) -> None:
         case ReachedMark():
             attached.post(DeckMarked(attached.marks.pop(event.token), event.frame))
         case PresetTaken() if (sent := attached.presets.get(event.token)) is not None:
-            attached.post(VoicePresetTaken(sent, event.error))
+            attached.post(VoicePresetTaken(sent, event.error, event.by_app))
         case MicRate():
             attached.post(MicRateChanged(event.hz))
         case ReadersChanged():
@@ -317,7 +317,7 @@ def send_voice_preset(effect: SendVoicePreset, _emit: Emit, /) -> None:
     attached = _sound()
     token = next(attached.tokens)
     attached.presets = {token: effect}
-    attached.sound.send(Preset(token, effect.data))
+    attached.sound.send(Preset(token, effect.data, effect.app))
 
 
 @runs(DrawWaveform, rail="general")
