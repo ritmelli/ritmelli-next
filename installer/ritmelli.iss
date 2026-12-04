@@ -4,6 +4,10 @@
 ; the shortcut and the five RunOnceId are those v0.7.0 left on each PC: with the same ones,
 ; this setup updates v0.7.0 in place and its uninstaller undoes both.
 
+; the megabytes and the list of the voice files, VoicesMB and VoicesList: voices.py writes
+; them from the voice manifest next to the frozen folder, with the license of the voices
+#include App + "\..\voices.iss"
+
 [Setup]
 AppId={{320EB2BD-48BC-420D-8F52-C22F644E47D4}
 AppName=Ritmelli
@@ -46,9 +50,16 @@ WizardImageFile=wizard-large-164.png,wizard-large-328.png
 ChangesAssociations=yes
 
 [Languages]
-; the license on an information page: the GPLv3 needs no accepting
-Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "license-en.txt"
-Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; InfoBeforeFile: "license-pt.txt"
+; the license of Ritmelli on an information page: the GPLv3 needs no accepting. The
+; license of the voices asks for it, on the license page
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "license-en.txt"; LicenseFile: "{#App}\..\voices-license.txt"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; InfoBeforeFile: "license-pt.txt"; LicenseFile: "{#App}\..\voices-license.txt"
+
+[Messages]
+pt.WizardLicense=Licença das vozes
+en.WizardLicense=Voices License
+pt.LicenseLabel3=O pedal de troca de voz usa vozes que vêm do GitHub (cerca de {#VoicesMB} MB). Elas têm uma licença própria, separada da do Ritmelli. Aceite-a para continuar.
+en.LicenseLabel3=The voice changer pedal uses voices that come from GitHub (about {#VoicesMB} MB). They have their own license, separate from Ritmelli's. The Portuguese text is the binding one, and the English translation follows it. Accept it to continue.
 
 [CustomMessages]
 pt.Open=Abrir o Ritmelli
