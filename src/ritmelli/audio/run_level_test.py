@@ -3,9 +3,14 @@ import pytest
 from ritmelli.audio import run
 from ritmelli.audio.effects import (
     DeckEnded,
+    DeckPaused,
+    DeckResumed,
     DeckStarted,
+    GainAimed,
     LoadDeck,
     LoudnessMeasured,
+    PauseDeck,
+    ResumeDeck,
     SeekDeck,
     SetAutoLevel,
 )
@@ -81,8 +86,11 @@ def test_a_late_measure_of_the_first_track_moves_neither_gain_nor_events() -> No
     assert (quiet, loud, late) == pytest.approx((lifted, lowered, lowered))
     assert bench.posted == [
         DeckStarted(QUIET, BLOCK, 0.0),
+        GainAimed(QUIET, 9.0),
         DeckStarted(LOUD, 3 * BLOCK, 0.0),
+        GainAimed(LOUD, -6.0),
         LoudnessMeasured(LOUD, -5.5),
+        GainAimed(LOUD, -5.5),
     ]
 
 
@@ -97,7 +105,33 @@ def test_a_whole_measure_in_the_block_of_the_end_comes_out_before_the_end() -> N
     assert bench.posted == [
         DeckStarted(NEW, BLOCK, 0.0),
         LoudnessMeasured(NEW, -14.0),
+        GainAimed(NEW, 3.0),
         DeckEnded(NEW, 2 * BLOCK, BLOCK / RATE),
+    ]
+
+
+def test_a_measure_before_the_start_comes_after_it_and_one_after_it_at_once() -> None:
+    bench = Bench()
+    run.load_deck(QUIET, bench.posted.append)
+    bench.turn()
+    bench.turn(0.25)
+    run.load_deck(NEW, bench.posted.append)
+    run.pause_deck(paused := PauseDeck(), bench.posted.append)
+    bench.turn()
+    bench.parts.deck.measured(2, -14.0, 3.0, False)
+    bench.turn(0.25)
+    run.resume_deck(resumed := ResumeDeck(), bench.posted.append)
+    bench.turn()
+    bench.parts.deck.measured(2, -12.0, 1.0, False)
+    bench.turn(0.25)
+    assert bench.posted == [
+        DeckStarted(QUIET, BLOCK, 0.0),
+        GainAimed(QUIET, 9.0),
+        DeckPaused(paused, 2 * BLOCK, 0.0),
+        DeckResumed(resumed, 4 * BLOCK, 0.0),
+        DeckStarted(NEW, 4 * BLOCK, 0.0),
+        GainAimed(NEW, 3.0),
+        GainAimed(NEW, 1.0),
     ]
 
 
