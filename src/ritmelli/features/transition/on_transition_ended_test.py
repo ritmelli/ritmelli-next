@@ -53,7 +53,7 @@ def test_a_splice_cut_by_a_jump_keeps_the_anchor_of_the_jump_and_marks() -> None
 def test_out_of_the_overlap_only_the_armed_transition_leaves(
     deck: PlaybackState, stage: Literal["waiting", "idle"], event: TransitionEnded
 ) -> None:
-    left = TransitionState(stage=stage, armed=TWO_ARMED)
+    left = TransitionState(done=PLAN, stage=stage, armed=TWO_ARMED)
     state = State().put(deck).put(left)
     assert transition_ended(state, event) == Outcome(
         state.put(replace(left, armed=None))
