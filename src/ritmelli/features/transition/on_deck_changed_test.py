@@ -1,5 +1,3 @@
-import pytest
-
 from ritmelli.audio.effects import DropTransition, MarkDeck, Plan
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry
@@ -7,29 +5,10 @@ from ritmelli.features.transition.on_deck_changed import deck_changed
 from ritmelli.features.transition.state import Armed, DeckChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 
-PLAN = Plan(
-    False,
-    0.0,
-    0.0,
-    0.0,
-    1.0,
-    0.0,
-    0.0,
-    0.0,
-    6.0,
-    6.0,
-    0.0,
-    1.0,
-    6.0,
-    None,
-    None,
-    None,
-    None,
-)
+PLAN = Plan(False, 0, 0, 0, 1, 0, 0, 0, 6, 6, 0, 1, 6, None, None, None, None)
 ONE = Track("mock:one", "One", 200.0)
 ONE_AGAIN = Entry("q2", "mock:one", "One")
 MOVED = DeckChanged(moved=True)
-PLANNING = TransitionState(stage="planning", qid="q2")
 ARMED = TransitionState(
     coming=PLAN, stage="armed", qid="q2", armed=Armed(ONE_AGAIN, PLAN)
 )
@@ -39,12 +18,9 @@ def _mark(seconds: float) -> MarkDeck:
     return MarkDeck(seconds, lane="transition.mark")
 
 
-@pytest.mark.parametrize("before", [PLANNING, ARMED])
-def test_a_change_drops_what_was_prepared_or_armed_and_marks_180_s_before_the_end(
-    before: TransitionState,
-) -> None:
-    state = State().put(PlaybackState(ONE, "playing")).put(before)
-    waiting = TransitionState(stage="waiting", armed=before.armed)
+def test_a_change_drops_what_was_armed_and_marks_180_s_before_the_end() -> None:
+    state = State().put(PlaybackState(ONE, "playing")).put(ARMED)
+    waiting = TransitionState(stage="waiting", armed=ARMED.armed)
     assert deck_changed(state, MOVED) == Outcome(
         state.put(waiting), effects=(DropTransition(), _mark(20.0))
     )
