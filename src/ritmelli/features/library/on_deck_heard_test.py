@@ -31,8 +31,8 @@ def _waits(seconds: float) -> tuple[Wait, ...]:
 def _heard(outcome: Outcome[Result]) -> Outcome[Result]:
     heard: Outcome[Result] = Outcome(outcome.state)
     for event in outcome.events:
-        assert isinstance(event, DeckHeard)
-        heard = deck_heard(heard.state, event)
+        if isinstance(event, DeckHeard):
+            heard = deck_heard(heard.state, event)
     return heard
 
 

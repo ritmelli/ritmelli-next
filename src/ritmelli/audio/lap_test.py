@@ -22,6 +22,8 @@ class Fake(Ring):
         self.beat = threading.Event()
         self.spoken: tuple[NDArray[np.float32], ...] = ()
         self.fx_spoken: tuple[NDArray[np.float32], ...] = ()
+        self.voice_track_spoken: NDArray[np.float32] = np.zeros(0, np.float32)
+        self.voice_track_lives = False
         self.hz = 0
         self.seq = 0
         self.answer: tuple[int, int] = (0, 0)
@@ -41,6 +43,14 @@ class Fake(Ring):
     def voice_fx(self) -> tuple[NDArray[np.float32], ...]:
         fx_spoken, self.fx_spoken = self.fx_spoken, ()
         return fx_spoken
+
+    def voice_track(self) -> NDArray[np.float32]:
+        spoken = self.voice_track_spoken
+        self.voice_track_spoken = spoken[:0]
+        return spoken
+
+    def voice_track_alive(self) -> bool:
+        return self.voice_track_lives
 
     def preset(self, data: bytes) -> int:
         self.calls.append(("preset", data))
@@ -79,6 +89,10 @@ class Opener:
         return None if ring is None else (ring, ring.shut)
 
 
+def no_dll(_app: bytes) -> str:
+    return "missing"
+
+
 class Render(Mixer):
     def __init__(self) -> None:
         self.count = 0
@@ -103,7 +117,7 @@ class Bench:
         render, levels, laps = Render(), Levels(0.85), Laps(200)
         headroom, events = Headroom(48000), deque[AudioEvent]()
         self.lap = Lap(
-            opener, render, levels, laps, headroom, events, lambda: "playing"
+            opener, render, levels, laps, headroom, events, lambda: "playing", no_dll
         )
         self.render, self.levels, self.laps = render, levels, laps
         self.headroom, self.events = headroom, events
