@@ -97,3 +97,11 @@ pt = "Repetir ativado: o disco no ar continua tocando."
 ["mix.automatic_none"]
 en = "The queue is empty: nothing plays after the record on air."
 pt = "A fila está vazia: nada mais toca depois do disco no ar."
+
+["mix.auto_level_up"]
+en = "The current song was turned up by {db} dB."
+pt = "A música que está tocando subiu {db} dB."
+
+["mix.auto_level_down"]
+en = "The current song was turned down by {db} dB."
+pt = "A música que está tocando desceu {db} dB."
