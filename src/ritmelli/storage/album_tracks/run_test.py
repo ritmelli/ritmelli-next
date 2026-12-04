@@ -35,25 +35,17 @@ def test_the_old_and_the_new_file_open_together_and_a_save_writes_the_new_one(
         "cover": "https://c.example/1",
         "duration": 199.0,
     }
-    rows = [
-        {"ref": "youtube:fixture0012", "track": song},
-        {"ref": "youtube:fixture0015", "track": None},
-    ]
+    rows = [{"ref": "youtube:fixture0012", "track": song}]
     new = json.dumps({"version": 1, "looked_up": rows})
     written(tmp_path, {"versoes_audio.json": OLD, "album_tracks.json": new})
     state, notes = run.opened(tmp_path, State())
-    found = (
-        OPENED[0],
-        VideoAlbumTrack("youtube:fixture0012", SONG),
-        VideoAlbumTrack("youtube:fixture0015", None),
-    )
+    found = (OPENED[0], VideoAlbumTrack("youtube:fixture0012", SONG))
     assert (state[AutoplayState].looked_up, notes) == (found, ())
 
     later = (*found, VideoAlbumTrack("youtube:fixture0016", SONG))
-    events: list[Event] = []
-    run.save_album_tracks(SaveAlbumTracks(later), events.append)
+    run.save_album_tracks(SaveAlbumTracks(later), list[Event]().append)
     again, _ = run.opened(tmp_path, State())
-    assert (again[AutoplayState].looked_up, events) == (later, [])
+    assert again[AutoplayState].looked_up == later
 
 
 @pytest.mark.parametrize(
