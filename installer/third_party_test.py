@@ -40,16 +40,23 @@ def venv(
 def test_with_a_license_file_for_each_package_the_notices_hold_every_text(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    site = tmp_path / "site"
     venv(
-        tmp_path / "site",
+        site,
         {
             "pyinstaller": "licenses/COPYING.txt",
             "noted": "LICENSE",
             "not_shipped": None,
+            "topped": None,
         },
         monkeypatch,
     )
-    sections = third_party.package_sections(NO_PACKAGE | {"noted"})
+    (site / "topped" / "licenses").mkdir()
+    for where in ("topped/LICENSE", "topped/licenses/NOTICE"):
+        (site / where).write_text(f"the license in {where}\n")
+    with (site / "topped-1.0.dist-info" / "RECORD").open("a") as record:
+        record.write("topped/LICENSE,,\ntopped/licenses/NOTICE,,\n")
+    sections = third_party.package_sections(NO_PACKAGE | {"noted", "topped"})
     out = tmp_path / "TERCEIROS.txt"
     listing = third_party.write(
         out, "0.900.1", [("Python", "PSF-2.0", "psf"), *sections]
@@ -59,7 +66,10 @@ def test_with_a_license_file_for_each_package_the_notices_hold_every_text(
         f"  {'Python':<40} PSF-2.0",
         f"  {'noted 1.0':<40} MIT",
         f"  {'pyinstaller 1.0':<40} {terms}",
+        f"  {'topped 1.0':<40} MIT",
     ]
+    topped = "--- topped/LICENSE\n\nthe license in topped/LICENSE"
+    assert sections[-1] == ("topped 1.0", "MIT", topped)
     assert out.read_bytes().startswith(BOM_UTF8 + b"Ritmelli 0.900.1: avisos")
     written = out.read_text(encoding="utf-8-sig")
     assert "--- noted-1.0.dist-info/LICENSE\n\nthe license of noted" in written
