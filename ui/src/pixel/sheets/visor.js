@@ -186,9 +186,9 @@ function wood(P, W, H, B) {
 }
 
 /**
- * The grain: fibres of 2 to 4 strokes with breaks, on the rows and the columns given, only on cells of the face and
- * not beside a dark cell of the wood. A stroke shows only where 3 cells or more of it are free; a stroke of 5 cells or
- * more has paler ends, some are darker, and some have a light thread beside them.
+ * The grain: fibres of 2 to 4 strokes with breaks, on the rows and the columns given, only on cells of the face, and,
+ * except on a loose column, not beside a dark cell of the wood. A stroke shows only where 3 cells or more of it are
+ * free; a stroke of 5 cells or more has paler ends, some are darker, and some have a light thread beside them.
  * @param {Brush} P
  * @param {readonly (readonly [number, number, number])[]} rows
  * @param {readonly Fibre[]} columns
