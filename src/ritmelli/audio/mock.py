@@ -6,6 +6,7 @@ from ritmelli.audio.effects import (
     DeckEnded,
     DeckFailed,
     DeckHandedOver,
+    DeckMarked,
     DeckMoved,
     DeckPaused,
     DeckResumed,
@@ -13,8 +14,10 @@ from ritmelli.audio.effects import (
     DrawWaveform,
     DropTransition,
     DuckMusic,
+    GainAimed,
     Grid,
     LoadDeck,
+    MarkDeck,
     MuteVoice,
     PauseDeck,
     Plan,
@@ -43,6 +46,7 @@ from ritmelli.audio.effects import (
     WaveformDrawn,
     WaveformFailed,
 )
+from ritmelli.audio.loudness.meter import gain_db
 from ritmelli.kernel import Effect, Emit, runs
 
 gains: dict[str, float] = {}
@@ -83,6 +87,8 @@ def load_deck(effect: LoadDeck, emit: Emit, /) -> None:
         emit(DeckFailed(effect, "mock stream broken"))
     else:
         emit(DeckStarted(effect, 0, effect.start))
+        if effect.lufs is not None:
+            emit(GainAimed(effect, gain_db(effect.lufs)))
         if effect.stream.endswith(":ends") and not effect.repeat:
             emit(DeckEnded(effect, 0, effect.start))
 
@@ -107,6 +113,11 @@ def seek_deck(effect: SeekDeck, emit: Emit, /) -> None:
     emit(DeckMoved(effect, 0, effect.seconds))
 
 
+@runs(MarkDeck, rail="sound")
+def mark_deck(effect: MarkDeck, emit: Emit, /) -> None:
+    emit(DeckMarked(effect, 0))
+
+
 @runs(ReadPosition, rail="sound")
 def read_position(effect: ReadPosition, emit: Emit, /) -> None:
     emit(PositionRead(effect, 0.0))
@@ -119,7 +130,7 @@ def repeat_deck(effect: RepeatDeck, _emit: Emit, /) -> None:
 
 @runs(SendVoicePreset, rail="sound")
 def send_voice_preset(effect: SendVoicePreset, emit: Emit, /) -> None:
-    emit(VoicePresetTaken(effect, 0))
+    emit(VoicePresetTaken(effect, 0, "none"))
 
 
 @runs(DrawWaveform, rail="general")

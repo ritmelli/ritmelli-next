@@ -1,6 +1,7 @@
 import json
 import re
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -50,11 +51,18 @@ def parse(text: str) -> VoiceManifest:
     )
 
 
+def shipped() -> VoiceManifest:
+    return parse(files().joinpath("voices.json").read_text("utf-8"))
+
+
+def releases(manifest: VoiceManifest) -> tuple[Release, ...]:
+    return (manifest.voice_engine, *(voice.release for voice in manifest.voices))
+
+
 def missing(manifest: VoiceManifest, folder: Path) -> list[str]:
-    releases = (manifest.voice_engine, *(voice.release for voice in manifest.voices))
     return [
         f"{release.tag}/{file.name}"
-        for release in releases
+        for release in releases(manifest)
         for file in release.files
         if not _complete(folder / release.tag / file.name, file.size)
     ]

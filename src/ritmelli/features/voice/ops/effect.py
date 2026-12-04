@@ -1,8 +1,11 @@
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
+
+from ritmelli.features.voice.state import EffectLook
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,7 @@ class VoiceEffectDefinition:
     compensation_db: float
     stages: tuple[Stage, ...]
     extra: tuple[Stage, ...]
+    look: EffectLook | None
 
 
 def effect(text: str, name: str, /) -> VoiceEffectDefinition:
@@ -48,8 +52,9 @@ def effect(text: str, name: str, /) -> VoiceEffectDefinition:
         ):
             chain = tuple(_stage(each, name) for each in stages)
             after = tuple(_stage(each, name) for each in extra)
+            look = _look(rest["look"], name) if "look" in rest else None
             return VoiceEffectDefinition(
-                name, order, group, pt, en, desc_pt, desc_en, db, chain, after
+                name, order, group, pt, en, desc_pt, desc_en, db, chain, after, look
             )
         case _:
             raise ValueError(f"{name}: out of the shape that effects/README.md gives")
@@ -63,3 +68,24 @@ def _stage(table: Any, name: str) -> Stage:
             return Stage(kind, MappingProxyType(numbers))
         case _:
             raise ValueError(f"{name}: a stage holds a kind and numbers: {table}")
+
+
+def _look(table: Any, name: str) -> EffectLook:
+    match table:
+        case {
+            "color": str(color),
+            "ink": str(ink),
+            "label": str(label),
+            "font": "normal" | "narrow" | "wide" | "italic" as font,
+            "finish": "plain" | "hammered" as finish,
+            "icon": str(icon),
+            "enamel": str(enamel),
+            **rest,
+        } if not rest and all(
+            re.fullmatch("#[0-9A-F]{6}", each) for each in (color, ink, enamel)
+        ):
+            return EffectLook(color, ink, label, font, finish, icon, enamel)
+        case _:
+            raise ValueError(
+                f"{name}: a look out of the shape that effects/README.md gives: {table}"
+            )

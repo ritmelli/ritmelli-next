@@ -15,10 +15,13 @@
 """
 
 from dataclasses import dataclass
+from typing import Literal
 
 RATE = 48000
 BLOCK = 480
 CHANNELS = 2
+
+ByApp = Literal["chain", "missing", "none"]
 
 
 @dataclass(frozen=True)
@@ -174,12 +177,14 @@ class Loop(AudioCommand):
 class Preset(AudioCommand):
     token: int
     data: bytes
+    app: bytes
 
 
 @dataclass(frozen=True)
 class PresetTaken(AudioEvent):
     token: int
     error: int
+    by_app: ByApp
 
 
 @dataclass(frozen=True)
@@ -225,3 +230,16 @@ class DuckGame(AudioCommand):
 @dataclass(frozen=True)
 class Tone(AudioCommand):
     pass
+
+
+@dataclass(frozen=True)
+class NotifyAt(AudioCommand):
+    token: int
+    deck: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class ReachedMark(AudioEvent):
+    token: int
+    frame: int
