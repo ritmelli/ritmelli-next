@@ -225,12 +225,14 @@ class Mixer:
             case Load():
                 self._limiter.clear()
                 self._settle(self._loaded[command.deck])
+                self._take_over(command.deck)
                 self._decks[command.deck].switch(command.generation, command.seconds)
                 self._loaded[command.deck] = Loaded(command.token)
                 self._loop = False
             case Unload():
                 self._limiter.clear()
                 self._settle(self._loaded[command.deck])
+                self._take_over(command.deck)
                 self._loaded[command.deck] = None
             case Hold():
                 seconds = self._pause(command.deck, True)
@@ -243,6 +245,8 @@ class Mixer:
             case NotifyAt():
                 self._mark(command)
             case Loop():
+                if command.on:
+                    self._unarm()
                 self._loop = command.on
             case _:
                 self._apply_mix(command)
@@ -297,9 +301,17 @@ class Mixer:
         if out is None or out.over or out.played >= start.latest_block:
             self._outbox.append(TransitionLate(start.token))
             return
-        self._decks[start.in_deck].switch(start.in_generation, start.in_seconds)
-        played = start.in_from_block
-        into = Loaded(start.in_token, started=True, cued=True, played=played)
+        deck = self._decks[start.in_deck]
+        deck.switch(start.in_generation, start.in_seconds)
+        into = Loaded(
+            start.in_token,
+            started=True,
+            cued=True,
+            played=start.in_from_block,
+            measure=deck.measure,
+            gain=self._gain_of(start.in_db),
+            goal_db=start.in_db,
+        )
         self._loaded[start.in_deck] = into
         self._armed = (start, out, into)
 
@@ -310,6 +322,25 @@ class Mixer:
         self._armed = None
         self._loaded[start.in_deck] = None
         self._outbox.append(SpliceDone(token, self.frame, start.in_seconds, False))
+
+    def _unarm(self) -> None:
+        if self._armed is not None:
+            self._cancel(self._armed[0].token)
+
+    def _cut(self) -> None:
+        self._unarm()
+        if self._splicing is None:
+            return
+        start, into = self._splicing
+        self._splicing, into.cued = None, False
+        cut = SpliceDone(start.token, self.frame, self.splice.seconds, False)
+        self._outbox.append(cut)
+
+    def _take_over(self, deck: int) -> None:
+        if self._splicing is not None:
+            self._loaded[self.on_air] = None
+            self.on_air = deck
+        self._cut()
 
     def _hand_over(self) -> None:
         if self._armed is None:
@@ -355,17 +386,18 @@ class Mixer:
             loaded.mark = command
 
     def _pause(self, index: int, paused: bool) -> float:
-        loaded = self._loaded[index]
+        loaded = self._loaded[self.on_air if self._splicing is not None else index]
         if loaded is None:
             return 0.0
         loaded.paused = paused and not loaded.over
-        return self._decks[index].seconds
+        return self.seconds
 
     def _jump(self, jump: Jump) -> None:
         loaded = self._loaded[jump.deck]
         if loaded is None:
             self._outbox.append(Moved(jump.token, self.frame, 0.0))
             return
+        self._cut()
         self._settle(loaded)
         self._limiter.clear()
         self._decks[jump.deck].switch(jump.generation, jump.seconds)
@@ -425,8 +457,11 @@ class Mixer:
             loaded.mark = None
             self._outbox.append(ReachedMark(mark.token, self.frame))
 
+    def _gain_of(self, db: float) -> float:
+        return 10 ** ((db if self._auto_gain else 0.0) / 20)
+
     def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
-        goal = 10 ** ((loaded.goal_db if self._auto_gain else 0.0) / 20)
+        goal = self._gain_of(loaded.goal_db)
         gain = goal if loaded.gain is None else loaded.gain
         loaded.gain = min(max(goal, gain / self._step), gain * self._step)
         np.power(loaded.gain / gain, self._steps, out=self._ramp)

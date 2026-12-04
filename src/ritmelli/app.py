@@ -1,7 +1,7 @@
 """The entry point of ritmelli.exe. The first argument picks a mode from MODES.
 
-With no argument the exe exits with 0 at once, with no window and nothing written.
-That is what the shortcut and the end of the setup run, and there is no screen yet.
+With no argument the exe runs the app, as --run does, since that is what the Start
+menu shortcut and the end of the setup run.
 A first argument that is not in MODES exits with 2 at once. The uninstaller waits
 for each line an old setup left in its log, so an argument this exe does not know
 must never open the app.
@@ -127,7 +127,7 @@ MODES: dict[str, Callable[[Sequence[str]], int]] = {
 
 def main(argv: Sequence[str]) -> int:
     if not argv:
-        return 0
+        return ritmelli.transports.run.main([])
     mode = MODES.get(argv[0])
     return UNKNOWN if mode is None else mode(argv[1:])
 

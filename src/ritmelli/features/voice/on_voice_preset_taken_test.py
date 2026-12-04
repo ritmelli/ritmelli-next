@@ -1,9 +1,11 @@
 from ritmelli.audio.effects import NO_FILTER, SendVoicePreset, VoicePresetTaken
 from ritmelli.features.voice.on_voice_preset_taken import voice_preset_taken
-from ritmelli.features.voice.state import VoiceState
+from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.kernel import Outcome, Rejected, State, message
+from ritmelli.ports.voice_changer.effects import StopVoiceChanger
 
 SENT = SendVoicePreset(b"preset", b"app", lane="voice.preset")
+VOICES = ("deep", "high")
 
 
 def test_the_filter_refuses_the_preset_so_the_voice_goes_with_no_effect() -> None:
@@ -36,12 +38,12 @@ def test_with_no_filter_the_chain_of_the_app_marks_the_effect_and_none_enters() 
 
 
 def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() -> None:
-    asked = State().put(VoiceState(effect="robo", asked="eco"))
+    asked = State().put(VoiceState(effect="robo", asked="eco", pedal=Pedal(VOICES)))
     missing = [
         voice_preset_taken(asked, VoicePresetTaken(SENT, error, "missing"))
         for error in (NO_FILTER, 0)
     ]
-    raw = State().put(VoiceState(effect="none"))
+    raw = State().put(VoiceState(effect="none", pedal=Pedal(VOICES)))
     assert missing == [Outcome(raw, rejected=Rejected("voice.no_voice_dll"))] * 2
     assert message(voice_preset_taken.__module__, "voice.no_voice_dll").text == (
         "Ritmelli's voz.dll file is missing, so voice effects won't work on this"
@@ -53,3 +55,18 @@ def test_the_filter_refuses_and_the_chain_of_the_app_marks_the_effect() -> None:
     asked = State().put(VoiceState(effect="robo", asked="eco"))
     chain = voice_preset_taken(asked, VoicePresetTaken(SENT, 1, "chain"))
     assert chain == Outcome(State().put(VoiceState(effect="eco")))
+
+
+def test_with_no_filter_the_pedal_stops_the_voice_changer_and_says_it_needs_the_filter() -> (
+    None
+):
+    listening = Pedal(VOICES, "listening", 0.5)
+    asked = State().put(
+        VoiceState(effect="eco", asked="voice-changer", pedal=listening)
+    )
+    refused = voice_preset_taken(asked, VoicePresetTaken(SENT, NO_FILTER, "none"))
+    assert refused == Outcome(
+        State().put(VoiceState(pedal=Pedal(VOICES))),
+        effects=(StopVoiceChanger(lane="voice.changer"),),
+        rejected=Rejected("voice.changer.filter"),
+    )
