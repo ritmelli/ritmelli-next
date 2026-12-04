@@ -5,6 +5,7 @@ from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run
@@ -76,7 +77,7 @@ def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -
     assert run(queue, video) == Outcome(
         State().put(left).put(loading),
         effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
-        events=(DownloadAsked(VIDEO, "X", False),),
+        events=(DownloadAsked(VIDEO, "X", False), DeckChanged(moved=True)),
         result=Queued("q3", 1, playing=True),
     )
     ended = State().put(queue).put(PlaybackState(ZERO, "ended"))

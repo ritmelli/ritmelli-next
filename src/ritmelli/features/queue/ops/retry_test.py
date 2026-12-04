@@ -3,6 +3,7 @@ import pytest
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.retry import retry
 from ritmelli.features.queue.state import QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve
 
@@ -16,7 +17,8 @@ def test_a_second_drop_5_5_s_before_the_end_gets_the_second_new_stream() -> None
     start = State().put(first).put(PlaybackState(DROPPED, "playing"))
     again = PlaybackState(DROPPED, "loading", anchor=Anchor(0, 294.5), starting=True)
     after = State().put(QueueState(retrying=VIDEO, retries=2)).put(again)
-    assert retry(start, 294.5) == Outcome(after, effects=(RESOLVE,))
+    moved = (DeckChanged(moved=True),)
+    assert retry(start, 294.5) == Outcome(after, effects=(RESOLVE,), events=moved)
 
 
 @pytest.mark.parametrize(

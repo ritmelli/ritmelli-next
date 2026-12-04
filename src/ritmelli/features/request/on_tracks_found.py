@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from ritmelli.features.playback.ops.resumed import resumed
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
@@ -91,9 +92,10 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     entry = Entry(
         "", track.ref, track.title, track.duration, track.channel, track.thumb
     )
-    state, entry = numbered(state, entry)
-    state, at = place(state, entry, False)
-    return Outcome(state, result=Requested("queued", track.title, at + 1))
+    counted, entry = numbered(state, entry)
+    placed, at = place(counted, entry, False)
+    said = Requested("queued", track.title, at + 1)
+    return Outcome(placed, events=next_changed(state, placed), result=said)
 
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:

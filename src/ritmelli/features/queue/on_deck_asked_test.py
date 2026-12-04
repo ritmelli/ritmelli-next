@@ -7,11 +7,13 @@ from ritmelli.features.library.state import Download, LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_deck_asked import deck_asked
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import FindAudio
 
 FIND = FindAudio("r1", lane="deck.load")
 LINK = "youtube:https://www.youtube.com/live/aaaaaaaaaaa"
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
@@ -20,7 +22,7 @@ def test_the_asked_second_and_repeat_go_on_to_the_load_of_the_deck() -> None:
     loading = PlaybackState(
         one, "loading", repeat=True, anchor=Anchor(0, 30.0), starting=True
     )
-    assert asked == Outcome(State().put(loading), effects=(FIND,))
+    assert asked == Outcome(State().put(loading), effects=(FIND,), events=MOVED)
 
 
 def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> None:
@@ -30,7 +32,9 @@ def test_the_track_on_the_deck_goes_to_the_history_and_the_start_is_cut() -> Non
     after = State().put(QueueState(history=(zero,))).put(deck)
     asked = DeckAsked(one, 500.0, False)
     read = ReadPosition("save:mock:zero")
-    assert deck_asked(playing, asked) == Outcome(after, effects=(read, FIND))
+    assert deck_asked(playing, asked) == Outcome(
+        after, effects=(read, FIND), events=MOVED
+    )
 
 
 @pytest.mark.parametrize("ref", ("youtube:aaaaaaaaaaa", "shelf:r1", LINK))
@@ -43,7 +47,7 @@ def test_the_song_on_the_deck_asked_again_stays_out_of_the_history(ref: str) -> 
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 5.0), starting=True)
     asked = deck_asked(start, DeckAsked(one, 5.0, False))
     read = ReadPosition(f"save:{ref}")
-    assert asked == Outcome(start.put(deck), effects=(read, FIND))
+    assert asked == Outcome(start.put(deck), effects=(read, FIND), events=MOVED)
 
 
 def test_a_new_video_takes_the_similar_out_and_the_last_video_or_a_link_not() -> None:

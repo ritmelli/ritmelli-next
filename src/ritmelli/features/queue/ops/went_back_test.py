@@ -1,6 +1,7 @@
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.went_back import WentBack, went_back
 from ritmelli.features.queue.state import QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve
 
@@ -14,5 +15,6 @@ def test_a_record_deleted_on_the_deck_does_not_go_back_to_the_queue() -> None:
     assert went_back(start, False) == Outcome(
         State().put(QueueState()).put(deck),
         effects=(Resolve("mock:one", lane="deck.load"),),
+        events=(DeckChanged(moved=True),),
         result=WentBack("previous"),
     )

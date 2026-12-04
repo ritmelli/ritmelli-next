@@ -2,6 +2,7 @@ from ritmelli.features.library.state import DownloadAsked, LibraryState
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.testing import run
 
@@ -14,7 +15,7 @@ def test_a_video_off_the_shelf_asks_its_download_and_its_entry_holds_the_job() -
     queued = QueueState(items=(Entry("q0", VIDEO, "X", job=VIDEO),), next_qid=1)
     assert run(PLAYING, ENQUEUE) == Outcome(
         PLAYING.put(queued),
-        events=(DownloadAsked(VIDEO, "X", False),),
+        events=(DownloadAsked(VIDEO, "X", False), NextChanged()),
         result=Queued("q0", 1, playing=False),
     )
 
@@ -23,5 +24,7 @@ def test_with_the_shelf_file_not_open_the_video_queues_and_asks_no_download() ->
     blocked = PLAYING.put(LibraryState(unread=("library/shelf.json",)))
     queued = QueueState(items=(Entry("q0", VIDEO, "X"),), next_qid=1)
     assert run(blocked, ENQUEUE) == Outcome(
-        blocked.put(queued), result=Queued("q0", 1, playing=False)
+        blocked.put(queued),
+        events=(NextChanged(),),
+        result=Queued("q0", 1, playing=False),
     )
