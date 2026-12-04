@@ -50,4 +50,4 @@ why = "_answer reads it only for a preset that _take took, and _take sets it fir
 file = "src/ritmelli/audio/tuning.py"
 function = "<module>"
 change = "4800 -> 4801"
-why = "They part only on a read where the last block the deck got from the stream starts 4801 frames past where the search starts. ffmpeg's -ss started an Opus WebM at most 1009 frames early in the files measured, so the block sat at most 1009 frames in."
+why = "They part only on a read where the one copy of the last block the deck got from the stream starts 4801 frames before the second or ends 4801 frames past it. ffmpeg's -ss started an Opus WebM at most 1009 frames early in the files measured, so that copy ended at most 1009 frames from the second."

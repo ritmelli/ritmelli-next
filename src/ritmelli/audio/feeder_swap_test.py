@@ -22,7 +22,7 @@ class Clicks:
 
     def __call__(self, stream: str, seconds: float) -> Tape:
         first = round(seconds * RATE / BLOCK)
-        start = max(first * BLOCK - (0 if stream.startswith("http") else 1008), 0)
+        start = max(first * BLOCK - (480 if first % 2 else 1008), 0)
         audio = music(*range(start // BLOCK, self.blocks))[start % BLOCK :]
         tape = self.odd.get(stream) or Tape(audio, None)
         with self.changed:

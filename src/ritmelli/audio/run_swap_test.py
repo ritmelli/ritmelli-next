@@ -78,15 +78,16 @@ class Mixed(Recorded):
             run.on_event(self.outbox.popleft())
 
 
+@pytest.mark.parametrize(("second", "first"), [(59.95, 5994), (59.96, 5993)])
 def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, second: float, first: int
 ) -> None:
-    polls, clicks = Polls(monkeypatch), Clicks(6010)
+    polls, clicks, load = Polls(monkeypatch), Clicks(6010), round(second * 100)
     mixed = Mixed(clicks)
     with feeding(mixed.feeder):
-        run.load_deck(LoadDeck("https://a", 59.95, False, -11.0), mixed.posted.append)
+        run.load_deck(LoadDeck("https://a", second, False, -11.0), mixed.posted.append)
         mixed.turn()
-        while len(mixed.deck.taken) < 5:
+        while len(mixed.deck.taken) < 4:
             assert polls.until(partial(full, mixed.deck))
             mixed.turn()
         assert polls.until(partial(full, mixed.deck)) and polls.passed(1)
@@ -95,13 +96,9 @@ def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
             assert polls.until(lambda: mixed.deck.space() < 4 or mixed.deck.ended)
             mixed.turn()
         mixed.turn()
-    assert [type(event) for event in mixed.posted] == [
-        DeckStarted,
-        GainAimed,
-        DeckEnded,
-    ]
-    assert mixed.deck.taken == list(range(5995, 6010))
-    assert clicks.opened == [("https://a", 5995), ("a.webm", 5905)]
+    assert list(map(type, mixed.posted)) == [DeckStarted, GainAimed, DeckEnded]
+    assert mixed.deck.taken == list(range(first, 6010))
+    assert clicks.opened == [("https://a", load), ("a.webm", load - 91)]
 
 
 def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -> None:

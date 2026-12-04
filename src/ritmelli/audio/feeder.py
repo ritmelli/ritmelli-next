@@ -97,9 +97,10 @@ class Swappable:
             read = decoder.read(skip + int(SWAP_WINDOW))
             if read is None:
                 raise EOFError("the new stream gave no audio from there")
-            found = sliding_window_view(read[skip - len(tail) :], len(tail), axis=0)
-            exact = np.flatnonzero((found == tail.T).all(axis=(1, 2)))
-            held = read[skip + int(exact[0]) :] if len(exact) else read[skip:]
+            start = skip - min(skip, int(SWAP_WINDOW))
+            found = sliding_window_view(read[start:], len(tail), axis=0)
+            at = start + len(tail) + np.flatnonzero((found == tail.T).all(axis=(1, 2)))
+            held = read[at[np.abs(at - skip).argmin()] :] if len(at) else read[skip:]
         except Exception:
             decoder.close()
             raise
