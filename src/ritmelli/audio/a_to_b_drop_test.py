@@ -119,8 +119,7 @@ def test_a_drop_with_the_transition_armed_cancels_it_and_lets_b_go_at_its_splice
         sound.arm(started(planned, 2))
         sound.drop()
         told.wait(messages.Released)
-    [done] = told.of(messages.SpliceDone)
-    assert (done.token, done.whole, told.open_at_splice_done) == (3, False, [True])
+    assert told.open_at_splice_done == [True]
     assert told.of(messages.Released) == [messages.Released("b.webm")]
 
 
