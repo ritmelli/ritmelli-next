@@ -5,8 +5,8 @@
  * right end. A letter in a slice names a color of the plate, and a dot leaves the cell clear. A plate with `again` gets
  * to a height by laying the rows from `again[0]` to `again[1]` again before its last rows, or by leaving out rows just
  * before `again[1]`.
- * The boards, the records, their keys and the body of the case are the sprites of v0.7.0. A shadow follows the outline
- * of what it falls from, as the drop shadow of v0.7.0 did.
+ * The boards, the records and the body of the case are the sprites of v0.7.0. A shadow follows the outline of what it
+ * falls from, as the drop shadow of v0.7.0 did.
  * The titles write with the bold letters of the plates. The line of an empty queue writes with the 5x7 letters of the
  * screens of the decks, only those its two texts use: capitals 7 cells high, an x 5, and 2 more under the baseline. Its
  * text is bold: each lit cell also lights the one on its right, unless one of the next two is lit already. The á is
@@ -18,16 +18,12 @@ import { INK, OUTLINE, SHADOW, dot, rgb } from "../engine.js";
 import { BOLD, advance, write } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
-/** @import { Face } from "../letters.js" */
 /**
  * @typedef {{colors: Readonly<Record<string, number>>, rows: readonly (readonly [string, string, string])[],
  *   again?: readonly [number, number]}} Plate
  */
 /** @typedef {{width: number, bits: Uint8Array<ArrayBuffer>}} Glyph */
-/**
- * @typedef {{x: number, y: number, width: number, height: number, key: {x: number, y: number, digit: string} | null}}
- *   Shelved
- */
+/** @typedef {{x: number, y: number, width: number, height: number}} Shelved */
 
 /** @type {Plate} */
 const SHELF = {
@@ -60,8 +56,6 @@ const SHELF_LETTERS_SHADOW = rgb(14, 7, 3);
 const SHELF_DROP = rgb(12, 2, 0, 128);
 const DROP = 2;
 const BOARDS_OVER_TITLE = 3;
-const KEY_SIZE = 7;
-const KEY_INK = rgb(14, 7, 3);
 const HANDLE_WIDTH = 68;
 const HANDLE_TOP = 102;
 const HANDLE_FROM_AXIS = 33.5;
@@ -235,7 +229,7 @@ export const shelfPlate = (title) => (brush) => {
 };
 
 /**
- * The boards of the shelf from a few cells over the row of its title down, and each record on them with its key.
+ * The boards of the shelf from a few cells over the row of its title down, and each record on them.
  * @param {number} title
  * @param {readonly Shelved[]} records
  * @returns {Sheet}
@@ -249,13 +243,7 @@ export const shelfBoards = (title, records) => (brush) => {
     lay(lifted, BOTTOM_BOARD, 0, top + TOP_BOARD.rows.length + back, width);
   });
   dropped(brush, SHELF_DROP, DROP, (lifted) => {
-    for (const { x, y, width, height, key } of records) {
-      lay(lifted, RECORD, x, y, width, height);
-      if (key) {
-        lay(lifted, KEY, key.x, key.y, KEY_SIZE);
-        write(lifted, key.digit, DIGIT_FACE, key.x + 2, key.y + 6, KEY_INK);
-      }
-    }
+    for (const { x, y, width, height } of records) lay(lifted, RECORD, x, y, width, height);
   });
 };
 
@@ -438,23 +426,6 @@ const RECORD = {
     ["..", "a", ".."],
   ],
 };
-
-/** @type {Plate} */
-const KEY = {
-  colors: { a: rgb(250, 238, 210), b: rgb(238, 220, 180), c: rgb(196, 150, 104) },
-  rows: [
-    [".aa", "a", "aa."],
-    ["abb", "b", "bbc"],
-    ["abb", "b", "bbc"],
-    ["abb", "b", "bbc"],
-    ["abb", "b", "bbc"],
-    ["abb", "b", "bbc"],
-    [".cc", "c", "cc."],
-  ],
-};
-
-/** @type {Face} */
-const DIGIT_FACE = { "1": [".#.", "##.", ".#.", ".#.", "###"], "2": ["###", "..#", "###", "#..", "###"], "3": ["###", "..#", "###", "..#", "###"], "4": ["#.#", "#.#", "###", "..#", "..#"], "5": ["###", "#..", "###", "..#", "###"], "6": ["###", "#..", "###", "#.#", "###"], "7": ["###", "..#", "..#", ".#.", ".#."], "8": ["###", "#.#", "###", "#.#", "###"], "9": ["###", "#.#", "###", "..#", "###"] };
 
 /** @type {Plate} */
 const CASE_BODY = {

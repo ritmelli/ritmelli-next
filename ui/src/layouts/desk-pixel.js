@@ -3,7 +3,6 @@ import { BOLD, covers } from "../pixel/letters.js";
 import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
-/** @import { Shelved } from "../pixel/sheets/wall.js" */
 
 /** @param {string} text */
 const bold = (text) => covers(text, BOLD);
@@ -39,18 +38,12 @@ function cellsIn(host, part) {
 function boarded(shelf) {
   const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > h2"));
   const records = /** @type {HTMLElement} */ (shelf.querySelector(".records"));
-  /**
-   * @param {Element} li
-   * @returns {Shelved}
-   */
-  const shelved = (li) => {
-    const key = li.querySelector(".key");
-    return { ...cellsIn(shelf, li), key: key && { ...cellsIn(shelf, key), digit: key.textContent } };
-  };
   /** @type {Sheet} */
-  const sheet = (brush) => shelfBoards(cellsIn(shelf, title).y, [...records.children].map(shelved))(brush);
+  const sheet = (brush) => shelfBoards(cellsIn(shelf, title).y, [...records.children].map((li) => cellsIn(shelf, li)))(brush);
   const again = () => paint(shelf, sheet);
-  new MutationObserver(again).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
+  new MutationObserver((changes) => {
+    if (changes.some(({ type, target }) => type === "attributes" || target === records)) again();
+  }).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
   again();
 }
 
