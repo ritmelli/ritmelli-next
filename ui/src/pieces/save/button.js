@@ -3,7 +3,7 @@
  * says it is on the shelf, and the ⊕ comes back when its download failed.
  * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
  * shelf is found by the record_id of its download.
- * The piece places the button, sends save with saveArgs on a click, and paints it again on each change of the mirror.
+ * The piece places the button, sends save on a click, and paints it again on each change of the mirror.
  */
 
 /** @import { State } from "../../contract.js" */

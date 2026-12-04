@@ -49,5 +49,6 @@
 #deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
 #deck:has(> canvas[data-drawn]) .save:not(.retry) { color: var(--ink-2); }
+#deck:has(> canvas[data-drawn]) .save .ring { background: conic-gradient(var(--amber) var(--p), rgba(42, 24, 18, .25) 0); }
 @media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
