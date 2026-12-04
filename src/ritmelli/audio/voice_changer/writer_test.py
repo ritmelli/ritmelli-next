@@ -176,10 +176,13 @@ def test_stopping_turns_the_track_off_in_the_turn_it_comes_and_converts_no_more(
     monkeypatch.setattr(
         "ritmelli.audio.voice_changer.writer.perf_counter", timings.__next__
     )
+    slept: list[float] = []
+    monkeypatch.setattr("ritmelli.audio.voice_changer.writer.sleep", slept.append)
     track = FakeVoiceTrack(chunks(ramp(8 * int(BATCH)), READ), 48000, reader=True)
     converter = Paced(track, {1: 60})
     writer, _ = run(track, converter, 40)
     assert writer.error is None
     assert track.switched[-1] == (40, False)
+    assert slept == [0.001] * 40
     assert len(converter.entered) == 2
     assert writer.stats.convert_ms_max == 1000 / 2048
