@@ -48,6 +48,11 @@ SPLICE_BLOCKS = Constant(
     "blocks",
     why="The next track decodes 75 s ahead, and slowed by the most it is stretched it plays for up to 79 s.",
 )
+NEXT_AHEAD = Constant(
+    7500, "blocks", why="The start of the next track is measured and stretched in it."
+)
+NEXT_MIN = Constant(1000, "blocks", why="10 s of the next track do with the end near.")
+NEXT_SOON_S = Constant(20.0, "s", why="So a slow stream does not hold up the handover.")
 WAVE_STEP_S = Constant(
     1 / 30,
     "s",
