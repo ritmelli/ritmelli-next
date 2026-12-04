@@ -15,6 +15,7 @@ from ritmelli.audio.core.mixer_test import TUNING
 from ritmelli.audio.effects import (
     DeckEnded,
     DeckStarted,
+    GainAimed,
     LoadDeck,
     SeekDeck,
     SwapStream,
@@ -82,7 +83,7 @@ def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
     with feeding(mixed.feeder):
         run.load_deck(LoadDeck("https://a", 59.95, False, -11.0), mixed.posted.append)
         mixed.turn()
-        for _ in range(5):
+        while len(mixed.deck.taken) < 5:
             assert polls.until(partial(full, mixed.deck))
             mixed.turn()
         assert polls.until(partial(full, mixed.deck)) and polls.passed(1)
@@ -91,7 +92,11 @@ def test_a_swap_at_60_s_plays_on_from_the_frame_after_the_stream_with_no_start(
             assert polls.until(lambda: mixed.deck.space() < 4 or mixed.deck.ended)
             mixed.turn()
         mixed.turn()
-    assert [type(event) for event in mixed.posted] == [DeckStarted, DeckEnded]
+    assert [type(event) for event in mixed.posted] == [
+        DeckStarted,
+        GainAimed,
+        DeckEnded,
+    ]
     assert mixed.deck.taken == list(range(5995, 6010))
     assert clicks.opened == [("https://a", 5995), ("a.webm", 6005)]
 
