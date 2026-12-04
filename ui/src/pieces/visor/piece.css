@@ -8,3 +8,9 @@
   font: 1rem/13px "Jersey 10", monospace; letter-spacing: .05em; color: var(--ivory); background: rgba(11, 8, 7, .82);
 }
 #visor .left { left: auto; right: 0; padding: 1px 3px 0 4px; color: var(--ivory-2); }
+/* The cabinet of ui/src/pixel/sheets/visor.js around the screen, while the sheet finds the room for it in the area.
+   It comes before the canvas of the waveform, so it lies under it, and it takes no click. */
+#visor:has(> .cabinet:not([hidden])) { margin: 34px 68px 34px 26px; }
+#visor > .cabinet { position: absolute; inset: -30px -68px -34px -26px; pointer-events: none; }
+#visor .badge { top: auto; bottom: 0; color: #7FE3F5; }
+#visor .badge.fade { color: var(--ivory-2); }

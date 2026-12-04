@@ -22,10 +22,20 @@ def test_the_music_reaches_the_headphones_at_its_level_with_the_game_at_0() -> N
 
 def test_one_s_own_voice_reaches_the_headphones_at_its_level() -> None:
     parts = Parts(MonitorVoice(True, 0.5))
-    parts.mixer.voice(np.full(BLOCK, 0.5, np.float32))
+    parts.mixer.voice(np.full(BLOCK, 0.5, np.float32), False)
     headphones = parts.mixer.render().headphones
     assert headphones is not None
     assert (headphones == 0.25).all()
     assert parts.levels.now["mic"] == 0.5
     parts.inbox.append(MonitorVoice(False, 0.5))
     assert parts.mixer.render().headphones is None
+
+
+def test_one_s_own_voice_reaches_the_game_only_when_the_lap_asks() -> None:
+    parts = Parts()
+    voice = np.full(BLOCK, 0.5, np.float32)
+    parts.mixer.voice(voice, True)
+    asked = parts.mixer.render().game.copy()
+    parts.mixer.voice(voice, False)
+    assert (asked == 0.5).all()
+    assert not parts.mixer.render().game.any()

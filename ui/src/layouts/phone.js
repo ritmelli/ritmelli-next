@@ -1,6 +1,7 @@
 import { mount as bar } from "../pieces/bar/piece.js";
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
+import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as queue } from "../pieces/queue/piece.js";
@@ -103,6 +104,7 @@ export function mount(root, tools) {
   bar(places.bar, tools);
   deck(places.deck, tools);
   devices(places.devices, tools);
+  effects(places.effects, tools);
   mix(places.mix, tools);
   offline(places.offline, tools);
   queue(places.queue, tools);

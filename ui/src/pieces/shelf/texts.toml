@@ -30,6 +30,14 @@ pt = "Mais opções: {title}"
 en = "Resume from {time}"
 pt = "Continuar de {time}"
 
+["shelf.resume_from_item"]
+en = "Resume from {time}: {title}"
+pt = "Continuar de {time}: {title}"
+
+["shelf.continue_listening"]
+en = "Continue listening"
+pt = "Continuar ouvindo"
+
 ["shelf.rename"]
 en = "Rename"
 pt = "Renomear"

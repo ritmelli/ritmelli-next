@@ -41,3 +41,7 @@ pt = "Continuar"
 ["bar.again"]
 en = "Play again"
 pt = "Tocar novamente"
+
+["bar.effect_on"]
+en = "Voice effect on: {name}. Tap to go back to your natural voice"
+pt = "Efeito de voz ativo: {name}. Toque para voltar à voz natural"

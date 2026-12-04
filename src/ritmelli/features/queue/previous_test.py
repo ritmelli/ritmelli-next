@@ -5,6 +5,7 @@ from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.went_back import WentBack
 from ritmelli.features.queue.previous import Previous
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run
@@ -13,6 +14,7 @@ ONE = Track("mock:one", "One")
 TWO = Track("mock:two", "Two")
 LOADING = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
 RESOLVE = Resolve("mock:one", lane="deck.load")
+MOVED = (DeckChanged(moved=True),)
 
 
 def test_the_example_with_nothing_played_refuses_and_an_empty_deck_plays_the_last() -> (
@@ -30,6 +32,7 @@ def test_the_example_with_nothing_played_refuses_and_an_empty_deck_plays_the_las
     assert run(stopped, Previous()) == Outcome(
         State().put(QueueState()).put(LOADING),
         effects=(RESOLVE,),
+        events=MOVED,
         result=WentBack("previous"),
     )
 
@@ -56,6 +59,7 @@ def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past()
     assert run(State().put(history).put(two), Previous()) == Outcome(
         State().put(queue).put(LOADING),
         effects=(RESOLVE,),
+        events=MOVED,
         result=WentBack("previous"),
     )
     held = replace(two, status="paused", anchor=Anchor(0, 30.0))

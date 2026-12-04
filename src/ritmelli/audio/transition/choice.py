@@ -12,11 +12,9 @@ class Choice(NamedTuple):
     overlap: float
 
 
-def choice(ending: Ending | None, position: float) -> Choice:
-    if ending is None:
-        return Choice(position, 0.0, False, position - HARD_OVERLAP_S, HARD_OVERLAP_S)
+def choice(ending: Ending) -> Choice:
     fall = ending.low - ending.drop
     overlap = min(fall, OVERLAP_MAX_S)
-    if fall >= FADE_MIN_S and ending.low - overlap >= position:
+    if fall >= FADE_MIN_S:
         return Choice(ending.end, fall, True, ending.low - overlap, overlap)
     return Choice(ending.end, fall, False, ending.end - HARD_OVERLAP_S, HARD_OVERLAP_S)

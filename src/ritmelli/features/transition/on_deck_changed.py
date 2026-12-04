@@ -3,6 +3,7 @@ from dataclasses import replace
 from ritmelli.audio.effects import DropTransition, MarkDeck
 from ritmelli.features.playback.ops.positioned import positioned
 from ritmelli.features.transition.ops.possible import possible
+from ritmelli.features.transition.ops.prepared import prepared
 from ritmelli.features.transition.state import Armed, DeckChanged, TransitionState
 from ritmelli.kernel import Outcome, Result, State, on
 
@@ -18,7 +19,7 @@ def deck_changed(state: State, event: DeckChanged, /) -> Outcome[Result]:
             return Outcome(state.put(replace(transition, done=done)))
         case _:
             pass
-    drop = (DropTransition(),) if transition.stage in ("planning", "armed") else ()
+    drop = (DropTransition(),) if prepared(state) else ()
     left = TransitionState(done=done, armed=transition.armed)
     mark = possible(state)
     if mark is None:

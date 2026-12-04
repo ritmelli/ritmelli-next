@@ -51,6 +51,12 @@ def test_with_no_voz_dll_the_effect_goes_back_to_none_and_says_to_reinstall() ->
     )
 
 
+def test_the_filter_refuses_and_the_chain_of_the_app_marks_the_effect() -> None:
+    asked = State().put(VoiceState(effect="robo", asked="eco"))
+    chain = voice_preset_taken(asked, VoicePresetTaken(SENT, 1, "chain"))
+    assert chain == Outcome(State().put(VoiceState(effect="eco")))
+
+
 def test_with_no_filter_the_pedal_stops_the_voice_changer_and_says_it_needs_the_filter() -> (
     None
 ):

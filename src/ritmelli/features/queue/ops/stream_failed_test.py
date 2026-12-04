@@ -3,6 +3,7 @@ from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.stream_failed import stream_failed
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve
 
@@ -18,7 +19,9 @@ def test_a_new_stream_that_plays_nothing_moves_the_queue_on() -> None:
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(history=(DROPPED,), played=(VIDEO,))
     assert stream_failed(State().put(queue).put(LOADING), "403", None) == Outcome(
-        State().put(left).put(deck), effects=(Resolve("mock:one", lane="deck.load"),)
+        State().put(left).put(deck),
+        effects=(Resolve("mock:one", lane="deck.load"),),
+        events=(DeckChanged(moved=True),),
     )
 
 

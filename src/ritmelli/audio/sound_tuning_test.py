@@ -4,13 +4,15 @@ from pathlib import Path
 
 import pytest
 
+from ritmelli.audio.core.deck import Deck
+from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.device import Memory
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.messages import BLOCK, Ended, Load, MusicGain, RingFailed, Started
 from ritmelli.audio.ring import Ring
-from ritmelli.audio.sound import Sound
+from ritmelli.audio.sound import Metered, Sound
 from ritmelli.audio.sound_test import Heard, Realtime, drawer
 
 
@@ -76,3 +78,7 @@ def test_the_m1_log_starts_again_past_1_mib_before_a_line(tmp_path: Path) -> Non
         assert heard.wait(RingFailed, 1)
         sound.stop()
         assert Path(f"{log}.previous").exists() == turned
+
+
+def test_the_mixer_of_the_sound_plays_a_splice_of_up_to_8000_blocks() -> None:
+    assert Metered([Deck(2)], Levels(0.85), {}, lambda: None).splice.capacity == 8000

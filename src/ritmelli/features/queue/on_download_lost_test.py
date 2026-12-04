@@ -7,6 +7,7 @@ from ritmelli.features.playback.ops.resumed import resumed
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_download_lost import download_lost
 from ritmelli.features.queue.state import DeckAsked, DownloadLost, Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State, message
 from ritmelli.sources.effects import Resolve
 
@@ -16,6 +17,7 @@ DROPPED = Track(TWO, "Two")
 WAITING = message("ritmelli.features.queue", "queue.stream_refused", detail="403")
 LOADING = PlaybackState(DROPPED, "loading", WAITING)
 RETRYING = QueueState(retrying=TWO, retries=1)
+MOVED = (DeckChanged(moved=True),)
 OTHERS = (
     PlaybackState(Track("youtube:ccccccccccc", "Three"), "loading"),
     PlaybackState(DROPPED, "playing"),
@@ -37,6 +39,7 @@ def test_the_deck_waiting_for_the_file_stops_and_a_retried_track_goes_to_history
     assert download_lost(State().put(queue).put(LOADING), LOST) == Outcome(
         State().put(left).put(PlaybackState(error=error)),
         effects=(StopDeck(lane="deck.load"),),
+        events=MOVED,
     )
 
 
@@ -53,7 +56,7 @@ def test_the_queue_goes_on_when_the_download_of_a_retried_track_fails() -> None:
     left = QueueState(history=(DROPPED,), played=(TWO,))
     stop, resolve = StopDeck(lane="deck.load"), Resolve("mock:one", lane="deck.load")
     assert download_lost(start.put(LOADING), LOST) == Outcome(
-        State().put(left).put(one), effects=(stop, resolve)
+        State().put(left).put(one), effects=(stop, resolve), events=MOVED
     )
 
 

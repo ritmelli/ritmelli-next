@@ -85,3 +85,8 @@ LOW_INTRO_S = Constant(
     why="A next track this long under LOW_DB from its start comes in underneath."
     " One heard from its start comes in at the swap, or it plays voice over voice.",
 )
+LEVELS_MAX = Constant(
+    9000,
+    "blocks",
+    why="90 s, more than the next track decodes ahead: with less, its start fell out of the levels and it came in late.",
+)
