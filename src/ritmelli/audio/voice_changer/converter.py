@@ -138,7 +138,7 @@ class Converter:
         output = self._models.f0.run({"mel": mel})[0][0]
         hz = f0_of(output, self._reference.cents)[0][:-1]
         now.frozen_f0 = hz[-FRESH : -int(FREEZE)]
-        shifted = hz[-FRESH:] * np.float32(2 ** (self.semitone_shift / 12))
+        shifted = hz[-FRESH:] * 2 ** (self.semitone_shift / 12)
         now.pitch = np.concatenate([now.pitch[STEP : STEP - FRESH], shifted])
 
     def _follow_content(self, now: Timeline) -> None:
@@ -168,14 +168,15 @@ class Converter:
         latent = now.latent[:, ::-1, START : START + DECODED]
         voice = decoder.run(
             {
-                decoder.inputs[0]: np.ascontiguousarray(latent),
+                decoder.inputs[0]: latent,
                 "nsff0": now.pitch[None, START : START + DECODED],
                 "ruido_fonte": self._source_noise[None, : DECODED * block, None],
                 "fase0": np.full((1, 1, 1), now.phase, np.float32),
             }
         )[0][0, 0]
-        turns = math.fsum(now.pitch[START : START + STEP])
-        now.phase += turns * block / self._reference.model_rate
+        rate = self._reference.model_rate
+        turns = math.fsum(now.pitch[START : START + STEP]) * block / rate
+        now.phase += turns
         now.phase -= math.floor(now.phase)
         return voice
 
