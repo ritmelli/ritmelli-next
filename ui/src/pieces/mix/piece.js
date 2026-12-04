@@ -146,6 +146,15 @@ export function mount(root, { send, mirror, t }) {
     });
   }
 
+  /** @param {boolean} on */
+  function autoLevelText(on) {
+    if (!on) return t("mix.auto_level_off");
+    const gain = mirror.state.playback?.gain_db;
+    if (!gain) return t("mix.auto_level_on");
+    const moved = t(gain > 0 ? "mix.auto_level_up" : "mix.auto_level_down", { db: decibels.format(Math.abs(gain)) });
+    return `${t("mix.auto_level_on")} ${moved}`;
+  }
+
   function travel() {
     const { playback, queue, transition } = mirror.state;
     const { coming, done } = transition ?? {};
@@ -172,7 +181,7 @@ export function mount(root, { send, mirror, t }) {
     for (const each of faders) each();
     mute.setAttribute("aria-pressed", String(voice.muted));
     autoLevel.setAttribute("aria-pressed", String(mix.auto_level));
-    autoLevelSaid.textContent = t(mix.auto_level ? "mix.auto_level_on" : "mix.auto_level_off");
+    autoLevelSaid.textContent = autoLevelText(mix.auto_level);
     if (mirror.rev >= 0) {
       const done = JSON.stringify(mirror.state.transition?.done ?? null);
       if (brought !== undefined && done !== "null" && done !== brought) onAir = 1 - onAir;

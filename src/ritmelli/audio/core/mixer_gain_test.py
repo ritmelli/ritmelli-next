@@ -8,6 +8,7 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
 from ritmelli.audio.core.mixer import Mixer
 from ritmelli.audio.core.mixer_test import TUNING
+from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.messages import (
     BLOCK,
     CHANNELS,
@@ -25,7 +26,13 @@ class Rig:
         self.deck = Deck(2)
         self.inbox = deque[AudioCommand]([MusicGain(1.0), *commands])
         self.mixer = Mixer(
-            [self.deck], Levels(0.5), self.inbox, deque[AudioEvent](), {}, *TUNING
+            [self.deck],
+            Splice(0),
+            Levels(0.5),
+            self.inbox,
+            deque[AudioEvent](),
+            {},
+            *TUNING,
         )
 
     def load(self, token: int, *commands: AudioCommand) -> None:

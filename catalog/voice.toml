@@ -46,9 +46,9 @@ enamel = {type = "str"}
 
 [type.Pedal]
 voices = {type = "tuple[str, ...]"}
-step = {type = "Literal['say', 'listening', 'ready'] | None"}
-progress = {type = "float | None"}
-error = {type = "Message | None"}
+step = {type = "Literal['say', 'listening', 'ready'] | None", default = "None"}
+progress = {type = "float | None", default = "None"}
+error = {type = "Message | None", default = "None"}
 
 [type.VoiceEffectOption]
 id = {type = "str"}
