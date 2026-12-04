@@ -167,7 +167,7 @@ const FACE = {
   "⋯": [".....", ".....", ".....", ".....", "#.#.#", ".....", "....."],
 };
 /** @type {Readonly<Record<string, readonly string[]>>} */
-const MARKS = {
+const DIACRITICS = {
   "\u0301": ["..#", ".#."],
   "\u0300": ["#..", ".#."],
   "\u0302": [".#.", "#.#"],
@@ -282,7 +282,7 @@ function faceGlyph(letter, tabular) {
   let rows = FACE[letter], cedilla = false;
   /** @type {readonly string[] | undefined} */
   let mark;
-  if (!rows && ACCENTS[letter]) [rows, mark] = [FACE[ACCENTS[letter][0]], MARKS[ACCENTS[letter][1]]];
+  if (!rows && ACCENTS[letter]) [rows, mark] = [FACE[ACCENTS[letter][0]], DIACRITICS[ACCENTS[letter][1]]];
   if (!rows && (letter === "ç" || letter === "Ç")) [rows, cedilla] = [FACE[letter === "ç" ? "c" : "C"], true];
   if (!rows) return null;
   const w0 = rows[0].length, capital = letter === letter.toUpperCase() && letter !== letter.toLowerCase();

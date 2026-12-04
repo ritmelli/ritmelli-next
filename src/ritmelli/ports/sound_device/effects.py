@@ -52,3 +52,20 @@ class DeviceListChanged(Event, feature="devices"):
     outputs: tuple[str, ...]
     default_input: str | None
     default_output: str | None
+
+
+@dataclass(frozen=True)
+class MicChecked(Event, feature="devices"):
+    mic: str
+    filtered: bool
+
+
+@dataclass(frozen=True)
+class RunMicSetup(Effect):
+    mic: str
+
+
+@dataclass(frozen=True)
+class MicSetupEnded(Event):
+    of: RunMicSetup
+    error: str | None

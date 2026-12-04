@@ -116,6 +116,12 @@ jobs:
           [Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $source = (git -c core.quotepath=off ls-files ':(glob)src/ritmelli/features/voice/effects/*.toml' | Split-Path -Leaf | Sort-Object) -join ' '
           $exe = (Get-ChildItem dist\ritmelli\_internal\ritmelli\features\voice\effects\*.toml -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object) -join ' '
           if ($exe -ne $source) { throw "the exe has the voice effects '$exe', not '$source'" }
+      - name: The voice manifest in the exe
+        shell: powershell
+        run: |
+          $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
+          if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
+          "the exe has $manifest"
       - name: The page in the exe
         shell: powershell
         run: |

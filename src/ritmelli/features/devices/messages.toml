@@ -5,3 +5,11 @@ pt = "Escolha um microfone."
 ["devices.not_opened"]
 en = "Ritmelli couldn't open that device ({detail}) and went back to the previous one. Make sure that device is connected and that no recording or audio editing program has taken exclusive control of it."
 pt = "O Ritmelli não conseguiu abrir este dispositivo e voltou a usar o anterior. Verifique se o dispositivo escolhido está conectado e se algum programa de gravação ou de edição de áudio assumiu o controle exclusivo dele."
+
+["devices.mic_setup_running"]
+en = "Preparing the microphone \"{name}\" for Ritmelli: the computer's sound will cut out for a few seconds."
+pt = "Preparando o microfone \"{name}\" para o Ritmelli: o som do computador é interrompido por alguns segundos."
+
+["devices.mic_not_ready"]
+en = "Couldn't prepare the microphone \"{name}\" for Ritmelli, so the music can't reach it. Try reinstalling Ritmelli."
+pt = "O microfone \"{name}\" não ficou pronto para o Ritmelli, e a música não chega a ele. Tente reinstalar o Ritmelli."

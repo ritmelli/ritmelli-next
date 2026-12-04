@@ -1,5 +1,11 @@
 [data-role="phone"] { --bar-height: 74px; }
 [data-role="phone"] #app { padding-bottom: calc(var(--bar-height) + 24px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  [data-role="phone"] #app { height: 100dvh; display: grid; grid-template: auto minmax(0, auto) minmax(32px, 1fr) / repeat(2, minmax(0, 1fr)); }
+  [data-role="phone"] :is(#devices, #search) { grid-column: 1 / -1; }
+  [data-role="phone"] :is(#search, #shelf, #queue) { overflow-y: auto; }
+  [data-role="phone"] #shelf { align-content: start; }
+}
 #devices { display: flex; justify-content: flex-end; padding: 12px 16px 0; }
 #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: calc(var(--bar-height) + env(safe-area-inset-bottom)); }
 #stage {
