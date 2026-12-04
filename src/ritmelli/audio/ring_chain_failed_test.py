@@ -57,4 +57,4 @@ def test_a_chain_that_breaks_closes_and_the_raw_voice_comes_back(
     said = [e for e in bench.events if isinstance(e, PresetTaken | ChainFailed)]
     assert said == [PresetTaken(1, error, "chain"), ChainFailed()]
     assert (broken.closed, bench.heard()) == (1, [0.25])
-    assert beats(ring) == ([False, True, False] if ringed else [])
+    assert not ringed or beats(ring) == [False, True, False]

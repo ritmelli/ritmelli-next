@@ -51,6 +51,7 @@ def test_with_no_ring_the_preset_is_answered_at_once_and_the_voice_is_heard(
 
 def test_a_later_ring_gets_the_kept_preset_and_a_new_preset_closes_the_chain() -> None:
     ring, empty, first = Fake(), Fake(), Doubled()
+    empty.answer = (2, 0)
     kept, dropped = Bench(None, ring), Bench(None, empty)
     kept.chains[b"app"] = first
     for bench in (kept, dropped):
@@ -60,6 +61,7 @@ def test_a_later_ring_gets_the_kept_preset_and_a_new_preset_closes_the_chain() -
     kept.lap.run(2.5)
     written = [[c for c in each.calls if c[0] == "preset"] for each in (ring, empty)]
     assert written == [[("preset", b"fx"), ("preset", b"next fx")], [("preset", b"")]]
+    assert dropped.events[-1] == PresetTaken(1, 0, "none")
     assert first.closed == 1
 
 

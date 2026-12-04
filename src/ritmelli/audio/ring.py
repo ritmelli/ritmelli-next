@@ -402,7 +402,9 @@ class Lap:
         taken = self._take()
         if taken is not None:
             preset, by_app = taken
-            self._kept = preset if by_app == "chain" else replace(preset, data=b"")
+            if by_app != "chain":
+                preset, self._by_app = replace(preset, data=b""), "none"
+            self._kept = preset
             self._outbox.append(PresetTaken(preset.token, NO_FILTER, by_app))
 
     def _answer(self, ring: Ring, target: int) -> None:
