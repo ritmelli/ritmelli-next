@@ -74,7 +74,7 @@ def stop_at_the_trim() -> None:
     raise Trimmed
 
 
-def converter(semitones: float) -> Converter:
+def reference_and_models() -> tuple[Reference, Models]:
     base = np.full((128, 513), 1 / 513, np.float32)
     cents = 1200 * np.log2(SPEAKER_HZ / 10) + 20 * np.arange(-180, 180)
     reference = Reference(
@@ -92,7 +92,11 @@ def converter(semitones: float) -> Converter:
         Fake({"phone": (1, 334, 768), "pitch": (1, 334)}, encode),
         Fake({**shapes, "fase0": (1, 1, 1)}, decode),
     )
-    return Converter(reference, models, semitones)
+    return reference, models
+
+
+def converter(semitones: float) -> Converter:
+    return Converter(*reference_and_models(), semitones)
 
 
 def through(changer: Converter, raw: NDArray[np.float32]) -> NDArray[np.float32]:
