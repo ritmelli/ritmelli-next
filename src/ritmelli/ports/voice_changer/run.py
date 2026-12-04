@@ -76,10 +76,8 @@ def voice_track_off(layout: Path) -> None:
     mapped = open_existing(parsed.map, parsed.size)
     if mapped is None:
         return
-    try:
-        Ring(mapped.memory, parsed, tick_ms).voice_track_on(False)
-    finally:
-        mapped.close()
+    Ring(mapped.memory, parsed, tick_ms).voice_track_on(False)
+    mapped.close()
 
 
 @runs(StartVoiceChanger, rail="general")
