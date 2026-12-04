@@ -74,6 +74,7 @@ export function mount(root, { send, mirror, t }) {
     drawn: NaN,
   }));
   let falling = 0;
+  let live = false;
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
@@ -182,7 +183,7 @@ export function mount(root, { send, mirror, t }) {
     clearTimeout(falling);
     let moving = false;
     for (const needle of needles) {
-      const target = angleOf(mirror.meter?.[needle.key] ?? 0);
+      const target = angleOf(live ? (mirror.meter?.[needle.key] ?? 0) : 0);
       const fall = reducedMotion.matches ? 1 : FALL_SHARE;
       needle.angle = target > needle.angle ? target : needle.angle + (target - needle.angle) * fall;
       if (Math.abs(needle.angle - target) < STILL_DEG) needle.angle = target;
@@ -214,8 +215,16 @@ export function mount(root, { send, mirror, t }) {
   autoLevel.addEventListener("click", () => send("auto_level", { on: !now().mix.auto_level }).then(answered));
   root.addEventListener("focusin", art);
   root.addEventListener("focusout", art);
-  mirror.subscribe(draw);
-  mirror.hear(heard);
+  mirror.subscribe(() => {
+    draw();
+    if (mirror.online) return;
+    live = false;
+    heard();
+  });
+  mirror.hear(() => {
+    live = true;
+    heard();
+  });
   draw();
   heard();
 }

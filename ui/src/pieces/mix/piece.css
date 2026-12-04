@@ -37,7 +37,7 @@
 #mix .meters { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 #mix .meter { position: relative; aspect-ratio: 120 / 78; contain: paint; border-radius: 4px; background: #FDB238; }
 #mix .meter::before {
-  content: ""; position: absolute; left: -5%; top: 38.5%; width: 110%; aspect-ratio: 1;
+  content: ""; box-sizing: border-box; position: absolute; left: -5%; top: 38.5%; width: 110%; aspect-ratio: 1;
   border: 2px solid #120A04; border-radius: 50%;
 }
 #mix .needle {
