@@ -1,0 +1,39 @@
+import pytest
+
+from ritmelli.audio.effects import (
+    DropTransition,
+    LoadDeck,
+    PrepareTransition,
+    TransitionPlanned,
+)
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.on_deck_changed_test import PLAN
+from ritmelli.features.transition.on_transition_planned import transition_planned
+from ritmelli.features.transition.state import TransitionState
+from ritmelli.kernel import Outcome, State
+
+LOAD = LoadDeck("memory:two", 0.0, False, None)
+PLANNED = TransitionPlanned(PrepareTransition(LOAD, lane="transition.plan"), PLAN)
+TWO = Entry("q2", "mock:two", "Two")
+PLANNING = TransitionState(stage="planning", qid="q2")
+DROPPED = (DropTransition(),)
+
+
+def test_the_plan_for_the_first_entry_is_kept_and_nothing_is_armed_yet() -> None:
+    state = State().put(QueueState(items=(TWO,))).put(PLANNING)
+    kept = TransitionState(coming=PLAN, stage="armed", qid="q2")
+    assert transition_planned(state, PLANNED) == Outcome(state.put(kept))
+
+
+@pytest.mark.parametrize("items", [(), (Entry("q3", "mock:three", "Three"), TWO)])
+def test_a_plan_for_an_entry_that_is_no_longer_first_is_dropped(
+    items: tuple[Entry, ...],
+) -> None:
+    state = State().put(QueueState(items=items)).put(PLANNING)
+    assert transition_planned(state, PLANNED) == Outcome(state, effects=DROPPED)
+
+
+def test_a_plan_that_comes_after_the_transition_left_planning_is_dropped() -> None:
+    finding = TransitionState(stage="finding", qid="q2")
+    state = State().put(QueueState(items=(TWO,))).put(finding)
+    assert transition_planned(state, PLANNED) == Outcome(state, effects=DROPPED)

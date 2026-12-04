@@ -8,6 +8,7 @@ from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_position_read import position_read
 from ritmelli.features.queue.ops.went_back import WentBack
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.storage.effects import SaveShelf
@@ -45,10 +46,15 @@ def test_up_to_3_s_the_record_queued_again_keeps_its_second_unless_it_ended() ->
     shelf = (replace(R2, last_position=3.0),)
     went = position_read(start.put(playing), PositionRead(READ, 3.0))
     after = left.put(LibraryState(shelf=shelf)).put(deck)
-    assert went == Outcome(after, effects=(SaveShelf(shelf), resolve), result=back)
+    moved = (DeckChanged(moved=True),)
+    assert went == Outcome(
+        after, effects=(SaveShelf(shelf), resolve), events=moved, result=back
+    )
     ended = start.put(replace(playing, status="ended"))
     went = position_read(ended, PositionRead(READ, 3.0))
-    assert went == Outcome(left.put(deck), effects=(resolve,), result=back)
+    assert went == Outcome(
+        left.put(deck), effects=(resolve,), events=moved, result=back
+    )
 
 
 @pytest.mark.parametrize(

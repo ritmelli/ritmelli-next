@@ -23,6 +23,11 @@
 #stage > header { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 24px 16px 8px; background: var(--rosewood); }
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
+#stage #effects {
+  padding: 18px; border-radius: 12px;
+  background: radial-gradient(120% 50% at 12% 0%, rgba(255, 214, 160, .13), transparent 64%), linear-gradient(180deg, #3B322B, #2F2722 55%, #241D19);
+  box-shadow: inset 0 0 0 2px rgba(255, 236, 214, .1), inset 0 -3px 4px rgba(0, 0, 0, .45), 0 6px 14px rgba(0, 0, 0, .45);
+}
 body:has(#stage[data-open]) { overflow: hidden; }
 [data-role="phone"]:not(:has(#stage[data-open])) #notice { bottom: calc(var(--bar-height) + 14px + env(safe-area-inset-bottom)); }
 :root:has(#stage[data-open]) { overscroll-behavior-y: none; }

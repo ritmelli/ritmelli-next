@@ -4,8 +4,10 @@
 ; the shortcut and the five RunOnceId are those v0.7.0 left on each PC: with the same ones,
 ; this setup updates v0.7.0 in place and its uninstaller undoes both.
 
-; the megabytes and the list of the voice files, VoicesMB and VoicesList: voices.py writes
-; them from the voice manifest next to the frozen folder, with the license of the voices
+; the megabytes, the download address and the list of the voice files, VoicesMB, VoicesUrl
+; and VoicesList, and the [Files] lines that copy what [Code] downloaded to {app}\vozes:
+; voices.py writes them from the voice manifest next to the frozen folder, with the license
+; of the voices
 #include App + "\..\voices.iss"
 
 [Setup]
@@ -58,8 +60,8 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; InfoBefo
 [Messages]
 pt.WizardLicense=Licença das vozes
 en.WizardLicense=Voices License
-pt.LicenseLabel3=O pedal de troca de voz usa vozes que vêm do GitHub (cerca de {#VoicesMB} MB). Elas têm uma licença própria, separada da do Ritmelli. Aceite-a para continuar.
-en.LicenseLabel3=The voice changer pedal uses voices that come from GitHub (about {#VoicesMB} MB). They have their own license, separate from Ritmelli's. The Portuguese text is the binding one, and the English translation follows it. Accept it to continue.
+pt.LicenseLabel3=O pedal de troca de voz usa vozes que o instalador baixa do GitHub (cerca de {#VoicesMB} MB). Elas têm uma licença própria, separada da do Ritmelli. Aceite-a para continuar.
+en.LicenseLabel3=The voice changer pedal uses voices that the installer downloads from GitHub (about {#VoicesMB} MB). They have their own license, separate from Ritmelli's. The Portuguese text is the binding one, and the English translation follows it. Accept it to continue.
 
 [CustomMessages]
 pt.Open=Abrir o Ritmelli
@@ -70,6 +72,10 @@ pt.MicSetup=Preparando os microfones (o som pode ser interrompido por alguns seg
 en.MicSetup=Preparing your microphones (the sound may cut out for a few seconds)...
 pt.VoicesTitle=Baixando as vozes
 en.VoicesTitle=Downloading the Voices
+pt.VoicesDescription=O instalador está baixando as vozes do pedal de troca de voz do GitHub (cerca de {#VoicesMB} MB).
+en.VoicesDescription=Setup is downloading the voices of the voice changer pedal from GitHub (about {#VoicesMB} MB).
+pt.VoicesError=Não foi possível baixar as vozes do pedal de troca de voz (%1).%n%nConfira a conexão com a internet e clique em Instalar para tentar novamente.
+en.VoicesError=Setup couldn't download the voices for the voice changer pedal (%1).%n%nCheck your internet connection and click Install to try again.
 pt.UnprotectedFolder=O Ritmelli não pode ser instalado em %1, porque essa pasta não está protegida contra alterações de outros usuários e programas (%2).%n%nAs tarefas do Ritmelli rodam como sistema e só usam uma pasta que apenas os administradores podem alterar.
 en.UnprotectedFolder=Ritmelli can't be installed in %1, because that folder isn't protected from changes by other users and programs (%2).%n%nRitmelli's tasks run as the system and only use a folder that only administrators can change.
 
@@ -84,8 +90,8 @@ Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\bin"
 
 [Files]
-; the protected folder rule, which [Code] runs from {tmp}. First in [Files]: with the solid
-; compression, a file at the end would come out only after the whole app
+; the protected folder rule, which [Code] runs from {tmp}. First of the files inside the
+; setup: with the solid compression, a file at the end would come out only after the whole app
 Source: "protected_folder.ps1"; Flags: dontcopy
 ; the filter DLL comes only inside _internal\microfone: the mic setup copies it to
 ; {app}\microfone after it stops the audio service, and here the Restart Manager would try
@@ -126,7 +132,8 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 [UninstallDelete]
 ; what the update task downloaded: the setups, its state and its log
 Type: filesandordirs; Name: "{app}\atualizacao"
-; the voices v0.7.0 downloaded, which an install leaves in place
+; the voices: what this setup copied goes by the uninstall log, and what v0.7.0 downloaded,
+; by this line
 Type: filesandordirs; Name: "{app}\vozes"
 
 ; the result of the mic setup in the log, on the last page and in the exit code. Outside
@@ -205,6 +212,135 @@ begin
   Reason := UnprotectedReason(Destination);
   if Reason <> '' then
     Result := FmtMessage(CustomMessage('UnprotectedFolder'), [Destination, Reason]);
+end;
+
+var
+  VoicesPage: TDownloadWizardPage;
+  VoicesSeen: TStringList;
+
+procedure InitializeWizard;
+begin
+  VoicesPage := CreateDownloadPage(CustomMessage('VoicesTitle'), CustomMessage('VoicesDescription'), nil);
+  VoicesPage.ShowBaseNameInsteadOfUrl := True;
+end;
+
+// The voice file (tag\name) is not in {app}\vozes with its sha256. It is the Check of each
+// [Files] line of voices.iss, and DownloadVoices asks the same: the answer for each file is
+// kept, so each file is read once
+function VoiceMissing(FileName, Sha256: String): Boolean;
+var
+  Path: String;
+begin
+  if VoicesSeen = nil then
+    VoicesSeen := TStringList.Create;
+  if VoicesSeen.IndexOf('missing|' + FileName) >= 0 then
+    Result := True
+  else if VoicesSeen.IndexOf('there|' + FileName) >= 0 then
+    Result := False
+  else begin
+    Path := ExpandConstant('{app}\vozes\') + FileName;
+    Result := not FileExists(Path) or (CompareText(GetSHA256OfFile(Path), Sha256) <> 0);
+    if Result then
+      VoicesSeen.Add('missing|' + FileName)
+    else
+      VoicesSeen.Add('there|' + FileName);
+  end;
+end;
+
+// Downloads to {tmp}, as voices-<tag>-<name>, each file of VoicesList that is missing, checked
+// by its sha256: on the download page, or straight in silence. '' when they came; else, why not
+function DownloadVoices: String;
+var
+  Lines, Fields: TArrayOfString;
+  Tag, Name, Sha256, Url: String;
+  I, N: Integer;
+begin
+  Result := '';
+  try
+    Lines := StringSplit('{#VoicesList}', [';'], stExcludeEmpty);
+    if not WizardSilent then
+      VoicesPage.Clear;
+    N := 0;
+    for I := 0 to GetArrayLength(Lines) - 1 do begin
+      Fields := StringSplit(Lines[I], ['|'], stAll);
+      Tag := Fields[0];
+      Name := Fields[1];
+      Sha256 := Fields[2];
+      if VoiceMissing(Tag + '\' + Name, Sha256) then begin
+        Url := '{#VoicesUrl}/' + Tag + '/' + Name;
+        Log('voices: downloading ' + Tag + '\' + Name);
+        if WizardSilent then
+          DownloadTemporaryFile(Url, 'voices-' + Tag + '-' + Name, Sha256, nil)
+        else
+          VoicesPage.Add(Url, 'voices-' + Tag + '-' + Name, Sha256);
+        N := N + 1;
+      end;
+    end;
+    if (N > 0) and not WizardSilent then begin
+      VoicesPage.Show;
+      try
+        VoicesPage.Download;
+      finally
+        VoicesPage.Hide;
+      end;
+    end;
+  except
+    Result := GetExceptionMessage;
+  end;
+end;
+
+// On the click of Install, and at the same point in silence, before anything changes: first the
+// destination, then the voices that are missing. A refused destination downloads nothing: with
+// the window, the setup stays on the Ready page; in silence, the Check of each voice line of
+// [Files] still reads {app}\vozes, and PrepareToInstall refuses it again and exits with 7. Voices
+// that do not come keep the setup on the Ready page, and in silence it exits with 1, with the app
+// before whole
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Reason: String;
+begin
+  Result := True;
+  if CurPageID <> wpReady then
+    Exit;
+  Reason := UnprotectedReason(WizardDirValue);
+  if Reason <> '' then begin
+    if not WizardSilent then begin
+      MsgBox(FmtMessage(CustomMessage('UnprotectedFolder'), [WizardDirValue, Reason]), mbCriticalError, MB_OK);
+      Result := False;
+    end;
+    Exit;
+  end;
+  Reason := DownloadVoices;
+  if Reason <> '' then begin
+    Log('voices: not downloaded: ' + Reason);
+    if WizardSilent or not VoicesPage.AbortedByUser then
+      SuppressibleMsgBox(FmtMessage(CustomMessage('VoicesError'), [Reason]), mbCriticalError, MB_OK, IDOK);
+    Result := False;
+  end;
+end;
+
+// After the install: the folder of a release that left the voice manifest, such as the voice
+// before a new version of it
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Found: TFindRec;
+  Folder: String;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  Folder := ExpandConstant('{app}\vozes\');
+  if FindFirst(Folder + '*', Found) then
+    try
+      repeat
+        if (Found.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (Found.Name <> '.') and (Found.Name <> '..') and
+           (Pos(';' + Lowercase(Found.Name) + '|', ';' + Lowercase('{#VoicesList}')) = 0) then begin
+          Log('voices: removing ' + Found.Name);
+          DelTree(Folder + Found.Name, True, True, True);
+        end;
+      until not FindNext(Found);
+    finally
+      FindClose(Found);
+    end;
 end;
 
 #ifdef TestBuild

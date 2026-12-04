@@ -127,6 +127,7 @@ class Mixer:
         self._voice = np.zeros((BLOCK, CHANNELS), np.float32)
         self._silence = np.zeros(BLOCK, np.float32)
         self._heard: NDArray[np.float32] | None = None
+        self._game_voice: NDArray[np.float32] | None = None
         self._music_level = 0.0
         self._voice_level = 0.0
         self._slots = slots
@@ -152,8 +153,9 @@ class Mixer:
             return self.splice.seconds
         return self._decks[self.on_air].seconds
 
-    def voice(self, block: NDArray[np.float32] | None) -> None:
+    def voice(self, block: NDArray[np.float32] | None, to_game: bool) -> None:
         self._heard = block
+        self._game_voice = block if to_game else None
 
     def render(self) -> Out:
         while self._inbox:
@@ -180,6 +182,8 @@ class Mixer:
         np.multiply(self._game, self._ramp, out=self._game)
         self._ducked = duck
         self._beep()
+        if self._game_voice is not None and not self.mute:
+            np.add(self._game, self._game_voice[:, None], out=self._game)
         np.clip(self._game, -1.0, 1.0, out=self._game)
         self._levels.hear("out", self._game)
         heard = self._heard

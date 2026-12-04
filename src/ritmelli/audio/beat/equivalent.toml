@@ -5,6 +5,42 @@ change = "min((abs(a / b * m - 1) for m in (0.5, 1.0, 2.0))) <= AGREE -> min((ab
 why = "Only a ratio y with abs(y - 1) equal to AGREE tells them apart, and neither 1 + AGREE nor 1 - AGREE is a double, so no ratio lands there."
 
 [[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_by_snare"
+change = "margin >= SNARE_SWAP -> margin > SNARE_SWAP"
+why = "Only a snare margin of exactly SNARE_SWAP tells them apart: a ratio of two sums of an autocorrelation, which only an input built for it lands on."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_by_snare"
+change = "margin >= SNARE_MARGIN -> margin > SNARE_MARGIN"
+why = "Only a snare margin of exactly SNARE_MARGIN tells them apart: a ratio of two sums of an autocorrelation, which only an input built for it lands on."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_snare_doubt"
+change = "snare(mono, rate, lag)[1] > SNARE_MARGIN -> snare(mono, rate, lag)[1] >= SNARE_MARGIN"
+why = "Only a snare margin of exactly SNARE_MARGIN tells them apart: a ratio of two sums of an autocorrelation, which only an input built for it lands on."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_beat_doubt"
+change = "peak < PEAK_MIN -> peak <= PEAK_MIN"
+why = "Only a peak of exactly PEAK_MIN tells them apart: a value of an autocorrelation over its value at 0, which only an input built for it lands on."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_beat_doubt"
+change = "rival > RIVAL_MAX -> rival >= RIVAL_MAX"
+why = "Only a rival of exactly RIVAL_MAX tells them apart: a ratio of two comb scores, which only an input built for it lands on."
+
+[[mutant]]
+file = "src/ritmelli/audio/beat/grid.py"
+function = "_decides"
+change = "hits.min() <= KICK_DECIDES * hits.max() -> hits.min() < KICK_DECIDES * hits.max()"
+why = "Only a lower hit of exactly KICK_DECIDES of the higher tells them apart. Both hits are 0 when no onset sounds below KICK_HZ at either side, and any attack leaks into that band: only silence and a tone with no attack get there, and their peak of 0 makes the grid weak_beat with either."
+
+[[mutant]]
 file = "src/ritmelli/audio/beat/downbeat.py"
 function = "_hz"
 change = "mel >= KNEE_MEL -> mel > KNEE_MEL"

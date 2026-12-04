@@ -1,5 +1,5 @@
 from ritmelli.audio.effects import DropTransition, MarkDeck, Plan
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.state import Entry
 from ritmelli.features.transition.on_deck_changed import deck_changed
 from ritmelli.features.transition.state import Armed, DeckChanged, TransitionState
@@ -55,3 +55,9 @@ def test_repeat_drops_what_was_prepared_and_keeps_the_transition_that_came() -> 
     assert deck_changed(state, DeckChanged(moved=False)) == Outcome(
         state.put(TransitionState(done=PLAN)), effects=(DropTransition(),)
     )
+
+
+def test_a_loading_track_is_not_marked() -> None:
+    loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
+    state = State().put(loading).put(TransitionState())
+    assert deck_changed(state, MOVED) == Outcome(state)

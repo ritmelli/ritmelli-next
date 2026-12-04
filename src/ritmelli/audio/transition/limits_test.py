@@ -19,18 +19,8 @@ def test_a_handover_inside_the_headroom_is_refused_and_after_the_file_waits() ->
 
 
 def test_a_drop_from_1_5_s_fades_and_overlaps_8_s_at_most() -> None:
-    assert choice(Ending(100.0, 90.0, 91.5), 50.0) == Choice(
-        100.0, 1.5, True, 90.0, 1.5
-    )
-    assert choice(Ending(100.0, 80.0, 92.0), 50.0) == Choice(
-        100.0, 12.0, True, 84.0, 8.0
-    )
-
-
-def test_a_fade_whose_cross_already_passed_ends_hard() -> None:
-    assert choice(Ending(100.0, 90.0, 95.0), 90.0).fade
-    late = choice(Ending(100.0, 90.0, 95.0), 90.5)
-    assert late == Choice(100.0, 5.0, False, 99.75, 0.25)
+    assert choice(Ending(100.0, 90.0, 91.5)) == Choice(100.0, 1.5, True, 90.0, 1.5)
+    assert choice(Ending(100.0, 80.0, 92.0)) == Choice(100.0, 12.0, True, 84.0, 8.0)
 
 
 def test_the_drop_starts_where_the_level_leaves_its_90th_percentile() -> None:
@@ -41,10 +31,9 @@ def test_the_drop_starts_where_the_level_leaves_its_90th_percentile() -> None:
     assert ending(stop) == Ending(1.56, 1.2, 1.56)
 
 
-def test_a_tail_with_no_sound_lets_the_next_track_in_at_once() -> None:
+def test_a_tail_with_no_sound_has_no_ending() -> None:
     assert ending([]) is None
     assert ending([(0.0, 480, SILENCE)] * 10) is None
-    assert choice(None, 20.0) == Choice(20.0, 0.0, False, 19.75, 0.25)
 
 
 def test_a_track_begins_at_its_first_block_above_minus_48_dbfs() -> None:
