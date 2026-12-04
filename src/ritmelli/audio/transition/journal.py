@@ -1,6 +1,6 @@
+import contextlib
 import json
 import math
-import sys
 import time
 from collections.abc import Mapping
 from dataclasses import asdict
@@ -34,7 +34,7 @@ def line(
         ahead, planned = planned.plan.at - seconds, planned.plan
     return {
         "plan": asdict(planned),
-        "end": second(out, len(out.blocks)),
+        "file_end": second(out, len(out.blocks)),
         "portrait": portrait(out),
         "took": took,
         "ahead": ahead,
@@ -42,18 +42,16 @@ def line(
 
 
 def write(folder: Path, now: float, fields: Mapping[str, object]) -> None:
-    day = time.strftime("%Y-%m-%d", time.localtime(now))
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        with (folder / f"{day}.jsonl").open("ab") as journal:
-            journal.write((json.dumps({"time": now, **fields}) + "\n").encode())
-        prune(folder, date.fromisoformat(day))
-    except OSError as error:
-        print(f"the journal of transitions failed: {str(error)!a}", file=sys.stderr)
+    day = date(*time.localtime(now)[:3])
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / f"{day}.jsonl").open("ab") as journal:
+        journal.write((json.dumps({"time": now, **fields}) + "\n").encode())
+    prune(folder, day)
 
 
 def prune(folder: Path, today: date) -> None:
     oldest = f"{today - timedelta(days=int(JOURNAL_DAYS))}.jsonl"
     for day in folder.glob("*.jsonl"):
         if day.name < oldest:
-            day.unlink()
+            with contextlib.suppress(OSError):
+                day.unlink()

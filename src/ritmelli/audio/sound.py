@@ -179,7 +179,7 @@ class Sound:
         self._meter: Meter | None = None
         self._enter_realtime, self._on_event = enter_realtime, on_event
         self._m1_log, self._told, self._stopped = m1_log, False, Event()
-        self._journal = journal
+        self._journal, self._journal_told = journal, False
         self._hour = Hour()
         self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
         self._asked, self._asking = deque[tuple[str, Done]](), Condition()
@@ -354,7 +354,7 @@ class Sound:
                 self.halt(into)
             if self._journal is not None:
                 said = line(both[0], planned, took, self._mixer.seconds)
-                write(self._journal, time.time(), said)
+                self._write_journal(self._journal, said)
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
         with self._planning:
@@ -459,3 +459,14 @@ class Sound:
             if not self._told:
                 self._told = True
                 print(f"the m1 log failed: {error}", file=sys.stderr)
+
+    def _write_journal(self, journal: Path, said: dict[str, object]) -> None:
+        try:
+            write(journal, time.time(), said)
+        except OSError as error:
+            if not self._journal_told:
+                self._journal_told = True
+                print(
+                    f"the journal of transitions failed: {str(error)!a}",
+                    file=sys.stderr,
+                )
