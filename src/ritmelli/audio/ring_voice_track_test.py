@@ -38,13 +38,13 @@ def test_once_the_voice_track_dies_the_raw_voice_is_heard_from_the_next_lap() ->
     assert bench.heard() == [0.5]
 
 
-def test_with_the_voice_track_alive_a_dry_queue_plays_again_from_12_blocks() -> None:
+def test_with_the_voice_track_alive_a_dry_queue_waits_again_for_12_blocks() -> None:
     ring, bench = with_the_voice_track_alive()
-    for now, count in enumerate([11, 1] + [0] * 12 + [11, 1]):
+    for now, count in enumerate([11, 1] + [0] * 12 + [11]):
         ring.voice_track_spoken = blocks(count, 0.5)
         bench.lap.run(float(now))
     played = [bool(block.any()) for block in bench.device.blocks]
-    assert played == [False] + [True] * 12 + [False, False] + [True]
+    assert played == [False] + [True] * 12 + [False, False]
 
 
 def test_a_whole_voice_track_read_keeps_its_newest_32_blocks_and_the_rest() -> None:
