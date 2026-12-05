@@ -55,7 +55,7 @@ def no_rubber_band(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_the_next_track_lands_its_first_beat_on_the_last_hit_of_a_hard_ending() -> None:
     splice = Splice(3600)
-    planned = plan(SECO, -1000.0, NEXT, 0.0, splice, GENERATION)
+    planned = plan(SECO, -1000.0, NEXT, 0.0, splice, GENERATION, None)
     assert isinstance(planned, Planned)
     audio, seconds = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(35.9, abs=0.005)
@@ -76,7 +76,7 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
     no_hit = tone(36.48, 0.1)[round(35.2 * RATE) :]
     out = decoded(music(35.2, 100.0, 0.5, 0.1, CLICKS), no_hit)
     into, splice = decoded(music(40, 103, 0, 0, CLICKS)), Splice(3600)
-    planned = plan(out, 0.0, into, 0.0, splice, GENERATION)
+    planned = plan(out, 0.0, into, 0.0, splice, GENERATION, None)
     assert isinstance(planned, Planned) and planned.at_block == len(out.blocks)
     audio, seconds = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
@@ -85,7 +85,7 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
     into, splice = decoded(tone(12.0, 0.1)), Splice(600)
-    planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION)
+    planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION, None)
     assert isinstance(planned, Planned) and planned.in_from_block == 578
     p = planned.plan
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
@@ -109,5 +109,5 @@ def test_a_beat_is_placed_only_where_the_comb_lands_3_times_over_its_mean(
         return grid.phase(*args)[0], next(given)
 
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
-    planned = plan(SECO, 0.0, NEXT, 0.0, Splice(3600), GENERATION)
+    planned = plan(SECO, 0.0, NEXT, 0.0, Splice(3600), GENERATION, None)
     assert isinstance(planned, Planned) and planned.plan.reason == reason

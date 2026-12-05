@@ -25,6 +25,6 @@ def test_a_hard_ending_crosses_by_volume_when_the_beat_cannot_be_used(
     out: Kept, bpm: float, seconds: float, reason: str
 ) -> None:
     into = decoded(music(seconds, bpm, 0.1, 0.1, CLICKS))
-    planned = plan(out, 0.0, into, 0.0, Splice(25), GENERATION)
+    planned = plan(out, 0.0, into, 0.0, Splice(25), GENERATION, None)
     made = planned.plan if isinstance(planned, Planned) else planned
     assert (made.beat, made.reason) == (False, reason)

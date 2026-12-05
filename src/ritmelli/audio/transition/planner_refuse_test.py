@@ -13,7 +13,9 @@ def test_a_splice_past_its_capacity_or_past_the_kept_b_is_refused_unwritten(
     splice = Splice(capacity)
     for index in range(capacity):
         splice.write(index, block(1.0), 0.0)
-    result = plan(HARD, 0.0, kept(0.0, 0, B.blocks[:length]), 0.0, splice, GENERATION)
+    result = plan(
+        HARD, 0.0, kept(0.0, 0, B.blocks[:length]), 0.0, splice, GENERATION, None
+    )
     assert (None if isinstance(result, Planned) else result.reason) == "short_start"
     splice.seal(GENERATION + 1, capacity)
     assert splice.start(GENERATION + 1)
