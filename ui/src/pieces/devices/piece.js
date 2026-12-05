@@ -1,4 +1,3 @@
-import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 
 /** @import { Commands } from "../../contract.js" */
@@ -70,10 +69,10 @@ export function mount(root, { send, mirror, t }) {
   /**
    * @param {Reply} reply
    * @param {string} done
-   * @param {string} lost
+   * @param {string} failed
    */
-  function answered(reply, done, lost) {
-    status.textContent = reply.ok ? done : reply.error.key === NO_REPLY ? lost : said(reply.error);
+  function answered(reply, done, failed) {
+    status.textContent = reply.ok ? done : t(failed, { reason: said(reply.error) });
     status.classList.toggle("refused", !reply.ok);
   }
 
@@ -119,7 +118,7 @@ export function mount(root, { send, mirror, t }) {
     mic.disabled = headphones.disabled = false;
     drawn = "";
     draw();
-    answered(reply, t("devices.switched"), t("devices.no_reply"));
+    answered(reply, t("devices.switched"), "devices.switch_failed");
   }
 
   open.addEventListener("click", () => {
@@ -135,7 +134,7 @@ export function mount(root, { send, mirror, t }) {
       /** @type {HTMLDialogElement} */ (document.querySelector("#usage")).showModal();
       return;
     }
-    answered(await send("telemetry", { on }), "", t("devices.usage_no_reply"));
+    answered(await send("telemetry", { on }), "", "usage.save_failed");
   });
   mirror.subscribe(draw);
   mirror.hear(heard);

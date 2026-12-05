@@ -46,9 +46,9 @@ pt = "Trocando o dispositivo e reiniciando o áudio."
 en = "Device switched."
 pt = "Dispositivo trocado."
 
-["devices.no_reply"]
-en = "Couldn't switch the device. Ritmelli didn't respond. Make sure it's open."
-pt = "Não foi possível trocar o dispositivo. O Ritmelli não respondeu. Verifique se ele está aberto."
+["devices.switch_failed"]
+en = "Couldn't switch the device. {reason}"
+pt = "Não foi possível trocar o dispositivo. {reason}"
 
 ["devices.same_mic"]
 en = "In Ritmelli, in the game, and in voice calls, choose the same microphone: the one you speak into."
@@ -61,10 +61,6 @@ pt = "O Ritmelli envia dados anônimos de uso e relatórios de erro."
 ["devices.usage_off"]
 en = "Ritmelli doesn't send usage data or error reports."
 pt = "O Ritmelli não envia dados de uso nem relatórios de erro."
-
-["devices.usage_no_reply"]
-en = "Couldn't save your choice. Ritmelli didn't respond. Make sure it's open."
-pt = "Não foi possível salvar a escolha. O Ritmelli não respondeu. Verifique se ele está aberto."
 
 ["devices.usage_stop"]
 en = "Stop sending"
