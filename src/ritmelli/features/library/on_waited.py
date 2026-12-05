@@ -1,13 +1,14 @@
 from dataclasses import replace
 
 from ritmelli.features.library.ops.played import played
-from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.library.tuning import COVER_STEP
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.features.transition.state import TransitionState
+from ritmelli.kernel import Effect, Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.sources.effects import FindAlbumTrack, Hit
-from ritmelli.storage.effects import SaveShelf
+from ritmelli.storage.effects import FindAudio, SaveShelf
 
 
 @on(Waited)
@@ -32,10 +33,23 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     lap = record.duration
     if not lap:
         counted = replace(library, shelf=shelf, listen_from=point, listen_left=0.0)
-        return Outcome(state.put(counted), effects=(SaveShelf(shelf),))
+        return _analysis_if_due(state.put(counted), record, (SaveShelf(shelf),))
     again = replace(library, shelf=shelf, listen_from=point % lap, listen_left=lap)
     wait = Wait(lap, lane="library.listen")
-    return Outcome(state.put(again), effects=(SaveShelf(shelf), wait))
+    return _analysis_if_due(state.put(again), record, (SaveShelf(shelf), wait))
+
+
+def _analysis_if_due(
+    state: State, record: Record, effects: tuple[Effect, ...], /
+) -> Outcome[Result]:
+    library = state[LibraryState]
+    unmeasured = record.tempo is None and record.id not in library.analyzed
+    free = library.analyzing is None and state[TransitionState].stage != "planning"
+    if not (unmeasured and free):
+        return Outcome(state, effects=effects)
+    find = FindAudio(record.id, lane="library.analyze")
+    asked = replace(library, analyzing=record.id)
+    return Outcome(state.put(asked), effects=(*effects, find))
 
 
 def _next_cover(state: State, /) -> Outcome[Result]:
