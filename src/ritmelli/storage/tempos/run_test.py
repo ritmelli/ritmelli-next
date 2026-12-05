@@ -1,5 +1,4 @@
 import json
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,7 +17,9 @@ OLD = (
 
 
 def record(video: str, tempo: Tempo | None, /) -> Record:
-    return Record(video, video, 200.0, video, None, None, "2026-12-01", tempo=tempo)
+    return Record(
+        video, video, 200.0, video, None, None, "2026-12-01", lufs=-14.0, tempo=tempo
+    )
 
 
 def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tempo(
@@ -28,14 +29,13 @@ def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tem
     new = json.dumps({"version": 1, "analyzed": rows})
     written(tmp_path, {"andamentos.json": OLD, "tempos.json": new})
     own, other = record("fixture0010", Tempo(90.0, 91.0)), record("fixture0017", None)
-    fed = replace(record("fixture0012", None), lufs=-14.0)
-    shelf = (own, fed, other)
+    shelf = (own, record("fixture0012", None), other)
     state, notes = run.opened(tmp_path, State().put(LibraryState(shelf=shelf)))
     found = (
         VideoTempo("youtube:fixture0010", Tempo(120.47, None)),
         VideoTempo("youtube:fixture0012", Tempo(96.0, 96.5)),
     )
-    measured = (own, replace(fed, tempo=Tempo(96.0, 96.5)), other)
+    measured = (own, record("fixture0012", Tempo(96.0, 96.5)), other)
     opened = (state[AutoplayState].analyzed, state[LibraryState].shelf, notes)
     assert opened == (found, measured, ())
 
