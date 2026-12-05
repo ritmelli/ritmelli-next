@@ -18,7 +18,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - arquivo antigo = old file (a data file that v0.3.0 to v0.7.0 wrote; the new line may read it and never writes it, except `janela.json`, which it writes in the shape of v0.7.0)
 - arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
 - automático = autoplay (while it is on, similar tracks sit at the end of the queue: those of the last YouTube video a person chose, and those of each similar track that starts after it)
-- biblioteca = library (the feature that holds the shelf, the downloads and the search)
+- biblioteca = library (the feature that holds the shelf, the downloads, the search, and the loudness measured for each video off the shelf)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox
 - cartão de prova = proof card (the verifier's report under `## Proof`, ending with the Verdict line)
