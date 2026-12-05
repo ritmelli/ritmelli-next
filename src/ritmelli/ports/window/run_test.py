@@ -289,7 +289,7 @@ def test_a_window_closed_minimized_saves_the_place_it_had_before_it(
     def life(window: Window) -> None:
         window.events.shown.set()
         window.native.RestoreBounds = SimpleNamespace(
-            X=300, Y=150, Width=1350, Height=960
+            X=301, Y=151, Width=1351, Height=961
         )
         window.minimized = True
         run.close_window(CloseWindow(), events.append)
