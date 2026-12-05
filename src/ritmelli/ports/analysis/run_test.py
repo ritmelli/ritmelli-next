@@ -24,7 +24,7 @@ ANSWERS = """
 import json
 import sys
 asked = json.load(sys.stdin)
-sent = {"stream": "one.flac", "duration": None, "ffmpeg": "ffmpeg.exe", "downbeat": "downbeat.onnx"}
+sent = {"stream": "one.flac", "duration": 240.0, "ffmpeg": "ffmpeg.exe", "downbeat": "downbeat.onnx"}
 answer = {"lufs": -9.5, "start": 96.0, "end": None}
 print(json.dumps(answer if asked == sent else {"error": str(asked)}))
 """
@@ -82,7 +82,7 @@ def test_the_child_reads_the_request_and_its_answer_comes_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     opened = faked(monkeypatch, ANSWERS)
-    asked = AnalyzeTrack("r1", "one.flac")
+    asked = AnalyzeTrack("r1", "one.flac", 240.0)
     events: list[Event] = []
     run.analyze_track(asked, events.append)
     assert ended(opened) == [0]
@@ -140,7 +140,10 @@ def test_a_second_request_kills_the_first_and_only_the_second_answers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     opened = faked(monkeypatch, SLEEPS, ANSWERS)
-    first, second = AnalyzeTrack("r1", "one.flac"), AnalyzeTrack("r2", "one.flac")
+    first, second = (
+        AnalyzeTrack("r1", "one.flac"),
+        AnalyzeTrack("r2", "one.flac", 240.0),
+    )
     events: list[Event] = []
     run.analyze_track(first, events.append)
     run.analyze_track(second, events.append)

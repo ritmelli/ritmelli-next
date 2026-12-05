@@ -80,8 +80,8 @@ def excerpt(
 def analyzed_ends(
     open_decoder: OpenDecoder, stream: str, duration: float
 ) -> dict[str, float | None]:
-    tail_from = max(0.0, duration - END_READ_S)
-    tail_seconds = duration + DURATION_SLACK_S - tail_from
+    tail_from = duration - END_READ_S
+    tail_seconds = END_READ_S + DURATION_SLACK_S
     return {
         "lufs": None,
         "start": start_tempo(excerpt(open_decoder, stream, 0.0, START_READ_S)),

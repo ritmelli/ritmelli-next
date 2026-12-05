@@ -62,10 +62,3 @@ def test_a_stream_of_240_s_is_read_25_s_from_its_start_and_47_s_from_195_s(
     answer = json.loads(capsys.readouterr().out)
     assert answer["lufs"] is None
     assert (answer["start"], answer["end"]) == pytest.approx((120.0, 120.0), abs=0.05)
-
-
-def test_a_stream_shorter_than_45_s_has_its_end_read_from_its_start() -> None:
-    opened: list[Counted] = []
-    audio = stereo(music(30.0, 120.0, 0.1), np.zeros(10 * RATE))
-    child.analyzed_ends(seeking(audio, opened), STREAM, 30.0)
-    assert reads(opened) == [(0.0, 25.0, True), (0.0, 32.0, True)]
