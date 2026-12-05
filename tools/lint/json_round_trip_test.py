@@ -13,10 +13,9 @@ OCCURRENCES = {
         "SENT = ChooseDevices(**json.loads(json.dumps(ChooseDevices.EXAMPLE)))",
     ),
 }
-SENT_AND_RUN = """\
-SENT = sent(Telemetry)
-example = sent(PlayNow)
+LOADS_AND_DUMPS_APART = """\
 again = decode(type(command), json.loads(encode(command)))
+print(json.dumps(answer))
 """
 
 
@@ -31,5 +30,5 @@ def test_it_flags_each_occurrence_at_its_line(pr: str) -> None:
     assert flagged("\n" * (line - 1) + text) == [line]
 
 
-def test_sent_and_the_codec_of_run_pass() -> None:
-    assert flagged(SENT_AND_RUN) == []
+def test_loads_and_dumps_apart_pass() -> None:
+    assert flagged(LOADS_AND_DUMPS_APART) == []
