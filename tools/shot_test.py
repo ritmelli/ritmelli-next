@@ -42,20 +42,22 @@ PASS --expect #deck .title=Three
 PASS --expect body[data-role=pc]
 PASS fits 1366x768
 """
-DOM = """const element = (localName, id, textContent, shown, box, select = null) => ({
-  localName, id, textContent,
-  checkVisibility: () => shown,
+DOM = """const element = (localName, id, textContent, shown, box, select = null, children = []) => ({
+  localName, id, textContent, children,
+  checkVisibility: (options) => shown === true || (shown === "invisible" && !options?.visibilityProperty),
   getBoundingClientRect: () => box,
-  closest: (selector) => (selector === "select" ? select : null),
+  closest: () => select,
 });
 const list = element("select", "", "", true);
 const found = {
   "#pairing .code": element("p", "", "123456", false),
   "#devices .mic option": element("option", "", "Windows default (Usb mic)", false, null, list),
+  "#search": element("div", "search", "One", false, null, null, [element("ul", "", "", false), element("form", "", "", true)]),
+  "#stage #effects": element("div", "effects", "Echo", "invisible", null, null, [element("button", "", "Echo", "invisible")]),
 };
 const dialog = ([id, left, top, right, bottom]) => element("dialog", id, "", true, { left, top, right, bottom });
 let layer = [];
-Object.assign(globalThis, { innerWidth: 390, innerHeight: 844, scrollX: 0, scrollY: 0 });
+Object.assign(globalThis, { innerWidth: 390, innerHeight: 844 });
 globalThis.document = {
   documentElement: { scrollWidth: 390, scrollHeight: 844 },
   querySelector: (selector) => found[selector] ?? null,
@@ -226,12 +228,15 @@ def test_a_text_on_a_hidden_element_and_an_open_dialog_past_the_screen_fail(
         ("#pairing .code", "123456"),
         ("#pairing .code", ""),
         ("#devices .mic option", "Usb mic"),
+        ("#devices .mic option", "Line in"),
+        ("#search", "One"),
+        ("#stage #effects", "Echo"),
     ]
     layers = [
         [["edge", -1, -1, 391, 845]],
         [["left", -2, 0, 100, 100]],
         [["top", 0, -2, 100, 100]],
-        [["right", 0, 0, 392, 100]],
+        [["", 0, 0, 392, 100]],
         [["edge", 0, 0, 100, 100], ["bottom", 0, 0, 100, 846]],
     ]
     codes = [shot.called(shot.SEEN, *pair) for pair in seen]
@@ -240,8 +245,9 @@ def test_a_text_on_a_hidden_element_and_an_open_dialog_past_the_screen_fail(
     ran = subprocess.run(node, capture_output=True, encoding="utf-8", check=True)
     *found, bottom = [json.loads(line) for line in ran.stdout.splitlines()]
     page = {"width": 390, "height": 844, "past": ""}
-    tops = ["", "dialog#left", "dialog#top", "dialog#right"]
-    assert found == [False, True, True, *(page | {"top": top} for top in tops)]
+    tops = ["", "dialog#left", "dialog#top", "dialog"]
+    shown = [False, True, True, False, True, False]
+    assert found == [*shown, *(page | {"top": top} for top in tops)]
     assert [shot.fit(bottom, 390, 844), shot.fit(bottom, 1366, 900)] == [False, False]
     said = "FAIL fits {}: dialog#bottom goes past the screen\n"
     assert capsys.readouterr().out == said.format("390x844") + said.format("1366x900")
