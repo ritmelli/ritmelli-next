@@ -60,7 +60,8 @@ def analyze_track(effect: AnalyzeTrack, emit: Emit, /) -> None:
     began = time.perf_counter()
     child = open_below_normal(app_argv("--analyze"), heard, lambda _: None, ANALYZE_S)
     _running[child] = effect
-    child.send(json.dumps({"stream": effect.stream, **_paths}, default=str))
+    request = {"stream": effect.stream, "duration": effect.duration, **_paths}
+    child.send(json.dumps(request, default=str))
     child.close()
 
 

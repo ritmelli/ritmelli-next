@@ -24,7 +24,7 @@ ANSWERS = """
 import json
 import sys
 asked = json.load(sys.stdin)
-sent = {"stream": "one.flac", "ffmpeg": "ffmpeg.exe", "downbeat": "downbeat.onnx"}
+sent = {"stream": "one.flac", "duration": None, "ffmpeg": "ffmpeg.exe", "downbeat": "downbeat.onnx"}
 answer = {"lufs": -9.5, "start": 96.0, "end": None}
 print(json.dumps(answer if asked == sent else {"error": str(asked)}))
 """

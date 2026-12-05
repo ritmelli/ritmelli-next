@@ -7,6 +7,7 @@ from ritmelli.kernel import Effect, Event
 class AnalyzeTrack(Effect):
     record: str
     stream: str
+    duration: float | None = None
 
 
 @dataclass(frozen=True)
