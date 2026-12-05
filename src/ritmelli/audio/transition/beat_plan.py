@@ -6,13 +6,16 @@ from ritmelli.audio.effects import Grid, Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.stretch.stretch import stretch_head
-from ritmelli.audio.transition.beats import last_beat, ratio
+from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.ending import Ending
+from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
-from ritmelli.audio.transition.levels import block_at, second
+from ritmelli.audio.transition.levels import block_at, levels, second
 from ritmelli.audio.transition.render import Coming, Draft, unstretched
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
+    DJ_IN_LEVEL,
+    DJ_OUT_BEATS,
     EARLY_BEAT_S,
     GRID_MIN_S,
     GRID_S,
@@ -20,9 +23,12 @@ from ritmelli.audio.transition.tuning import (
     HARD_FADE_OUT_S,
     HARD_OVERLAP_S,
     HELD_BEATS,
+    PHASE_BEFORE_S,
     PHASE_S,
     TEMPO_MAX,
 )
+
+Measured = tuple[tuple[float, BeatGrid], tuple[float, BeatGrid]]
 
 
 def excerpt(kept: Kept, start: float, end: float) -> tuple[float, NDArray[np.float32]]:
@@ -35,8 +41,20 @@ def long_grid(kept: Kept, start: float, end: float) -> tuple[float, BeatGrid] | 
     return (at, measure(x, RATE)) if len(x) >= GRID_MIN_S * RATE else None
 
 
-def placed(kept: Kept, start: float, period: float, near: float) -> float | None:
-    at, x = excerpt(kept, start, start + PHASE_S)
+def measured(out: Kept, into: Kept, last: float, start: float) -> Measured | str:
+    going = long_grid(out, last - GRID_S, last)
+    if going is None:
+        return "short_end"
+    coming = long_grid(into, start, start + GRID_S)
+    if coming is None:
+        return "short_start"
+    return (going, coming) if going[1].firm else "unsteady_end"
+
+
+def placed(
+    kept: Kept, start: float, end: float, period: float, near: float
+) -> float | None:
+    at, x = excerpt(kept, start, end)
     found, score = phase(x, RATE, period, (near - at) % period)
     return at + found if score >= COMB_MIN else None
 
@@ -44,7 +62,7 @@ def placed(kept: Kept, start: float, period: float, near: float) -> float | None
 def first_beat(into: Kept, start: float, at: float, beats: BeatGrid) -> float | None:
     if not beats.firm:
         return 0.0
-    found = placed(into, start, beats.period, at + beats.phase)
+    found = placed(into, start, start + PHASE_S, beats.period, at + beats.phase)
     if found is None:
         return None
     return (found - start + EARLY_BEAT_S) % beats.period - EARLY_BEAT_S
@@ -71,17 +89,14 @@ def head(
 def on_beat(
     out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
 ) -> Draft | str:
-    going = long_grid(out, end.end - GRID_S, end.end)
-    if going is None:
-        return "short_end"
-    coming = long_grid(into, start, start + GRID_S)
-    if coming is None:
-        return "short_start"
-    (out_at, out_grid), (_, in_grid) = going, coming
-    if not out_grid.firm:
-        return "unsteady_end"
-    period = out_grid.period
-    beat = placed(out, end.end - PHASE_S, period, out_at + out_grid.phase)
+    found = measured(out, into, end.end, start)
+    if isinstance(found, str):
+        return found
+    (out_at, out_grid), coming = found
+    period, in_grid = out_grid.period, coming[1]
+    if in_grid.firm and low_intro(levels(into), start, period):
+        return dj(out, into, end, start, starts, found)
+    beat = placed(out, end.end - PHASE_S, end.end, period, out_at + out_grid.phase)
     first = first_beat(into, start, *coming)
     if beat is None or first is None:
         return "no_phase"
@@ -104,3 +119,53 @@ def on_beat(
     grids = (grid_out, grid_in if in_grid.firm else None)
     plan = Plan(True, at, start, at, *shaped[1], *fades, None, *grids, None)
     return Draft(hand, *shaped[0], fall, rise, plan)
+
+
+def on_fade(
+    out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
+) -> Draft | str:
+    found = measured(out, into, end.low, start)
+    return found if isinstance(found, str) else dj(out, into, end, start, starts, found)
+
+
+def dj(
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    found: Measured,
+) -> Draft | str:
+    (out_at, out_grid), (in_at, in_grid) = found
+    if not in_grid.firm:
+        return "unsteady_start"
+    period = out_grid.period
+    speed = ratio(period, in_grid.period)
+    if abs(speed - 1) > TEMPO_MAX:
+        return "far_tempos"
+    near = in_at + in_grid.phase
+    beats, begins, _ = dj_entry(
+        levels(into), start, period, in_grid.period, speed, near
+    )
+    begins = second(into, block_at(into, begins))
+    turn = end.drop - beats * period
+    if block_at(out, turn - PHASE_BEFORE_S) < 0:
+        return "short_end"
+    beat = placed(out, turn - PHASE_BEFORE_S, end.drop, period, out_at + out_grid.phase)
+    first = first_beat(into, begins, in_at, in_grid)
+    if beat is None or first is None:
+        return "no_phase"
+    at = on_grid(beat, period, turn, first / speed)
+    hand = handover(starts, second(out, len(out.blocks)), at)
+    _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames)
+    fading = DJ_OUT_BEATS * period * RATE
+    fall = round((since + fading) / BLOCK)
+    shaped = head(into, begins, speed, int(beats * period * RATE + fading), hand, fall)
+    if shaped is None:
+        return "short_start"
+    fades = (fall * BLOCK / RATE, since / RATE, since / RATE, DJ_IN_LEVEL, full / RATE)
+    grid_out = Grid(out_grid.bpm, period, beat, out_at, end.low)
+    grid_in = Grid(in_grid.bpm, in_grid.period, begins + first, begins, begins + GRID_S)
+    bass = (since / RATE, full / RATE)
+    plan = Plan(True, at, begins, at, *shaped[1], *fades, bass, grid_out, grid_in, None)
+    return Draft(hand, *shaped[0], fall, since, plan)

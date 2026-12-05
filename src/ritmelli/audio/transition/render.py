@@ -2,15 +2,21 @@ from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy import signal
 
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept
-from ritmelli.audio.messages import BLOCK, CHANNELS
+from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
 from ritmelli.audio.transition.handover import Handover
 from ritmelli.audio.transition.levels import block_at, second
+from ritmelli.audio.transition.tuning import BASS_HZ
 
 Coming = tuple[int, NDArray[np.float32], NDArray[np.float64], int]
+LOW_PASS = signal.butter(2, BASS_HZ, output="sos", fs=RATE)
+HIGH_PASS = np.vstack(
+    [signal.butter(2, BASS_HZ, "highpass", output="sos", fs=RATE)] * 2
+)
 
 
 class Draft(NamedTuple):
@@ -46,12 +52,25 @@ def render(
     mix = np.zeros_like(audio, shape=(count, BLOCK, CHANNELS))
     for index, block in enumerate(out.blocks[handed : handed + draft.fall]):
         mix[index, : len(block)] = block
-    frames = draft.fall * BLOCK
-    fade = np.arange(frames) / frames * (np.pi / 2)
+    frames, plan = draft.fall * BLOCK, draft.plan
     flat = mix.reshape(count * BLOCK, CHANNELS)
-    flat[:frames] *= (np.cos(fade) * gains[0])[:, None]
-    rise = np.minimum((np.arange(len(audio)) + begins - lead * BLOCK) / draft.rise, 1.0)
-    flat[begins:] += audio * (np.sin(rise * (np.pi / 2)) * gains[1])[:, None]
+    after = np.arange(count * BLOCK) - lead * BLOCK
+    if plan.bass is not None:
+        start, end = (round(at * RATE) for at in plan.bass)
+        stays = np.interp(after[:frames], (start, end), (1.0, 0.0))[:, None]
+        high = signal.sosfilt(HIGH_PASS, flat[:frames], axis=0)
+        flat[:frames] = high + stays * (flat[:frames] - high)
+        low = signal.sosfiltfilt(LOW_PASS, audio[: end - begins], axis=0)
+        audio[: end - begins] -= stays[begins:end] * low
+    hold = round(plan.hold_out * RATE)
+    fade = np.arange(frames - hold) / (frames - hold) * (np.pi / 2)
+    flat[:frames] *= gains[0]
+    flat[hold:frames] *= np.cos(fade)[:, None]
+    rise = np.minimum(after[begins:] / max(draft.rise, 1), 1.0)
+    level = plan.in_level * np.sin(rise * (np.pi / 2))
+    full = round(plan.full_at * RATE)
+    level += np.interp(after[begins:], (draft.rise, full), (0.0, 1 - plan.in_level))
+    flat[begins:] += audio * (level * gains[1])[:, None]
     ends = (np.arange(count) + 1) * BLOCK - begins
     seconds = np.interp(ends, np.arange(len(draft.seconds)), draft.seconds)
     for index in range(count):

@@ -33,3 +33,9 @@ file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "on_beat"
 change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
 why = "A speed near 1 less 1 is a whole number of 2**-53, and no such number is the float TEMPO_MAX: no speed lands on the limit."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/beat_plan.py"
+function = "dj"
+change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
+why = "The speed is the same ratio of periods as in on_beat, a whole number of 2**-53 off 1, and TEMPO_MAX is not one."

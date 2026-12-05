@@ -99,6 +99,22 @@ TEMPO_MAX = Constant(0.05, "ratio", why="6.4% sounded unlike the track; 4.9% did
 HELD_BEATS = Constant(8, "beats", why="Chosen by ear; then the next one eases back.")
 HARD_FADE_IN_S = Constant(0.005, "s", why="The next one comes in full but for a click.")
 HARD_FADE_OUT_S = Constant(1.0, "s", why="The outgoing one falls this long at most.")
+PHASE_BEFORE_S = Constant(
+    4.0,
+    "s",
+    why="Where the next one comes in before the bass swap, the beat of the outgoing"
+    " one is placed from this long before it comes in.",
+)
+BASS_HZ = Constant(180.0, "Hz", why="Below it, one track at a time: the basses swap.")
+DJ_OUT_BEATS = Constant(
+    4, "beats", why="After the bass swap, the outgoing one fades in this many beats."
+)
+DJ_IN_LEVEL = Constant(
+    0.5,
+    "ratio",
+    why="Before the swap, the next track rises only to this, as on the fader of a DJ:"
+    " masters already reach the ceiling, and two at full summed to twice it.",
+)
 JOURNAL_DAYS = Constant(
     7,
     "days",
