@@ -141,6 +141,7 @@ def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_h
             "https://i.ytimg.com/vi/fixture0008/mqdefault.jpg",
             "Outro Canal Inventado",
             "2026-11-29T22:48:51",
+            tempo=Tempo(98.0, None),
         ),
     )
     assert (state[MixState], state[VoiceState], state[DevicesState]) == (

@@ -17,9 +17,7 @@ OLD = (
 
 
 def record(video: str, tempo: Tempo | None, /) -> Record:
-    return Record(
-        video, video, 200.0, video, None, None, "2026-12-01", lufs=-14.0, tempo=tempo
-    )
+    return Record(video, video, 200.0, video, None, None, "2026-12-01", tempo=tempo)
 
 
 def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tempo(
