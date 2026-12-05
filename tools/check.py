@@ -109,8 +109,8 @@ def caught(root: Path, step: str, output: str) -> list[tuple[str, str, str]]:
         found = [(row["code"], row["filename"]) for row in rows]
     elif name == "pyright" and (reported := report(root, step, "--outputjson")):
         rows = reported["generalDiagnostics"]
-        errors = [row for row in rows if row["severity"] == "error"]
-        found = [(row.get("rule", step), row["file"]) for row in errors]
+        failing = [row for row in rows if row["severity"] != "information"]
+        found = [(row.get("rule", step), row["file"]) for row in failing]
     elif name in PATTERNS:
         lines = map(PATTERNS[name].match, output.splitlines())
         fields = [line.groupdict() for line in lines if line]
