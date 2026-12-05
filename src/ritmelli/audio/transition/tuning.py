@@ -90,6 +90,15 @@ LEVELS_MAX = Constant(
     "blocks",
     why="90 s, more than the next track decodes ahead: with less, its start fell out of the levels and it came in late.",
 )
+GRID_S = Constant(20.0, "s", why="Each track's beat grid is measured on this much.")
+GRID_MIN_S = Constant(12.0, "s", why="With less kept of a track, the beat is not used.")
+PHASE_S = Constant(8.0, "s", why="A long grid drifts: its beat is placed on this much.")
+COMB_MIN = Constant(3.0, "times", why="A comb under this over its mean finds no beat.")
+EARLY_BEAT_S = Constant(0.06, "s", why="A phase this short of a period is the start.")
+TEMPO_MAX = Constant(0.05, "ratio", why="6.4% sounded unlike the track; 4.9% did not.")
+HELD_BEATS = Constant(8, "beats", why="Chosen by ear; then the next one eases back.")
+HARD_FADE_IN_S = Constant(0.005, "s", why="The next one comes in full but for a click.")
+HARD_FADE_OUT_S = Constant(1.0, "s", why="The outgoing one falls this long at most.")
 JOURNAL_DAYS = Constant(
     7,
     "days",
