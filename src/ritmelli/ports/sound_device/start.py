@@ -1,4 +1,5 @@
 import sys
+import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -77,9 +78,13 @@ def chain_of() -> Callable[[bytes], Chain | str]:
 
 
 def _downbeat(path: Path | None) -> Downbeat | None:
-    from ritmelli.ports.onnx.session import on_cpu
+    try:
+        from ritmelli.ports.onnx.session import on_cpu
 
-    session = None if path is None else on_cpu(path, int(MODEL_THREADS))
+        session = None if path is None else on_cpu(path, int(MODEL_THREADS))
+    except Exception:
+        traceback.print_exc()
+        return None
     return None if session is None else Downbeat(session.run)
 
 
