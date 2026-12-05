@@ -21,7 +21,7 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
         return analysis_ended(state, library.analyzing, next_listen=False)
     match deck:
         case PlaybackState(track=Track(ref=ref), status="playing") if (
-            ref == library.listen_ref
+            ref == library.listen_ref and event.of.lane == "library.listen"
         ):
             record = played(state, ref)
         case _:

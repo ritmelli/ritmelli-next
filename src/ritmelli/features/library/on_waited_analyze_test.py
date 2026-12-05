@@ -30,12 +30,9 @@ def test_the_listen_asks_for_the_analysis_and_the_deck_heard_does_not() -> None:
     )
     assert heard.effects == (LISTEN,)
     shelf = (replace(no_duration, plays=1),)
+    library = heard.state[LibraryState]
     asked = replace(
-        heard.state[LibraryState],
-        shelf=shelf,
-        listen_from=30.0,
-        listen_left=0.0,
-        analyzing="r1",
+        library, shelf=shelf, listen_from=30.0, listen_left=0.0, analyzing="r1"
     )
     find = FindAudio("r1", lane="library.analyze")
     assert waited(heard.state, Waited(LISTEN, "2026-01-01T00:00:00+00:00")) == Outcome(
