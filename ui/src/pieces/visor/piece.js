@@ -371,7 +371,7 @@ export function mount(root, { send, mirror, t }) {
   /** @param {string} ref */
   function waveform(ref) {
     const reply = asking.then(() => send("waveform", { ref }));
-    asking = reply.catch(() => {});
+    asking = reply;
     return reply;
   }
 

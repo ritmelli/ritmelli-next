@@ -16,8 +16,9 @@
  *
  * Draw once in mount, then again in fn. Read the mirror and never write it: each field is frozen, so a write throws,
  * a nested one too, and tsc refuses an assignment or a push before the page runs.
- * Send only through send(name, args). A refusal comes back as {ok: false, error}: show it with notice(error), from
- * ui/src/notice.js. noticeDone(text) there says a success, such as a rename, with a text from t(key).
+ * Send only through send(name, args), which never rejects. A refusal comes back as {ok: false, error}, and so does no
+ * reply, with the key NO_REPLY of ui/src/send.js: show it with notice(error), from ui/src/notice.js. noticeDone(text)
+ * there says a success, such as a rename, with a text from t(key).
  * Each text is one table of texts.toml, with en and pt, such as ["deck.next"]. t(key, params) gives it in the language
  * of the browser, with each {name} taken from params.
  *
