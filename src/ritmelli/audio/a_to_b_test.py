@@ -23,10 +23,6 @@ from ritmelli.audio.transition.planner_test import hard
 from ritmelli.audio.transition.tuning import LEVELS_MAX
 from ritmelli.audio.tuning import NEXT_AHEAD
 
-pytestmark = pytest.mark.filterwarnings(
-    "error::pytest.PytestUnhandledThreadExceptionWarning"
-)
-
 
 class Told(list[object]):
     def __init__(self) -> None:

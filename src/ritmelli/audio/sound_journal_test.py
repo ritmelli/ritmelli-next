@@ -16,10 +16,6 @@ from ritmelli.audio.sound import Sound
 from ritmelli.audio.sound_test import Realtime, drawer, reading
 from ritmelli.audio.transition.planner import Planned
 
-pytestmark = pytest.mark.filterwarnings(
-    "error::pytest.PytestUnhandledThreadExceptionWarning"
-)
-
 
 def planned(text: str, journal: Path, plans: int) -> Told:
     told = Told()

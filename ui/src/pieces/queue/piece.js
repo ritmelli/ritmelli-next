@@ -124,10 +124,10 @@ export function mount(root, { send, mirror, t }) {
     draw();
   };
   const told = async (/** @type {Promise<Reply>} */ sent, done = "") => {
-    const reply = await sent.catch(() => null);
-    if (reply && !reply.ok) notice(reply.error);
-    if (reply?.ok && done) noticeDone(done);
-    return Boolean(reply?.ok);
+    const reply = await sent;
+    if (!reply.ok) notice(reply.error);
+    else if (done) noticeDone(done);
+    return reply.ok;
   };
   const onCross = (/** @type {Element} */ pressed) => {
     const { left, top, width, height } = pressed.getBoundingClientRect();
