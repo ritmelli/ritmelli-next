@@ -3,13 +3,14 @@
  * its look, with the outline, the bevel, the wall at its foot and its hard shadow; the four brass screws; the red LED,
  * lit while its effect is on; and its name in cream, in letters 3 cells wide and 7 high, on up to three lines, on a
  * plate in the tone of the enamel.
- * The button stays under the canvas, with the click, the focus, the state and the text: the piece.css makes it
- * transparent once the canvas has data-drawn. The sheet reads the name from the text of the button, lit from its
- * aria-pressed, and the enamel from the look of its effect in effects().
+ * The button stays under the canvas, with the click, the focus, the state and the text: the piece.css hides the canvas
+ * where the desk has no room for it, and elsewhere makes the button transparent once the canvas has data-drawn. The
+ * sheet reads the name from the text of the button, lit from its aria-pressed, and the enamel from the look of its
+ * effect in effects().
  * A stompbox is at least as high as its name needs in the narrowest stompbox, NARROWEST cells wide: the sheet puts
- * those rows in --rows, and the piece.css sets the minimum height from them; a row of the grid takes the height of its
- * tallest stompbox. The LED sits as high above the foot in every stompbox, and the name in the middle of the room
- * above it.
+ * those rows in --rows, and where the canvas shows, the piece.css sets the minimum height from them; a row of the grid
+ * takes the height of its tallest stompbox. The LED sits as high above the foot in every stompbox, and the name in the
+ * middle of the room above it.
  * The voice changer pedal and an effect with no look keep their button as it is.
  * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off or the list of effects
  * changes.
