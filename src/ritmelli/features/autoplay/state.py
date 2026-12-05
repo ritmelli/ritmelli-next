@@ -25,7 +25,13 @@ class AutoplayState:
     analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
+    settled: bool = False
 
 
 @dataclass(frozen=True)
-class SimilarAsked(Event, feature="autoplay"): ...
+class SimilarAsked(Event, feature="autoplay"):
+    new_track: bool = False
+
+
+@dataclass(frozen=True)
+class EntryAdded(Event, feature="autoplay"): ...

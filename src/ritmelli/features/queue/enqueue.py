@@ -8,6 +8,7 @@ See `server.py:452-481` of `v0.7.0`, `server.py:1267-1350` of `v0.7.0` and
 
 from dataclasses import dataclass
 
+from ritmelli.features.autoplay.state import EntryAdded
 from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState
@@ -71,7 +72,7 @@ class Enqueue(Command):
         played = advance(state, qid=entry.qid) if idle else None
         if played is None:
             queued = Queued(entry.qid, at + 1, playing=False)
-            events = (*asked, *next_changed(before, state))
+            events = (*asked, *next_changed(before, state), EntryAdded())
             return Outcome(state, events=events, result=queued)
         state, _, resolve = played
         queued = Queued(entry.qid, at + 1, playing=True)

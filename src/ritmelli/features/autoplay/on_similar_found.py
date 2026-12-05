@@ -1,4 +1,5 @@
 from ritmelli.features.autoplay.ops.left_out import left_out
+from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.swap import swap
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.ops.add_similar import add_similar
@@ -29,4 +30,6 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     filled = add_similar(state, tuple(each.hit for each in added))
     for each in clips:
         filled = swap(filled, each.hit.ref, known.get(each.hit.ref))
-    return Outcome(filled, effects=asked, events=next_changed(state, filled))
+    looked = look_again(filled)
+    effects = (*asked, *looked.effects)
+    return Outcome(looked.state, effects=effects, events=next_changed(state, filled))

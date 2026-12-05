@@ -9,10 +9,13 @@ from ritmelli.ports.clock.effects import Wait
 
 
 @on(SimilarAsked)
-def similar_asked(state: State, _event: SimilarAsked, /) -> Outcome[Result]:
+def similar_asked(state: State, event: SimilarAsked, /) -> Outcome[Result]:
+    asked = ask_similar(state)
+    if not event.new_track:
+        return Outcome(state, effects=asked)
     autoplay = state[AutoplayState]
     measuring = autoplay.analyzing is not None
     stop = (StopAnalysis(lane="autoplay.tempo"),) if measuring else ()
-    wait = (Wait(MEASURE_AFTER, lane="autoplay.tempo"),) if autoplay.on else ()
-    left = state.put(replace(autoplay, analyzing=None))
-    return Outcome(left, effects=(*ask_similar(state), *stop, *wait))
+    wait = Wait(MEASURE_AFTER, lane="autoplay.tempo")
+    left = state.put(replace(autoplay, analyzing=None, settled=False))
+    return Outcome(left, effects=(*asked, *stop, wait))

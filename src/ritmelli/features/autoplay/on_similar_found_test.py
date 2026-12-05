@@ -13,6 +13,7 @@ from ritmelli.sources.effects import (
     FindAlbumTrack,
     FindSimilar,
     Hit,
+    Resolve,
     Similar,
     SimilarFound,
 )
@@ -92,6 +93,18 @@ def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
     reactions = discover(ritmelli.features).reactions
     answers = {event for feature, event in reactions if feature == "autoplay"}
     assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
+
+
+def test_once_the_measures_ended_the_first_one_added_is_measured_at_once() -> None:
+    deck = PlaybackState(Track("mock:deck", "Deck"), "playing")
+    queue = QueueState(items=(MINE,), next_qid=5)
+    start = State().put(deck).put(queue).put(AutoplayState(settled=True))
+    added = entry("q5", "fits0000001")
+    autoplay = AutoplayState(analyzing=added.ref, settled=True)
+    after = start.put(QueueState(items=(MINE, added), next_qid=6)).put(autoplay)
+    found = SimilarFound(ASKED, (similar("fits0000001"),))
+    resolve = Resolve(added.ref, lane="autoplay.tempo")
+    assert similar_found(start, found) == Outcome(after, effects=(resolve,))
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
