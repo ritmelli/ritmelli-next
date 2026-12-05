@@ -81,8 +81,7 @@ jobs:
             $watcher.EnableRaisingEvents = $false
             $files = @(Get-Event -SourceIdentifier created -ErrorAction SilentlyContinue | ForEach-Object { if ($_.SourceEventArgs.Name -match '^Ritmelli(\\|$)') { $_.SourceEventArgs.FullPath }; Remove-Event -EventIdentifier $_.EventIdentifier })
             $ports = @(Get-NetTCPConnection -State Listen | Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).StartTime -ge $started } | ForEach-Object LocalPort)
-            "ritmelli.exe $arguments exited with $($p.ExitCode) in $seconds s; window: $window; new ports: $ports; new files: $files"
-            if ($p.ExitCode -ne $code -or $seconds -ge 5 -or $window -or $ports -or $files) { throw "ritmelli.exe $arguments should exit with $code in under 5 s and leave nothing" }
+            if ($p.ExitCode -ne $code -or $seconds -ge 5 -or $window -or $ports -or $files) { throw "ritmelli.exe $arguments exited with $($p.ExitCode) in $seconds s; window: $window; new ports: $ports; new files: $files. It should exit with $code in under 5 s and leave nothing" }
           }
           Exits 2 '--nao-existe'
           $json = Join-Path $env:RUNNER_TEMP 'describe.json'
@@ -120,15 +119,14 @@ jobs:
         run: |
           $manifest = 'dist\ritmelli\_internal\ritmelli\ports\voice_changer\voices.json'
           if (-not (Test-Path $manifest)) { throw "the exe has no $manifest" }
-          "the exe has $manifest"
       - name: The DirectML in the exe
         shell: powershell
         run: |
           $dll = Get-Item dist\ritmelli\_internal\onnxruntime\capi\DirectML.dll -ErrorAction SilentlyContinue
           if (-not $dll) { throw 'the exe has no _internal\onnxruntime\capi\DirectML.dll' }
-          "DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
+          "::notice::DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
           (Select-String dist\TERCEIROS.txt -Pattern '^  DirectML ').Line
-          "dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
+          "::notice::dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
       - name: The page in the exe
         shell: powershell
         run: |
@@ -183,8 +181,7 @@ jobs:
           if ((Digest) -ne $first) { throw 'a commit in filter/abi/ changed the sources digest' }
           Commit filter\apo\compila.bat
           $second = Digest
-          "sources digest: $first, then $second"
-          if ($second -eq $first) { throw 'a comment in compila.bat did not change the sources digest' }
+          if ($second -eq $first) { throw "a comment in compila.bat did not change the sources digest $first" }
       - name: Without the package in the venv, the exe lacks the modules found by folder and build info refuses
         shell: powershell
         run: |
@@ -202,8 +199,7 @@ jobs:
           if (-not $exe.WaitForExit(5000)) { $exe.Kill(); throw 'ritmelli.exe --describe still runs after 5 s' }
           $held = @((Get-Content "$bare\describe.json" -Raw | ConvertFrom-Json).modules)
           $all = @((Get-Content dist\build-info.json -Raw | ConvertFrom-Json).modules)
-          "the exe frozen without the package holds $($held.Count) of the $($all.Count) modules: $held"
-          if ($held.Count -ge $all.Count) { throw 'the exe frozen without the package holds every module' }
+          if ($held.Count -ge $all.Count) { throw "the exe frozen without the package holds $($held.Count) of the $($all.Count) modules" }
           uv run --no-sync python installer\build_info.py "$bare\describe.json" "$bare\build-info.json" "$bare\ritmelli\ritmelli.exe"
           if ($LASTEXITCODE -ne 1) { throw "build_info.py exited with $LASTEXITCODE, not 1" }
           $global:LASTEXITCODE = 0
