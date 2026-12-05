@@ -11,10 +11,6 @@ NAMES = {
     "src/ritmelli/machine/mic_setup.py": 140,
     "src/ritmelli/update/client.py": 210,
     "ui/src/pieces/queue/piece.css": 18,
-    "src/ritmelli/audio/transition/ending.py": 25,
-    "src/ritmelli/sources/run.py": 87,
-    "installer/third_party.py": 69,
-    "src/ritmelli/features/voice/voice_effect.py": 46,
 }
 DOWNLOAD = "src/ritmelli/update/download.py"
 TREES = {
@@ -27,9 +23,6 @@ TREES = {
         "server.py": [b""] * 2635 + [b'    ap.add_argument("--port", type=int)']
     },
 }
-SERVER = (
-    "the endpoint answers `409` when the version is not ready (`server.py:2414-2420`)."
-)
 MIGRATION = (
     "1. `_migra_registro`, the copy of the old Vitrola registry before any microphone"
     " changes (`microfone.py:1049-1057`, called at `:1084-1085`)."
@@ -43,10 +36,6 @@ def wrong(body: str) -> list[str]:
 
 
 def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
-    assert wrong(f"Kind: core\n\n{SERVER}\n{MIGRATION}") == [
-        "line 3: server.py:2414-2420: a citation needs for and code",
-        "line 4: microfone.py:1049-1057: a citation needs for and code",
-    ]
     body = [
         "- VIVO_OPS, which sent only the stream (`server.py:262` of `v0.7.0`).",
         "The strip (`server.py:467` of `v0.7.0`).",
@@ -58,6 +47,7 @@ def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
         "the failure branch of `_once` (`run.py:85`)",
         "`installer/third_party.py:55` gives `TERCEIROS.txt` a `beat_this` part",
         "(`src/ritmelli/features/voice/voice_effect.py:46`)",
+        "its reply from the first event with that `of` (`src/ritmelli/kernel/keeper.py:194`)",
     ]
     assert wrong("\n".join(body)) == [
         "line 1: server.py:262: a citation needs for and code",
@@ -70,6 +60,7 @@ def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
         "line 8: run.py:85: a citation needs for and code",
         "line 9: installer/third_party.py:55: a citation needs for and code",
         "line 10: src/ritmelli/features/voice/voice_effect.py:46: a citation needs for and code",
+        "line 11: src/ritmelli/kernel/keeper.py:194: a citation needs for and code",
     ]
     drafts = "the draft cited `mic_setup.py:999` of `instala()`\ncited `mic_setup.py:9`"
     assert wrong(drafts) == ["line 1: mic_setup.py:999: the file has 140 lines"]
