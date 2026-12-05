@@ -51,3 +51,9 @@ file = "src/ritmelli/audio/tuning.py"
 function = "<module>"
 change = "4800 -> 4801"
 why = "They part only on a read where the one copy of the last block the deck got from the stream starts 4801 frames before the second or ends 4801 frames past it. ffmpeg's -ss started an Opus WebM at most 1009 frames early in the files measured, so that copy ended at most 1009 frames from the second."
+
+[[mutant]]
+file = "src/ritmelli/audio/run.py"
+function = "Attached.__init__"
+change = "self.held: list[Ended | Measured] | None = None -> pass"
+why = "_of_load and adopt_deck read held only after load_deck, stop_deck or a handover set it: loads holds no token before load_deck or the handover, and the feature sends AdoptDeck only on a DeckHandedOver. The line is there for reportUninitializedInstanceVariable of pyright."
