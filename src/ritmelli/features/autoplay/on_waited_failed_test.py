@@ -30,7 +30,7 @@ def test_ten_minutes_after_a_failure_the_video_waits_31_s_to_be_asked_again() ->
 
 @pytest.mark.parametrize(
     ("items", "analyzing"),
-    [((FAILED,), NEXT.ref), ((FLAT,), None)],
+    [((FAILED,), NEXT.ref), ((), None)],
 )
 def test_no_wait_with_a_measure_in_flight_or_no_video_left_to_measure(
     items: tuple[Entry, ...], analyzing: str | None
