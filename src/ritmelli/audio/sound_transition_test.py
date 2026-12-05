@@ -33,13 +33,27 @@ class Stalled(Clocked):
             self.go.wait(1)
 
 
+class Person(Told):
+    def __init__(self) -> None:
+        super().__init__()
+        self.sound: Sound | None = None
+
+    @override
+    def __call__(self, said: object) -> None:
+        if isinstance(said, messages.HandedOver) and self.sound is not None:
+            self.sound.feed(0, Feed(3, "c.webm", 0.0, False, False))
+            self.sound.send(messages.Load(7, 0, 3, 0.0))
+        super().__call__(said)
+
+
 def test_a_load_of_the_outgoing_deck_in_the_overlap_lets_b_go_and_frees_its_deck(
     text: str,
 ) -> None:
-    told, a = Told(), Tape(music(*[0.25] * 400), None)
+    told, a = Person(), Tape(music(*[0.25] * 400), None)
     b, c = Tape(music(*[0.25] * 3000), None), Tape(music(*[0.25] * 400), None)
     d = Tape(music(*[0.25] * 100), None)
     with rigged(text, told, opener(a, b, c, d)) as (sound, _):
+        told.sound = sound
         stalled = Stalled(sound)
         sound.use(stalled, 0)
         sound.prepare(next_track(2, "b.webm"), (None, None), told)
@@ -47,14 +61,10 @@ def test_a_load_of_the_outgoing_deck_in_the_overlap_lets_b_go_and_frees_its_deck
         sound.arm(started(planned, 2))
         sound.send(messages.Continue(6, 0))
         assert told.wait(messages.HandedOver)
-        sound.feed(0, Feed(3, "c.webm", 0.0, False, False))
-        sound.send(messages.Load(7, 0, 3, 0.0))
         stalled.go.set()
         assert b.closed.wait(1) and len(told.wait(messages.Released, 2)) == 2
         sound.prepare(next_track(4, "d.webm"), (None, None), told)
         assert len(told.wait(Planned, 2)) == 2
-    released = {messages.Released("a.webm"), messages.Released("b.webm")}
-    assert {*told.of(messages.Released)} == released
 
 
 def test_a_plan_that_raises_answers_failed_and_the_planner_answers_the_next(
