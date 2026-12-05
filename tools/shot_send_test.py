@@ -30,7 +30,7 @@ def test_send_posts_the_command_with_its_body_to_the_port_of_its_role(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(shot_test, "MOCK", SERVED)
-    flat = {READY: True, FITS: {"width": 390, "height": 844, "past": ""}}
+    flat = {READY: True, FITS: {"width": 390, "height": 844, "past": "", "top": ""}}
     steps = ["--send", "phone", "volume", '{"level": 0.5}', "--offline"]
     argv = options(tmp_path, "390x844") + steps
     code, _, _ = shoot(monkeypatch, flat, argv, None)

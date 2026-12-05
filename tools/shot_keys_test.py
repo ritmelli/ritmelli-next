@@ -7,7 +7,7 @@ import shot_test
 from shot_test import FITS, READY, Asked, evaluated, options, shoot
 
 PAD = shot.called(shot.CENTER, "#probe-pad")
-FLAT = {FITS: {"width": 1366, "height": 768, "past": ""}}
+FLAT = {FITS: {"width": 1366, "height": 768, "past": "", "top": ""}}
 LOUD = """import sys, time
 sys.stderr.write("DevTools listening on ws://127.0.0.1:{}/x\\n")
 sys.stderr.flush()

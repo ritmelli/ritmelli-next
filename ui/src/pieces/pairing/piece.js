@@ -87,10 +87,10 @@ function screen(root, { send, t }) {
   async function pair(code) {
     button.disabled = true;
     say(message, t("pairing.connecting"));
-    const reply = await send("pair", { code, device: navigator.userAgent }).catch(() => null);
-    if (reply?.ok) return location.reload();
+    const reply = await send("pair", { code, device: navigator.userAgent });
+    if (reply.ok) return location.reload();
     button.disabled = false;
-    say(message, reply ? said(reply.error) : t("pairing.no_response"), true);
+    say(message, said(reply.error), true);
   }
 
   pick("form").addEventListener("submit", (event) => {
