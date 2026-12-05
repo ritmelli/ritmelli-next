@@ -44,6 +44,12 @@ class Download:
     finished: float | None = None
 
 
+@dataclass(frozen=True)
+class VideoLoudness:
+    ref: str
+    lufs: float
+
+
 @slice_
 @dataclass(frozen=True)
 class LibraryState:
@@ -55,6 +61,7 @@ class LibraryState:
     listen_left: float = 0.0
     analyzed: tuple[str, ...] = ()
     analyzing: str | None = None
+    loudness: tuple[VideoLoudness, ...] = ()
 
 
 @dataclass(frozen=True)
