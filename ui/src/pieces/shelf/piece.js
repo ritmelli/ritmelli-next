@@ -76,11 +76,11 @@ export function mount(root, { send, mirror, t }) {
 <button class="enqueue">${t("shelf.add_to_queue")}</button><button class="quick-sounds"></button>
 <button class="rename">${t("shelf.rename")}</button><button class="youtube">${t("shelf.open_youtube")}</button>
 <button class="delete">${t("shelf.delete")}</button></div>
-<dialog><form method="dialog"><h2>${t("shelf.rename_title")}</h2>
+<dialog aria-labelledby="shelf-rename-title"><form method="dialog"><h2 id="shelf-rename-title">${t("shelf.rename_title")}</h2>
 <label>${t("shelf.rename_label")} <input></label>
 <p><button type="button">${t("shelf.cancel")}</button> <button value="save">${t("shelf.save_name")}</button></p>
 </form></dialog>
-<dialog><form method="dialog"><h2></h2><p>${t("shelf.delete_text")}</p>
+<dialog aria-labelledby="shelf-delete-title"><form method="dialog"><h2 id="shelf-delete-title"></h2><p>${t("shelf.delete_text")}</p>
 <p><button>${t("shelf.cancel")}</button> <button class="delete" value="delete">${t("shelf.delete")}</button></p>
 </form></dialog>`;
   /** @param {string} name */
