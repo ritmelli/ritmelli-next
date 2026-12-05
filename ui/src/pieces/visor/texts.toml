@@ -58,10 +58,6 @@ pt = "Transição apenas pelo volume: as batidas das duas músicas não coincide
 en = "Volume-only transition: the plan of the beat-matched transition failed"
 pt = "Transição apenas pelo volume: o plano da transição no ritmo falhou"
 
-["visor.transition_in"]
-en = "Transition in {time}"
-pt = "Transição em {time}"
-
 ["visor.crossing"]
 en = "Crossfading"
 pt = "Em transição"

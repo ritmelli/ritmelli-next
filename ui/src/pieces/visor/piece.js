@@ -287,7 +287,7 @@ export function mount(root, { send, mirror, t }) {
           };
     const [a, b] = root.parentElement?.querySelector("#next_deck[data-left]") ? [cued, air] : [air, cued];
     const passage = coming
-      ? t("visor.transition_in", { time: clock(coming.at - seconds) })
+      ? t("mix.transition_in", { time: clock(coming.at - seconds) })
       : gone
         ? t("visor.crossing")
         : track && next && !playback?.repeat
