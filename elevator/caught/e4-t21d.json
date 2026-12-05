@@ -2,5 +2,5 @@
   "caught": [
     {"file": "migration/actions_test.py", "rule": "uv run pytest", "time": "2026-12-05T07:57:33+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "8a8e57d4b73748155bc2d7fe42dbcfc8746a3e1c7047127d6d9d2de79e444ba5"
+  "fingerprint": "b93d9e7f0312ec462d1d08858b882e109928b6523256bd8381e8980b00ab3084"
 }

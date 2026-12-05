@@ -16,12 +16,13 @@ from ritmelli.kernel import Outcome, State
 LOAD = LoadDeck("memory:two", 0.0, False, None)
 PLANNED = TransitionPlanned(PrepareTransition(LOAD, lane="transition.plan"), PLAN)
 TWO = Entry("q2", "mock:two", "Two")
+THREE = Entry("q3", "mock:three", "Three")
 PLANNING = TransitionState(stage="planning", qid="q2")
 DROPPED = (DropTransition(),)
 
 
 def test_the_plan_for_the_first_entry_arms_it_and_the_entry_stays_queued() -> None:
-    state = State().put(QueueState(items=(TWO,))).put(PLANNING)
+    state = State().put(QueueState(items=(TWO, THREE))).put(PLANNING)
     armed = Armed(TWO, PLAN)
     kept = TransitionState(coming=PLAN, stage="armed", qid="q2", armed=armed)
     assert transition_planned(state, PLANNED) == Outcome(
@@ -29,7 +30,7 @@ def test_the_plan_for_the_first_entry_arms_it_and_the_entry_stays_queued() -> No
     )
 
 
-@pytest.mark.parametrize("items", [(), (Entry("q3", "mock:three", "Three"), TWO)])
+@pytest.mark.parametrize("items", [(), (THREE, TWO)])
 def test_a_plan_for_an_entry_that_is_no_longer_first_is_dropped(
     items: tuple[Entry, ...],
 ) -> None:
