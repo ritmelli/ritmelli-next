@@ -35,7 +35,7 @@ class Bench(Recorded):
         super().__init__()
         self.parts = Parts(MusicGain(1.0))
         self.posted: list[Event] = []
-        run.attach(self, self.posted.append)
+        run.attach(self, self.posted.append, self.measure)
 
     def send(self, command: AudioCommand) -> None:
         self.parts.inbox.append(command)
@@ -153,7 +153,7 @@ def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
         None,
         None,
     )
-    run.attach(sound, post)
+    run.attach(sound, post, lambda _stream, _done: lambda: None)
     vars(run)["_attached"].deck = 1
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)
     run.repeat_deck(RepeatDeck(True), post)

@@ -22,7 +22,7 @@ class VideoAlbumTrack:
 class AutoplayState:
     on: bool = shown(True, to={Role.PHONE})
     refused: tuple[str, ...] = ()
-    analyzed: tuple[VideoTempo, ...] = ()
+    analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
     analyzing: str | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
     settled: bool = False
