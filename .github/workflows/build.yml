@@ -5,10 +5,9 @@ on:
     paths:
       - installer/**
       - filter/**
-      - src/ritmelli/app.py
-      - src/ritmelli/machine/**
-      - src/ritmelli/update/**
-      - src/ritmelli/transports/**
+      - src/ritmelli/**
+      - ui/**
+      - pytest.ini
       - pyproject.toml
       - uv.lock
       - .github/workflows/build.yml
