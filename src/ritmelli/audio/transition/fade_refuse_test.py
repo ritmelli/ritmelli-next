@@ -32,7 +32,7 @@ def kept_from(block: int) -> Kept:
 def test_a_fade_out_crosses_on_the_beat_only_when_its_beat_can_be_used(
     out: Kept, into: Kept, made: tuple[bool, str | None]
 ) -> None:
-    planned = plan(out, 0.0, into, 0.0, Splice(3000), GENERATION, None)
+    planned = plan(out, 0.0, into, 0.0, Splice(3000), GENERATION)
     assert isinstance(planned, Planned)
     assert (planned.plan.beat, planned.plan.reason) == made
 
@@ -48,7 +48,7 @@ def test_a_fade_out_crosses_by_volume_when_either_comb_lands_under_3(
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
     reasons: list[str | None] = []
     for _ in range(2):
-        planned = plan(OUT, 0.0, NEXT, 0.0, Splice(3000), GENERATION, None)
+        planned = plan(OUT, 0.0, NEXT, 0.0, Splice(3000), GENERATION)
         assert isinstance(planned, Planned)
         reasons.append(planned.plan.reason)
     assert reasons == ["no_phase", "no_phase"] and not scores

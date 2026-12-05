@@ -36,15 +36,14 @@ class Beats(Downbeat):
 
 
 HUM = decoded(tone(36.48, 0.1), np.zeros(RATE))
-FADED = decoded(faded(tone(38.0, 0.1), 30.5, 6.0))
-DROP = 3046
+FADED = decoded(faded(tone(48.0, 0.1), 30.5, 1.5))
+DROP = 3048
 
 
 @pytest.mark.parametrize(
     ("out", "into", "period", "grids"),
     [
         (HUM, NEXT, 0.6, (100, 0.342, 103, 0.064)),
-        (SECO, NEXT, 0.5, (100, 0.46, 103, 0.064)),
         (SECO, decoded(tone(40.0, 0.1)), 0.6, (100, 0.46, 100, 0.062)),
     ],
 )

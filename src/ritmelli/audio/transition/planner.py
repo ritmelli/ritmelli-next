@@ -53,7 +53,7 @@ def plan(
     in_db: float,
     splice: Splice,
     generation: int,
-    downbeat: Downbeat | None,
+    downbeat: Downbeat | None = None,
 ) -> Planned | Plan:
     end = ending(levels(out))
     if end is None:
