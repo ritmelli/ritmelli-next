@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from ritmelli.audio.effects import SetMonitorGain
@@ -7,11 +5,11 @@ from ritmelli.features.mix.monitor_volume import MonitorVolume, MonitorVolumeSet
 from ritmelli.features.mix.state import MixState
 from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import SaveSettings
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 
 def test_the_example_goes_to_the_headphones_and_the_settings() -> None:
-    example = MonitorVolume(**json.loads(json.dumps(MonitorVolume.EXAMPLE)))
+    example = sent(MonitorVolume)
     assert run(MixState(), example) == Outcome(
         State().put(MixState(monitor_volume=0.3)),
         effects=(SetMonitorGain(0.3), SaveSettings("mix.monitor_volume", 0.3)),

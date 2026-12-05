@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 
 from ritmelli.audio.effects import RepeatDeck, SeekDeck
@@ -6,14 +5,14 @@ from ritmelli.features.playback.repeat import Repeat
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 ENDED = PlaybackState(status="ended")
 KEPT = (DeckChanged(moved=False),)
 
 
 def test_the_example_turns_repeat_on_and_an_idle_deck_stays_idle() -> None:
-    example = Repeat(**json.loads(json.dumps(Repeat.EXAMPLE)))
+    example = sent(Repeat)
     assert run(PlaybackState(), example) == Outcome(
         State().put(PlaybackState(repeat=True)),
         effects=(RepeatDeck(True),),

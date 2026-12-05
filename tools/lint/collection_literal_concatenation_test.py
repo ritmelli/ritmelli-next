@@ -26,17 +26,37 @@ got += [decode(ShelfState, json.loads(each)) for each in shelves]
 """,
         [2, 4],
     ),
+    "#632": (
+        """\
+def request(target: str) -> Mapping[str, Any]:
+    window = {"shortest": effect.shortest, "longest": effect.longest}
+    return {"op": "similar", "target": target, "count": effect.count} | window
+""",
+        [3],
+    ),
 }
 ANOTHER_TYPE = """\
 items = [1]
 items += (2,)
+asked = json.dumps({"speaker_hz": None} | {k: str(v) for k, v in paths.items()})
+window = {"shortest": 60.0, "longest": 600.0}
+sent = {k: str(v) for k, v in effect.items()} | window
 """
-USED_BETWEEN = """\
+USED_AGAIN_OR_ELSEWHERE = """\
 volumes = ('{"step": "sideways"}',)
 print(volumes)
 volumes += ('{"level": "x"}',)
+window = {"shortest": 60.0, "longest": 600.0}
+sent = {"op": "similar"} | window
+print(window)
+MOUSE = {"button": "left", "clickCount": 1}
+
+
+def hand(phase: int, x: float, y: float) -> tuple[str, Mapping[str, object]]:
+    mouse = {"type": PRESS[phase], "x": x, "y": y} | MOUSE
+    return "Input.dispatchMouseEvent", mouse
 """
-ANNOTATED_OR_IN_A_BLOCK = """\
+DICT_ANNOTATED_OR_IN_A_BLOCK = """\
 def f() -> None:
     volumes: tuple[str, ...] = ('{"step": "sideways"}',)
     items = []
@@ -46,12 +66,19 @@ try:
 finally:
     items = [1]
     items += [2]
+one: dict[str, Json] = {"id": "fixture0001", "hash": "1" * 64, "nome": "One"}
+one |= {"desde": "2026-01-02T03:04:05", "visto": "2026-01-03T04:05:06"}
+devices = [{"name": name} | {"max_input_channels": ins} for name, ins in devices]
+said = {"key": "a"}
+keyed = [
+    {"type": kind} | said for kind in ("keyDown", "keyUp")
+]
 """
 
 
 def flagged(source: str) -> list[int]:
     found = rule.check(Path("src/a.py"), ast.parse(source), source)
-    return [line for line, _ in found]
+    return sorted(line for line, _ in found)
 
 
 @pytest.mark.parametrize("pr", OCCURRENCES)
@@ -60,13 +87,13 @@ def test_it_flags_each_occurrence(pr: str) -> None:
     assert flagged(source) == lines
 
 
-def test_a_tuple_joined_to_a_list_passes() -> None:
+def test_a_tuple_joined_to_a_list_or_a_dict_to_a_comprehension_passes() -> None:
     assert flagged(ANOTHER_TYPE) == []
 
 
-def test_a_use_of_the_name_between_the_two_passes() -> None:
-    assert flagged(USED_BETWEEN) == []
+def test_a_name_used_again_or_bound_in_another_block_passes() -> None:
+    assert flagged(USED_AGAIN_OR_ELSEWHERE) == []
 
 
-def test_an_annotated_binding_or_a_join_in_any_block_is_flagged() -> None:
-    assert flagged(ANNOTATED_OR_IN_A_BLOCK) == [4, 9]
+def test_a_dict_an_annotated_binding_or_a_join_in_any_block_is_flagged() -> None:
+    assert flagged(DICT_ANNOTATED_OR_IN_A_BLOCK) == [4, 9, 11, 12, 15]

@@ -79,7 +79,7 @@ def plan(
             fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
             volume = replace(VOLUME, start=start, reason=draft, **fades)
             coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
-            draft = Draft(hand, *coming, overlap, overlap * BLOCK, volume)
+            draft = Draft(hand, *coming, overlap * BLOCK, overlap * BLOCK, volume)
         cross = draft.hand.cross
         if cross is None:
             return replace(VOLUME, reason="short_end")

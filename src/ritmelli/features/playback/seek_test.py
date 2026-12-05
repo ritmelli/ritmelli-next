@@ -1,17 +1,15 @@
-import json
-
 from ritmelli.audio.effects import SeekDeck
 from ritmelli.features.playback.seek import Seek
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Outcome, Rejected, State
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 ONE = Track("mock:one", "One", 100.0)
 
 
 def test_the_example_seeks_the_playing_deck_and_its_anchor_waits_for_the_deck() -> None:
     playing = State().put(PlaybackState(ONE, "playing", anchor=Anchor(9, 12.0)))
-    example = Seek(**json.loads(json.dumps(Seek.EXAMPLE)))
+    example = sent(Seek)
     assert run(playing, example) == Outcome(playing, effects=(SeekDeck(30.0),))
 
 

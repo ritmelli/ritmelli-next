@@ -33,10 +33,8 @@ def decoded(*parts: NDArray[np.float64]) -> Kept:
     return kept(0.0, 0, [x[i : i + BLOCK] for i in range(0, len(x), BLOCK)])
 
 
-def first_click(out: Kept, at_block: int, splice: NDArray[np.float32]) -> float:
-    heard = np.concatenate([*(block[:, 0] for block in out.blocks[:at_block]), splice])
-    near = round(36.48 * RATE)
-    peak = near + int(np.argmax(np.abs(heard[near : near + 2400])))
+def first_click(at_block: int, splice: NDArray[np.float32]) -> float:
+    peak = at_block * BLOCK + int(np.argmax(np.abs(splice[: RATE * 3 // 20])))
     return (peak - len(CLICK) // 2) / RATE
 
 
@@ -47,6 +45,7 @@ CLICKS = 0.5 * CLICK.astype(np.float64)
 CUT = music(36.48, 100.0, 0.5, 0.1, BEAT)
 SECO = decoded(CUT, np.zeros(RATE))
 NEXT = decoded(music(40.0, 103.0, 0.1, 0.1, CLICKS))
+TAIL = kept(0.0, 2000, decoded(CUT[190:], tone(1.5, 0.0079)).blocks[2000:])
 
 
 @pytest.fixture(autouse=True)
@@ -54,12 +53,12 @@ def no_rubber_band(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("ritmelli.audio.stretch.stretch.pitch_back", unchanged)
 
 
-def test_the_next_track_lands_its_first_beat_on_the_beat_after_a_hard_ending() -> None:
+def test_the_next_track_lands_its_first_beat_on_the_last_hit_of_a_hard_ending() -> None:
     splice = Splice(3600)
     planned = plan(SECO, -1000.0, NEXT, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned)
     audio, seconds = played(splice)
-    assert first_click(SECO, planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
+    assert first_click(planned.at_block, audio) == pytest.approx(35.9, abs=0.005)
     going_on = NEXT.blocks[planned.in_from_block - 1][:, 0]
     assert audio[-BLOCK:] == pytest.approx(going_on, abs=1e-6)
     assert seconds[-1] == planned.in_seconds
@@ -67,34 +66,34 @@ def test_the_next_track_lands_its_first_beat_on_the_beat_after_a_hard_ending() -
     assert p.beat and p.grid_out and p.grid_in and 0 < p.at - p.cross < 0.01
     assert p.fade_in == p.full_at == pytest.approx(p.at - p.cross + 0.005, abs=1e-4)
     shape = (p.speed, p.held, p.ramp, p.lift, p.fade_out, p.hold_out, p.in_level)
-    assert shape == pytest.approx((0.97087, 5.4, 29.09, -0.029, 0.25, 0, 1), abs=5e-3)
+    assert shape == pytest.approx((0.971, 5.4, 29.09, -0.03, 0.067, 0.057, 1), abs=5e-3)
     assert astuple(p.grid_out) == pytest.approx((100, 0.6, 28.7, 16.5, 36.5), abs=0.05)
     assert p.grid_out.end == pytest.approx(36.48, abs=1e-3)
     assert astuple(p.grid_in) == pytest.approx((103, 0.5826, 0.1, 0.0, 20.0), abs=0.05)
 
 
 def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() -> None:
-    out = decoded(music(36.48, 100.0, 0.5, 0.1, CLICKS))
+    no_hit = tone(36.48, 0.1)[round(35.2 * RATE) :]
+    out = decoded(music(35.2, 100.0, 0.5, 0.1, CLICKS), no_hit)
     into, splice = decoded(music(40, 103, 0, 0, CLICKS)), Splice(3600)
     planned = plan(out, 0.0, into, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned) and planned.at_block == len(out.blocks)
     audio, seconds = played(splice)
-    assert first_click(out, planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
+    assert first_click(planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
     assert seconds[:3] == pytest.approx([0.0, 0.0, 0.0085], abs=1e-3)
 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
-    out = kept(0.0, 2000, decoded(CUT[190:], tone(1.5, 0.0079)).blocks[2000:])
-    into, splice = decoded(tone(12.0, 0.1)), Splice(200)
-    planned = plan(out, -1000.0, into, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 100
+    into, splice = decoded(tone(12.0, 0.1)), Splice(600)
+    planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned) and planned.in_from_block == 578
     p = planned.plan
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
-    assert shape == (True, 1.0, 0.0, 0.0, 0.0, 1.0, None)
+    assert shape == (True, 1.0, 0.0, 0.0, 0.0, 601 / RATE, None)
     audio, _ = played(splice)
     begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0]) / RATE
     assert begins == pytest.approx(p.at, abs=0.005)
-    assert p.at == pytest.approx(36.5, abs=0.05)
+    assert p.at == pytest.approx(35.9, abs=0.05)
 
 
 @pytest.mark.parametrize(

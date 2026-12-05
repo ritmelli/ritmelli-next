@@ -1,13 +1,12 @@
-import json
 from dataclasses import replace
 
 from ritmelli.features.devices.choose_devices import ChooseDevices
 from ritmelli.features.devices.state import DevicesState
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.ports.sound_device.effects import OpenDevices
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = ChooseDevices(**json.loads(json.dumps(ChooseDevices.EXAMPLE)))
+SENT = sent(ChooseDevices)
 DESK = DevicesState("Mic", "Phones", inputs=("Mic", "Usb"), outputs=("Phones",))
 
 

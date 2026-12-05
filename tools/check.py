@@ -34,6 +34,7 @@ MISSING = "::error::run `uv run python tools/check.py` and commit {}"
 STALE = "::error::a file changed after the last run of tools/check.py, or that run saw a new file the PR does not commit: commit or delete it, run tools/check.py again and commit the file"
 BEFORE = f"::notice::the merge base has no tools/check.py: {CAUGHT}/ is checked once main is merged in"
 DETACHED = f"HEAD is detached, so no branch names {CAUGHT}/<branch>.json: switch to the branch of the PR and run again"
+MERGING = "a merge is open: commit it, then run tools/check.py"
 
 
 def git(root: Path, *args: str) -> str:
@@ -154,6 +155,10 @@ def written(path: Path, common: Path, branch: str, files: dict[str, str]) -> str
 
 
 def main(root: Path) -> int:
+    merge_head = git(root, "rev-parse", "--git-path", "MERGE_HEAD").strip()
+    if (root / merge_head).is_file():
+        print(MERGING)
+        return 1
     branch = git(root, "branch", "--show-current").strip()
     if not branch:
         print(DETACHED)
