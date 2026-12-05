@@ -9,7 +9,7 @@ from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
-from ritmelli.features.transition.state import TransitionState
+from ritmelli.features.transition.state import NextChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalysisFailed, AnalyzeTrack, TrackAnalyzed
 from ritmelli.ports.clock.effects import Wait
@@ -21,7 +21,7 @@ DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
 ONE = Entry("q1", "youtube:similar0001", "One", 180.0, similar=True)
 TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
 BEFORE = (
-    VideoTempo("youtube:deck0000001", Tempo(98.0, 100.0)),
+    VideoTempo("youtube:deck0000001", Tempo(118.0, 120.0)),
     VideoTempo("youtube:failed00001", None),
 )
 MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref)
@@ -46,6 +46,16 @@ def test_the_tempo_is_kept_and_saved_and_the_next_video_asked_with_a_track_on_de
     saved = SaveTempos((BEFORE[0], now))
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
     assert track_analyzed(start, answer) == Outcome(start.put(after), (saved, *asked))
+
+
+def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
+    analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(140.0, None)))
+    measuring = AutoplayState(analyzed=analyzed, analyzing=TWO.ref)
+    after = BOTH.put(QueueState(items=(TWO, ONE))).put(measuring)
+    answer = TrackAnalyzed(ANALYZE, None, 140.0, None)
+    saved = SaveTempos((BEFORE[0], analyzed[-1]))
+    asked, changed = (saved, Resolve(TWO.ref, lane=LANE)), (NextChanged(),)
+    assert track_analyzed(BOTH, answer) == Outcome(after, effects=asked, events=changed)
 
 
 def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
