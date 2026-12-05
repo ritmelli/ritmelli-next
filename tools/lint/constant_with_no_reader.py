@@ -33,7 +33,7 @@ def unread_exports(root: Path) -> list[str]:
     return [
         f"{m[1]} at {p.relative_to(root).as_posix()}:{t.count('\n', 0, m.start()) + 1}"
         for p, t in texts.items()
-        for m in re.finditer(r"(?m)^export (?:const|(?:async )?function) (\w+)", t)
+        for m in re.finditer(r"export (?:const|(?:async )?function) (\w+)", t)
         if len(re.findall(rf"\b{m[1]}\b", f"{imported} {code[p]}")) == 1
     ]
 

@@ -7,11 +7,7 @@ import pytest
 
 ENGINE = "ui/src/pixel/engine.js"
 LETTERS = "ui/src/pixel/letters.js"
-DIM = (
-    "export const dim = (color, k) =>\n"
-    "  rgb((color & 255) * k | 0, ((color >> 8) & 255) * k | 0,"
-    " ((color >> 16) & 255) * k | 0, color >>> 24);\n"
-)
+DIM = "export const dim = (color, k) =>\n"
 LETTERS_HEAD = (
     "/**\n"
     " * The bitmap letters of the plates of the desk.\n"
@@ -32,17 +28,19 @@ RGB = "export const rgb = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8
 DECK = (
     "import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD,"
     ' dot, paint, rgb } from "../engine.js";\n'
-    "const ACCENTS = {\n"
-    '  "á": "a\\u0301",\n'
     '  "Á": "A\\u0301",\n'
-    "};\n"
 )
 BAR = "ui/src/pieces/bar/piece.js"
 FORMS = {
     "const": (
-        (ENGINE, "\n" * 26 + RGB + "\nexport const OUTLINE = rgb(26, 11, 4);\n"),
+        (
+            ENGINE,
+            "\n" * 26
+            + RGB
+            + "\nexport const OUTLINE = rgb(26, 11, 4);\nexport const OUTLINE_SOFT = rgb(46, 20, 9);\n",
+        ),
         ("ui/src/pixel/sheets/deck.js", DECK),
-        f"OUTLINE at {ENGINE}:29",
+        [f"OUTLINE at {ENGINE}:29", f"OUTLINE_SOFT at {ENGINE}:30"],
     ),
     "function": (
         (BAR, "\n" * 47 + "export function mount(root, { send, mirror, t }) {\n}\n"),
@@ -50,12 +48,12 @@ FORMS = {
             "ui/src/layouts/phone.js",
             'import { mount as bar } from "../pieces/bar/piece.js";\n',
         ),
-        f"mount at {BAR}:48",
+        [f"mount at {BAR}:48"],
     ),
     "async function": (
         ("ui/src/send.js", "\n" * 12 + "export async function send(name, args) {\n}\n"),
         ("ui/src/main.js", 'import { send } from "./send.js";\n'),
-        "send at ui/src/send.js:13",
+        ["send at ui/src/send.js:13"],
     ),
 }
 
@@ -67,29 +65,21 @@ def exports(root: Path, files: dict[str, str]) -> list[str]:
     return rule.unread_exports(root)
 
 
-@pytest.mark.parametrize("found", OCCURRENCES)
-def test_it_flags_each_occurrence(found: str, tmp_path: Path) -> None:
-    where, text, hit = OCCURRENCES[found]
-    assert exports(tmp_path, {where: text}) == [hit]
-
-
 @pytest.mark.parametrize("form", FORMS)
 def test_an_export_passes_with_its_reader_of_today_and_is_flagged_without(
     form: str, tmp_path: Path
 ) -> None:
     (where, text), (reader, read), hit = FORMS[form]
-    assert exports(tmp_path / "alone", {where: text}) == [hit]
+    assert exports(tmp_path / "alone", {where: text}) == hit
     assert exports(tmp_path / "read", {where: text, reader: read}) == []
 
 
-def test_it_reports_on_its_own_file(tmp_path: Path) -> None:
-    where, text, _ = OCCURRENCES["#774 dim"]
+@pytest.mark.parametrize("found", OCCURRENCES)
+def test_it_reports_each_occurrence_on_its_own_file(found: str, tmp_path: Path) -> None:
+    where, text, hit = OCCURRENCES[found]
     exports(tmp_path, {where: text})
     empty = ast.parse("")
-    message = (
-        "no code in the repo reads dim at ui/src/pixel/engine.js:33."
-        " Delete it, or add it with its reader."
-    )
+    message = f"no code in the repo reads {hit}. Delete it, or add it with its reader."
     with mock.patch.object(rule, "ROOT", tmp_path):
         assert rule.check(Path("tools/lint/constant_with_no_reader.py"), empty, "") == [
             (1, message)
