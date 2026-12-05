@@ -22,6 +22,10 @@ pt = "Mover {title} na fila: arraste ou use as setas para cima e para baixo"
 en = "Auto"
 pt = "Automático"
 
+["queue.bpm"]
+en = "{bpm} BPM"
+pt = "{bpm} BPM"
+
 ["queue.downloading"]
 en = "Downloading {percent}%"
 pt = "Baixando {percent}%"
