@@ -11,12 +11,11 @@
  * Every stompbox is ROWS rows high, the 222 px of the stompbox of v0.7.0 with its icon and its footswitch: the sheet
  * puts them in --rows, and where the canvas shows, the piece.css sets the minimum height from them. The icon, the
  * name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0 fell below its 222
- * px, and here it takes the last two rows, so the wall and the lower screws sit two rows higher. A taller stompbox has
- * more enamel under the footswitch.
+ * px, so here the wall and the lower screws sit two rows higher. A taller stompbox has more enamel under the footswitch.
  * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, one pixel to
- * a CSS px, after the canvas of the stompbox in the button. The sheet puts it under the LED each time the engine paints
- * the stompbox, so it moves with the cells. Its cap goes down from the press until the release, and for PRESS_MS at
- * least, so a quick tap still shows it.
+ * a CSS px, after the canvas of the stompbox in the button. The sheet puts it under the LED and paints it each time the
+ * engine paints the stompbox, so it moves with the cells and comes back when the browser gives the canvases back blank.
+ * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
  * The voice changer pedal and an effect with no look keep their button as it is.
  * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off or the list of effects
  * changes.
@@ -78,7 +77,8 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const FOOT_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
 
 /**
- * The icon of each look, by its name, in the box from the row ICON_TOP to ICON_BOTTOM.
+ * The icon of each look, by its name, centered on the rows from ICON_TOP to ICON_BOTTOM, or from ICON_TOP down when it
+ * is taller.
  * @type {Readonly<Record<string, Drawing>>}
  */
 const ICONS = {
@@ -391,7 +391,8 @@ function lines(name, room) {
 }
 
 /**
- * The box of an icon: in the middle of the stompbox, and of the rows from ICON_TOP to ICON_BOTTOM.
+ * The box of an icon: in the middle of the stompbox, centered on the rows from ICON_TOP to ICON_BOTTOM, or from ICON_TOP
+ * down when it is taller.
  * @param {Drawing} icon
  * @param {number} width
  * @returns {Box}
@@ -593,7 +594,7 @@ function nameplate(brush, placed, plate) {
  * @param {Drawing} icon
  * @param {boolean} on
  * @param {number} seed
- * @param {HTMLCanvasElement} foot
+ * @param {Footswitch} foot
  * @returns {Sheet}
  */
 function stompbox(name, enamel, icon, on, seed, foot) {
@@ -612,7 +613,8 @@ function stompbox(name, enamel, icon, on, seed, foot) {
       [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => `${x + dx},${y + dy}`))));
     led(brush, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`));
     nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
-    Object.assign(foot.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
+    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
+    foot.draw();
   };
 }
 
@@ -621,7 +623,7 @@ let frames;
 
 /**
  * The canvas of a footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and
- * else once it has been pressed for PRESS_MS.
+ * else once it has been pressed for PRESS_MS. draw() paints the frame it shows again, as on contextrestored.
  */
 function footswitch() {
   const [released, pressed] = (frames ??= [RELEASED, PRESSED].map(pixels));
@@ -631,19 +633,26 @@ function footswitch() {
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   let since = 0;
   let timer = 0;
-  pen.putImageData(released, 0, 0);
+  let shown = released;
+  /** @param {ImageData} frame */
+  const show = (frame) => {
+    shown = frame;
+    pen.putImageData(frame, 0, 0);
+  };
+  canvas.addEventListener("contextrestored", () => show(shown));
+  show(released);
   return {
     canvas,
+    draw: () => show(shown),
     press() {
       clearTimeout(timer);
       since = performance.now();
-      pen.putImageData(pressed, 0, 0);
+      show(pressed);
     },
     /** @param {boolean} now */
     lift(now) {
-      clearTimeout(timer);
-      const left = now ? 0 : Math.max(0, PRESS_MS - (performance.now() - since));
-      timer = setTimeout(() => pen.putImageData(released, 0, 0), left);
+      const left = now ? 0 : PRESS_MS - (performance.now() - since);
+      timer = setTimeout(() => show(released), left);
     },
   };
 }
@@ -672,7 +681,7 @@ export function dress(root, effects) {
       const icon = Object.hasOwn(ICONS, look.icon) ? ICONS[look.icon] : GENERIC;
       const foot = feet.get(button) ?? footswitch();
       feet.set(button, foot);
-      paint(button, stompbox(name, enamel, icon, on, seedOf(button.value), foot.canvas));
+      paint(button, stompbox(name, enamel, icon, on, seedOf(button.value), foot));
       if (foot.canvas.parentElement !== button) button.append(foot.canvas);
     }
   }
