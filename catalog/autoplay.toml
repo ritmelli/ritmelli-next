@@ -8,7 +8,6 @@ refused = {type = "tuple[str, ...]", default = "()"}
 analyzed = {type = "tuple[VideoTempo, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
 looked_up = {type = "tuple[VideoAlbumTrack, ...]", default = "()"}
-failed_lookups = {type = "tuple[Similar, ...]", default = "()"}
 
 [type.VideoAlbumTrack]
 ref = {type = "str"}

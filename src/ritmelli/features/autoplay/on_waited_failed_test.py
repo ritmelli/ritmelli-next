@@ -7,7 +7,6 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.clock.effects import Wait, Waited
-from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "playing")
 FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True)
@@ -40,13 +39,3 @@ def test_no_wait_with_a_measure_in_flight_or_no_video_left_to_measure(
     start = queue.put(AutoplayState(analyzed=HELD, analyzing=analyzing))
     freed = queue.put(AutoplayState(analyzed=KEPT, analyzing=analyzing))
     assert waited(start, TEN_MINUTES) == Outcome(freed)
-
-
-def test_ten_minutes_after_a_failed_search_a_clip_still_queued_asks_again() -> None:
-    clip = Similar(Hit(FAILED.ref, "Failed", 180.0, "Channel", None), "video")
-    gone = Similar(Hit("youtube:similar0009", "Gone", 200.0, "Channel", None), "video")
-    measured = (KEPT[0], VideoTempo(FAILED.ref, Tempo(120.0, 122.0)))
-    start = START.put(AutoplayState(analyzed=measured, failed_lookups=(clip, gone)))
-    freed = START.put(AutoplayState(analyzed=measured))
-    asked = (FindAlbumTrack(clip.hit, "video"),)
-    assert waited(start, TEN_MINUTES) == Outcome(freed, effects=asked)
