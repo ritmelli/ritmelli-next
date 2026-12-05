@@ -1,4 +1,7 @@
+import pytest
+
 from ritmelli.audio import effects
+from ritmelli.audio import run as run
 from ritmelli.kernel import Event
 from ritmelli.kernel.effect import executors
 
@@ -58,8 +61,9 @@ FEATURE_OF = {
 }
 
 
-def test_the_mock_runs_each_effect_of_the_sound_on_its_rail() -> None:
-    found = executors("mock", ("ritmelli.audio",))
+@pytest.mark.parametrize("mode", ["mock", "run"])
+def test_each_mode_runs_each_effect_of_the_sound_on_its_rail(mode: str) -> None:
+    found = executors(mode, ("ritmelli.audio",))
     assert {effect: each.rail for effect, each in found.items()} == RAIL_OF
 
 
