@@ -3,3 +3,21 @@ file = "src/ritmelli/ports/analysis/run.py"
 function = "_answer"
 change = "time.perf_counter() - began >= ANALYZE_S -> time.perf_counter() - began > ANALYZE_S"
 why = "Only a child whose output ends exactly ANALYZE_S after it opened tells them apart, and the clock never lands on that float."
+
+[[mutant]]
+file = "src/ritmelli/ports/analysis/child.py"
+function = "kept"
+change = "0 -> 1"
+why = "A window is read only by levels and long_grid. They read no generation, and a first block one later moves every second of the window alike, so no tempo changes."
+
+[[mutant]]
+file = "src/ritmelli/ports/analysis/child.py"
+function = "kept"
+change = "0.0 -> 1.0"
+why = "The second of block 0 moves every second of the window alike: the blocks of each excerpt and so each tempo stay the same."
+
+[[mutant]]
+file = "src/ritmelli/ports/analysis/child.py"
+function = "kept"
+change = "True -> False"
+why = "Nothing that reads a window reads ended: levels, beginning, ending and long_grid read only its blocks and their seconds."
