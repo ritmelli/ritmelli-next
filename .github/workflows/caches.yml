@@ -1,0 +1,49 @@
+name: Caches
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  closed:
+    name: The caches of the closed PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Delete them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: gh cache delete --all --ref "refs/pull/$NUMBER/merge" --succeed-on-no-caches --repo "$GITHUB_REPOSITORY"
+
+  sweep:
+    name: The caches of every closed PR
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Delete them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          refs=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/caches" -f per_page=100 --paginate --jq '.actions_caches[].ref')
+          while IFS= read -r ref; do
+            [[ $ref =~ ^refs/pull/([0-9]+)/merge$ ]] || continue
+            state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${BASH_REMATCH[1]}" --jq .state)
+            [ "$state" = closed ] || continue
+            gh cache delete --all --ref "$ref" --succeed-on-no-caches --repo "$GITHUB_REPOSITORY"
+          done <<< "$refs"
