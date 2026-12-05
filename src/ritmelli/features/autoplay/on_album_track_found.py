@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.swap import swap
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.queue.state import QueueState
@@ -18,4 +19,5 @@ def swap_for_album_track(state: State, event: AlbumTrackFound, /) -> Outcome[Res
     head = state[QueueState].items[:1]
     again = (NextChanged(swapped=True),) if after[QueueState].items[:1] != head else ()
     saved = SaveAlbumTracks(looked_up)
-    return Outcome(after, effects=(saved,), events=again)
+    looked = look_again(after)
+    return Outcome(looked.state, effects=(saved, *looked.effects), events=again)

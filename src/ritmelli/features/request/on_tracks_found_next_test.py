@@ -1,3 +1,4 @@
+from ritmelli.features.autoplay.state import EntryAdded
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.request.on_tracks_found import Requested
@@ -14,6 +15,6 @@ def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
     queued = QueueState(items=(entry, similar), next_qid=6)
     assert found(start, (NEW,), "queue") == Outcome(
         start.put(queued),
-        events=(NextChanged(),),
+        events=(NextChanged(), EntryAdded()),
         result=Requested("queued", "New", 1),
     )

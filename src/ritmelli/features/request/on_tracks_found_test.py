@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.audio.effects import ResumeDeck
+from ritmelli.features.autoplay.state import EntryAdded
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
@@ -58,7 +59,8 @@ def test_no_hit_is_not_found_and_a_new_hit_plays_now_or_goes_before_similar() ->
     entry = Entry("q5", NEW.ref, "New", 90.0, "Channel", "mock:thumb")
     left = QueueState(items=(Q1, entry, similar), next_qid=6)
     queued = Requested("queued", "New", 2)
-    assert found(start, (NEW,), "queue") == Outcome(start.put(left), result=queued)
+    added = (EntryAdded(),)
+    assert found(start, (NEW,), "queue") == Outcome(start.put(left), (), added, queued)
     over_a_day, refused = replace(NEW, duration=90000.0), Rejected("request.too_long")
     assert found(start, (over_a_day,), "queue") == Outcome(start, rejected=refused)
 
