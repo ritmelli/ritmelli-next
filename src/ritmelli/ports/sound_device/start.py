@@ -11,7 +11,7 @@ from ritmelli.audio.sound import Sound
 from ritmelli.audio.tuning import MIC_MAX
 from ritmelli.kernel import Emit
 from ritmelli.ports.analysis import run as analysis
-from ritmelli.ports.ffmpeg.run import decoder, waveform_decoder
+from ritmelli.ports.ffmpeg.run import FileLoudness, decoder, waveform_decoder
 from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
@@ -111,7 +111,8 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         sound.use(opened.device, target)
         post(DevicesOpenedAtStart(opened.mic, opened.headphones))
         report_filter(post, opened.mic, target)
-    attach(sound, post)
+    loudness = FileLoudness(setup.ffmpeg)
+    attach(sound, post, loudness.measure)
     sound.start()
     analysis.use(setup.ffmpeg, setup.downbeat)
     stop_volume = start_volume(_active_mic, post)
@@ -122,6 +123,7 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         stop_watch()
         stop_volume()
         sound.stop()
+        loudness.stop()
         analysis.close()
         closing, _opened, _sound = _opened, None, None
         if closing is not None:
