@@ -24,7 +24,7 @@ def prepared(stream: str, lufs: float | None) -> PrepareTransition:
     ("library", "lufs"),
     [
         (LibraryState(), None),
-        (LibraryState(shelf=(TWO,), loudness=KEPT), -9.0),
+        (LibraryState(shelf=(TWO,)), -9.0),
         (LibraryState(loudness=KEPT), -11.0),
     ],
 )
