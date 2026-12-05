@@ -1,14 +1,12 @@
-import json
-
 import pytest
 
 from ritmelli.features.voice.mic_volume import MicVolume
 from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.win_volume.effects import SetMicVolume
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = MicVolume(**json.loads(json.dumps(MicVolume.EXAMPLE)))
+SENT = sent(MicVolume)
 
 
 @pytest.mark.parametrize(

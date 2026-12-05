@@ -1,10 +1,8 @@
-import json
-
 from ritmelli.features.library.save import Save
 from ritmelli.features.library.state import Download, LibraryState, Record
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import DownloadAudio, SearchTracks
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 ONE = Record("r1", "One", 200.0, "aaaaaaaaaaa", None, None, "2000-01-01T00:00:00")
 START = State().put(LibraryState(shelf=(ONE,)))
@@ -34,7 +32,7 @@ def test_another_link_downloads_as_itself_and_any_other_text_searches_first() ->
     )
     http = run(START, Save(url="http://example.com/three")).state[LibraryState]
     assert http.downloads[0].id == "youtube:http://example.com/three"
-    example = Save(**json.loads(json.dumps(Save.EXAMPLE)))
+    example = sent(Save)
     searched = SearchTracks("one", 1, 0, tag="save")
     assert run(START, example) == Outcome(START, reply_on=searched)
 

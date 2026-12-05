@@ -52,7 +52,9 @@ def parse(text: str) -> VoiceManifest:
 
 
 def shipped() -> VoiceManifest:
-    return parse(files().joinpath("voices.json").read_text("utf-8"))
+    return parse(
+        files("ritmelli.ports.voice_changer").joinpath("voices.json").read_text("utf-8")
+    )
 
 
 def releases(manifest: VoiceManifest) -> tuple[Release, ...]:

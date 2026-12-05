@@ -28,6 +28,7 @@ SIZE = (1280, 820)
 SMALLEST = (720, 540)
 TITLE_BAR_MIDDLE = 20
 MONITOR_DEFAULTTONULL = 0
+USER_DEFAULT_SCREEN_DPI = 96
 
 windows: list[webview.Window] = []
 close_asked = Event()
@@ -69,14 +70,17 @@ def _placed(folder: Path, /) -> dict[str, int | bool]:
             return place
 
 
-def _now(window: webview.Window, /) -> dict[str, int | bool]:
-    return {
-        "width": window.width,
-        "height": window.height,
-        "x": window.x,
-        "y": window.y,
-        "maximized": False,
-    }
+def _normal_place(window: webview.Window, /) -> dict[str, int | bool]:
+    user32 = ctypes.WinDLL("user32")
+    handle = ctypes.c_void_p(window.native.Handle.ToInt64())
+    if user32.IsIconic(handle):
+        before = window.native.RestoreBounds
+        scale = user32.GetDpiForWindow(handle) / USER_DEFAULT_SCREEN_DPI
+        physical = (before.Width, before.Height, before.X, before.Y)
+        width, height, x, y = (int(value / scale) for value in physical)
+    else:
+        width, height, x, y = window.width, window.height, window.x, window.y
+    return {"width": width, "height": height, "x": x, "y": y, "maximized": False}
 
 
 def show(url: str, title: str, folder: Path, /) -> None:
@@ -99,7 +103,7 @@ def show(url: str, title: str, folder: Path, /) -> None:
     window.events.maximized += lambda: place.update(maximized=True)
     window.events.restored += lambda: place.update(maximized=False)
     window.events.closing += lambda: saved(
-        folder, place if place["maximized"] else _now(window)
+        folder, place if place["maximized"] else _normal_place(window)
     )
     window.events.closed += windows.clear
     webview.start(

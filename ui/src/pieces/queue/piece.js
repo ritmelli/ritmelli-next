@@ -11,7 +11,7 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M1
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
 const SKELETON = `<header><h2></h2><button type="button" class="clear"></button></header><ol></ol>
 <p class="empty"></p><button type="button" class="autoplay" role="switch"></button>
-<dialog><form method="dialog"><p></p><button value="no"></button><button value="yes"></button></form></dialog>`;
+<dialog aria-labelledby="queue-clear-asked"><form method="dialog"><p id="queue-clear-asked"></p><button value="no"></button><button value="yes"></button></form></dialog>`;
 const WORDS = [
   ["h2", "queue.title"],
   [".clear", "queue.clear"],

@@ -1,0 +1,42 @@
+from ritmelli.features.autoplay.ops.unmeasured import unmeasured
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import State
+
+
+def similar(qid: str, ref: str, duration: float | None = 200.0, /) -> Entry:
+    return Entry(qid, ref, qid, duration, similar=True)
+
+
+def test_the_deck_then_the_last_chosen_entry_then_the_similar_ones() -> None:
+    deck = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "playing")
+    items = (
+        Entry("q1", "youtube:chosen00001", "One", 150.0),
+        Entry("q2", "youtube:chosen00002", "Two", 160.0),
+        similar("q3", "youtube:similar0001", 170.0),
+        similar("q4", "youtube:similar0002", 180.0),
+    )
+    state = State().put(deck).put(QueueState(items=items))
+    assert list(unmeasured(state).items()) == [
+        ("youtube:deck0000001", 240.0),
+        ("youtube:chosen00002", 160.0),
+        ("youtube:similar0001", 170.0),
+        ("youtube:similar0002", 180.0),
+    ]
+
+
+def test_no_shelf_record_no_measured_video_no_link_and_no_unknown_length() -> None:
+    shelf = (Record("r1", "One", 200.0, "onshelf0001", None, None, "2026-01-01"),)
+    items = (
+        similar("q1", "youtube:nolength001", None),
+        similar("q2", "youtube:https://a.example/b"),
+        similar("q3", "youtube:measured001"),
+        similar("q4", "youtube:onshelf0001"),
+        similar("q5", "youtube:similar0001"),
+    )
+    measured = AutoplayState(analyzed=(VideoTempo("youtube:measured001", None),))
+    start = State().put(LibraryState(shelf=shelf)).put(measured)
+    state = start.put(QueueState(items=items))
+    assert unmeasured(state) == {"youtube:similar0001": 200.0}

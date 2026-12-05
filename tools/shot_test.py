@@ -157,10 +157,10 @@ def test_a_step_that_finds_nothing_and_a_page_wider_than_the_screen_fail(
     clock = iter([0.0, 0.0, 0.0, 4.9, 5.0])
     monkeypatch.setattr(shot, "time", SimpleNamespace(monotonic=clock.__next__))
     cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="cp1252")
-    wide = {FITS: {"width": 3000, "height": 844, "past": "body"}}
+    wide = {READY: True, FITS: {"width": 3000, "height": 844, "past": "body"}}
     steps = ["--click", "#gone", "--type", "#gone=曲", "--expect", "#gone"]
     argv = options(tmp_path, "390x844") + steps
-    code, made, asked = shoot(monkeypatch, {READY: True} | wide, argv, "chrome")
+    code, made, asked = shoot(monkeypatch, wide, argv, "chrome")
     said = "FAIL --click #gone\nFAIL --type #gone=曲\nFAIL --expect #gone\n"
     fits = "FAIL fits 390x844: body goes past the screen\n"
     assert capsys.readouterr().out == f"PASS browser\nPASS ready\n{said}{fits}"

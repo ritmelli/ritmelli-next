@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState, Record
@@ -47,7 +48,11 @@ def _analysis_if_due(
 ) -> Outcome[Result]:
     library = state[LibraryState]
     unmeasured = record.tempo is None and record.id not in library.analyzed
-    free = library.analyzing is None and state[TransitionState].stage != "planning"
+    free = (
+        library.analyzing is None
+        and state[AutoplayState].analyzing is None
+        and state[TransitionState].stage != "planning"
+    )
     if not (unmeasured and free):
         return Outcome(state, effects=effects)
     find = FindAudio(record.id, lane="library.analyze")
