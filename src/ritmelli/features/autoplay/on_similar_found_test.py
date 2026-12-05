@@ -91,8 +91,11 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
 
 def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
     reactions = discover(ritmelli.features).reactions
-    answers = {event for feature, event in reactions if feature == "autoplay"}
-    assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
+    asked = FindAlbumTrack(similar("clip0000001", "video").hit, "video")
+    failed = AlbumTrackFailed(asked, "down")
+    left = reactions["autoplay", AlbumTrackFailed](State(), failed).state
+    found = ("autoplay", AlbumTrackFound) in reactions
+    assert (found, left[AutoplayState].looked_up) == (True, ())
 
 
 def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> None:
