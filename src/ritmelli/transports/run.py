@@ -17,13 +17,16 @@ from typing import NamedTuple, TextIO, cast
 from aiohttp import web
 
 import ritmelli.features
+from ritmelli.audio.voice_changer.latency import latency_ms
+from ritmelli.audio.voice_changer.speaker_pitch import hz_or_none
 from ritmelli.features.devices.state import DevicesState
 from ritmelli.features.library.state import CoversDue
 from ritmelli.features.mix.state import MixState, SoundStarted
 from ritmelli.features.pairing.state import HomeUrlChanged
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.voice.ops.options import options
-from ritmelli.features.voice.state import VoiceState
+from ritmelli.features.voice.ops.pedal import with_pedal
+from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.features.window.state import WindowState
 from ritmelli.kernel import Effect, Role
 from ritmelli.kernel.command import discover
@@ -31,8 +34,12 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
+from ritmelli.ports.graphics import run as graphics
 from ritmelli.ports.sound_device import start as sound
 from ritmelli.ports.sound_device.start import SoundSetup
+from ritmelli.ports.voice_changer import run as voice_changer
+from ritmelli.ports.voice_changer import voice_manifest
+from ritmelli.ports.voice_changer.voice_manifest import VoiceManifest
 from ritmelli.ports.window import run as window
 from ritmelli.sources import children
 from ritmelli.sources.run import download_into
@@ -49,6 +56,7 @@ HOST = "127.0.0.1"
 RUN = ("ritmelli.ports", "ritmelli.storage", "ritmelli.sources", "ritmelli.audio")
 MEMORY: tuple[str, ...] = ()
 HOME_EVERY = 3.0
+VOICES = "vozes"
 
 
 class Served(NamedTuple):
@@ -90,6 +98,43 @@ def sound_setup(devices: DevicesState, data_folder: Path, /) -> SoundSetup:
     )
 
 
+def voices_folder() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).parent / VOICES
+    return Path(__file__).parents[3] / VOICES
+
+
+def pedal_of(manifest: VoiceManifest, voices: Path, /) -> Pedal | None:
+    blocker = None
+    if not graphics.cards():
+        blocker = "no graphics card for DirectML"
+    elif lacking := voice_manifest.missing(manifest, voices):
+        blocker = (
+            f"{len(lacking)} of the voice files missing or of another size"
+            f" in {voices}, the first {lacking[0]}"
+        )
+    if blocker is not None:
+        print(f"voice changer pedal off: {blocker}", file=sys.stderr)
+        return None
+    return Pedal(tuple(voice.id for voice in manifest.voices))
+
+
+def offered(voice: VoiceState, layout: Path, /) -> VoiceState:
+    manifest, voices = voice_manifest.shipped(), voices_folder()
+    pedal = pedal_of(manifest, voices)
+    if pedal is None:
+        return replace(voice, effects=options())
+    voice_changer.prepare(*voice_manifest.folders(manifest, voices), layout)
+    chosen = voice.pedal_voice if voice.pedal_voice in pedal.voices else pedal.voices[0]
+    return replace(
+        voice,
+        effects=with_pedal(latency_ms),
+        pedal=pedal,
+        pedal_voice=chosen,
+        speaker_hz=hz_or_none(voice.speaker_hz),
+    )
+
+
 async def _opened(runner: web.AppRunner, port: int, /) -> int:
     await runner.setup()
     site = web.TCPSite(runner, HOST, port)
@@ -111,7 +156,8 @@ def served(port: int, /) -> Served:
     download_into(data_folder / folder.LIBRARY)
     children.warm("youtube")
     seeded = replace(loaded[QueueState], seed=secrets.randbits(63))
-    voiced = replace(loaded[VoiceState], effects=options())
+    setup = sound_setup(loaded[DevicesState], data_folder)
+    voiced = offered(loaded[VoiceState], setup.layout)
     keeper = Keeper(registry, mixed_executors(), loaded.put(seeded).put(voiced))
     hosts: set[str] = set()
     made = app(keeper, contract(registry), by_address(keeper), hosts)
@@ -124,9 +170,7 @@ def served(port: int, /) -> Served:
     thread = threading.Thread(
         target=loop.run_until_complete, args=(serving,), daemon=True
     )
-    stop_sound = sound.start(
-        keeper.post, sound_setup(loaded[DevicesState], data_folder)
-    )
+    stop_sound = sound.start(keeper.post, setup)
     keeper.post(SoundStarted())
     print("sound started at music level", loaded[MixState].volume, flush=True)
     keeper.start()
@@ -141,6 +185,7 @@ def served(port: int, /) -> Served:
         thread.join()
         loop.close()
         keeper.stop()
+        voice_changer.stop()
         stop_sound()
         children.close()
 
