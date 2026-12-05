@@ -3,7 +3,7 @@
 #deck .status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--aluminium-dark); }
 #deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
 #deck[data-status="error"] .status::before { background: var(--signal); }
-#deck .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#deck .head { display: flex; align-items: center; }
 #deck .save {
   display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0; border: 0;
   border-radius: 50%; background: none;
