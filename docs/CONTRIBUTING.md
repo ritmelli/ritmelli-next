@@ -40,10 +40,8 @@ uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
-A warning fails its step too: pyright runs with `--warnings`, and `pytest.ini` makes each warning in a test an error.
-`ResourceWarning` is left out, hidden as Python hides it by default: the tests that start a child process or a server
-still leave pipes, sockets and files to the garbage collector. The build group gives pyright the source of PyInstaller,
-which `installer/` imports.
+A warning fails its step too: pyright runs with `--warnings`, and `filterwarnings` in `pytest.ini` says which warnings
+fail a test.
 The ui step first names each key of a `ui/src/**/texts.toml` that is not a table with `en` and `pt`, and fails on one.
 Then it writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, and runs `npm ci`,
 `tsc` and eslint in `ui/`. An `eslint-disable` comment silences nothing there either. The step needs Node with npm:
