@@ -35,7 +35,7 @@ export function mount(root, { send, mirror, t }) {
   const card = Object.assign(document.createElement("div"), { className: "card" });
   card.append(
     Object.assign(document.createElement("h2"), { textContent: t("shutdown.off") }),
-    Object.assign(document.createElement("p"), { textContent: t("shutdown.offText") }),
+    Object.assign(document.createElement("p"), { textContent: t("shutdown.off_text") }),
   );
   closing.append(card);
   root.append(button, dialog, closing);

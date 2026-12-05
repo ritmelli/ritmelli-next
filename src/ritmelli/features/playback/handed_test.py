@@ -16,9 +16,9 @@ ON_AIR = PlaybackState(TWO, "playing", anchor=Anchor(9, 0.5))
 
 def test_the_next_track_plays_with_no_load_and_no_error_and_is_heard() -> None:
     refused = Message("queue.play_failed", {}, "Could not play Three.")
-    paused = PlaybackState(ONE, "paused", error=refused, anchor=Anchor(3, 235.0))
+    playing = PlaybackState(ONE, "playing", error=refused, anchor=Anchor(3, 235.0))
     retrying = QueueState(retrying="mock:three", retries=2)
-    state = State().put(paused).put(retrying)
+    state = State().put(playing).put(retrying)
     assert handed(state, TWO, 9, 0.5) == Outcome(
         State().put(ON_AIR).put(QueueState()),
         effects=(ADOPTED,),
@@ -34,4 +34,12 @@ def test_repeat_of_the_track_going_out_is_turned_off_for_the_next() -> None:
         effects=(RepeatDeck(False), ADOPTED),
         events=(HEARD,),
         result=NOW,
+    )
+
+
+def test_a_pause_that_reached_the_sound_after_the_handover_holds_the_next() -> None:
+    paused = State().put(PlaybackState(ONE, "paused", anchor=Anchor(3, 235.0)))
+    held = PlaybackState(TWO, "paused", anchor=Anchor(9, 0.5))
+    assert handed(paused, TWO, 9, 0.5) == Outcome(
+        State().put(held), effects=(ADOPTED,), result=NOW
     )

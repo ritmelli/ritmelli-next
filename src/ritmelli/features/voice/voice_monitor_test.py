@@ -1,12 +1,10 @@
-import json
-
 from ritmelli.audio.effects import SetVoiceMonitor
 from ritmelli.features.voice.state import VoiceState
 from ritmelli.features.voice.voice_monitor import VoiceMonitor
 from ritmelli.kernel import Outcome, State
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = VoiceMonitor(**json.loads(json.dumps(VoiceMonitor.EXAMPLE)))
+SENT = sent(VoiceMonitor)
 
 
 def test_one_hears_the_own_voice_in_the_headphones_and_nothing_is_saved() -> None:

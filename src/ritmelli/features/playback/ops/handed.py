@@ -13,16 +13,15 @@ def handed(
 ) -> Outcome[NowPlaying]:
     before = state[PlaybackState]
     anchor = Anchor(frame, seconds)
-    deck = replace(
-        before, track=track, status="playing", error=None, repeat=False, anchor=anchor
-    )
+    deck = replace(before, track=track, error=None, repeat=False, anchor=anchor)
     unrepeat = (RepeatDeck(False),) if before.repeat else ()
     adopted = AdoptDeck(lane="deck.load")
-    heard = DeckHeard(track.ref, seconds, True)
+    playing = before.status == "playing"
+    heard = (DeckHeard(track.ref, seconds, True),) if playing else ()
     now = NowPlaying(track.ref, track.title)
     return Outcome(
         no_retries(state.put(deck)),
         effects=(*unrepeat, adopted),
-        events=(heard,),
+        events=heard,
         result=now,
     )

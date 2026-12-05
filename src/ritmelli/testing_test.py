@@ -1,12 +1,22 @@
 import importlib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
 import pytest
 
-from ritmelli.kernel import Outcome, Rejected, State, message, slice_
-from ritmelli.testing import run
+from ritmelli.kernel import (
+    Command,
+    Outcome,
+    Rejected,
+    Role,
+    State,
+    command,
+    message,
+    slice_,
+)
+from ritmelli.testing import run, sent
 
 VOLUME = """
 from dataclasses import dataclass
@@ -104,3 +114,29 @@ def test_a_refusal_key_must_be_in_the_messages_of_its_feature_or_of_the_kernel(
     assert missing.value.args == ("volume.nope",)
     assert product == Rejected("volume.needs_level_or_step", name="volume")
     assert kernel == Rejected("kernel.not_implemented", name="volume")
+
+
+def test_sent_sends_the_example_through_the_codec() -> None:
+    @command(roles={Role.PC}, example={"steps": ["up", "up"]})
+    @dataclass(frozen=True)
+    class Volume(Command):
+        steps: tuple[str, ...]
+
+    assert sent(Volume) == Volume(steps=("up", "up"))
+
+
+@pytest.mark.parametrize(
+    ("example", "error"),
+    [(None, "Telemetry is a shell"), ({"on": "yes"}, "Telemetry does not take")],
+    ids=["a shell", "an example the codec refuses"],
+)
+def test_sent_names_a_command_whose_example_it_cannot_send(
+    example: Mapping[str, object] | None, error: str
+) -> None:
+    @command(roles={Role.PC}, example=example)
+    @dataclass(frozen=True)
+    class Telemetry(Command):
+        on: bool
+
+    with pytest.raises(TypeError, match=error):
+        sent(Telemetry)

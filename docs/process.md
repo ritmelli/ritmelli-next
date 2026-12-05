@@ -145,7 +145,8 @@ checks the body with the tools of `main`, not those of the PR.
 | Running `tools/check.py` | the Caught step checks the file of `elevator/caught/` and its fingerprint, which can be computed without the Check |
 | Recording the findings | nothing; the workflows record them |
 | Walking `REVIEW.md` | nothing; each reviewer returns its walk |
-| `## What was cut`, a local path in the body | nothing |
+| `## What was cut` | nothing |
+| No local path of a PC in the body | the Body step refuses a line with a user folder (`C:\Users\<name>`, `/home/<name>`, `/Users/<name>`) or a Windows short name such as `ABCDEF~1`; `pr` runs the same `tools/pr_body.py` on the draft before `gh pr create`. A user name written alone: nothing |
 | The final review | nothing: no approval is required, and an account that writes can enqueue |
 | The plan and the council | nothing |
 | The Budget of the PR itself | it runs the version of the PR, so a core PR that changes `.github/workflows/budget.yml` changes its own check; the gate marks each file of the group "Checks" of `REVIEW.md` |

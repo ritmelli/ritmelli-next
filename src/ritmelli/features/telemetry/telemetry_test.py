@@ -1,14 +1,12 @@
-import json
-
 import pytest
 
 from ritmelli.features.telemetry.state import TelemetryState
 from ritmelli.features.telemetry.telemetry import Telemetry
 from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import SaveSettings
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = Telemetry(**json.loads(json.dumps(Telemetry.EXAMPLE)))
+SENT = sent(Telemetry)
 
 
 @pytest.mark.parametrize(("on", "choice"), [(True, "on"), (SENT.on, "off")])
