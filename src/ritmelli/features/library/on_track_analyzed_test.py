@@ -54,8 +54,10 @@ def test_the_record_on_the_deck_whose_listen_came_meanwhile_is_asked_next() -> N
 
 
 def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
-    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO,)))
-    done = LibraryState(shelf=(TWO,), analyzed=("r3", "r1"))
+    left = replace(ANALYZING, shelf=(TWO,), listen_ref="shelf:r2", listen_left=180.0)
+    start = ON_AIR.put(left)
+    done = replace(left, analyzed=("r3", "r1"), analyzing="r2")
+    find = FindAudio("r2", lane="library.analyze")
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
-        start.put(done), effects=(DeleteAudio("r1", in_use=False),)
+        start.put(done), effects=(DeleteAudio("r1", in_use=False), find)
     )
