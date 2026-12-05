@@ -4,7 +4,7 @@ from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState, Record
-from ritmelli.features.library.tuning import COVER_STEP
+from ritmelli.features.library.tuning import COVER_STEP, RETRY
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Effect, Outcome, Result, State, on
@@ -19,7 +19,7 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
         return _next_cover(state)
     library, deck = state[LibraryState], state[PlaybackState]
     if event.of.lane == "library.analyze" and library.analyzing is not None:
-        return analysis_ended(state, library.analyzing, next_listen=False)
+        return _look_again(state, library.analyzing)
     match deck:
         case PlaybackState(track=Track(ref=ref), status="playing") if (
             ref == library.listen_ref and event.of.lane == "library.listen"
@@ -48,16 +48,26 @@ def _analysis_if_due(
 ) -> Outcome[Result]:
     library = state[LibraryState]
     unmeasured = record.tempo is None and record.id not in library.analyzed
-    free = (
-        library.analyzing is None
-        and state[AutoplayState].analyzing is None
-        and state[TransitionState].stage != "planning"
-    )
-    if not (unmeasured and free):
+    if not (unmeasured and library.analyzing is None):
         return Outcome(state, effects=effects)
-    find = FindAudio(record.id, lane="library.analyze")
-    asked = replace(library, analyzing=record.id)
-    return Outcome(state.put(asked), effects=(*effects, find))
+    asked = state.put(replace(library, analyzing=record.id))
+    return Outcome(asked, effects=(*effects, _ask_or_wait(asked, record.id)))
+
+
+def _look_again(state: State, record: str, /) -> Outcome[Result]:
+    if played(state, f"shelf:{record}") is None:
+        return analysis_ended(state, record)
+    return Outcome(state, effects=(_ask_or_wait(state, record),))
+
+
+def _ask_or_wait(state: State, record: str, /) -> Effect:
+    busy = (
+        state[AutoplayState].analyzing is not None
+        or state[TransitionState].stage == "planning"
+    )
+    if busy:
+        return Wait(RETRY, lane="library.analyze")
+    return FindAudio(record, lane="library.analyze")
 
 
 def _next_cover(state: State, /) -> Outcome[Result]:
