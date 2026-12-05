@@ -7,7 +7,7 @@ again for the similar tracks of the deck. An entry that already left refuses. Se
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.refuse import refuse
-from ritmelli.features.autoplay.state import SimilarAsked
+from ritmelli.features.autoplay.state import SimilarAsked, TempoAsked
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
@@ -28,5 +28,5 @@ class Remove(Command):
         items = tuple(item for item in queue.items if item.qid != self.qid)
         order = tuple(qid for qid in queue.built_order if qid != self.qid)
         left = refuse(state.put(replace(queue, items=items, built_order=order)), gone)
-        asked = (SimilarAsked(),) if gone[0].similar else ()
-        return Outcome(left, events=(*asked, *next_changed(state, left)))
+        asked = SimilarAsked() if gone[0].similar else TempoAsked()
+        return Outcome(left, events=(asked, *next_changed(state, left)))

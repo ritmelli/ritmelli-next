@@ -1,8 +1,8 @@
 from ritmelli.features.autoplay.ops.look_again import look_again
-from ritmelli.features.autoplay.state import EntryAdded
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.kernel import Outcome, Result, State, on
 
 
-@on(EntryAdded)
-def entry_added(state: State, _event: EntryAdded, /) -> Outcome[Result]:
+@on(TempoAsked)
+def tempo_asked(state: State, _event: TempoAsked, /) -> Outcome[Result]:
     return look_again(state)

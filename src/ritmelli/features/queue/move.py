@@ -6,6 +6,7 @@ See `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.7.0`.
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
@@ -31,4 +32,5 @@ class Move(Command):
         items = [item for item in queue.items if item.qid != self.qid]
         items.insert(max(0, min(self.to, len(items))), entry)
         moved = state.put(replace(queue, items=tuple(items)))
-        return Outcome(moved, events=next_changed(state, moved))
+        events = (*next_changed(state, moved), TempoAsked())
+        return Outcome(moved, events=events)

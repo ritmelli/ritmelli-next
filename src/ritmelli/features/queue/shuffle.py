@@ -6,6 +6,7 @@ It is not saved. See `server.py:1298-1314` of `v0.7.0`.
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.ops.draw import draw
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
@@ -44,4 +45,4 @@ class Shuffle(Command):
         if self.on == queue.shuffle:
             return Outcome(state)
         left = state.put(_shuffled(queue) if self.on else _built(queue))
-        return Outcome(left, events=next_changed(state, left))
+        return Outcome(left, events=(*next_changed(state, left), TempoAsked()))
