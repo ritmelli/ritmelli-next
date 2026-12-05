@@ -1,9 +1,10 @@
 import ritmelli.features
 from ritmelli.features.autoplay.on_similar_found import similar_found
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.kernel.command import discover
 from ritmelli.sources.effects import (
@@ -92,6 +93,19 @@ def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
     reactions = discover(ritmelli.features).reactions
     answers = {event for feature, event in reactions if feature == "autoplay"}
     assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
+
+
+def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
+    deck = PlaybackState(Track("youtube:deck0000001", "Deck"), "playing")
+    bpms = {"deck0000001": 100.0, "fits0000001": 140.0, "fits0000002": 101.0}
+    analyzed = tuple(
+        VideoTempo(f"youtube:{video}", Tempo(bpm, bpm)) for video, bpm in bpms.items()
+    )
+    start = State().put(deck).put(AutoplayState(analyzed=analyzed))
+    found = SimilarFound(ASKED, (similar("fits0000001"), similar("fits0000002")))
+    added = (entry("q1", "fits0000002"), entry("q0", "fits0000001"))
+    filled = start.put(QueueState(items=added, next_qid=2))
+    assert similar_found(start, found) == Outcome(filled, events=(NextChanged(),))
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
