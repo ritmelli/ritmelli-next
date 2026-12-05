@@ -3,8 +3,16 @@ import pytest
 from numpy.typing import NDArray
 
 from ritmelli.audio.core.splice import Splice
+from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
-from ritmelli.audio.transition.beat_plan_test import CLICKS, NEXT, SECO, decoded, music
+from ritmelli.audio.transition.beat_plan_test import (
+    CLICKS,
+    NEXT,
+    SECO,
+    TAIL,
+    decoded,
+    music,
+)
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.fade_plan_test import heard
 from ritmelli.audio.transition.planner import Planned, plan
@@ -17,11 +25,14 @@ def rms(x: NDArray[np.float32]) -> float:
     return float(np.sqrt(np.mean(x * x)))
 
 
-def test_a_next_track_with_more_than_0_35_s_before_its_first_beat_has_no_cut() -> None:
+@pytest.mark.parametrize(("out", "fall"), [(SECO, 0.5), (TAIL, 1.0)])
+def test_a_next_track_with_more_than_0_35_s_before_its_first_beat_has_no_cut(
+    out: Kept, fall: float
+) -> None:
     into = decoded(music(40.0, 103.0, 0.5, 0.1, CLICKS))
-    planned = plan(SECO, 0.0, into, 0.0, Splice(3600), GENERATION)
+    planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION)
     assert isinstance(planned, Planned)
-    assert (planned.plan.hold_out, planned.plan.fade_out) == (0.0, 0.5)
+    assert (planned.plan.hold_out, planned.plan.fade_out) == (0.0, fall)
 
 
 def test_the_track_on_air_closes_before_its_last_hit_and_echoes_its_last_beat() -> None:
