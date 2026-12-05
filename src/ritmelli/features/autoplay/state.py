@@ -26,6 +26,7 @@ class AutoplayState:
     analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
     analyzing: str | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
+    failed_lookups: tuple[Similar, ...] = ()
     settled: bool = False
 
 
