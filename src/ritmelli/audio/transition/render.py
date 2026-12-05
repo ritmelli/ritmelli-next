@@ -1,3 +1,4 @@
+from math import ceil
 from typing import NamedTuple
 
 import numpy as np
@@ -28,6 +29,7 @@ class Draft(NamedTuple):
     fall: int
     rise: int
     plan: Plan
+    echo: NDArray[np.float64] | None = None
 
 
 def unstretched(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
@@ -49,11 +51,12 @@ def render(
     if count > splice.capacity:
         return None
     handed = block_at(out, cross) - lead
+    frames, plan = draft.fall, draft.plan
     mix = np.zeros_like(audio, shape=(count, BLOCK, CHANNELS))
-    for index, block in enumerate(out.blocks[handed : handed + draft.fall]):
+    for index, block in enumerate(out.blocks[handed : handed + ceil(frames / BLOCK)]):
         mix[index, : len(block)] = block
-    frames, plan = draft.fall * BLOCK, draft.plan
     flat = mix.reshape(count * BLOCK, CHANNELS)
+    flat[frames:] = 0
     after = np.arange(count * BLOCK) - lead * BLOCK
     if plan.bass is not None:
         start, end = (round(at * RATE) for at in plan.bass)
@@ -66,6 +69,8 @@ def render(
     fade = np.arange(frames - hold) / (frames - hold) * (np.pi / 2)
     flat[:frames] *= gains[0]
     flat[hold:frames] *= np.cos(fade)[:, None]
+    if draft.echo is not None:
+        flat[: len(draft.echo)] += draft.echo * gains[0]
     rise = np.minimum(after[begins:] / max(draft.rise, 1), 1.0)
     level = plan.in_level * np.sin(rise * (np.pi / 2))
     full = round(plan.full_at * RATE)
