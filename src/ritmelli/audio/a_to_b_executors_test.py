@@ -83,6 +83,7 @@ def test_the_next_track_is_fed_and_planned_then_armed_from_the_deck_on_air() -> 
 
 def test_with_no_track_on_air_no_lufs_goes_out_and_a_refused_plan_lets_go() -> None:
     sound, posted = attached()
+    run.arm_transition(ArmTransition("q0"), posted.append)
     run.prepare_transition(PrepareTransition(C), posted.append)
     run.load_deck(A, posted.append)
     run.stop_deck(StopDeck(), posted.append)
