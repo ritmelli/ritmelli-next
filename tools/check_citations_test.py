@@ -47,7 +47,7 @@ def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
         "the failure branch of `_once` (`run.py:85`)",
         "`installer/third_party.py:55` gives `TERCEIROS.txt` a `beat_this` part",
         "(`src/ritmelli/features/voice/voice_effect.py:46`)",
-        "its reply from the first event with that `of` (`src/ritmelli/kernel/keeper.py:194`)",
+        "and the mixer measures a paused deck too (`src/ritmelli/audio/core/mixer.py:145-147`)",
     ]
     assert wrong("\n".join(body)) == [
         "line 1: server.py:262: a citation needs for and code",
@@ -60,7 +60,7 @@ def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
         "line 8: run.py:85: a citation needs for and code",
         "line 9: installer/third_party.py:55: a citation needs for and code",
         "line 10: src/ritmelli/features/voice/voice_effect.py:46: a citation needs for and code",
-        "line 11: src/ritmelli/kernel/keeper.py:194: a citation needs for and code",
+        "line 11: src/ritmelli/audio/core/mixer.py:145-147: a citation needs for and code",
     ]
     drafts = "the draft cited `mic_setup.py:999` of `instala()`\ncited `mic_setup.py:9`"
     assert wrong(drafts) == ["line 1: mic_setup.py:999: the file has 140 lines"]
