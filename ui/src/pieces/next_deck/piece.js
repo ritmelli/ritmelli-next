@@ -1,11 +1,14 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
+import { tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 /** @import { Shown } from "../deck/tonearm.js" */
 
-const MARKUP = `<p class="status"></p>
+const SAME_SPEED = 0.0005;
+const MARKUP = `<div class="head"><p class="status"></p>
+<p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p></div>
 <h2 class="title"><span class="marquee"><span></span></span></h2>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -67,6 +70,8 @@ function outgoing(mirror) {
  * The next deck: the first of the queue on a turntable that stands, or the track going out while it still sounds.
  * It moves to the other side of the deck at each handover, the new plan in done: data-left says it is on the left.
  * A page that opens while a track goes out starts with the sides swapped.
+ * Its tempo: while a track goes out, the grid of that track in the plan done, else its tempo; else the grid of the next
+ * one in the plan coming, with the speed it starts at, else its tempo.
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -77,6 +82,12 @@ export function mount(root, { send, mirror, t }) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const [play, remove] = /** @type {HTMLButtonElement[]} */ ([part("toggle"), part("next")]);
+  const bpmPart = /** @type {HTMLElement} */ (root.querySelector(".tempo b"));
+  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const noBpm = decimal.format(10).replace(/\d/g, "-");
   /** @type {Shown} */
   let shown = { track: null, status: "idle" };
   /** @type {string | null} */
@@ -109,9 +120,18 @@ export function mount(root, { send, mirror, t }) {
     write(part("elapsed"), clock(seconds));
     write(part("length"), clock(length));
     play.disabled = remove.disabled = !next || Boolean(going);
+    const { coming, done } = transition ?? {};
+    const bpm = going
+      ? done?.grid_out?.bpm ?? tempoOf(mirror.state, going.track.ref)
+      : coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? "");
+    const shift = !going && coming?.beat ? coming.speed - 1 : 0;
+    const sign = shift > 0 ? "+" : "-";
+    write(bpmPart, bpm ? decimal.format(bpm) : noBpm);
+    write(part("speed"), Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`);
     if (JSON.stringify(shown) !== drawn) repaint();
   }
 
+  part("unit").textContent = t("next_deck.bpm");
   part("previous").title = t("next_deck.previous");
   play.title = t("next_deck.play_now");
   remove.title = t("next_deck.remove");
