@@ -49,8 +49,10 @@ SCREEN = {"deviceScaleFactor": 1, "mobile": False}
 LATER = "new Promise((done) => setTimeout(done, 50)).then(() => {})"
 WAIT = "new Promise((done) => setTimeout(done, {}))"
 LOADED = "() => document.body?.dataset.ready === '1'"
-SEEN = """(selector, text) =>
-  document.querySelector(selector)?.textContent.includes(text)"""
+SEEN = """(selector, text) => {
+  const element = document.querySelector(selector);
+  return element?.textContent.includes(text) && (!text || (element.closest("select") ?? element).checkVisibility());
+}"""
 CENTER = """(selector) => {
   const element = document.querySelector(selector);
   element?.scrollIntoView({ block: "center" });
@@ -70,9 +72,13 @@ FOCUSED = """(selector) => {
 FITS = """() => {
   const all = [...document.querySelectorAll("body, body *")].map((each) => [each, each.getBoundingClientRect()]);
   const [past] = all.find(([, box]) => box.right + scrollX > innerWidth + 1) ?? all.find(([, box]) => box.bottom + scrollY > innerHeight + 1) ?? [];
-  const name = past ? past.localName + (past.id && "#" + past.id) : "";
+  const top = [...document.querySelectorAll("dialog[open], :popover-open")].find((each) => {
+    const box = each.getBoundingClientRect();
+    return box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1;
+  });
+  const name = (each) => each ? each.localName + (each.id && "#" + each.id) : "";
   const page = document.documentElement;
-  return { width: page.scrollWidth, height: page.scrollHeight, past: name };
+  return { width: page.scrollWidth, height: page.scrollHeight, past: name(past), top: name(top) };
 }"""
 
 
@@ -91,8 +97,9 @@ def said(ok: bool, what: str, /) -> bool:
 
 
 def fit(seen: dict[str, Any], width: int, height: int, /) -> bool:
-    ok = seen["width"] <= width + 1 and (width < DESK or seen["height"] <= height + 1)
-    past = "" if ok else f": {seen['past']} goes past the screen"
+    page = seen["width"] <= width + 1 and (width < DESK or seen["height"] <= height + 1)
+    ok = page and not seen["top"]
+    past = "" if ok else f": {seen['top'] or seen['past']} goes past the screen"
     return said(ok, f"fits {width}x{height}{past}")
 
 
