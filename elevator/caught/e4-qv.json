@@ -5,5 +5,5 @@
     {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-05T15:57:30+00:00", "tool": "python tools/proof/prove.py"},
     {"file": "src/ritmelli/audio/transition/fade_plan_test.py", "rule": "uv run pytest", "time": "2026-12-05T16:02:50+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "26ad252ac552970f130a197a0c0a87f5c82395ed1e5cdf68db9a881979c4b6c4"
+  "fingerprint": "06b3ca9213b80e2ca82843343c1972733c27cb306e8f7b36938bc8121a8a4d09"
 }
