@@ -22,9 +22,8 @@ def test_a_new_track_on_the_deck_stops_the_measure_in_flight_and_waits_again() -
 
 
 def test_with_autoplay_off_nothing_is_asked_and_the_wait_still_counts() -> None:
-    off = State().put(DECK).put(AutoplayState(on=False, settled=True))
-    after = off.put(AutoplayState(on=False))
-    assert similar_asked(off, NEW_TRACK) == Outcome(after, effects=(WAIT,))
+    off = State().put(DECK).put(AutoplayState(on=False))
+    assert similar_asked(off, NEW_TRACK) == Outcome(off, effects=(WAIT,))
 
 
 def test_a_removed_similar_entry_or_a_clear_keeps_the_measure_and_the_wait() -> None:

@@ -95,16 +95,20 @@ def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
     assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
 
 
-def test_once_the_measures_ended_the_first_one_added_is_measured_at_once() -> None:
+def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> None:
     deck = PlaybackState(Track("mock:deck", "Deck"), "playing")
     queue = QueueState(items=(MINE,), next_qid=5)
     start = State().put(deck).put(queue).put(AutoplayState(settled=True))
     added = entry("q5", "fits0000001")
-    autoplay = AutoplayState(analyzing=added.ref, settled=True)
-    after = start.put(QueueState(items=(MINE, added), next_qid=6)).put(autoplay)
+    filled = start.put(QueueState(items=(MINE, added), next_qid=6))
+    after = filled.put(AutoplayState(analyzing=added.ref, settled=True))
     found = SimilarFound(ASKED, (similar("fits0000001"),))
     resolve = Resolve(added.ref, lane="autoplay.tempo")
     assert similar_found(start, found) == Outcome(after, effects=(resolve,))
+    clip = similar("fits0000001", "video")
+    asked = (FindAlbumTrack(clip.hit, "video"),)
+    clips = SimilarFound(ASKED, (clip,))
+    assert similar_found(start, clips) == Outcome(filled, effects=asked)
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:

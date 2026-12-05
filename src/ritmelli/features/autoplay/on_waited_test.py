@@ -25,6 +25,11 @@ def test_with_autoplay_off_the_wait_only_settles_the_track_on_the_deck() -> None
     assert waited(off, TICK) == Outcome(off.put(AutoplayState(on=False, settled=True)))
 
 
+def test_a_wait_that_ends_while_the_next_track_loads_asks_nothing() -> None:
+    loading = START.put(PlaybackState(DECK.track, "loading", starting=True))
+    assert waited(loading, TICK) == Outcome(loading.put(AutoplayState(settled=True)))
+
+
 def test_while_the_library_measures_it_looks_again() -> None:
     start = START.put(LibraryState(analyzing="r1"))
     again = Wait(1.0, lane="autoplay.tempo")

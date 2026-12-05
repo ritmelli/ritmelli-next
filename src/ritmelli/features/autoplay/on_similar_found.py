@@ -30,6 +30,6 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     filled = add_similar(state, tuple(each.hit for each in added))
     for each in clips:
         filled = swap(filled, each.hit.ref, known.get(each.hit.ref))
-    looked = look_again(filled)
+    looked: Outcome[Result] = Outcome(filled) if asked else look_again(filled)
     effects = (*asked, *looked.effects)
     return Outcome(looked.state, effects=effects, events=next_changed(state, filled))

@@ -15,7 +15,8 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     video = next(iter(unmeasured(state)), None)
     idle = state.put(replace(autoplay, analyzing=None))
-    if not (autoplay.on and video and state[PlaybackState].track):
+    deck = state[PlaybackState]
+    if not (autoplay.on and video and deck.track) or deck.starting:
         return Outcome(idle)
     library, transition = state[LibraryState], state[TransitionState]
     if library.analyzing is not None or transition.stage == "planning":
