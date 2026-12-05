@@ -34,6 +34,14 @@ SAME_ARTIST = Constant(
     " artist of the track before it goes next only when no other one is left, as in"
     " v0.7.0.",
 )
+AT_END = Constant(5, "entries", why="As many as v0.7.0 keeps at the end of the queue.")
+NEXT_HOUR = Constant(
+    3600.0,
+    "s",
+    why="The order by tempo picks among the next hour of the list the search found, the"
+    " tracks most like the one it searched for, and among at least the room left at"
+    " the end of the queue, as v0.7.0 did.",
+)
 FAILED_AGAIN_AFTER = Constant(
     600.0,
     "s",

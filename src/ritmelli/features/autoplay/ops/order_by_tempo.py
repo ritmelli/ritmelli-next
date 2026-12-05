@@ -2,15 +2,19 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
+from ritmelli.features.autoplay.ops.next_hour import next_hour
 from ritmelli.features.autoplay.state import AutoplayState
-from ritmelli.features.autoplay.tuning import REACH, SAME_ARTIST
+from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.next_changed import next_changed
+from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import TransitionState
-from ritmelli.kernel import State
+from ritmelli.kernel import Outcome, Result, State
+from ritmelli.sources.effects import FindAlbumTrack
 
 
 def _tempo(state: State, ref: str, /) -> Tempo | None:
@@ -39,7 +43,9 @@ def _free(entry: Entry, held: str | None, /) -> bool:
     return entry.similar and not entry.pinned and entry.qid != held
 
 
-def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list[Entry]:
+def _climb(
+    state: State, left: list[Entry], before: list[Entry | Track], room: int, /
+) -> list[Entry]:
     tempos = [_tempo(state, each.ref) for each in before]
     nearest = next(iter(tempos), None)
     sides = [each.end or each.start for each in tempos if each is not None]
@@ -48,7 +54,7 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     no_beat = nearest is not None and nearest.end is None
     last = next((artists(each) for each in before), frozenset[str]())
     chosen: list[Entry] = []
-    for _ in range(len(left)):
+    while left and len(chosen) < room:
         costs = [
             _cost(_tempo(state, each.ref), cursor, no_beat)
             + SAME_ARTIST * bool(artists(each) & last)
@@ -63,15 +69,31 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     return chosen
 
 
-def order_by_tempo(state: State, /) -> State:
+def order_by_tempo(state: State, /) -> Outcome[Result]:
+    autoplay = state[AutoplayState]
+    if not autoplay.on:
+        return Outcome(state)
     queue, track = state[QueueState], state[PlaybackState].track
     items, start = queue.items, len(queue.items)
     while start and _free(items[start - 1], state[TransitionState].qid):
         start -= 1
     deck = [track] if track is not None else []
-    chosen = _climb(state, list(items[start:]), [*reversed(items[:start]), *deck])
-    moved = {each.qid for each in chosen}
+    room = int(AT_END) - sum(each.similar for each in items[:start])
+    hour = next_hour(state, items[start:], room)
+    filled, chosen = state, list[Entry]()
+    for each in _climb(state, hour, [*reversed(items[:start]), *deck], room):
+        filled, entry = (filled, each) if each.qid else numbered(filled, each)
+        chosen.append(entry)
+    moved = {each.qid for each in items[start:]}
     kept = tuple(qid for qid in queue.built_order if qid not in moved)
     order = (*kept, *(each.qid for each in chosen)) if queue.shuffle else ()
-    left = replace(queue, items=(*items[:start], *chosen), built_order=order)
-    return state.put(left)
+    left = replace(filled[QueueState], items=(*items[:start], *chosen))
+    ordered = filled.put(replace(left, built_order=order))
+    came = {each.ref for each in chosen} - {each.ref for each in items}
+    known = {each.ref for each in autoplay.looked_up}
+    asked = tuple(
+        FindAlbumTrack(each.hit, each.kind)
+        for each in autoplay.found
+        if each.kind != "song" and each.hit.ref in came - known
+    )
+    return Outcome(ordered, effects=asked, events=next_changed(state, ordered))

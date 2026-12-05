@@ -1,5 +1,5 @@
 from ritmelli.audio.effects import AdoptDeck, ArmTransition, DeckHandedOver
-from ritmelli.features.autoplay.state import SimilarAsked
+from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.library.state import DeckHeard, LibraryState, Record
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
@@ -34,7 +34,7 @@ def test_the_next_track_takes_the_deck_and_the_overlap_keeps_the_plan() -> None:
     on_air = PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
     left = State().put(on_air).put(QueueState(history=(ONE,))).put(_overlap(TWO))
     assert deck_handed_over(state, HANDED) == Outcome(
-        left,
+        left.put(AutoplayState()),
         effects=(ADOPTED,),
         events=(DeckHeard("youtube:bbbbbbbbbbb", 0.5, True), SimilarAsked()),
         result=NowPlaying("youtube:bbbbbbbbbbb", "Two"),

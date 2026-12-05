@@ -1,4 +1,6 @@
+from ritmelli.features.autoplay.ops.next_hour import next_hour
 from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.tuning import AT_END
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.retire import VIDEO_KEY
@@ -13,9 +15,10 @@ def unmeasured(state: State, /) -> dict[str, float]:
         tail -= 1
     measured = {each.ref for each in state[AutoplayState].analyzed}
     on_deck = (track,) if track else ()
+    hour = next_hour(state, items[tail:], int(AT_END))
     return {
         each.ref: each.duration
-        for each in (*on_deck, *items[tail - 1 : tail], *items[tail:])
+        for each in (*on_deck, *items[tail - 1 : tail], *hour)
         if each.duration
         and VIDEO_KEY.fullmatch(each.ref)
         and each.ref not in measured

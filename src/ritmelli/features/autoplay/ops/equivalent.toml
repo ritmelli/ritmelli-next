@@ -15,3 +15,9 @@ file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
 function = "_cost"
 change = "1.0 - rise <= REACH -> 1.0 - rise < REACH"
 why = "A rise is a whole number of 2**-50 under 1, so 1.0 less it is one too, and REACH is not one: no rise lands on it."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/next_hour.py"
+function = "next_hour"
+change = "1 -> 2"
+why = "It is the -1 that puts an entry with no place in the list before every place, which starts at 0: -2 does the same."

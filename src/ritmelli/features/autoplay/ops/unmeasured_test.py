@@ -4,6 +4,7 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
+from ritmelli.sources.effects import Hit, Similar
 
 
 def similar(qid: str, ref: str, duration: float | None = 200.0, /) -> Entry:
@@ -40,3 +41,13 @@ def test_no_shelf_record_no_measured_video_no_link_and_no_unknown_length() -> No
     start = State().put(LibraryState(shelf=shelf)).put(measured)
     state = start.put(QueueState(items=items))
     assert unmeasured(state) == {"youtube:similar0001": 200.0}
+
+
+def test_the_next_hour_of_the_list_and_at_least_five_none_past_them() -> None:
+    found = tuple(
+        Similar(Hit(f"youtube:{n:0>11}", str(n), 1200.0, None, None), "song")
+        for n in range(8)
+    )
+    items = (similar("q0", found[0].hit.ref, 1200.0),)
+    state = State().put(QueueState(items=items)).put(AutoplayState(found=found))
+    assert list(unmeasured(state)) == [each.hit.ref for each in found[:5]]

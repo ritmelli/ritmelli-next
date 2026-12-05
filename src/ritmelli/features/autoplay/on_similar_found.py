@@ -1,34 +1,22 @@
-from ritmelli.features.autoplay.ops.left_out import left_out
-from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.ops.swap import swap
-from ritmelli.features.autoplay.state import AutoplayState
-from ritmelli.features.queue.ops.add_similar import add_similar
-from ritmelli.features.queue.ops.next_changed import next_changed
-from ritmelli.features.queue.state import QueueState
-from ritmelli.kernel import Constant, Outcome, Result, State, on
-from ritmelli.sources.effects import FindAlbumTrack, SimilarFound
+from dataclasses import replace
 
-AT_END = Constant(5, "entries", why="As many as v0.7.0 keeps at the end of the queue.")
+from ritmelli.features.autoplay.ops.ask_similar import ask_similar
+from ritmelli.features.autoplay.ops.next_hour import places
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.sources.effects import SimilarFound
 
 
 @on(SimilarFound)
 def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    if not autoplay.on:
+    moved_on = any(each.ref != event.of.ref for each in ask_similar(state))
+    if not autoplay.on or (moved_on and not autoplay.found):
         return Outcome(state)
-    out = left_out(state)
-    fits = [each for each in event.tracks if each.hit.ref not in out]
-    room = int(AT_END) - sum(entry.similar for entry in state[QueueState].items)
-    added = fits[:room]
-    known = {each.ref: each.track for each in autoplay.looked_up}
-    clips = [each for each in added if each.kind != "song"]
-    asked = tuple(
-        FindAlbumTrack(each.hit, each.kind)
-        for each in clips
-        if each.hit.ref not in known
-    )
-    filled = add_similar(state, tuple(each.hit for each in added))
-    for each in clips:
-        filled = swap(filled, each.hit.ref, known.get(each.hit.ref))
-    filled = order_by_tempo(filled)
-    return Outcome(filled, effects=asked, events=next_changed(state, filled))
+    place = places(state)
+    held = {place.get(each.ref) for each in state[QueueState].items}
+    kept = (each for at, each in enumerate(autoplay.found) if at in held)
+    found = tuple(dict.fromkeys((*kept, *event.tracks)))
+    return order_by_tempo(state.put(replace(autoplay, found=found)))
