@@ -55,7 +55,8 @@ def _analysis_if_due(
 
 
 def _look_again(state: State, record: str, /) -> Outcome[Result]:
-    if played(state, f"shelf:{record}") is None:
+    found = played(state, f"shelf:{record}")
+    if found is None or found.tempo is not None:
         return analysis_ended(state, record)
     return Outcome(state, effects=(_ask_or_wait(state, record),))
 

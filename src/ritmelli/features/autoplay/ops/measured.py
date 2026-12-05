@@ -3,16 +3,13 @@ from dataclasses import replace
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.autoplay.tuning import FAILED_AGAIN_AFTER
-from ritmelli.features.library.state import Tempo
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.clock.effects import Wait
 
 
-def measured(state: State, video: str, tempo: Tempo | None, /) -> Outcome[Result]:
+def measured(state: State, video: str, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    analyzed = (*autoplay.analyzed, VideoTempo(video, tempo))
+    analyzed = (*autoplay.analyzed, VideoTempo(video, None))
     asked = ask_tempo(state.put(replace(autoplay, analyzed=analyzed)))
-    if tempo is not None:
-        return asked
     again = Wait(FAILED_AGAIN_AFTER, lane="autoplay.failed")
     return replace(asked, effects=(*asked.effects, again))

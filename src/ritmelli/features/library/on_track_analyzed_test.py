@@ -49,7 +49,7 @@ def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -
     other = VideoTempo("youtube:other000001", Tempo(90.0, None))
     seen = replace(ONE, youtube_id="video000001")
     start = ON_AIR.put(replace(ANALYZING, shelf=(TWO, seen)))
-    start = start.put(AutoplayState(analyzed=(VideoTempo(video, None), other)))
+    start = start.put(AutoplayState(analyzed=(other,)))
     done = track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0))
     analyzed = (other, VideoTempo(video, Tempo(98.0, 100.0)))
     shelf = (TWO, replace(seen, lufs=-9.5, tempo=analyzed[1].tempo))
@@ -66,3 +66,13 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
         start.put(done), effects=(DeleteAudio("r1", in_use=False),)
     )
+
+
+def test_the_tempo_of_a_record_deleted_during_its_analysis_stays_in_the_map() -> None:
+    video = "video000001"
+    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO,), analyzing=video))
+    analyze = AnalyzeTrack(video, f"memory:shelf:{video}", lane="library.analyze")
+    done = track_analyzed(start, TrackAnalyzed(analyze, -9.5, 98.0, 100.0))
+    kept = (VideoTempo(f"youtube:{video}", Tempo(98.0, 100.0)),)
+    effects = (DeleteAudio(video, in_use=False), SaveTempos(kept))
+    assert (done.state[AutoplayState].analyzed, done.effects) == (kept, effects)

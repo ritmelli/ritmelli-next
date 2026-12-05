@@ -1,6 +1,7 @@
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from ritmelli.features.autoplay.ops.take_tempos import take_tempos
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState
 from ritmelli.kernel import Emit, State, runs
@@ -23,15 +24,8 @@ def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     found = {each.ref: each for each in (*old, *new.analyzed)}
     memory[:] = [(here / NAME, blocked)]
     autoplay = replace(state[AutoplayState], analyzed=tuple(found.values()))
-    tempo_of = {ref.removeprefix("youtube:"): each.tempo for ref, each in found.items()}
     library = state[LibraryState]
-    shelf = tuple(
-        replace(each, tempo=tempo_of[each.youtube_id])
-        if each.tempo is None and each.youtube_id in tempo_of
-        else each
-        for each in library.shelf
-    )
-    measured = replace(library, shelf=shelf)
+    measured = replace(library, shelf=take_tempos(library.shelf, autoplay.analyzed))
     return state.put(autoplay).put(measured), tuple(notes)
 
 

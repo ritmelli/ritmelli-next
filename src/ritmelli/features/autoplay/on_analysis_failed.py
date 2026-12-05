@@ -9,4 +9,4 @@ from ritmelli.ports.analysis.effects import AnalysisFailed
 def analysis_failed(state: State, event: AnalysisFailed, /) -> Outcome[Result]:
     if state[TransitionState].stage == "planning":
         return ask_tempo(state)
-    return measured(state, event.of.record, None)
+    return measured(state, event.of.record)
