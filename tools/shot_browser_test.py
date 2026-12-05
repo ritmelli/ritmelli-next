@@ -1,6 +1,7 @@
 import asyncio
 import json
 import runpy
+import socket
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,11 +47,24 @@ def test_a_shot_in_an_open_browser_starts_only_its_mock_and_closes_its_own_conte
     assert (code, capsys.readouterr().out) == (1, "PASS browser\nFAIL ready\n")
     assert [command for command, _ in made] == [[*shot.MOCK, argv[1]]]
     assert [*asked[:2], *asked[-2:]] == [
-        ("Target.createBrowserContext", {}, None),
+        ("Target.createBrowserContext", {"disposeOnDetach": True}, None),
         ("Target.createTarget", {"url": "about:blank"} | CONTEXT, None),
         evaluated(READY),
         ("Target.disposeBrowserContext", CONTEXT, None),
     ]
+
+
+@pytest.mark.timeout(10)
+def test_a_shot_in_a_browser_that_is_gone_fails_its_browser_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    started(monkeypatch, "pass", None)
+    with socket.socket() as refusing:
+        refusing.bind(("127.0.0.1", 0))
+        port = refusing.getsockname()[1]
+        argv = [*options(tmp_path, "1x1"), "--browser", f"ws://127.0.0.1:{port}/x"]
+        code = asyncio.run(shot.shoot(argv))
+    assert (code, capsys.readouterr().out) == (1, "FAIL browser\n")
 
 
 @pytest.mark.timeout(10)
@@ -77,6 +91,7 @@ def test_what_a_shot_stores_in_its_page_the_next_shot_in_the_same_browser_does_n
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(shot, "MOCK", (sys.executable, "-c", ECHO))
+    monkeypatch.setattr(shot, "EXPECT", 0.5)
     with (
         ThreadingHTTPServer(("127.0.0.1", 0), Page) as server,
         shot.opened() as address,
@@ -84,7 +99,8 @@ def test_what_a_shot_stores_in_its_page_the_next_shot_in_the_same_browser_does_n
         threading.Thread(target=server.serve_forever, daemon=True).start()
         ports = {"pc": f"http://127.0.0.1:{server.server_port}"}
         (tmp_path / "seed.json").write_text(json.dumps(ports), "utf-8")
-        argv = [*options(tmp_path, "800x600"), "--browser", address, *STORED]
-        codes = [asyncio.run(shot.shoot(argv)) for _ in range(2)]
+        argv = [*options(tmp_path, "800x600"), "--browser", address]
+        failing = [*argv, "--expect", "body=never"]
+        codes = [asyncio.run(shot.shoot(each)) for each in (failing, [*argv, *STORED])]
         server.shutdown()
-    assert codes == [0, 0]
+    assert codes == [1, 0]

@@ -63,3 +63,9 @@ file = "src/ritmelli/ports/voice_changer/voice_manifest.py"
 function = "shipped"
 change = "'utf-8' -> *()"
 why = "voices.json holds only ASCII, which reads the same in UTF-8 and in the code page of any PC. The encoding stays for tools/lint/text_read_without_encoding.py."
+
+[[mutant]]
+file = "tools/shot.py"
+function = "opened"
+change = "found -> True"
+why = "found is empty only when the search read the output of the browser to its end, so a thread started then reads nothing and ends. The if stays so that no thread starts with nothing to do."

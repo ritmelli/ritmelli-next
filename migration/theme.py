@@ -40,14 +40,14 @@ def browser(folder: Path, /) -> Generator[str]:
             ended(child)
 
 
-def shot(
-    name: str, size: str, line: dict[str, Any], folder: Path, address: str, /
-) -> str:
-    seed = folder / f"{name}.json"
-    seed.write_text(line["seed"], "utf-8")
-    given = ["--seed", str(seed), "--role", line["role"], "--size", size]
-    out = ["--out", str(folder / f"{name}-{size}.png"), "--browser", address]
-    command = [sys.executable, "-u", str(SHOT), *given, *out, *line["steps"]]
+def browsers(folder: Path, /) -> Generator[str, bool]:
+    while True:
+        with browser(folder) as address:
+            while not (yield address):
+                pass
+
+
+def taken(command: list[str], folder: Path, /) -> tuple[int, str]:
     with tempfile.TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as scratch:
         child = subprocess.Popen(
             command,
@@ -58,7 +58,26 @@ def shot(
             env=os.environ | dict.fromkeys(TEMP, scratch),
         )
         output = ended(child)
-    if not child.returncode:
+    return child.returncode, output
+
+
+def shot(
+    name: str,
+    size: str,
+    line: dict[str, Any],
+    folder: Path,
+    live: Generator[str, bool],
+    /,
+) -> str:
+    seed = folder / f"{name}.json"
+    seed.write_text(line["seed"], "utf-8")
+    given = ["--seed", str(seed), "--role", line["role"], "--size", size]
+    out = ["--out", str(folder / f"{name}-{size}.png"), "--browser"]
+    command = [sys.executable, "-u", str(SHOT), *given, *out]
+    code, output = taken([*command, next(live), *line["steps"]], folder)
+    if output.startswith("FAIL browser"):
+        code, output = taken([*command, live.send(True), *line["steps"]], folder)
+    if not code:
         return f"PASS {name} {size}"
     said = output.splitlines()
     failed = [each.removeprefix("FAIL ") for each in said if each.startswith("FAIL ")]
@@ -68,7 +87,7 @@ def shot(
 
 
 def verdicts(
-    name: str, line: dict[str, Any], folder: Path, address: str, /
+    name: str, line: dict[str, Any], folder: Path, live: Generator[str, bool], /
 ) -> list[str]:
     if "waits" in line:
         return [f"WAITS {name} {line['waits']}"]
@@ -76,7 +95,7 @@ def verdicts(
         return [f"OUT {name} {line['out']}"]
     if "steps" not in line:
         return [f"FAIL {name} {line['fails']}"]
-    return [shot(name, size, line, folder, address) for size in line["size"].split()]
+    return [shot(name, size, line, folder, live) for size in line["size"].split()]
 
 
 def main(folder: Path, /) -> int:
@@ -84,9 +103,9 @@ def main(folder: Path, /) -> int:
     folder.mkdir(parents=True, exist_ok=True)
     common = tomllib.loads(LIST.read_text("utf-8"))
     failed = False
-    with browser(folder) as address:
+    with contextlib.closing(browsers(folder)) as live:
         for name, line in common.pop("line").items():
-            for verdict in verdicts(name, common | line, folder, address):
+            for verdict in verdicts(name, common | line, folder, live):
                 print(verdict)
                 failed |= verdict.startswith("FAIL")
     return int(failed)

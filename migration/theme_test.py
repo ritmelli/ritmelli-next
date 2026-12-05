@@ -78,13 +78,17 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
             self.held = Path(options["env"]["TMP"], "held").open("w")
             self.stdout = io.StringIO(f"{ADDRESS}\n")
             self.command = command
-            self.returncode = int("#gone" in command or "#slow" in command)
+            opened = sum(each == OPEN for each, _, _ in calls)
+            self.lost = "#lost" in command and opened == 1
+            self.returncode = int("#gone" in command or "#slow" in command or self.lost)
 
         def communicate(self, timeout: float | None = None) -> tuple[str, None]:
             if "#slow" in self.command and timeout:
                 raise subprocess.TimeoutExpired(self.command, timeout)
             if self.command == OPEN:
                 calls.append((["ended"], {"timeout": timeout}, ""))
+            if self.lost:
+                return "FAIL browser\n", None
             gone = "FAIL --click #gone 曲\n" if "#gone" in self.command else ""
             return f"PASS ready\n{gone}", None
 
@@ -131,17 +135,19 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
     assert not any(Path(env["TMP"], "profile").exists() for env in temps)
 
 
-def test_a_list_that_only_passes_waits_or_is_out_ends_with_0(
+def test_a_list_that_only_passes_waits_or_is_out_ends_with_0_past_a_lost_browser(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     ran: Ran,
 ) -> None:
-    later = '[line.later]\nwaits = "#2"\n'
+    later = '[line.lost]\nsteps = ["--click", "#lost"]\n[line.later]\nwaits = "#2"\n'
     (tmp_path / "theme.toml").write_text(LIST.split("[line.gone]")[0] + later, "utf-8")
     monkeypatch.setattr(theme, "LIST", tmp_path / "theme.toml")
-    said = "PASS shown 1366x768\nWAITS later #2\n"
+    said = "PASS shown 1366x768\nPASS lost 1366x768\nWAITS later #2\n"
     assert (theme.main(tmp_path), capsys.readouterr().out) == (0, said)
+    lost = ["--open", "#deck .title=Three", "#lost", "ended", "--open", "#lost"]
+    assert [command[-1] for command, _, _ in ran] == [*lost, "ended"]
 
 
 def test_the_list_of_v070_runs_through_the_shot_tool_into_the_given_folder(
@@ -152,4 +158,4 @@ def test_the_list_of_v070_runs_through_the_shot_tool_into_the_given_folder(
         runpy.run_path(str(Path(__file__).with_name("theme.py")), run_name="__main__")
     assert ended.value.code == 1
     shots = {(command[2], Path(command[4]).parent) for command, _, _ in ran[1:-1]}
-    assert (ran[0][0], shots, ran[-1][0]) == (OPEN, {(SHOT, tmp_path)}, ["ended"])
+    assert shots == {(SHOT, tmp_path)}

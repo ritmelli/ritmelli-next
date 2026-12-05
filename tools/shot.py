@@ -230,7 +230,9 @@ class Tab:
     async def isolated(
         self, url: str, given: dict[str, str], steps: list[tuple[str, list[str]]], /
     ) -> int:
-        self.context = await self.call("Target.createBrowserContext", {})
+        self.context = await self.call(
+            "Target.createBrowserContext", {"disposeOnDetach": True}
+        )
         try:
             return await self.shown(url, given, steps)
         finally:
@@ -271,7 +273,8 @@ def opened() -> Generator[str]:
         try:
             lines = cast(IO[bytes], edge.stderr)
             found = next((line for line in lines if line.startswith(LISTENING)), b"")
-            threading.Thread(target=lines.read).start()
+            if found:
+                threading.Thread(target=lines.read).start()
             yield found.removeprefix(LISTENING).strip().decode()
         finally:
             edge.kill()
@@ -289,12 +292,16 @@ async def shoot(argv: list[str], /) -> int:
         contextlib.nullcontext(given["--browser"]) if shared else opened() as address,
     ):
         ports = json.loads(cast(IO[bytes], mock.stdout).readline())
-        if not said(bool(address), "browser"):
-            return 1
-        async with (
-            aiohttp.ClientSession() as session,
-            session.ws_connect(address, max_msg_size=0) as socket,
-        ):
+        async with contextlib.AsyncExitStack() as stack:
+            session = await stack.enter_async_context(aiohttp.ClientSession())
+            try:
+                socket = await stack.enter_async_context(
+                    session.ws_connect(address, max_msg_size=0)
+                )
+            except aiohttp.ClientError:
+                said(False, "browser")
+                return 1
+            said(True, "browser")
             url = ports[given["--role"]] + PAGE
             tab = Tab(socket, ports, mock)
             return await (tab.isolated if shared else tab.shown)(url, given, steps)
