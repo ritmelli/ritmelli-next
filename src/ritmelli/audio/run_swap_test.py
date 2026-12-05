@@ -58,7 +58,7 @@ class Mixed(Recorded):
         )
         self.feeder = Feeder(self.deck, clicks, 4, 4)
         self.posted: list[Event] = []
-        run.attach(self, self.posted.append)
+        run.attach(self, self.posted.append, self.measure)
 
     @override
     def send(self, command: AudioCommand) -> None:

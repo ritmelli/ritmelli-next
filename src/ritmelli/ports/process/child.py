@@ -133,3 +133,14 @@ def spawn(argv: Sequence[str]) -> Child:
 
 def spawn_below_normal(argv: Sequence[str]) -> Child:
     return Child(_open(argv, subprocess.DEVNULL, BELOW_NORMAL_PRIORITY_CLASS))
+
+
+def spawn_below_normal_with_stderr(argv: Sequence[str], timeout: float) -> Child:
+    child = Child(_open(argv, subprocess.STDOUT, BELOW_NORMAL_PRIORITY_CLASS))
+
+    def expire() -> None:
+        child.wait(timeout)
+        child.kill()
+
+    threading.Thread(target=expire, daemon=True).start()
+    return child

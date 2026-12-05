@@ -1,16 +1,25 @@
+import re
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from weakref import WeakValueDictionary
 
 import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.feeder import Decoder, OpenDecoder
 from ritmelli.audio.messages import CHANNELS, RATE
-from ritmelli.ports.ffmpeg.tuning import EXIT_S, FREEZE_S, WAVE_RATE
-from ritmelli.ports.process.child import Child, spawn, spawn_below_normal
+from ritmelli.ports.ffmpeg.tuning import EXIT_S, FREEZE_S, MEASURE_S, WAVE_RATE
+from ritmelli.ports.process.child import (
+    Child,
+    spawn,
+    spawn_below_normal,
+    spawn_below_normal_with_stderr,
+)
 
 FRAME_BYTES = CHANNELS * np.dtype(np.float32).itemsize
+INTEGRATED = re.compile(rb"I:\s+(-?[\d.]+) LUFS")
+GATE_LUFS = -70.0
 
 
 def command(ffmpeg: Path, stream: str, seconds: float) -> list[str]:
@@ -86,3 +95,45 @@ def waveform_decoder(ffmpeg: Path) -> Callable[[str], Decoder]:
         return FfmpegDecoder(spawn_below_normal([*head, *tail]))
 
     return open_waveform
+
+
+class FileLoudness:
+    def __init__(self, ffmpeg: Path) -> None:
+        self._ffmpeg = ffmpeg
+        self._lock = threading.Lock()
+        self._children = WeakValueDictionary[str, Child]()
+        self._stopped = False
+
+    def measure(
+        self, stream: str, done: Callable[[float | None], None]
+    ) -> Callable[[], None]:
+        threading.Thread(target=lambda: done(self._lufs(stream)), daemon=True).start()
+        return lambda: self._kill(stream)
+
+    def stop(self) -> None:
+        with self._lock:
+            self._stopped = True
+            for child in self._children.values():
+                child.kill()
+
+    def _kill(self, stream: str) -> None:
+        with self._lock:
+            if (child := self._children.get(stream)) is not None:
+                child.kill()
+
+    def _lufs(self, stream: str) -> float | None:
+        head = [str(self._ffmpeg), "-nostdin", "-nostats", "-hide_banner", "-i", stream]
+        tail = ["-vn", "-ac", str(CHANNELS), "-ar", str(RATE), "-af"]
+        argv = [*head, *tail, "ebur128=framelog=quiet", "-f", "null", "-"]
+        with self._lock:
+            if self._stopped:
+                return None
+            try:
+                child = spawn_below_normal_with_stderr(argv, MEASURE_S)
+            except OSError:
+                return None
+            self._children[stream] = child
+        found = INTEGRATED.findall(child.stdout.read())
+        if not found or float(found[-1]) <= GATE_LUFS:
+            return None
+        return float(found[-1])

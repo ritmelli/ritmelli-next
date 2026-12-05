@@ -50,7 +50,7 @@ def test_a_quick_sound_that_ends_at_its_seconds_comes_back_with_its_tag() -> Non
         None,
         None,
     )
-    run.attach(sound, post)
+    run.attach(sound, post, lambda _stream, _done: lambda: None)
     asked = PlayQuickSound("a.webm", 0.051, "shelf:7")
     sound.start()
     try:
