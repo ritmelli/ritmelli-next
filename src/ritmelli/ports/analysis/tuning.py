@@ -18,3 +18,9 @@ END_READ_S = Constant(
     why="The end of a record is read this far back: the drop of its fade-out,"
     " GRID_S before the drop and the usual level around them.",
 )
+DURATION_SLACK_S = Constant(
+    2.0,
+    "s",
+    why="The end of a stream is read this far past its duration: YouTube gives the"
+    " duration in whole seconds.",
+)

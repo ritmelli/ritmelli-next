@@ -16,12 +16,17 @@ from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.levels import levels
 from ritmelli.audio.transition.tuning import GRID_S
-from ritmelli.ports.analysis.tuning import END_READ_S, START_READ_S
+from ritmelli.ports.analysis.tuning import DURATION_SLACK_S, END_READ_S, START_READ_S
 from ritmelli.ports.ffmpeg.run import decoder
 
 
-def heard(source: Decoder, loudness: Loudness) -> Iterator[NDArray[np.float32]]:
+def decoded(source: Decoder) -> Iterator[NDArray[np.float32]]:
     while (block := source.read(BLOCK)) is not None:
+        yield block
+
+
+def heard(source: Decoder, loudness: Loudness) -> Iterator[NDArray[np.float32]]:
+    for block in decoded(source):
         loudness.hear(block)
         yield block
 
@@ -63,10 +68,35 @@ def analyzed(open_decoder: OpenDecoder, stream: str) -> dict[str, float | None]:
     }
 
 
+def excerpt(
+    open_decoder: OpenDecoder, stream: str, start: float, seconds: float
+) -> Kept:
+    source = open_decoder(stream, start)
+    blocks = list(islice(decoded(source), round(seconds * RATE / BLOCK)))
+    source.close()
+    return kept(blocks)
+
+
+def analyzed_ends(
+    open_decoder: OpenDecoder, stream: str, duration: float
+) -> dict[str, float | None]:
+    tail_from = duration - END_READ_S
+    tail_seconds = END_READ_S + DURATION_SLACK_S
+    return {
+        "lufs": None,
+        "start": start_tempo(excerpt(open_decoder, stream, 0.0, START_READ_S)),
+        "end": end_tempo(excerpt(open_decoder, stream, tail_from, tail_seconds)),
+    }
+
+
 def main(_args: Sequence[str]) -> int:
     try:
         asked = json.loads(sys.stdin.readline())
-        answer = analyzed(decoder(Path(asked["ffmpeg"])), asked["stream"])
+        open_decoder = decoder(Path(asked["ffmpeg"]))
+        if (duration := asked.get("duration")) is None:
+            answer = analyzed(open_decoder, asked["stream"])
+        else:
+            answer = analyzed_ends(open_decoder, asked["stream"], duration)
     except Exception as error:
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(json.dumps(answer))
