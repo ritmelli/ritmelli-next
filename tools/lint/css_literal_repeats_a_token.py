@@ -6,7 +6,7 @@ from pathlib import Path
 FILES = "ui/src/**/*.css"
 BASE = Path("ui/src/base.css")
 TOKENS_BLOCK = re.compile(r":root\s*\{[^}]*\}")
-TOKEN = re.compile(r"(--[\w-]+):\s*#([\dA-F]{6})", re.IGNORECASE)
+TOKEN = re.compile(r"([\w-]+):\s*#([\dA-F]{6})", re.IGNORECASE)
 LITERAL = re.compile(
     r"rgba?\((\d+)[\s,]+(\d+)[\s,]+(\d+)[^)]*\)|#([\dA-F]{6})", re.IGNORECASE
 )

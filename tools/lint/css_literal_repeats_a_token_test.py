@@ -33,7 +33,6 @@ WANTED = [
     (4, "rgba(23, 17, 15, .72) repeats var(--vinyl)"),
 ]
 BASE = """:root {
-  color-scheme: dark;
   --ink: #2a1812;
   --ink-2: #5C4A3C;
 }
@@ -72,4 +71,4 @@ def test_a_token_color_in_any_form_is_flagged() -> None:
 def test_only_the_root_of_base_css_holds_the_tokens() -> None:
     assert REPO / rule.BASE in REPO.glob(rule.FILES)
     assert rule.tokens(BASE) == {0x2A1812: ["--ink"], 0x5C4A3C: ["--ink-2"]}
-    assert [line for line, _ in flagged(rule.BASE.as_posix(), 1, BASE)] == [6]
+    assert [line for line, _ in flagged(rule.BASE.as_posix(), 1, BASE)] == [5]
