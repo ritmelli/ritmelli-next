@@ -15,8 +15,15 @@ def test_the_old_shelf_opens_in_order_and_a_record_that_did_not_fit_comes_once_f
     tmp_path: Path,
 ) -> None:
     old = tmp_path / "library" / "library.json"
-    one: dict[str, Json] = {"id": "fixture0001", "title": "One", "added": "2000-01-01"}
-    one |= {"duration": 180.0, "last_pos": 83.4, "plays": 2, "file": "fixture0001.webm"}
+    one: dict[str, Json] = {
+        "id": "fixture0001",
+        "title": "One",
+        "added": "2000-01-01",
+        "duration": 180.0,
+        "last_pos": 83.4,
+        "plays": 2,
+        "file": "fixture0001.webm",
+    }
     two: dict[str, Json] = {"id": "fixture0002", "title": "Two", "added": "2000-01-02"}
     three: dict[str, Json] = {"id": "fixture0003", "added": "2000-01-03"}
     events: list[Event] = []
@@ -121,8 +128,13 @@ def test_a_save_keeps_what_the_shelf_file_holds_and_gives_a_new_record_its_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     target = tmp_path / "library" / "shelf.json"
-    kept: dict[str, Json] = {"id": "fixture0001", "title": "Kept", "added": "2000"}
-    kept |= {"file": "fixture0001.webm", "mood": [1, None]}
+    kept: dict[str, Json] = {
+        "id": "fixture0001",
+        "title": "Kept",
+        "added": "2000",
+        "file": "fixture0001.webm",
+        "mood": [1, None],
+    }
     untitled: dict[str, Json] = {"id": "fixture0002", "added": "2000"}
     records: list[Json] = [kept, "loose", untitled]
     theme: dict[str, Json] = {"dark": True}

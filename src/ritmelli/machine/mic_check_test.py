@@ -49,8 +49,13 @@ class Sd(ModuleType):
     def __init__(self, *devices: Device) -> None:
         super().__init__("sounddevice")
         self.devices: list[dict[str, Any]] = [
-            {"name": name, "hostapi": 1, "default_samplerate": 48000.0}
-            | {"max_input_channels": ins, "max_output_channels": outs}
+            {
+                "name": name,
+                "hostapi": 1,
+                "default_samplerate": 48000.0,
+                "max_input_channels": ins,
+                "max_output_channels": outs,
+            }
             for name, ins, outs, _ in devices
         ]
         self.ways = {name: way for name, _, _, way in devices}
