@@ -23,6 +23,7 @@ MAX_LINES = 60
 TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 
 Check = Callable[[Path, ast.Module, str], list[tuple[int, str]]]
+Parsed = tuple[Path, ast.Module, str]
 
 
 def rules(lint: Path) -> list[Path]:
@@ -59,13 +60,19 @@ def refusals(rule: Path) -> list[str]:
     return found
 
 
-def hits(root: Path, name: str, check: Check, paths: list[Path]) -> list[str]:
-    found: list[str] = []
-    for path in paths:
+def parse(root: Path, paths: list[Path], parsed: dict[Path, Parsed]) -> list[Parsed]:
+    for path in (p for p in paths if p not in parsed):
         where = path.relative_to(root)
         source = path.read_text(encoding="utf-8")
         python = path.suffix in SOURCES
         tree = ast.parse(source if python else "", filename=str(where))
+        parsed[path] = where, tree, source
+    return [parsed[p] for p in paths]
+
+
+def hits(name: str, check: Check, files: list[Parsed]) -> list[str]:
+    found: list[str] = []
+    for where, tree, source in files:
         for line, message in check(where, tree, source):
             found.append(f"{where.as_posix()}:{line}: {name}: {message}")
     return found
@@ -78,11 +85,13 @@ def main(root: Path) -> int:
         python = sorted(
             p for f in FOLDERS for p in (root / f).rglob("*") if p.suffix in SOURCES
         )
+        parsed: dict[Path, Parsed] = {}
         for rule in rules(lint):
             loaded = runpy.run_path(str(rule))
             paths = sorted(root.glob(loaded["FILES"])) if "FILES" in loaded else python
             given = [p for p in paths if not p.is_relative_to(lint / "ruff")]
-            found += hits(root, rule.stem.replace("_", "-"), loaded["check"], given)
+            files = parse(root, given, parsed)
+            found += hits(rule.stem.replace("_", "-"), loaded["check"], files)
     for line in found:
         print(line)
     return 1 if found else 0
