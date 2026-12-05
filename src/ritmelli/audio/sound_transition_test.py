@@ -1,7 +1,7 @@
 import threading
 from collections.abc import Callable
 from dataclasses import replace
-from typing import override
+from typing import Any, override
 
 import numpy as np
 import pytest
@@ -9,6 +9,8 @@ from numpy.typing import NDArray
 
 from ritmelli.audio import messages
 from ritmelli.audio.a_to_b_test import Clocked, Told, next_track, rigged, started
+from ritmelli.audio.beat.downbeat import Downbeat
+from ritmelli.audio.beat.downbeat_test import planted
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Feed, Kept
@@ -77,10 +79,11 @@ def test_a_plan_that_raises_answers_failed_and_the_planner_answers_the_next(
         splice: Splice,
         gen: int,
         now: Callable[[], float],
+        downbeat: Downbeat | None,
     ) -> Planned | Plan:
         if fell:
             raise fell.pop()
-        return plan(out, out_db, into, in_db, splice, gen, now)
+        return plan(out, out_db, into, in_db, splice, gen, now, downbeat)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", falls)
     a = Tape(music(*[0.25] * 400), None)
@@ -92,3 +95,21 @@ def test_a_plan_that_raises_answers_failed_and_the_planner_answers_the_next(
         assert told.wait(Planned)
     assert told.of(Plan) == [replace(VOLUME, reason="failed")]
     assert "ArithmeticError: the plan fell" in capsys.readouterr().err
+
+
+def test_the_planner_plans_with_the_downbeat_model_given_to_the_sound(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told, model, heard = Told(), planted({}, {}), list[object]()
+
+    def planned(*given: Any) -> Planned | Plan:
+        heard.append(given[-1])
+        return plan(*given)
+
+    monkeypatch.setattr("ritmelli.audio.sound.plan", planned)
+    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b)) as (sound, _):
+        sound.downbeat = model
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert told.wait(Planned)
+    assert heard == [model]

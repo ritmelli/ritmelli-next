@@ -8,7 +8,7 @@ from ritmelli.audio.beat.period import scores, slow_octave, smooth
 from ritmelli.audio.beat.tuning import HOP, KICK_HZ, MODEL_LEAD, MODEL_STEADY
 
 
-def _steady(gaps: Times) -> bool:
+def steady(gaps: Times) -> bool:
     if len(gaps) < 4:
         return False
     within = np.abs(gaps / np.median(gaps) - 1) <= 0.08
@@ -21,7 +21,7 @@ def model_grid(
     mono = x.mean(axis=1)
     beats, downbeats = downbeat.beats(mono, rate)
     gaps = np.diff(beats)
-    if len(beats) < 8 or not _steady(gaps):
+    if len(beats) < 8 or not steady(gaps):
         return None
     in_beats = np.round(gaps / np.median(gaps))
     numbers: Times = np.r_[0, np.cumsum(in_beats)]
@@ -43,7 +43,7 @@ def model_phase(
     downbeat: Downbeat, x: NDArray[np.float32], rate: int, period: float, near: float
 ) -> float | None:
     beats = downbeat.beats(x.mean(axis=1), rate)[0] - MODEL_LEAD
-    if not _steady(np.diff(beats)):
+    if not steady(np.diff(beats)):
         return None
     offsets = (beats - near + period / 2) % period - period / 2
     offsets = offsets[np.abs(offsets) < period / 4]

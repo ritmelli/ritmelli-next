@@ -8,6 +8,7 @@ import pytest
 from numpy.typing import NDArray
 
 from ritmelli.audio import messages
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.device import Memory
 from ritmelli.audio.effects import Plan
@@ -211,12 +212,13 @@ def test_a_drop_lets_b_go_and_a_drop_in_the_middle_of_a_plan_leaves_it_unanswere
             splice: Splice,
             gen: int,
             now: Callable[[], float],
+            downbeat: Downbeat | None,
         ) -> Planned | Plan:
             if gen == 3:
                 sound.drop()
             if gen == 4:
                 sound.prepare(next_track(5, "e"), (None, None), told)
-            return plan(out, out_db, into, in_db, splice, gen, now)
+            return plan(out, out_db, into, in_db, splice, gen, now, downbeat)
 
         monkeypatch.setattr("ritmelli.audio.sound.plan", meanwhile)
         sound.prepare(next_track(2, "b"), (None, None), told)
