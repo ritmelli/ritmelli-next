@@ -1,0 +1,5 @@
+[[mutant]]
+file = "src/ritmelli/features/autoplay/tuning.py"
+function = "<module>"
+change = "10.0 -> 11.0"
+why = "Any weight over 4, the most a cost of a tempo reaches, keeps a track of the same artist after every other one, and so the same order."

@@ -1,3 +1,5 @@
+import math
+
 from ritmelli.kernel import Constant
 
 MEASURE_AFTER = Constant(
@@ -15,4 +17,19 @@ RETRY = Constant(
     "s",
     why="While the library measures a record or the transition is planned, the"
     " autoplay looks again this often, as v0.7.0 did.",
+)
+REACH = Constant(
+    math.log2(1.05),
+    "octaves",
+    why="The farthest the start of a similar track may sit above or below the end of"
+    " the track before it for the transition to match their beats: it stretches the"
+    " next track up to 5% and no further. v0.7.0 also sped the outgoing track up to"
+    " 2%, which the transition of this line does not do.",
+)
+SAME_ARTIST = Constant(
+    10.0,
+    "cost",
+    why="Above any cost of a tempo, which stays under 4: a similar track of the"
+    " artist of the track before it goes next only when no other one is left, as in"
+    " v0.7.0.",
 )
