@@ -10,15 +10,19 @@ LISTED = re.compile(
 )
 PACKAGE = re.compile(r'collect_\w+\(\s*"ritmelli"')
 JOINED = re.compile(r'os\.path\.join\(SPECPATH((?:,\s*(?:os\.pardir|"[^"]*"))*)')
-PART = re.compile(r'(os\.pardir)|"([^"]*)"')
+PART = re.compile(r'(os\.pardir|"\.\.")|"([^"]*)"')
 MESSAGE = (
     "{} is read by installer/ritmelli.spec to build the exe, and no path here covers"
     " it: a PR that changes only that runs no Build."
 )
+UNREAD = (
+    'installer/ritmelli.spec collects no "ritmelli" package in a form this rule reads,'
+    " so it cannot tell what the exe is built from."
+)
 
 
 def packed(spec: str) -> list[str]:
-    found = ["src/ritmelli/**"] if PACKAGE.search(spec) else []
+    found = ["src/ritmelli/**"]
     for joined in JOINED.finditer(spec):
         path = PurePosixPath("installer")
         for part in PART.finditer(joined[1]):
@@ -41,10 +45,12 @@ def check(_path: Path, _tree: ast.Module, source: str) -> list[tuple[int, str]]:
     if listed is None:
         return []
     line = source[: listed.start(2)].count("\n") + 1
+    spec = SPEC.read_text("utf-8")
+    if PACKAGE.search(spec) is None:
+        return [(line, UNREAD)]
     globs = [glob.strip("'\"") for glob in re.findall(r"- (.+)", listed[3])]
-    items = packed(SPEC.read_text("utf-8"))
     return [
         (line, MESSAGE.format(item))
-        for item in items
+        for item in packed(spec)
         if not any(covers(glob, item) for glob in globs)
     ]

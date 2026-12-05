@@ -58,15 +58,16 @@ NARROWER = """on:
   pull_request:
     branches: [main]
     paths:
-      - installer/**
+      - installer/*
       - src/ritmelli/*
       - "*.ini"
       - 'ui/*'
 """
 PACKED = """\
+data = collect_data_files("ritmelli", includes=["**/messages.toml"])
     [os.path.join(SPECPATH, os.pardir, "src", "ritmelli", "app.py")],
 data += [(os.path.join(SPECPATH, "vendor", "downbeat.onnx"), "models")]
-ui = os.path.join(SPECPATH, os.pardir, "ui")
+ui = os.path.join(SPECPATH, "..", "ui")
 pytest_ini.read(os.path.join(SPECPATH, os.pardir, "pytest.ini"), encoding="utf-8")
 """
 
@@ -96,4 +97,13 @@ def test_the_build_of_today_and_a_build_with_no_filter_pass() -> None:
 
 def test_a_glob_covers_only_what_it_matches(tmp_path: Path) -> None:
     spec = written(tmp_path, PACKED)
-    assert flagged(NARROWER, spec) == [(4, "ui/**")]
+    assert flagged(NARROWER, spec) == [
+        (4, "src/ritmelli/**"),
+        (4, "installer/vendor/downbeat.onnx"),
+        (4, "ui/**"),
+    ]
+
+
+def test_a_spec_that_collects_no_ritmelli_package_is_flagged(tmp_path: Path) -> None:
+    spec = written(tmp_path, 'data += collect_data_files("ytmusicapi")\n')
+    assert flagged(BEFORE, spec) == [(5, "installer/ritmelli.spec")]
