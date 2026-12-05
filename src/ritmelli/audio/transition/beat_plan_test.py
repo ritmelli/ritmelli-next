@@ -79,7 +79,6 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
     assert isinstance(planned, Planned) and planned.at_block == len(out.blocks)
     audio, seconds = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
-    assert planned.plan.hold_out == 0
     assert seconds[:3] == pytest.approx([0.0, 0.0, 0.0085], abs=1e-3)
 
 

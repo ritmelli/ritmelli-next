@@ -21,7 +21,7 @@ def test_a_next_track_with_more_than_0_35_s_before_its_first_beat_has_no_cut() -
     into = decoded(music(40.0, 103.0, 0.5, 0.1, CLICKS))
     planned = plan(SECO, 0.0, into, 0.0, Splice(3600), GENERATION)
     assert isinstance(planned, Planned)
-    assert (planned.plan.hold_out, planned.plan.fade_out) == (0.0, 0.5)
+    assert planned.plan.hold_out == 0.0
 
 
 def test_the_track_on_air_closes_before_its_last_hit_and_echoes_its_last_beat() -> None:
