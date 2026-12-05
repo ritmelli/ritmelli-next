@@ -124,7 +124,7 @@ export function mount(root, { send, mirror, t }) {
     const bpm = going
       ? done?.grid_out?.bpm ?? tempoOf(mirror.state, going.track.ref)
       : coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? "");
-    const shift = !going && coming?.beat ? coming.speed - 1 : 0;
+    const shift = !going && coming ? coming.speed - 1 : 0;
     const sign = shift > 0 ? "+" : "-";
     write(bpmPart, bpm ? decimal.format(bpm) : noBpm);
     write(part("speed"), Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`);
