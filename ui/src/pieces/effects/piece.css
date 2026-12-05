@@ -47,7 +47,7 @@
   #effects .group:has(> button > canvas) {
     position: relative; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
-  #effects .pedal { grid-column: auto; }
+  #effects .group:has(> button > canvas) > .pedal { grid-column: auto; }
   #effects .group:has(> button > canvas) h3 {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
