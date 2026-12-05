@@ -413,7 +413,9 @@ class Sound:
     def _planned(self, prepare: Prepare, out: Kept, into: Kept) -> Planned | Plan:
         out_db, in_db = map(self._db, prepare[1], (out, into))
         splice, generation = self._mixer.splice, prepare[0].generation
-        return plan(out, out_db, into, in_db, splice, generation)
+        return plan(
+            out, out_db, into, in_db, splice, generation, lambda: self._mixer.seconds
+        )
 
     def _db(self, lufs: float | None, kept: Kept) -> float:
         measured = kept.lufs if lufs is None else lufs

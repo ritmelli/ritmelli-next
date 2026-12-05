@@ -1,3 +1,6 @@
+import math
+import traceback
+from collections.abc import Callable
 from dataclasses import replace
 from typing import NamedTuple
 
@@ -46,7 +49,13 @@ class Planned(NamedTuple):
 
 
 def plan(
-    out: Kept, out_db: float, into: Kept, in_db: float, splice: Splice, generation: int
+    out: Kept,
+    out_db: float,
+    into: Kept,
+    in_db: float,
+    splice: Splice,
+    generation: int,
+    now: Callable[[], float] = lambda: -math.inf,
 ) -> Planned | Plan:
     end = ending(levels(out))
     if end is None:
@@ -58,7 +67,13 @@ def plan(
     overlap = round(chosen.overlap * RATE / BLOCK)
     if len(into.blocks) <= entry + overlap:
         return replace(VOLUME, reason="short_start")
-    draft = (on_fade if chosen.fade else on_beat)(out, into, end, start, starts)
+    try:
+        draft = (on_fade if chosen.fade else on_beat)(out, into, end, start, starts)
+    except Exception:
+        traceback.print_exc()
+        draft = "failed"
+    if isinstance(draft, Draft) and draft.plan.at - now() < HEADROOM_S:
+        draft = None
     if not isinstance(draft, Draft):
         hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
         fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)

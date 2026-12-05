@@ -85,13 +85,19 @@ class Meeting(threading.Condition):
 def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
     text: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    told, ends = Told(), list[tuple[int, int]]()
+    told, ends = Told(), list[tuple[int, int, bool]]()
 
     def kept_end(
-        out: Kept, out_db: float, into: Kept, in_db: float, splice: Splice, gen: int
+        out: Kept,
+        out_db: float,
+        into: Kept,
+        in_db: float,
+        splice: Splice,
+        gen: int,
+        now: Callable[[], float],
     ) -> Planned | Plan:
-        ends.append((out.first, len(out.blocks)))
-        return plan(out, out_db, into, in_db, splice, gen)
+        ends.append((out.first, len(out.blocks), now() >= 61.0))
+        return plan(out, out_db, into, in_db, splice, gen, now)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", kept_end)
     a = Tape(music(*[0.25] * 400), None)
@@ -105,7 +111,7 @@ def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
         assert told.wait(messages.ReachedMark)
         sound.prepare(next_track(3, "c.webm"), (None, None), told)
         assert len(told.wait(Planned, 2)) == 2
-    assert ends == [(0, 400)] * 2
+    assert ends == [(0, 400, False), (0, 400, True)]
 
 
 def test_a_drop_with_the_transition_armed_cancels_it_and_lets_b_go_at_its_splice_done(
