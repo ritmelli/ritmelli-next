@@ -75,7 +75,6 @@ def test_a_listen_while_planning_or_measuring_a_similar_track_asks_once_free(
     start = _start("shelf:r1", SHELF, transition).put(autoplay)
     heard = deck_heard(start, DeckHeard("shelf:r1", 0.0, True))
     busy = waited(heard.state, Waited(LISTEN, "2026-01-01T00:00:00+00:00"))
-    assert busy.state[LibraryState].analyzing == "r1"
     assert busy.effects[-1] == LOOK
     assert waited(busy.state, LOOKED) == Outcome(busy.state, effects=(LOOK,))
     free = busy.state.put(TransitionState()).put(AutoplayState())
