@@ -5,7 +5,7 @@ import tomllib
 REQUEST = re.compile(r"Type [1-4]: \S")
 COMMENT = re.compile(r"<!--.*-->")
 REVIEW = re.compile(r"^## Review$(.*?)(?:^## |\Z)", re.MULTILINE | re.DOTALL)
-PC_PATH = re.compile(r"[\\/](?:home|Users)[\\/]\w|[A-Z0-9]{6}~\d")
+PC_PATH = re.compile(r"[\\/](?:home|Users)[\\/]+\w|[A-Z0-9]{6}~\d")
 NOT_ASKED = (
     'a core PR names who asked for it on the first line after "Kind: core":'
     ' "Type 1: " to "Type 4: ", as "Core" in docs/CONTRIBUTING.md says'

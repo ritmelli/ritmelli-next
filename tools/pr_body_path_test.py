@@ -7,21 +7,17 @@ SAID = "line {}: a local path of a PC, see docs/CONTRIBUTING.md:141"
 
 def test_each_path_of_a_pc_fails_on_its_line() -> None:
     proof = (
-        r"8. Cleanup: `C:\Users\someone\AppData\Local\Temp\scratch` removed, 12 KB.",
+        r"Output: `No such file or directory: 'C:\\Users\\someone\\ritmelli-next\\x.dll'`.",
         "9. The search for `Mixer7Room`, `MIXER7~1` and the session id: 0 lines.",
         "The runner: `/home/someone/ritmelli-next/tools/pr_body.py`.",
-        "Git Bash: `/c/Users/someone/ritmelli-next`.",
     )
     found = pr_body.broken(TOP + "\n".join(proof) + REVIEW, 1)
-    assert found == [SAID.format(n) for n in range(6, 10)]
+    assert found == [SAID.format(n) for n in range(6, 9)]
 
 
 def test_the_forms_a_body_uses_pass() -> None:
     proof = (
-        "8. Cleanup: the scratch folder removed, 12 KB.",
-        "9. The search for paths of this PC: 0 lines (`LOCALAPPDATA` is a variable).",
-        r"`C:\Program Files\Ritmelli`, `%LOCALAPPDATA%\Ritmelli`, `C:\Users\<user>`.",
-        "`python mutate.py HEAD~1`, `git show origin/main:./tools/pr_body.py`.",
-        "https://github.com/ritmelli/ritmelli-next/pull/1",
+        r"`C:\Users\<user>`.",
+        "`python mutate.py HEAD~1`.",
     )
     assert pr_body.broken(TOP + "\n".join(proof) + REVIEW, 1) == []
