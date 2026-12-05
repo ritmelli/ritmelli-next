@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import ritmelli.features
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
@@ -103,8 +105,9 @@ def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
     )
     start = State().put(deck).put(AutoplayState(analyzed=analyzed))
     found = SimilarFound(ASKED, (similar("fits0000001"), similar("fits0000002")))
-    added = (entry("q1", "fits0000002"), entry("q0", "fits0000001"))
-    filled = start.put(QueueState(items=added, next_qid=2))
+    slow = replace(entry("q1", "fits0000002"), tempo=Tempo(101.0, 101.0))
+    fast = replace(entry("q0", "fits0000001"), tempo=Tempo(140.0, 140.0))
+    filled = start.put(QueueState(items=(slow, fast), next_qid=2))
     assert similar_found(start, found) == Outcome(filled, events=(NextChanged(),))
 
 

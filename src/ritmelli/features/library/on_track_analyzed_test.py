@@ -6,6 +6,7 @@ from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.storage.effects import DeleteAudio, FindAudio, SaveShelf
@@ -14,7 +15,8 @@ ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00", lufs=-
 TWO = Record("r2", "Two", 180.0, None, None, None, "2000-01-01T00:00:00")
 ANALYZE = AnalyzeTrack("r1", "memory:shelf:r1", lane="library.analyze")
 ANALYZING = LibraryState(shelf=(ONE, TWO), analyzed=("r3",), analyzing="r1")
-ON_AIR = State().put(PlaybackState(Track("shelf:r2", "Two"), "playing"))
+DECK = PlaybackState(Track("shelf:r2", "Two"), "playing")
+ON_AIR = State().put(DECK).put(QueueState()).put(TransitionState())
 
 
 @pytest.mark.parametrize(

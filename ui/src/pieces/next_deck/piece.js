@@ -122,8 +122,8 @@ export function mount(root, { send, mirror, t }) {
     play.disabled = remove.disabled = !next || Boolean(going);
     const { coming, done } = transition ?? {};
     const bpm = going
-      ? done?.grid_out?.bpm ?? tempoOf(mirror.state, going.track.ref)
-      : coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? "");
+      ? done?.grid_out?.bpm ?? tempoOf(going.track)
+      : coming?.grid_in?.bpm ?? tempoOf(next);
     const shift = !going && coming ? coming.speed - 1 : 0;
     const sign = shift > 0 ? "+" : "-";
     write(bpmPart, bpm ? decimal.format(bpm) : noBpm);

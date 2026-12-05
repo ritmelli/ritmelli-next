@@ -13,7 +13,8 @@ from ritmelli.kernel import State
 
 MEASURED = Tempo(127.46, None)
 VIDEO = "youtube:aaaaaaaaaaa"
-KNOWN = State().put(AutoplayState(analyzed=(VideoTempo(VIDEO, MEASURED),)))
+EMPTY = State().put(QueueState()).put(PlaybackState()).put(TransitionState())
+KNOWN = EMPTY.put(AutoplayState(analyzed=(VideoTempo(VIDEO, MEASURED),)))
 PLAN = Plan(False, 0, 0, 0, 1, 0, 0, 0, 8, 8, 0, 1, 8, None, None, None, None)
 ENTRY = Entry("q1", VIDEO, "A")
 TRACK = Track(VIDEO, "A")

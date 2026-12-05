@@ -1,5 +1,4 @@
 from dataclasses import replace
-from functools import reduce
 
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.playback.state import PlaybackState, Track
@@ -19,9 +18,8 @@ def spread_tempo(state: State, /) -> State:
     track = None if deck.track is None else with_tempo(deck.track)
     on_arm = transition.armed
     armed = None if on_arm is None else replace(on_arm, entry=with_tempo(on_arm.entry))
-    spread = (
-        (queue, replace(queue, items=items, history=history)),
-        (deck, replace(deck, track=track)),
-        (transition, replace(transition, armed=armed)),
+    return (
+        state.put(replace(queue, items=items, history=history))
+        .put(replace(deck, track=track))
+        .put(replace(transition, armed=armed))
     )
-    return reduce(State.put, [new for old, new in spread if new != old], state)

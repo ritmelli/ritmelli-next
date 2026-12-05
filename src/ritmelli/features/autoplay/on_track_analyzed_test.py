@@ -23,7 +23,8 @@ TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
 BEFORE = (VideoTempo("youtube:deck0000001", HEARD),)
 MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref)
 ANALYZE = AnalyzeTrack(ONE.ref, "https://a.example/s", 180.0, lane=LANE)
-BOTH = State().put(DECK).put(QueueState(items=(ONE, TWO))).put(MEASURING)
+ON_DECK = State().put(DECK).put(TransitionState())
+BOTH = ON_DECK.put(QueueState(items=(ONE, TWO))).put(MEASURING)
 
 
 @pytest.mark.parametrize(
@@ -48,9 +49,10 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
 
 
 def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
-    analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(140.0, None)))
+    tempo = Tempo(140.0, None)
+    analyzed = (*BEFORE, VideoTempo(ONE.ref, tempo))
     measuring = AutoplayState(analyzed=analyzed, analyzing=TWO.ref)
-    after = BOTH.put(QueueState(items=(TWO, ONE))).put(measuring)
+    after = BOTH.put(QueueState(items=(TWO, replace(ONE, tempo=tempo)))).put(measuring)
     answer = TrackAnalyzed(ANALYZE, None, 140.0, None)
     asked, changed = (Resolve(TWO.ref, lane=LANE),), (NextChanged(),)
     assert track_analyzed(BOTH, answer) == Outcome(after, effects=asked, events=changed)
