@@ -5,14 +5,22 @@ from numpy.typing import NDArray
 
 @overload
 def sosfilt(
-    sos: NDArray[np.float64], x: NDArray[np.float64], axis: int
+    sos: NDArray[np.float64], x: NDArray[np.float32] | NDArray[np.float64], axis: int
 ) -> NDArray[np.float64]: ...
 @overload
 def sosfilt(
     sos: NDArray[np.float64], x: NDArray[np.float64], axis: int, zi: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]: ...
+def sosfiltfilt(
+    sos: NDArray[np.float64], x: NDArray[np.float32], axis: int
+) -> NDArray[np.float64]: ...
 def butter(
-    N: int, Wn: float | list[float], btype: str, *, output: Literal["sos"], fs: float
+    N: int,
+    Wn: float | list[float],
+    btype: str = ...,
+    *,
+    output: Literal["sos"],
+    fs: float,
 ) -> NDArray[np.float64]: ...
 def correlate(
     in1: NDArray[np.float32], in2: NDArray[np.float32], mode: str

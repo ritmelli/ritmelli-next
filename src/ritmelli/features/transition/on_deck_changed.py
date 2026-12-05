@@ -20,7 +20,8 @@ def deck_changed(state: State, event: DeckChanged, /) -> Outcome[Result]:
         case _:
             pass
     drop = (DropTransition(),) if prepared(state) else ()
-    left = TransitionState(done=done, armed=transition.armed)
+    off_air = transition.stage == "armed" and on_air is None
+    left = TransitionState(done=done, armed=None if off_air else transition.armed)
     mark = possible(state)
     if mark is None:
         return Outcome(state.put(left), effects=drop)

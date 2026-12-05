@@ -1,0 +1,11 @@
+[seed.queue]
+items = [
+    {qid = "q1", ref = "mock:one", title = "One", duration = 200.0},
+    {qid = "q2", ref = "mock:two:handover", title = "Two", duration = 200.0},
+]
+
+[[step]]
+role = "pc"
+command = "play_queued"
+args = {qid = "q1"}
+state = {"playback.track" = {ref = "mock:two:handover"}, "queue.items" = [], "queue.history" = [{ref = "mock:one"}], "transition.done" = {beat = false}, "transition.stage" = "due"}
