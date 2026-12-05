@@ -13,8 +13,10 @@ from ritmelli.kernel import State
 
 def _tempo(state: State, ref: str, /) -> Tempo | None:
     record = played(state, ref)
-    if record is not None:
+    if record is not None and record.tempo is not None:
         return record.tempo
+    if record is not None and record.youtube_id is not None:
+        ref = f"youtube:{record.youtube_id}"
     analyzed = state[AutoplayState].analyzed
     return next((each.tempo for each in analyzed if each.ref == ref), None)
 

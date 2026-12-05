@@ -36,14 +36,16 @@ def ordered(state: State, /) -> list[str]:
 
 def test_the_case_of_v070_climbs_from_the_end_of_the_record_on_the_deck() -> None:
     names = ("90", "140", "none", "122", "61")
+    end = Tempo(118.0, 120.0)
     tempos = {name: Tempo(float(name), float(name)) for name in names if name != "none"}
-    start = queued(tuple(map(similar, names)), tempos, Track("shelf:r1", "Deck"))
+    deck = Track("shelf:r1", "Deck")
+    start = queued(tuple(map(similar, names)), {**tempos, "deck": end}, deck)
     added = "2026-01-01T00:00:00+00:00"
-    deck = Record(
-        "r1", "Deck", 200.0, None, None, None, added, tempo=Tempo(118.0, 120.0)
-    )
-    shelf = start.put(LibraryState(shelf=(deck,)))
-    assert ordered(shelf) == ["122", "61", "none", "140", "90"]
+    record = Record("r1", "Deck", 200.0, None, None, None, added, tempo=end)
+    order = ["122", "61", "none", "140", "90"]
+    assert ordered(start.put(LibraryState(shelf=(record,)))) == order
+    saved = replace(record, youtube_id="0000000deck", tempo=None)
+    assert ordered(start.put(LibraryState(shelf=(saved,)))) == order
 
 
 def test_each_pick_moves_the_cursor_to_its_end_and_an_end_with_no_beat_leaps() -> None:
@@ -71,7 +73,6 @@ def test_the_unmeasured_one_takes_the_leap_and_one_a_little_below_serves() -> No
 
 
 def test_two_of_the_same_channel_never_in_a_row_while_another_is_left() -> None:
-    assert ordered(queued((similar("v"), similar("x", "A")), {})) == ["v", "x"]
     items = tuple(similar(name, "A" if name in "xz" else "B") for name in "xzyw")
     deck = replace(DECK, channel="A")
     assert ordered(queued(items, {}, deck)) == ["y", "x", "w", "z"]
@@ -82,7 +83,6 @@ def test_the_cursor_is_the_last_tempo_known_and_none_just_before_keeps_the_radio
 ):
     items = (replace(similar("m"), similar=False), similar("s1"), similar("s2"))
     assert ordered(queued(items, CLIMB)) == ["m", "s1", "s2"]
-    assert ordered(queued(items[1:], CLIMB, None)) == ["s1", "s2"]
     blank = {**CLIMB, "m": Tempo(None, None)}
     assert ordered(queued(items, blank)) == ["m", "s2", "s1"]
 

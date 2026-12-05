@@ -21,10 +21,11 @@ RETRY = Constant(
 REACH = Constant(
     math.log2(1.05),
     "octaves",
-    why="The farthest the start of a similar track may sit above or below the end of"
-    " the track before it for the transition to match their beats: it stretches the"
-    " next track up to 5% and no further. v0.7.0 also sped the outgoing track up to"
-    " 2%, which the transition of this line does not do.",
+    why="How far the start of a similar track may sit from the end of the track before"
+    " it and still count as on the beat: the 5% the transition stretches the next"
+    " track. Below, that is the limit of the transition; above, the transition goes a"
+    " little further, to about 5.3%. One reach serves both sides, as in v0.7.0, which"
+    " also sped the outgoing track up to 2%; the transition of this line does not.",
 )
 SAME_ARTIST = Constant(
     10.0,
