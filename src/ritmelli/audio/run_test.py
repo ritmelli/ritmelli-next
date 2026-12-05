@@ -41,12 +41,16 @@ class Recorded:
         self.now: Meter | None = NOW
         self.dones: list[Callable[[Planned | Plan], None]] = []
         self.asked: list[tuple[str, Callable[[float | None], None]]] = []
+        self.killed: list[str] = []
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
 
-    def measure(self, stream: str, done: Callable[[float | None], None]) -> None:
+    def measure(
+        self, stream: str, done: Callable[[float | None], None]
+    ) -> Callable[[], None]:
         self.asked.append((stream, done))
+        return lambda: self.killed.append(stream)
 
     def feed(self, deck: int, feed: Feed) -> None:
         self.decks.append(deck)

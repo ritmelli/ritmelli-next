@@ -2,7 +2,7 @@ import re
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from weakref import WeakSet
+from weakref import WeakValueDictionary
 
 import numpy as np
 from numpy.typing import NDArray
@@ -18,7 +18,7 @@ from ritmelli.ports.process.child import (
 )
 
 FRAME_BYTES = CHANNELS * np.dtype(np.float32).itemsize
-INTEGRATED = re.compile(rb"^\s*I:\s+(-?[\d.]+) LUFS", re.MULTILINE)
+INTEGRATED = re.compile(rb"I:\s+(-?[\d.]+) LUFS")
 GATE_LUFS = -70.0
 
 
@@ -101,16 +101,24 @@ class FileLoudness:
     def __init__(self, ffmpeg: Path) -> None:
         self._ffmpeg = ffmpeg
         self._lock = threading.Lock()
-        self._children = WeakSet[Child]()
+        self._children = WeakValueDictionary[str, Child]()
         self._stopped = False
 
-    def measure(self, stream: str, done: Callable[[float | None], None]) -> None:
+    def measure(
+        self, stream: str, done: Callable[[float | None], None]
+    ) -> Callable[[], None]:
         threading.Thread(target=lambda: done(self._lufs(stream)), daemon=True).start()
+        return lambda: self._kill(stream)
 
     def stop(self) -> None:
         with self._lock:
             self._stopped = True
-            for child in self._children:
+            for child in self._children.values():
+                child.kill()
+
+    def _kill(self, stream: str) -> None:
+        with self._lock:
+            if (child := self._children.get(stream)) is not None:
                 child.kill()
 
     def _lufs(self, stream: str) -> float | None:
@@ -124,8 +132,8 @@ class FileLoudness:
                 child = spawn_below_normal_with_stderr(argv, MEASURE_S)
             except OSError:
                 return None
-            self._children.add(child)
-        found = INTEGRATED.search(child.stdout.read())
-        if found is None or float(found[1]) <= GATE_LUFS:
+            self._children[stream] = child
+        found = INTEGRATED.findall(child.stdout.read())
+        if not found or float(found[-1]) <= GATE_LUFS:
             return None
-        return float(found[1])
+        return float(found[-1])

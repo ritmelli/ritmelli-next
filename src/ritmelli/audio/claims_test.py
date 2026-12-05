@@ -92,7 +92,7 @@ def test_a_reload_of_the_stream_on_the_deck_holds_it_until_the_stop_closed_it(
         None,
         None,
     )
-    run.attach(sound, post, lambda _stream, _done: None)
+    run.attach(sound, post, lambda _stream, _done: lambda: None)
     sound.start()
     run.load_deck(LoadDeck("a.webm", 0.0, False, None), post)
     assert first.reading.wait(1)

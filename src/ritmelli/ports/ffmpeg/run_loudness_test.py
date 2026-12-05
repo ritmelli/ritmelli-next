@@ -1,6 +1,7 @@
 import queue
 import sys
 import threading
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -11,7 +12,6 @@ from ritmelli.ports.ffmpeg.run_test import FFMPEG
 from ritmelli.ports.process import child as process
 
 SUMMARY = "Summary:\n  Integrated loudness:\n    I:         {} LUFS\n    Threshold: -24.2 LUFS"
-UNREAD = "Error opening input file a.wav.\n"
 
 
 def fake_ffmpeg(
@@ -37,7 +37,7 @@ def measured(ffmpeg: Path, stream: str) -> float | None:
 def test_the_loudness_is_the_integrated_one_that_ebur128_says_at_the_end(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    said = SUMMARY.format("-14.2")
+    said = SUMMARY.format("-70.0") + SUMMARY.format("-14.2")
     opened = fake_ffmpeg(monkeypatch, f"import sys; sys.stderr.write({said!r})")
     head = [str(FFMPEG), "-nostdin", "-nostats", "-hide_banner", "-i", "a.wav", "-vn"]
     tail = ["-ac", "2", "-ar", "48000", "-af", "ebur128=framelog=quiet"]
@@ -46,17 +46,28 @@ def test_the_loudness_is_the_integrated_one_that_ebur128_says_at_the_end(
 
 
 @pytest.mark.timeout(5)
-@pytest.mark.parametrize("said", [UNREAD, SUMMARY.format("-70.0")])
-def test_a_file_ffmpeg_cannot_read_or_only_silence_has_no_loudness(
-    monkeypatch: pytest.MonkeyPatch, said: str
-) -> None:
+def test_only_silence_has_no_loudness(monkeypatch: pytest.MonkeyPatch) -> None:
+    said = SUMMARY.format("-70.0")
     fake_ffmpeg(monkeypatch, f"import sys; sys.stderr.write({said!r})")
     assert measured(FFMPEG, "a.wav") is None
 
 
 @pytest.mark.timeout(5)
+def test_a_killed_measure_has_no_loudness(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened = fake_ffmpeg(monkeypatch, "input()")
+    done = queue.SimpleQueue[float | None]()
+    kill = run.FileLoudness(FFMPEG).measure("a.wav", done.put)
+    while not opened:
+        time.sleep(0.01)
+    kill()
+    assert done.get(timeout=2) is None
+
+
+@pytest.mark.timeout(5)
 def test_with_no_ffmpeg_there_is_no_loudness(tmp_path: Path) -> None:
-    assert measured(tmp_path / "ffmpeg.exe", "a.wav") is None
+    done = queue.SimpleQueue[float | None]()
+    run.FileLoudness(tmp_path / "ffmpeg.exe").measure("a.wav", done.put)()
+    assert done.get(timeout=4) is None
 
 
 @pytest.mark.timeout(5)
