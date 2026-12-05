@@ -44,22 +44,23 @@
    at the size of a wider button, until it is painted again, would make the receiver scroll and keep it scrolled.
    The voice changer pedal has the box of v0.7.0, 148 x 240 px, with a column of shadow and the border: 152 x 242 px,
    between the stompboxes of the second row of its group, top to top and 18 px taller, as there. Its button holds the
-   canvas of its art, and its display and its two voices sit over it where v0.7.0 drew them, transparent once drawn. */
+   canvas of its art. Once the art lays that canvas, the button fills the box, and its display and its two voices sit
+   over it where v0.7.0 drew them, transparent once drawn; until then they stay in the flow of the box under the
+   button, as outside this media. */
 @media (min-width: 1852px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
   #effects .group:has(> button > canvas) {
     position: relative; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
   #effects .group:has(> button > canvas):has(> .pedal) { grid-template-columns: 92px 152px 92px; align-items: start; }
   #effects .group:has(> button > canvas):has(> .pedal) > button { justify-self: center; width: 92px; }
-  #effects .group:has(> button > canvas) > .pedal { grid-column: auto; position: relative; width: 152px; }
-  #effects .group:has(> button > canvas) > .pedal > [value] { min-height: 242px; }
-  #effects .group:has(> button > canvas) > .pedal > .display {
+  #effects .group:has(> button > canvas) > .pedal { grid-column: auto; position: relative; min-height: 242px; }
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > .display {
     position: absolute; left: 15px; top: 117px; width: 120px; height: 32px; min-height: 0; pointer-events: none;
   }
-  #effects .group:has(> button > canvas) > .pedal > [data-voice] {
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > [data-voice] {
     position: absolute; left: 13px; top: 153px; width: 50px; height: 34px;
   }
-  #effects .group:has(> button > canvas) > .pedal > [data-voice] ~ [data-voice] { left: 87px; }
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > [data-voice] ~ [data-voice] { left: 87px; }
   #effects .pedal:has(> button > canvas[data-drawn]) > :is(.display, [data-voice]) {
     border-color: transparent; background: none; color: transparent;
   }
