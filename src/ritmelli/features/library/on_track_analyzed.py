@@ -22,4 +22,4 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     if measured == shelf:
         return ended
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
-    return Outcome(kept, effects=(SaveShelf(measured),))
+    return Outcome(kept, effects=(SaveShelf(measured), *ended.effects))
