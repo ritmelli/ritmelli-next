@@ -27,7 +27,7 @@ def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     library = state[LibraryState]
     shelf = tuple(
         replace(each, tempo=tempo_of[each.youtube_id])
-        if each.tempo is None and each.youtube_id in tempo_of
+        if each.tempo is None and each.lufs is not None and each.youtube_id in tempo_of
         else each
         for each in library.shelf
     )
