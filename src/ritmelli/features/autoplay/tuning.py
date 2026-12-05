@@ -21,5 +21,6 @@ FAILED_AGAIN_AFTER = Constant(
     "s",
     why="A measure that failed, on a stream that was down or a network that dropped,"
     " is asked again after this, as v0.7.0 did. Sooner, a stream that stays down"
-    " takes the one analysis child of the app again and again.",
+    " takes the one analysis child of the app again and again. A failed lookup of the"
+    " album track of a similar clip waits as long, as in v0.7.0.",
 )

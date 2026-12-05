@@ -20,11 +20,12 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     room = int(AT_END) - sum(entry.similar for entry in state[QueueState].items)
     added = fits[:room]
     known = {each.ref: each.track for each in autoplay.looked_up}
+    failed = {each.hit.ref for each in autoplay.failed_lookups}
     clips = [each for each in added if each.kind != "song"]
     asked = tuple(
         FindAlbumTrack(each.hit, each.kind)
         for each in clips
-        if each.hit.ref not in known
+        if each.hit.ref not in known and each.hit.ref not in failed
     )
     filled = add_similar(state, tuple(each.hit for each in added))
     for each in clips:
