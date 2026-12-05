@@ -1,7 +1,15 @@
 /* The parts of the deck piece, in the same sizes, so the turntable of ui/src/pixel/sheets/deck.js draws on them as it
    draws on the deck: the case around, the lid on top, and the parts see through over the canvas. */
 #next_deck { display: grid; }
+#next_deck .head { display: flex; justify-content: space-between; }
 #next_deck .status { font-size: .875rem; }
+#next_deck .tempo {
+  display: flex; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl); color: var(--ivory-2);
+  font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+#next_deck .tempo b { font-weight: 600; color: var(--amber); }
+#next_deck .tempo .speed { color: #7FE3F5; }
+#next_deck .tempo .speed:empty { display: none; }
 #next_deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #next_deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
 #next_deck .bar { flex: 1; min-width: 0; margin: 0; }

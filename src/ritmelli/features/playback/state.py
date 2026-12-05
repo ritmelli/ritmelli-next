@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from ritmelli.features.library.state import Tempo
 from ritmelli.kernel import Event, Message, Role, shown, slice_
 
 
@@ -11,6 +12,7 @@ class Track:
     duration: float | None = None
     channel: str | None = None
     thumb: str | None = None
+    tempo: Tempo | None = None
 
 
 @dataclass(frozen=True)
