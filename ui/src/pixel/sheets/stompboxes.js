@@ -21,11 +21,11 @@
  * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
  * stompboxes. Its enamel sits in a gold frame of FRAME cells. Over it go the head with the two faces, a canvas of its
  * own in the grid of 1 px, as the footswitch; its name on one line; the dark glass of the display, lit amber while the
- * pedal is on, with what the display of the piece shows (see display()); and under it the names of its first two
- * voices, with the LED between them. The chosen voice is in cream and the other in mauve, and the one under the mouse
- * has an amber frame. Its display and its voices stay over the art, transparent, with the click, and a voice with the
- * keyboard focus has the focus ring of the page. SAY SOMETHING blinks every BLINK_MS while the page shows, and stays lit
- * with reduced motion.
+ * pedal is on, with what the display of the piece shows (see display()); and under it the names of its two voices,
+ * with the LED between them. The chosen voice is in cream and the other in mauve, and the one under the mouse has an
+ * amber frame. Its voices stay over the art, transparent, with the click, and a voice with the keyboard focus has the
+ * focus ring of the page. Its display stays over the art too, transparent, and a click on it goes through to the pedal.
+ * SAY SOMETHING blinks every BLINK_MS while the page and the art show, and stays lit with reduced motion.
  * An effect with no look keeps its button as it is.
  * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off, the list of effects changes,
  * or what the pedal shows changes.
@@ -45,10 +45,10 @@ import { covers } from "../letters.js";
  * @typedef {{glyphs: Readonly<Record<string, readonly string[]>>, cap: number}} Face
  */
 /**
- * What the voice changer pedal shows: the step and the text of the display of the piece, the marks of its bar and the
+ * What the voice changer pedal shows: the step and the text of the display of the piece, the blocks of its bar and the
  * lit ones, and out while SAY SOMETHING blinks off; its voices in order, each with whether it is chosen; and the voice
  * under the mouse.
- * @typedef {{step: string, text: string, marks: number, lit: number, out: boolean, voices: [voice: string,
+ * @typedef {{step: string, text: string, blocks: number, lit: number, out: boolean, voices: [voice: string,
  *   chosen: boolean][], hovered: string}} Shown
  */
 /**
@@ -339,7 +339,7 @@ const LCD_GLYPHS = {
 };
 
 /**
- * The LCD letters of a voice on the display: 6 cells wide, M, W, T, V, X and Y 7, I 1; a space 2, a thin space 1.
+ * The LCD letters of a voice on the display: 6 cells wide, M, W, T, V, X and Y 7, I 1; a space 2.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
 const VOICE_GLYPHS = {
@@ -370,11 +370,10 @@ const VOICE_GLYPHS = {
   Y: ["#.....#", ".#...#.", ".#...#.", "..#.#..", "...#...", "...#...", "...#...", "...#...", "...#..."],
   Z: ["######", ".....#", "....#.", "....#.", "...#..", "..#...", ".#....", "#.....", "######"],
   " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
-  "\u2009": [".", ".", ".", ".", ".", ".", ".", ".", "."],
 };
 
 /**
- * The LCD letters of SAY SOMETHING and READY on the display: 5 cells wide, I 1; a space 2, a thin space 1.
+ * The LCD letters of SAY SOMETHING and READY on the display: 5 cells wide, I 1; a space 2.
  * @type {Readonly<Record<string, readonly string[]>>}
  */
 const STEP_GLYPHS = {
@@ -405,7 +404,6 @@ const STEP_GLYPHS = {
   Y: ["#...#", "#...#", ".#.#.", ".#.#.", "..#..", "..#..", "..#..", "..#..", "..#.."],
   Z: ["#####", "....#", "....#", "...#.", "..#..", ".#...", "#....", "#....", "#####"],
   " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
-  "\u2009": [".", ".", ".", ".", ".", ".", ".", ".", "."],
 };
 
 /** @type {Face} */
@@ -848,11 +846,10 @@ function outlined(brush, [text, x0, top], color, plate) {
  * The display of the pedal, DISPLAY_WIDTH x DISPLAY_HEIGHT cells from x0, y0: the outline, the dark inner edge, the
  * glass, lit amber in the middle while the pedal is on, and under it the light rim of its recess. The text has no
  * outline and sits in the middle: a voice in LCD_VOICE, SAY SOMETHING and READY in LCD_STEP, with 4 cells between the
- * words, or 3 when 4 do not fit, and 2 cells of margin on the glass; else in LCD, with no margin; else in the letters of
- * the names, cut at the glass. The check of READY comes 4 cells after the text. LISTENING is in the letters of the
- * names, with the marks of its bar after it: 3 x 5 cells, 3 cells after the text and 1 apart, the lit ones amber and the
- * others hollow; or, when the word leaves no room for those, 2 x 5, 2 cells after it, the others filled in a darker
- * amber.
+ * words and 2 cells of margin on the glass; else in LCD, with no margin; else in the letters of the names, cut at the
+ * glass. The check of READY comes 4 cells after the text. LISTENING is in the letters of the names, with the blocks of
+ * its bar after it: 3 x 5 cells, 3 cells after the text and 1 apart, the lit ones amber and the others hollow; or, when
+ * the word leaves no room for those, 2 x 5, 2 cells after it, the others filled in a darker amber.
  * @param {Brush} brush
  * @param {number} x0
  * @param {number} y0
@@ -872,35 +869,34 @@ function display(brush, x0, y0, shown, on, enamel) {
   for (let i = 1; i < w - 1; i++) dot(brush, x0 + i, y0 + h, rim);
   const color = on && !shown.out ? AMBER : AMBER_OFF, room = w - 6, from = x0 + 2, to = x0 + w - 2;
   const bar = shown.step === "listening", check = shown.step === "ready";
-  let face = NAMES, text = shown.text, mark = 0, extra;
+  const text = shown.text;
+  let face = NAMES, blockWidth = 0, extra;
   if (bar) {
-    mark = widthOf(text, NAMES) + 3 + shown.marks * 4 - 1 <= room ? 3 : 2;
-    extra = mark + shown.marks * (mark + 1) - 1;
+    blockWidth = widthOf(text, NAMES) + 3 + shown.blocks * 4 - 1 <= room ? 3 : 2;
+    extra = blockWidth + shown.blocks * (blockWidth + 1) - 1;
   } else {
-    const wide = check || shown.step === "say" ? LCD_STEP : LCD_VOICE, thin = text.replaceAll(" ", "\u2009");
+    const wide = check || shown.step === "say" ? LCD_STEP : LCD_VOICE;
     /** @param {Face} f */
     const tail = (f) => (check ? 4 + CHECK[f.cap][0].length : 0);
     /**
-     * @param {string} t
      * @param {Face} f
      * @param {number} margin
      */
-    const fits = (t, f, margin) => covers(t, f.glyphs) && widthOf(t, f) + tail(f) <= room - 2 * margin;
-    if (fits(text, wide, 2)) face = wide;
-    else if (fits(thin, wide, 2)) [face, text] = [wide, thin];
-    else if (fits(text, LCD, 0)) face = LCD;
+    const fits = (f, margin) => covers(text, f.glyphs) && widthOf(text, f) + tail(f) <= room - 2 * margin;
+    if (fits(wide, 2)) face = wide;
+    else if (fits(LCD, 0)) face = LCD;
     extra = tail(face);
   }
   const width = widthOf(text, face), x = Math.max(from, Math.round(x0 + (w - width - extra) / 2));
   const top = y0 + 2 + Math.floor((h - 4 - face.cap) / 2);
   for (const [cx, cy] of cellsOf(text, x, top, face)) if (cx >= from && cx < to) dot(brush, cx, cy, color);
   const tall = face.cap - 2;
-  for (let k = 0; k < shown.marks; k++) {
+  for (let k = 0; k < shown.blocks; k++) {
     for (let j = 0; j < tall; j++) {
-      for (let i = 0; i < mark; i++) {
-        const edge = mark === 2 || i === 0 || j === 0 || i === mark - 1 || j === tall - 1;
-        const tone = k < shown.lit ? color : !edge ? 0 : mark === 2 ? AMBER_EMPTY : AMBER_OFF;
-        if (tone) dot(brush, x + width + mark + k * (mark + 1) + i, top + 1 + j, tone);
+      for (let i = 0; i < blockWidth; i++) {
+        const edge = blockWidth === 2 || i === 0 || j === 0 || i === blockWidth - 1 || j === tall - 1;
+        const tone = k < shown.lit ? color : !edge ? 0 : blockWidth === 2 ? AMBER_EMPTY : AMBER_OFF;
+        if (tone) dot(brush, x + width + blockWidth + k * (blockWidth + 1) + i, top + 1 + j, tone);
       }
     }
   }
@@ -929,7 +925,7 @@ function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
     const box = iconBox(Math.ceil(rows[0].length / CELL), Math.ceil(rows.length / CELL), width, FACES_TOP, FACES_BOTTOM);
     body(brush, width, height, enamel, seed, box, true);
     for (const [x, y] of [[6, 6], [width - 9, 6], [6, height - 12], [width - 9, height - 12]]) screw(brush, x, y);
-    const voiceLines = shown.voices.slice(0, 2).map(([voice], k) => {
+    const voiceLines = shown.voices.map(([voice], k) => {
       const text = voice.toUpperCase();
       /** @type {Line} */
       const line = [text, k ? left + 16 : left - 8 - widthOf(text, NAMES), VOICE_TOP];
@@ -937,7 +933,7 @@ function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
     });
     const near = around(voiceLines);
     led(brush, left, PEDAL_LED_TOP, on, (x, y) => y <= DISPLAY_TOP + DISPLAY_HEIGHT + 1 || near.has(`${x},${y}`));
-    const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.replaceAll("\u00AD", "").toUpperCase();
+    const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.toUpperCase();
     nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
     display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
     voiceLines.forEach((line, k) => {
@@ -998,7 +994,7 @@ function footswitch() {
 /** @type {ImageData | undefined} */
 let facesFrame;
 
-/** The canvas of the head with the two faces. draw() paints it again, as on contextrestored. */
+/** The canvas of the head with the two faces, blank until draw() paints it, which contextrestored does again. */
 function twoFaces() {
   const canvas = Object.assign(document.createElement("canvas"), {
     width: TWO_FACES.rows[0].length,
@@ -1009,7 +1005,6 @@ function twoFaces() {
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   const draw = () => pen.putImageData((facesFrame ??= pixels(TWO_FACES)), 0, 0);
   canvas.addEventListener("contextrestored", draw);
-  draw();
   return { canvas, draw };
 }
 
@@ -1043,7 +1038,7 @@ export function dress(root, effects) {
     return {
       step: readout.dataset.step ?? "",
       text: readout.textContent ?? "",
-      marks: readout.querySelectorAll("i").length,
+      blocks: readout.querySelectorAll("i").length,
       lit: readout.querySelectorAll("[data-on]").length,
       out,
       voices: [...voices].map((voice) => [voice.dataset.voice ?? "", voice.getAttribute("aria-pressed") === "true"]),
@@ -1057,7 +1052,8 @@ export function dress(root, effects) {
     clearInterval(blinking);
     out = false;
     blinking = says ? setInterval(() => {
-      if (document.hidden) return;
+      const art = root.querySelector(`button[value="${PEDAL}"] > canvas[data-drawn]`);
+      if (document.hidden || !art?.checkVisibility()) return;
       out = !out;
       update();
     }, BLINK_MS) : 0;
