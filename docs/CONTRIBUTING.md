@@ -25,12 +25,12 @@ uv run python tools/check.py
 ```
 
 It runs each step of `.github/workflows/check.yml` that is one `uv` line, in the order of the file, and exits with 1
-when a step fails. Today that is `uv sync --locked`, then these:
+when a step fails. Today that is `uv sync --locked --group build`, then these:
 
 ```sh
 uv run ruff check --ignore-noqa
 uv run ruff format --check
-uv run pyright
+uv run pyright --warnings
 uv run lint-imports
 uv run python tools/check_layout.py
 uv run python tools/lint/run.py
@@ -40,6 +40,8 @@ uv run python tools/proof/prove.py
 ```
 
 `--ignore-noqa` means a `# noqa` comment silences nothing. Fix the code instead.
+A warning fails its step too: pyright runs with `--warnings`, and `filterwarnings` in `pytest.ini` says which warnings
+fail a test.
 The ui step first names each key of a `ui/src/**/texts.toml` that is not a table with `en` and `pt`, and fails on one.
 Then it writes the types of the contract to `ui/src/contract.d.ts`, which git ignores, and runs `npm ci`,
 `tsc` and eslint in `ui/`. An `eslint-disable` comment silences nothing there either. The step needs Node with npm:
