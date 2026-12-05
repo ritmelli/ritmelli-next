@@ -1,12 +1,10 @@
-import json
-
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
 from ritmelli.features.playback.play_now import PlayNow
 from ritmelli.features.playback.state import Track
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Outcome, Rejected, Result, State
 from ritmelli.sources.effects import SearchTracks
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 HORN = Record("r1", "Horn", 5.0, "aaaaaaaaaaa", "thumb", "Channel", "2000-01-01")
 START = State().put(LibraryState(shelf=(HORN,)))
@@ -24,7 +22,7 @@ def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() 
     )
     past = PlayNow(url=LINK, duration=86400.5)
     assert run(START, past) == Outcome(START, rejected=Rejected("playback.too_long"))
-    example = PlayNow(**json.loads(json.dumps(PlayNow.EXAMPLE)))
+    example = sent(PlayNow)
     assert run(START, example) == Outcome(START, reply_on=SearchTracks("one", 1, 0))
 
 
