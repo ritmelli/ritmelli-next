@@ -143,7 +143,8 @@ Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output
 ### Its kind
 
 The first line of the PR body is `Kind: <name>`, one entry of `kinds.toml`.
-Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind.
+Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind and no path in the
+`reserved` list of another kind.
 The Budget check reads `kinds.toml` from the base branch.
 After the first line, up to 15 lines say what changes for the person using the app.
 
