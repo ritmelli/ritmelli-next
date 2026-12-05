@@ -7,13 +7,12 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from ritmelli.audio.beat.golden_test import hit
+from ritmelli.audio.beat.grid_test import CLICK
 from ritmelli.audio.feeder import Decoder, OpenDecoder
 from ritmelli.audio.feeder_test import Tape, opener
 from ritmelli.audio.messages import RATE
 from ritmelli.ports.analysis import child
 
-CLICK = hit(0.02, 200, 9000, 0.004)
 Opened = list[tuple[Path, str, float]]
 
 
@@ -70,7 +69,7 @@ def test_the_end_is_read_before_a_fade_out_and_up_to_the_end_of_a_hard_ending() 
 
 
 def test_the_start_is_read_in_the_first_25_s_and_the_end_in_the_last_45_s() -> None:
-    late, fade = np.zeros(round(13.5 * RATE)), faded(music(7.0, 120.0, 0.1))
+    late, fade = music(13.5, 120.0, 0.002), faded(music(7.0, 120.0, 0.1))
     measured = analyzed(late, music(15.0, 120.0, 0.1), fade, music(27.2, 90.0, 0.008))
     assert (measured["start"], measured["end"]) == (None, None)
 
