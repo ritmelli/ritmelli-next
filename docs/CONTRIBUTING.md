@@ -52,7 +52,8 @@ When a step fails, `tools/check.py` adds what it caught to `elevator-caught.json
 file. A tool with no rule names, such as pytest, gives the step as the rule; a broken contract gives no file. That
 folder never goes to GitHub.
 A green run also keeps each catch that `elevator/caught/<branch>.json` already holds, so a branch that goes on in
-another clone loses nothing; after a merge conflict in that file, keep the other clone's side and run the Check again.
+another clone loses nothing; after a merge conflict in that file, keep the other clone's side, commit the merge, then
+run the Check again: while a merge is open, `tools/check.py` stops before any step.
 
 When every step passes, it writes `elevator/caught/<branch>.json`, with each `/` of the branch as `-`. The file lists
 each catch of the branch once, with the first time it came. It also holds a fingerprint of the files the PR changes
