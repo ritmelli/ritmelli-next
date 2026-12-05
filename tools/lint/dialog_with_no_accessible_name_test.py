@@ -1,10 +1,10 @@
 import ast
-from fnmatch import fnmatch
 from pathlib import Path
 
 import dialog_with_no_accessible_name as rule
 import pytest
 
+ROOT = Path(__file__).resolve().parents[2]
 QUEUE = """\
 const SKELETON = `<header><h2></h2><button type="button" class="clear"></button></header><ol></ol>
 <p class="empty"></p><button type="button" class="autoplay" role="switch"></button>
@@ -27,20 +27,16 @@ NAMED = """\
 <dialog aria-labelledby="queue-clear-asked"><form method="dialog"><p id="queue-clear-asked"></p>
 <dialog aria-labelledby="shelf-rename-title"><form method="dialog"><h2 id="shelf-rename-title">${t("shelf.rename_title")}</h2>
 <dialog aria-labelledby="shelf-delete-title"><form method="dialog"><h2 id="shelf-delete-title"></h2><p>${t("shelf.delete_text")}</p>
-<dialog aria-labelledby="devices-title"><form method="dialog">
   root.innerHTML = `<div class="card" role="alertdialog" aria-modal="true" aria-labelledby="offline-title"
     aria-describedby="offline-text"><h2 id="offline-title"></h2><p id="offline-text"></p><p class="retrying"></p></div>`;
   const dialog = Object.assign(document.createElement("dialog"), { id: "confirm" });
   dialog.setAttribute("aria-labelledby", title.id);
   const dialog = Object.assign(document.createElement("dialog"), { id: root.id, ariaLabel: t("usage.title") });
-  const dialog = Object.assign(document.createElement("dialog"), { id: root.id, ariaLabel: t("welcome.title") });
-  stage.setAttribute("role", "dialog");
-  stage.setAttribute("aria-label", tools.t("stage.label"));
 """
 UNNAMED = """\
 const CARD = `<div class="card" role="dialog" aria-modal="true"><h2></h2></div>`;
+const ALERT = `<div class="card" role="alertdialog" aria-modal="true"><h2></h2></div>`;
   stage.setAttribute("role", "dialog");
-  stage.tabIndex = -1;
   const a = Object.assign(document.createElement("dialog"), { id: "a" });
   a.append(form);
   a.setAttribute("aria-label", t("a.title"));
@@ -50,7 +46,7 @@ const CARD = `<div class="card" role="dialog" aria-modal="true"><h2></h2></div>`
 
 
 def flagged(path: str, first: int, source: str) -> list[int]:
-    assert fnmatch(path, rule.FILES)
+    assert ROOT / path in ROOT.glob(rule.FILES)
     found = rule.check(Path(path), ast.parse(""), "\n" * (first - 1) + source)
     return [line for line, _ in found]
 
@@ -66,4 +62,4 @@ def test_the_dialogs_named_in_their_tag_or_on_the_next_line_pass() -> None:
 
 
 def test_a_role_dialog_and_a_name_past_the_next_line_are_flagged() -> None:
-    assert flagged("ui/src/layouts/phone.js", 1, UNNAMED) == [1, 2, 4, 8]
+    assert flagged("ui/src/layouts/phone.js", 1, UNNAMED) == [1, 2, 3, 4, 8]

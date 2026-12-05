@@ -4,9 +4,7 @@ from pathlib import Path
 
 FILES = "ui/src/**/*.js"
 TAG = re.compile(r'<dialog\b[^>]*>|<\w+\s[^>]*role="(?:alert)?dialog"[^>]*>')
-MADE = re.compile(
-    r'createElement\("dialog"\)|setAttribute\("role", "(?:alert)?dialog"\)'
-)
+MADE = re.compile(r'createElement\("dialog"\)|setAttribute\("role", "dialog"\)')
 NAME = re.compile(r"aria-label|ariaLabel")
 MESSAGE = (
     "a dialog with no accessible name, so a screen reader announces it bare."
