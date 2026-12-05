@@ -38,7 +38,7 @@ def f0_of(
 ) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     peak = output.argmax(axis=1)
     bins = np.clip(np.arange(9) + peak[:, None] - 4, 0, output.shape[1] - 1)
-    near = np.take_along_axis(output, bins)
+    near = np.take_along_axis(output, bins, axis=1)
     total = near.sum(axis=1)
     cent = (cents[bins] * near).sum(axis=1) / np.maximum(
         total, np.finfo(np.float32).tiny

@@ -115,6 +115,29 @@ DJ_IN_LEVEL = Constant(
     why="Before the swap, the next track rises only to this, as on the fader of a DJ:"
     " masters already reach the ceiling, and two at full summed to twice it.",
 )
+USUAL_BEATS = Constant(
+    30, "beats", why="The usual peak is taken on the beats from 2 back to under this."
+)
+HIT_DB = Constant(
+    6.0, "dB", why="A DJ cuts on the last hit that peaks this close to the usual one."
+)
+HIT_BEATS = Constant(
+    8, "beats", why="Two bars back at most: an earlier hit is not the end of the track."
+)
+HIT_DROP_BEATS = Constant(
+    2, "beats", why="Nor further than this before the drop, where the body ends."
+)
+CUT_LEAD_MAX_S = Constant(
+    0.35, "s", why="More of the next before its first beat would play over the cut."
+)
+CUT_RAMP_S = Constant(0.01, "s", why="The track on air closes this fast, no click.")
+CUT_BEFORE_S = Constant(
+    0.005, "s", why="It is closed this long before the hit the next one lands on."
+)
+ECHO_IN_S = Constant(0.005, "s", why="Each echo comes in full but for a click.")
+ECHO_REPEATS = Constant(6, "times", why="Chosen by ear: the echo dies under the next.")
+ECHO_LEVEL = Constant(0.6, "ratio", why="The first echo stays under the next track.")
+ECHO_FALL = Constant(0.5, "ratio", why="Each echo this much of the one before it.")
 JOURNAL_DAYS = Constant(
     7,
     "days",

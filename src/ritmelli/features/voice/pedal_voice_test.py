@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 
 from ritmelli.features.voice.pedal_voice import PedalVoice
@@ -6,9 +5,9 @@ from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.ports.voice_changer.effects import StartVoiceChanger, StopVoiceChanger
 from ritmelli.storage.effects import SaveSettings
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = PedalVoice(**json.loads(json.dumps(PedalVoice.EXAMPLE)))
+SENT = sent(PedalVoice)
 VOICES = ("deep", "high")
 STOP = StopVoiceChanger(lane="voice.changer")
 

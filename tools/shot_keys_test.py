@@ -33,9 +33,12 @@ def styled(*args: str) -> str:
 
 
 def keyed(key: str, code: str, number: int) -> list[Asked]:
-    said = {"key": key, "code": code, "windowsVirtualKeyCode": number}
     return [
-        ("Input.dispatchKeyEvent", {"type": kind} | said, "s")
+        (
+            "Input.dispatchKeyEvent",
+            {"type": kind, "key": key, "code": code, "windowsVirtualKeyCode": number},
+            "s",
+        )
         for kind in ("keyDown", "keyUp")
     ]
 
