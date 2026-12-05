@@ -69,8 +69,13 @@ def test_similar_tracks_come_from_a_one_shot_child_after_the_executor_returns(
     run.find_similar(effect, events.append)
     assert events == []
     [(name, request, timeout, _, done)] = onced
-    window = {"count": 50, "shortest": 60.0, "longest": 600.0}
-    sent = {"op": "similar", "target": "abcdefghijk"} | window
+    sent = {
+        "op": "similar",
+        "target": "abcdefghijk",
+        "count": 50,
+        "shortest": 60.0,
+        "longest": 600.0,
+    }
     assert (name, request, timeout) == ("planted", sent, 30.0)
     done([{"hit": SENT, "kind": "song"}])
     assert events == [SimilarFound(effect, (Similar(HIT, "song"),))]

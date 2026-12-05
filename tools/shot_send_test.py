@@ -30,10 +30,10 @@ def test_send_posts_the_command_with_its_body_to_the_port_of_its_role(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(shot_test, "MOCK", SERVED)
-    flat = {FITS: {"width": 390, "height": 844, "past": ""}}
+    flat = {READY: True, FITS: {"width": 390, "height": 844, "past": ""}}
     steps = ["--send", "phone", "volume", '{"level": 0.5}', "--offline"]
     argv = options(tmp_path, "390x844") + steps
-    code, _, _ = shoot(monkeypatch, {READY: True} | flat, argv, None)
+    code, _, _ = shoot(monkeypatch, flat, argv, None)
     assert (code, capsys.readouterr().out) == (0, SAID)
     posted = (tmp_path / "seed.json.sent").read_text("utf-8")
     assert posted == '/api/command/volume {"level": 0.5}\n'
