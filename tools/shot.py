@@ -51,8 +51,8 @@ WAIT = "new Promise((done) => setTimeout(done, {}))"
 LOADED = "() => document.body?.dataset.ready === '1'"
 SEEN = """(selector, text) => {
   const element = document.querySelector(selector);
-  const shown = (each) => each.checkVisibility({ visibilityProperty: true }) || [...each.children].some(shown);
-  return element?.textContent.includes(text) && (!text || shown(element.closest("select") ?? element));
+  const shown = (each) => each.textContent.includes(text) && each.checkVisibility({ visibilityProperty: true });
+  return element?.textContent.includes(text) && (!text || [element.closest("select") ?? element, ...element.children].some(shown));
 }"""
 CENTER = """(selector) => {
   const element = document.querySelector(selector);

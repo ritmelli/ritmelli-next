@@ -48,12 +48,13 @@ DOM = """const element = (localName, id, textContent, shown, box, select = null,
   getBoundingClientRect: () => box,
   closest: () => select,
 });
-const list = element("select", "", "", true);
+const list = element("select", "", "Windows default (Usb mic)Line in", true);
 const found = {
   "#pairing .code": element("p", "", "123456", false),
   "#devices .mic option": element("option", "", "Windows default (Usb mic)", false, null, list),
-  "#search": element("div", "search", "One", false, null, null, [element("ul", "", "", false), element("form", "", "", true)]),
+  "#search": element("div", "search", "One", false, null, null, [element("div", "", "One", false), element("form", "", "", true)]),
   "#stage #effects": element("div", "effects", "Echo", "invisible", null, null, [element("button", "", "Echo", "invisible")]),
+  "#effects": element("div", "effects", "Echo", false, null, null, [element("div", "", "Echo", true)]),
 };
 const dialog = ([id, left, top, right, bottom]) => element("dialog", id, "", true, { left, top, right, bottom });
 let layer = [];
@@ -232,6 +233,7 @@ def test_a_text_on_a_hidden_element_and_an_open_dialog_past_the_screen_fail(
         ("#devices .mic option", "Line in"),
         ("#search", "One"),
         ("#stage #effects", "Echo"),
+        ("#effects", "Echo"),
     ]
     layers = [
         [["edge", -1, -1, 391, 845]],
@@ -247,7 +249,7 @@ def test_a_text_on_a_hidden_element_and_an_open_dialog_past_the_screen_fail(
     *found, bottom = [json.loads(line) for line in ran.stdout.splitlines()]
     page = {"width": 390, "height": 844, "past": ""}
     tops = ["", "dialog#left", "dialog#top", "dialog"]
-    shown = [False, True, True, False, True, False]
+    shown = [False, True, True, False, False, False, True]
     assert found == [*shown, *(page | {"top": top} for top in tops)]
     assert [shot.fit(bottom, 390, 844), shot.fit(bottom, 1366, 900)] == [False, False]
     said = "FAIL fits {}: dialog#bottom goes past the screen\n"
