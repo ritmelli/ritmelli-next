@@ -22,7 +22,7 @@ def joined(body: list[ast.stmt]) -> list[int]:
         for each in (n for value in values for n in ast.walk(value)):
             match each:
                 case ast.BinOp(left=ast.Dict(), right=ast.Name(id=name)):
-                    if literals.get(name) is ast.Dict and reads[name] == 1:
+                    if name in literals and reads[name] == 1:
                         lines.append(each.lineno)
                 case _:
                     pass

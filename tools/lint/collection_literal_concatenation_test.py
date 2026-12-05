@@ -38,7 +38,6 @@ def request(target: str) -> Mapping[str, Any]:
 ANOTHER_TYPE = """\
 items = [1]
 items += (2,)
-paths = {"voice_engine": voice / "engine", "voice": voice, "layout": layout}
 asked = json.dumps({"speaker_hz": None} | {k: str(v) for k, v in paths.items()})
 window = {"shortest": 60.0, "longest": 600.0}
 sent = {k: str(v) for k, v in effect.items()} | window
@@ -70,6 +69,10 @@ finally:
 one: dict[str, Json] = {"id": "fixture0001", "hash": "1" * 64, "nome": "One"}
 one |= {"desde": "2026-01-02T03:04:05", "visto": "2026-01-03T04:05:06"}
 devices = [{"name": name} | {"max_input_channels": ins} for name, ins in devices]
+said = {"key": "a"}
+keyed = [
+    {"type": kind} | said for kind in ("keyDown", "keyUp")
+]
 """
 
 
@@ -93,4 +96,4 @@ def test_a_name_used_again_or_bound_in_another_block_passes() -> None:
 
 
 def test_a_dict_an_annotated_binding_or_a_join_in_any_block_is_flagged() -> None:
-    assert flagged(DICT_ANNOTATED_OR_IN_A_BLOCK) == [4, 9, 11, 12]
+    assert flagged(DICT_ANNOTATED_OR_IN_A_BLOCK) == [4, 9, 11, 12, 15]
