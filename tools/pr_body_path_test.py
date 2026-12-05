@@ -1,8 +1,12 @@
+import re
+from pathlib import Path
+
 import pr_body
 
 TOP = "Kind: core\nType 3: the owner's triage picked a lint rule.\n\n## Proof\n\n"
 REVIEW = "\n\n## Review\n\nRound 1 on `1234567`: one reviewer.\nNo open findings.\n"
-SAID = "line {}: a local path of a PC, see docs/CONTRIBUTING.md:141"
+SAID = 'line {}: a local path of a PC, see "Never in the body" in docs/CONTRIBUTING.md'
+GUIDE = Path(__file__).parents[1] / "docs" / "CONTRIBUTING.md"
 
 
 def test_each_path_of_a_pc_fails_on_its_line() -> None:
@@ -21,3 +25,8 @@ def test_the_forms_a_body_uses_pass() -> None:
         "`python mutate.py HEAD~1`.",
     )
     assert pr_body.broken(TOP + "\n".join(proof) + REVIEW, 1) == []
+
+
+def test_the_message_cites_a_phrase_the_guide_has() -> None:
+    cited = re.search(r'see "(.+)" in docs/CONTRIBUTING\.md$', pr_body.ON_A_PC)
+    assert cited and cited[1] in GUIDE.read_text("utf-8")
