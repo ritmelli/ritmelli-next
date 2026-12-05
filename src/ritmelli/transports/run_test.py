@@ -72,7 +72,7 @@ def quiet(monkeypatch: pytest.MonkeyPatch, happened: list[object], /) -> Quiet:
     fake = Quiet()
 
     def started(post: Emit, setup: SoundSetup, /) -> Callable[[], None]:
-        audio.attach(fake, post)
+        audio.attach(fake, post, fake.measure)
         fake.setups.append(setup)
         happened.append("sound started")
         return partial(happened.append, "sound stopped")

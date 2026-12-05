@@ -64,7 +64,7 @@ def unattached(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def wired() -> tuple[Wired, list[Event]]:
     sound, posted = Wired(), list[Event]()
-    run.attach(sound, posted.append)
+    run.attach(sound, posted.append, lambda _stream, _done: lambda: None)
     return sound, posted
 
 

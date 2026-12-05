@@ -63,6 +63,17 @@ from ritmelli.kernel import ROLES
 @atexit.register
 def restore() -> None: ...
 """,
+    "src/ritmelli/kernel/reply.py": "from . import ROLES\n",
+    "src/ritmelli/storage/legacy/album_tracks.py": 'NAME = "versoes_audio.json"\n',
+    "src/ritmelli/storage/album_tracks/run.py": """\
+from ritmelli.storage.legacy import album_tracks as legacy
+
+disk.read(here / legacy.NAME)
+""",
+    "src/ritmelli/audio/voice_changer/converter_test.py": """\
+LINE = np.zeros(360, np.float32)
+LINE[176:185] = [0.05, 0.1, 0.2, 0.6, 1.0, 0.6, 0.2, 0.1, 0.05]
+""",
     "typings/sounddevice.pyi": "def __getattr__(name: str) -> Any: ...\n",
 }
 
@@ -93,7 +104,7 @@ def test_the_reader_a_later_commit_added_passes(pr: str, tmp_path: Path) -> None
     assert flagged(tmp_path, {where: text, reader: read}) == []
 
 
-def test_a_read_in_the_same_file_or_of_a_package_and_what_it_skips_pass(
+def test_a_read_in_the_same_file_of_a_package_or_through_an_alias_and_what_it_skips_pass(
     tmp_path: Path,
 ) -> None:
     assert flagged(tmp_path, NOT_CHECKED) == []
