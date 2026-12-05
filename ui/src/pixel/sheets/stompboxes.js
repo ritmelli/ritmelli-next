@@ -8,6 +8,9 @@
  * canvases where the desk has no room for them, and elsewhere makes the button transparent once the canvas has
  * data-drawn. The sheet reads the name from the text of the button, lit from its aria-pressed, and the enamel and the
  * icon from the look of its effect in effects(). An icon with no drawing here gets the generic one.
+ * The sheet writes a name, a voice or the text of the display only when its letters hold each letter of it, and gives
+ * the button, the voice or the display data-drawn when it writes it, so the piece.css shows the real text of one it
+ * did not write.
  * Every stompbox but the voice changer pedal is ROWS rows high, the 222 px of the stompbox of v0.7.0 with its icon and
  * its footswitch: the sheet puts them in --rows, and where the canvas shows, the piece.css sets the minimum height from
  * them. The icon, the name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0
@@ -787,6 +790,7 @@ function nameplate(brush, placed, plate) {
 }
 
 /**
+ * @param {HTMLButtonElement} button
  * @param {string} name
  * @param {Tone} enamel
  * @param {Drawing} icon
@@ -795,14 +799,14 @@ function nameplate(brush, placed, plate) {
  * @param {Footswitch} foot
  * @returns {Sheet}
  */
-function stompbox(name, enamel, icon, on, seed, foot) {
+function stompbox(button, name, enamel, icon, on, seed, foot) {
   return (brush) => {
     const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2);
     const box = iconBox(icon.rows[0].length, icon.rows.length, width, ICON_TOP, ICON_BOTTOM);
     body(brush, width, height, enamel, seed, box, false);
     for (const [x, y] of [[3, 3], [width - 6, 3], [3, height - 10], [width - 6, height - 10]]) screw(brush, x, y);
     drawAt(brush, icon, box[0], box[1]);
-    const shown = lines(name, width - 7);
+    const shown = lines(name, width - 7), written = covers(shown.join(" "), LETTERS);
     const placed = shown.map((text, k) => {
       /** @type {Line} */
       const line = [text, Math.round(width / 2 - widthOf(text, NAMES) / 2), NAME_TOP[shown.length] + k * PITCH[shown.length]];
@@ -810,7 +814,8 @@ function stompbox(name, enamel, icon, on, seed, foot) {
     });
     const near = around(placed);
     led(brush, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`));
-    nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
+    button.toggleAttribute("data-drawn", written);
+    if (written) nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
     Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
     foot.draw();
   };
@@ -850,6 +855,8 @@ function outlined(brush, [text, x0, top], color, plate) {
  * glass. The check of READY comes 4 cells after the text. LISTENING is in the letters of the names, with the blocks of
  * its bar after it: 3 x 5 cells, 3 cells after the text and 1 apart, the lit ones amber and the others hollow; or, when
  * the word leaves no room for those, 2 x 5, 2 cells after it, the others filled in a darker amber.
+ * A text with a letter the letters of the names lack gets only the glass: no text, no blocks and no check.
+ * Gives back whether it wrote the text.
  * @param {Brush} brush
  * @param {number} x0
  * @param {number} y0
@@ -887,6 +894,7 @@ function display(brush, x0, y0, shown, on, enamel) {
     else if (fits(LCD, 0)) face = LCD;
     extra = tail(face);
   }
+  if (!covers(text, face.glyphs)) return false;
   const width = widthOf(text, face), x = Math.max(from, Math.round(x0 + (w - width - extra) / 2));
   const top = y0 + 2 + Math.floor((h - 4 - face.cap) / 2);
   for (const [cx, cy] of cellsOf(text, x, top, face)) if (cx >= from && cx < to) dot(brush, cx, cy, color);
@@ -900,15 +908,16 @@ function display(brush, x0, y0, shown, on, enamel) {
       }
     }
   }
-  if (!check) return;
-  CHECK[face.cap].forEach((row, j) => {
+  if (check) CHECK[face.cap].forEach((row, j) => {
     for (let i = 0; i < row.length; i++) if (row[i] === "#") dot(brush, x + width + 4 + i, top + 1 + j, color);
   });
+  return true;
 }
 
 /**
  * The voice changer pedal: the framed body, the screws, the LED, its name, the display and the voices, and the head
  * with the two faces and the footswitch put in place.
+ * @param {HTMLButtonElement} button
  * @param {string} name
  * @param {Tone} enamel
  * @param {boolean} on
@@ -918,9 +927,10 @@ function display(brush, x0, y0, shown, on, enamel) {
  * @param {Faces} faces
  * @returns {Sheet}
  */
-function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
+function voiceChanger(button, name, enamel, on, seed, shown, foot, faces) {
   return (brush) => {
     const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2), left = middle - 4;
+    const pedal = /** @type {HTMLElement} */ (button.parentElement), voices = pedal.querySelectorAll("[data-voice]");
     const rows = TWO_FACES.rows;
     const box = iconBox(Math.ceil(rows[0].length / CELL), Math.ceil(rows.length / CELL), width, FACES_TOP, FACES_BOTTOM);
     body(brush, width, height, enamel, seed, box, true);
@@ -933,12 +943,15 @@ function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
     });
     const near = around(voiceLines);
     led(brush, left, PEDAL_LED_TOP, on, (x, y) => near.has(`${x},${y}`));
-    const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.toUpperCase();
-    nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
-    display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
+    const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.toUpperCase(), titled = covers(title, LETTERS);
+    button.toggleAttribute("data-drawn", titled);
+    if (titled) nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
+    const lit = display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
+    /** @type {HTMLElement} */ (pedal.querySelector(".display")).toggleAttribute("data-drawn", lit);
     voiceLines.forEach((line, k) => {
-      const [voice, chosen] = shown.voices[k];
-      outlined(brush, line, chosen ? CREAM : rgbOf(mix(enamel, CREAM_TONE, MAUVE)), plate);
+      const [voice, chosen] = shown.voices[k], written = covers(line[0], LETTERS);
+      voices[k].toggleAttribute("data-drawn", written);
+      if (written) outlined(brush, line, chosen ? CREAM : rgbOf(mix(enamel, CREAM_TONE, MAUVE)), plate);
       if (voice !== shown.hovered) return;
       const x0 = line[1] - 3, y0 = VOICE_TOP - 3, x1 = line[1] + widthOf(line[0], NAMES) + 2, y1 = VOICE_TOP + CAP + 2;
       for (let y = y0; y <= y1; y++) {
@@ -1074,12 +1087,12 @@ export function dress(root, effects) {
       if (shown) {
         const faces = facesOf.get(button) ?? twoFaces();
         facesOf.set(button, faces);
-        paint(button, voiceChanger(name, enamel, on, seedOf(button.value), shown, foot, faces));
+        paint(button, voiceChanger(button, name, enamel, on, seedOf(button.value), shown, foot, faces));
         if (faces.canvas.parentElement !== button) button.append(faces.canvas);
       } else {
         button.style.setProperty("--rows", String(ROWS));
         const icon = Object.hasOwn(ICONS, look.icon) ? ICONS[look.icon] : GENERIC;
-        paint(button, stompbox(name, enamel, icon, on, seedOf(button.value), foot));
+        paint(button, stompbox(button, name, enamel, icon, on, seedOf(button.value), foot));
       }
       if (foot.canvas.parentElement !== button) button.append(foot.canvas);
     }
