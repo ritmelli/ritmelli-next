@@ -8,21 +8,32 @@
  * canvases where the desk has no room for them, and elsewhere makes the button transparent once the canvas has
  * data-drawn. The sheet reads the name from the text of the button, lit from its aria-pressed, and the enamel and the
  * icon from the look of its effect in effects(). An icon with no drawing here gets the generic one.
- * Every stompbox is ROWS rows high, the 222 px of the stompbox of v0.7.0 with its icon and its footswitch: the sheet
- * puts them in --rows, and where the canvas shows, the piece.css sets the minimum height from them. The icon, the
- * name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0 fell below its 222
- * px, so here the wall and the lower screws sit two rows higher. A taller stompbox has more enamel under the footswitch.
+ * Every stompbox but the voice changer pedal is ROWS rows high, the 222 px of the stompbox of v0.7.0 with its icon and
+ * its footswitch: the sheet puts them in --rows, and where the canvas shows, the piece.css sets the minimum height from
+ * them. The icon, the name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0
+ * fell below its 222 px, so here the wall and the lower screws sit two rows higher. A taller stompbox has more enamel
+ * under the footswitch.
  * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, one pixel to
  * a CSS px, after the canvas of the stompbox in the button. The sheet puts it under the LED and paints it each time the
  * engine paints the stompbox, so it moves with the cells and comes back when the browser gives the canvases back blank.
  * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
- * The voice changer pedal and an effect with no look keep their button as it is.
- * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off or the list of effects
- * changes.
+ * The voice changer pedal fills the box the piece.css gives it, as in v0.7.0, with the same wall, screws, LED and
+ * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
+ * stompboxes. Its enamel sits in a gold frame of FRAME cells. Over it go the head with the two faces, a canvas of its
+ * own in the grid of 1 px, as the footswitch; its name on one line; the dark glass of the display, lit amber while the
+ * pedal is on, with what the display of the piece shows (see display()); and under it the names of its first two
+ * voices, with the LED between them. The chosen voice is in cream and the other in mauve, and the one under the mouse
+ * has an amber frame. Its display and its voices stay over the art, transparent, with the click, and a voice with the
+ * keyboard focus has the focus ring of the page. SAY SOMETHING blinks every BLINK_MS while the page shows, and stays lit
+ * with reduced motion.
+ * An effect with no look keeps its button as it is.
+ * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off, the list of effects changes,
+ * or what the pedal shows changes.
  * The canvas holds no cell past the button, so a stompbox leaves its last column and its last two rows to its shadow.
  */
 
 import { CELL, OUTLINE, dot, paint, rgb } from "../engine.js";
+import { covers } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
 /** @import { VoiceVoiceEffectOption } from "../../contract.js" */
@@ -30,16 +41,41 @@ import { CELL, OUTLINE, dot, paint, rgb } from "../engine.js";
 /** @typedef {[text: string, x: number, top: number]} Line */
 /** @typedef {[x: number, y: number, width: number, height: number]} Box */
 /**
+ * Letters: each one rows of # and dots, cap rows high; an accented capital has ACCENT rows more over it.
+ * @typedef {{glyphs: Readonly<Record<string, readonly string[]>>, cap: number}} Face
+ */
+/**
+ * What the voice changer pedal shows: the step and the text of the display of the piece, the marks of its bar and the
+ * lit ones, and out while SAY SOMETHING blinks off; its voices in order, each with whether it is chosen; and the voice
+ * under the mouse.
+ * @typedef {{step: string, text: string, marks: number, lit: number, out: boolean, voices: [voice: string,
+ *   chosen: boolean][], hovered: string}} Shown
+ */
+/**
  * A drawing in pixels: each letter of a row is the color of the palette at its place in the alphabet, a for the
  * first, and a dot is no color.
  * @typedef {{palette: readonly string[], rows: readonly string[]}} Drawing
  */
 /** @typedef {ReturnType<typeof footswitch>} Footswitch */
+/** @typedef {ReturnType<typeof twoFaces>} Faces */
 
 const PEDAL = "voice-changer";
 const ROWS = 111;
 const ICON_TOP = 7;
 const ICON_BOTTOM = 40;
+const FACES_TOP = 8;
+const FACES_BOTTOM = 39;
+const TITLE_TOP = 47;
+const DISPLAY_TOP = 58;
+const DISPLAY_WIDTH = 60;
+const DISPLAY_HEIGHT = 16;
+const PEDAL_LED_TOP = 79;
+const VOICE_TOP = 80;
+const PEDAL_FOOT_TOP = 93;
+const FRAME = 3;
+const BLINK_MS = 520;
+/** The share of cream in the enamel, for the mauve of the voice not chosen. */
+const MAUVE = 0.55;
 /** @type {Readonly<Record<number, number>>} */
 const NAME_TOP = { 1: 51, 2: 46, 3: 41 };
 const LED_TOP = 70;
@@ -52,8 +88,20 @@ const ACCENT = 3;
 /** @type {Readonly<Record<number, number>>} */
 const PITCH = { 1: 0, 2: 13, 3: 9 };
 const OUTLINE_TONE = [26, 11, 4];
-const CREAM = rgb(248, 236, 208);
+const CREAM_TONE = [248, 236, 208];
+const CREAM = rgbOf(CREAM_TONE);
 const FELT_SHADOW = rgb(12, 5, 2, 128);
+/** The gold frame of the pedal, from its outer cell in: lit on the top and the left, else in shadow. */
+const GOLD_LIGHT = [rgb(255, 240, 154), rgb(242, 193, 74), rgb(181, 132, 31)];
+const GOLD_SHADOW = [rgb(128, 92, 22), rgb(181, 132, 31), rgb(242, 193, 74)];
+const GLASS = rgb(26, 13, 5);
+const GLASS_EDGE = rgb(6, 3, 1);
+const GLASS_LIT = rgb(67, 28, 8);
+const AMBER = rgb(255, 178, 46);
+const AMBER_OFF = rgb(150, 88, 30);
+const AMBER_EMPTY = rgb(110, 58, 18);
+/** The light that the rim of the recess under the display mixes into the enamel. */
+const RECESS = [255, 240, 220];
 const SCREW = ["abc", "bxd", "cdd"];
 /** @type {Readonly<Record<string, number>>} */
 const BRASS = {
@@ -74,7 +122,8 @@ const LED_ON = {
 };
 const LED_OFF = [rgb(150, 104, 96), rgb(84, 26, 22), rgb(64, 18, 15), rgb(42, 11, 9), rgb(104, 44, 38)];
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const FOOT_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
+const FINE_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
  * The icon of each look, by its name, centered on the rows from ICON_TOP to ICON_BOTTOM, or from ICON_TOP down when it
@@ -97,6 +146,11 @@ const ICONS = {
 };
 /** @type {Drawing} */
 const GENERIC = { palette: ["#1A0B04", "#CFB884", "#F4ECBC"], rows: ["...........aaa...........", "..........accba..........", "..........accba..........", "..........accba..........", "..........accba..........", "..........accba..........", "......aaa.accba..........", ".....accbaaccba..........", ".....accbaaccba.aaa......", ".....accbaaccbaaccba.....", ".....accbaaccbaaccba.....", ".....accbaaccbaaccba.....", ".aaa.accbaaccbaaccba.....", "accbaaccbaaccbaaccba.....", "accbaaccbaaccbaaccba.aaa.", "accbaaccbaaccbaaccbaaccba", "accbaaccbaaccbaaccbaaccba", "accbaaccbaaccbaaccbaaccba", "accbaaccbaaccbaaccbaaccba", "accbaaccbaaccbaaccbaaccba", "accbaaccbaaccbaaccbaaccba", "abbbaabbbaabbbaabbbaabbba", ".aaa..aaa..aaa..aaa..aaa."] };
+/**
+ * The head with the two faces of the voice changer pedal, in the grid of 1 px, over the cells of its box.
+ * @type {Drawing}
+ */
+const TWO_FACES = { palette: ["#1A0B04", "#51203E", "#7E3B4A", "#A65A34", "#C8987A", "#E2CB9C", "#E39A50", "#E8C69C", "#F7DCB6", "#F8D44A", "#FAD087", "#FFF6C4"], rows: ["............................aaaaaaaaaaa..........................................", ".........................aaakkkkkkkkkkkaaaa......................................", ".......................aaggkbbgggggggggkkkkaa........aa..........................", "......................aggbbbbbbbbbbbbbbggbbkgaa.....akka.........................", "....................aagbbbbbbbbbbbbbbbbbbbbbbgga...akkgga........................", "...................aggbbbbbbbbbbbbbbbbbbbbbbbbbga..agggda........................", "..................agbbbbbbbbbbbbbbbbbbbbbbbbbbbbga..agda.........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbbbkbkga..aa..........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbkkgkgba..............................", "................agbbbbbbbbbbbbbbbbbbbbbbbbkkggagaba..............................", "...............agbbbbbbbbbbbbbbbbbbbbbbkkkggaaaaha...............................", "...............agbbbbbbbbbbbbbbbbbbbbkkgggaaaaiiha...............................", "...............agbbbbbbbbbbbbbbbbbbbkggaaaaaiiiiha...............................", "..............agbbbbbbbbbbbbbbbbbbkkgaaaaaiiiiiiha...............................", "......cc......agbbbbbbbbbbbbbbbbkkggaaaiiiiiiiiiha...............................", "..............agbbbbbbbbbbbbbbkkggaaaiiiiiiiiiiiha...................aaa.........", "...........cc.agbbbbbbbbbbbbkkggaaaaiiiiiiiiiiiiiha.................alffa........", "...........c..agbbbbbbbbbbbkggaaaaiiiiiiiiiiiiiiiha.................allffa.......", "...........c..abbbbbbbbbbbkgaaaaiiiiiiiiiiiiiiiiiha.................alllfa.......", "...........c..abbbbbbbbbbkgaaaiiiiiiiiiiiiiiiiiiiha..................alllfa......", "..........c....abbbbbbbbdgaaiiiiiiiiiiiiieeeeiiiiha...................alllfa.....", "..........c....abbbbbbbddaaiiiiiiiiiiiiieiiiiiiiiha.............aa.....alllfa....", "..........c.....abbbbbddaaiiiiiiiiiiiiaiiiiiiiiiiha............alfa.....allfa....", "..........c......abbbddaaiiiiiiiiiiiiiiaaaaaaiiiiiha..........alllfa....alllfa...", "..........c......abbbdaiiiiiiiiiiiiiiiiialaaaaiiiiha...........alllfa....allfa...", ".jj.......c.......abaaiiiiiiiiiiiiiiiiiiiaaaiiiiiiha............alllfa....allfa..", ".jj.......c........aiiiiiiiiiiiiiiiiiiiiiieeiiiiiiiha............allfa....allfa..", ".........c.........aiiiiiaiiiiiiiiiiiiiiiiiiiiiiiiiha.....aaa....alllfa...alllfa.", ".........c........aaaaaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa.", ".j.......c.......aaaaalaiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...alllfa....allfa...allfa.", "jjjccccccc.......aiiaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa", ".j.......c......aiiieeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha....allfa...allla....allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieeha....allfa....allfa...allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihaa......allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieea..........alla....alla....alla", ".j........c...aheeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........alla....alla....alla", "jjj.......c....aaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", ".j........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "..........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "...........c....aeeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", ".jj........c....ahiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allfa....allfa...allfa", ".jj........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiihhha..........allfa...allla....allfa", "...........c....aiiiiiiiiiiiiiiiiiiiiiiihhhhhaaa..........allfa....allfa....allfa", "...........c....aiiiiiiiiiiiiiiiiiieeeeeaaaaa............alllfa....allfa...allfa.", "...jj.......c...aiiiiiiiiiiiiiiiiiiieeaa................alllfa....allfa....allfa.", "...jj.......c...ahiiiiiiiiiiiiiiiiiiiha.................allfa....alllfa...alllfa.", ".............c...ahhhhiiiiiiiiiiiiiiiha..................aaa.....allfa....allfa..", ".............c....aaaaeeeeeeiiiiiiiiiha.........................alllfa....allfa..", ".....jj.......c.......aeeehhiiiiiiiiiha........................alllfa....allfa...", ".....jj.......cc.......ahhhhiiiiiiiiiha.......................alllfa....alllfa...", "........j......c.......aiiiiiiiiiiiiiha.......................allfa.....allfa....", ".......jjj......c......aiiiiiiiiiiiiiiha......................alfa.....alllfa....", "........j..j.....c.....aiiiiiiiiiiiiiiha.......................aa.....alllfa.....", "..........jjj.jj.......aiiiiiiiiiiiiiiha.............................alllfa......", "...........j..jj.......aiiiiiiiiiiiiiiiha...........................alllfa.......", "......................aiiiiiiiiiiiiiiiiiha.........................alllffa.......", "......................aiiiiiiiiiiiiiiiiiiha.......................alllffa........", "......................aiiiiiiiiiiiiiiiiiiiia......................allffa.........", ".......................aaaaaaaaaaaaaaaaaaaa.......................alfaa..........", "...................................................................aa............"] };
 
 /**
  * The footswitch of v0.7.0, 36 px a side in the grid of 1 px, released and pressed: the hex nut, the ring of its hole,
@@ -249,8 +303,132 @@ const LETTERS = {
   "Ç": [".##", "#..", "#..", "#..", "#..", "#..", ".##", ".#.", "#.."],
 };
 
+/**
+ * The LCD letters of the display, 9 cells high, capitals with no accent: 4 cells wide, M, W, T, V, X and Y 5, I 1; a
+ * space 2.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const LCD_GLYPHS = {
+  A: [".##.", "#..#", "#..#", "#..#", "####", "#..#", "#..#", "#..#", "#..#"],
+  B: ["###.", "#..#", "#..#", "#..#", "###.", "#..#", "#..#", "#..#", "###."],
+  C: [".###", "#...", "#...", "#...", "#...", "#...", "#...", "#...", ".###"],
+  D: ["###.", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", "###."],
+  E: ["####", "#...", "#...", "#...", "###.", "#...", "#...", "#...", "####"],
+  F: ["####", "#...", "#...", "#...", "###.", "#...", "#...", "#...", "#..."],
+  G: [".###", "#...", "#...", "#...", "#.##", "#..#", "#..#", "#..#", ".###"],
+  H: ["#..#", "#..#", "#..#", "#..#", "####", "#..#", "#..#", "#..#", "#..#"],
+  I: ["#", "#", "#", "#", "#", "#", "#", "#", "#"],
+  J: ["...#", "...#", "...#", "...#", "...#", "...#", "#..#", "#..#", ".##."],
+  K: ["#..#", "#..#", "#.#.", "#.#.", "##..", "#.#.", "#.#.", "#..#", "#..#"],
+  L: ["#...", "#...", "#...", "#...", "#...", "#...", "#...", "#...", "####"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#", "#...#", "#...#"],
+  N: ["#..#", "#..#", "##.#", "##.#", "#.##", "#.##", "#..#", "#..#", "#..#"],
+  O: [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."],
+  P: ["###.", "#..#", "#..#", "#..#", "###.", "#...", "#...", "#...", "#..."],
+  Q: [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", "#.##", "#..#", ".###"],
+  R: ["###.", "#..#", "#..#", "#..#", "###.", "#.#.", "#..#", "#..#", "#..#"],
+  S: [".###", "#...", "#...", "#...", ".##.", "...#", "...#", "...#", "###."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  U: ["#..#", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."],
+  V: ["#...#", "#...#", "#...#", "#...#", ".#.#.", ".#.#.", ".#.#.", "..#..", "..#.."],
+  W: ["#...#", "#...#", "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+  X: ["#...#", "#...#", ".#.#.", ".#.#.", "..#..", ".#.#.", ".#.#.", "#...#", "#...#"],
+  Y: ["#...#", "#...#", ".#.#.", ".#.#.", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  Z: ["####", "...#", "...#", "..#.", ".##.", ".#..", "#...", "#...", "####"],
+  " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
+};
+
+/**
+ * The LCD letters of a voice on the display: 6 cells wide, M, W, T, V, X and Y 7, I 1; a space 2, a thin space 1.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const VOICE_GLYPHS = {
+  A: [".####.", "#....#", "#....#", "#....#", "######", "#....#", "#....#", "#....#", "#....#"],
+  B: ["#####.", "#....#", "#....#", "#....#", "#####.", "#....#", "#....#", "#....#", "#####."],
+  C: [".#####", "#.....", "#.....", "#.....", "#.....", "#.....", "#.....", "#.....", ".#####"],
+  D: ["#####.", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#####."],
+  E: ["######", "#.....", "#.....", "#.....", "#####.", "#.....", "#.....", "#.....", "######"],
+  F: ["######", "#.....", "#.....", "#.....", "#####.", "#.....", "#.....", "#.....", "#....."],
+  G: [".#####", "#.....", "#.....", "#.....", "#..###", "#....#", "#....#", "#....#", ".#####"],
+  H: ["#....#", "#....#", "#....#", "#....#", "######", "#....#", "#....#", "#....#", "#....#"],
+  I: ["#", "#", "#", "#", "#", "#", "#", "#", "#"],
+  J: [".....#", ".....#", ".....#", ".....#", ".....#", ".....#", "#....#", "#....#", ".####."],
+  K: ["#....#", "#...#.", "#..#..", "#.#...", "##....", "#.#...", "#..#..", "#...#.", "#....#"],
+  L: ["#.....", "#.....", "#.....", "#.....", "#.....", "#.....", "#.....", "#.....", "######"],
+  M: ["#.....#", "##...##", "#.#.#.#", "#..#..#", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#"],
+  N: ["#....#", "##...#", "#.#..#", "#.#..#", "#..#.#", "#..#.#", "#...##", "#....#", "#....#"],
+  O: [".####.", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", ".####."],
+  P: ["#####.", "#....#", "#....#", "#....#", "#####.", "#.....", "#.....", "#.....", "#....."],
+  Q: [".####.", "#....#", "#....#", "#....#", "#....#", "#....#", "#..#.#", "#...#.", ".###.#"],
+  R: ["#####.", "#....#", "#....#", "#....#", "#####.", "#..#..", "#...#.", "#....#", "#....#"],
+  S: [".#####", "#.....", "#.....", "#.....", ".####.", ".....#", ".....#", ".....#", "#####."],
+  T: ["#######", "...#...", "...#...", "...#...", "...#...", "...#...", "...#...", "...#...", "...#..."],
+  U: ["#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", "#....#", ".####."],
+  V: ["#.....#", "#.....#", "#.....#", ".#...#.", ".#...#.", "..#.#..", "..#.#..", "...#...", "...#..."],
+  W: ["#.....#", "#.....#", "#.....#", "#.....#", "#..#..#", "#..#..#", "#.#.#.#", "##...##", "#.....#"],
+  X: ["#.....#", ".#...#.", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", ".#...#.", "#.....#"],
+  Y: ["#.....#", ".#...#.", ".#...#.", "..#.#..", "...#...", "...#...", "...#...", "...#...", "...#..."],
+  Z: ["######", ".....#", "....#.", "....#.", "...#..", "..#...", ".#....", "#.....", "######"],
+  " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
+  "\u2009": [".", ".", ".", ".", ".", ".", ".", ".", "."],
+};
+
+/**
+ * The LCD letters of SAY SOMETHING and READY on the display: 5 cells wide, I 1; a space 2, a thin space 1.
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const STEP_GLYPHS = {
+  A: [".###.", "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#", "#...#"],
+  B: ["####.", "#...#", "#...#", "#...#", "####.", "#...#", "#...#", "#...#", "####."],
+  C: [".####", "#....", "#....", "#....", "#....", "#....", "#....", "#....", ".####"],
+  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+  E: ["#####", "#....", "#....", "#....", "####.", "#....", "#....", "#....", "#####"],
+  F: ["#####", "#....", "#....", "#....", "####.", "#....", "#....", "#....", "#...."],
+  G: [".####", "#....", "#....", "#....", "#..##", "#...#", "#...#", "#...#", ".####"],
+  H: ["#...#", "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#", "#...#"],
+  I: ["#", "#", "#", "#", "#", "#", "#", "#", "#"],
+  J: ["....#", "....#", "....#", "....#", "....#", "....#", "#...#", "#...#", ".###."],
+  K: ["#...#", "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#", "#...#"],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#", "#...#", "#...#"],
+  N: ["#...#", "##..#", "##..#", "#.#.#", "#.#.#", "#..##", "#..##", "#...#", "#...#"],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  P: ["####.", "#...#", "#...#", "#...#", "####.", "#....", "#....", "#....", "#...."],
+  Q: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", "#..##", "#...#", ".####"],
+  R: ["####.", "#...#", "#...#", "#...#", "####.", "#..#.", "#...#", "#...#", "#...#"],
+  S: [".####", "#....", "#....", "#....", ".###.", "....#", "....#", "....#", "####."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  V: ["#...#", "#...#", "#...#", "#...#", ".#.#.", ".#.#.", ".#.#.", "..#..", "..#.."],
+  W: ["#...#", "#...#", "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+  X: ["#...#", "#...#", ".#.#.", ".#.#.", "..#..", ".#.#.", ".#.#.", "#...#", "#...#"],
+  Y: ["#...#", "#...#", ".#.#.", ".#.#.", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  Z: ["#####", "....#", "....#", "...#.", "..#..", ".#...", "#....", "#....", "#####"],
+  " ": ["..", "..", "..", "..", "..", "..", "..", "..", ".."],
+  "\u2009": [".", ".", ".", ".", ".", ".", ".", ".", "."],
+};
+
+/** @type {Face} */
+const NAMES = { glyphs: LETTERS, cap: CAP };
+/** @type {Face} */
+const LCD = { glyphs: LCD_GLYPHS, cap: 9 };
+/** @type {Face} */
+const LCD_VOICE = { glyphs: VOICE_GLYPHS, cap: 9 };
+/** @type {Face} */
+const LCD_STEP = { glyphs: STEP_GLYPHS, cap: 9 };
+/**
+ * The check after READY, by the height of the letters it follows.
+ * @type {Readonly<Record<number, readonly string[]>>}
+ */
+const CHECK = {
+  7: [".....##", "....##.", "##.##..", ".###...", "..#...."],
+  9: [".......##", "......##.", ".....##..", "##..##...", ".####....", "..##....."],
+};
+
 /** @param {Tone} tone */
-const rgbOf = (tone) => rgb(tone[0], tone[1], tone[2]);
+function rgbOf(tone) {
+  return rgb(tone[0], tone[1], tone[2]);
+}
 
 /**
  * The color of #RRGGBB, or of #RRGGBBAA with its alpha.
@@ -318,37 +496,50 @@ function seedOf(id) {
   return Math.abs(h) % 97;
 }
 
-/** @param {string} letter */
-const glyph = (letter) => (Object.hasOwn(LETTERS, letter) ? LETTERS[letter] : LETTERS[" "]);
+/**
+ * @param {string} letter
+ * @param {Face} face
+ */
+const glyph = (letter, face) => (Object.hasOwn(face.glyphs, letter) ? face.glyphs[letter] : face.glyphs[" "]);
 
-/** @param {readonly string[]} rows */
-const accented = (rows) => rows.length - CAP === ACCENT;
+/**
+ * @param {readonly string[]} rows
+ * @param {Face} face
+ */
+const accented = (rows, face) => rows.length - face.cap === ACCENT;
 
-/** @param {string} letter */
-function advance(letter) {
-  const rows = glyph(letter), from = accented(rows) ? ACCENT : 0;
-  return Math.max(0, ...rows.slice(from, from + CAP).map((row) => row.lastIndexOf("#") + 1)) || rows[0].length;
+/**
+ * @param {string} letter
+ * @param {Face} face
+ */
+function advance(letter, face) {
+  const rows = glyph(letter, face), from = accented(rows, face) ? ACCENT : 0;
+  return Math.max(0, ...rows.slice(from, from + face.cap).map((row) => row.lastIndexOf("#") + 1)) || rows[0].length;
 }
 
-/** @param {string} text */
-const widthOf = (text) => Math.max(0, [...text].reduce((cells, letter) => cells + advance(letter) + 1, -1));
+/**
+ * @param {string} text
+ * @param {Face} face
+ */
+const widthOf = (text, face) => Math.max(0, [...text].reduce((cells, letter) => cells + advance(letter, face) + 1, -1));
 
 /**
  * The cells of a text whose capitals start at the row top.
  * @param {string} text
  * @param {number} x0
  * @param {number} top
+ * @param {Face} face
  */
-function cellsOf(text, x0, top) {
+function cellsOf(text, x0, top, face) {
   /** @type {[number, number][]} */
   const cells = [];
   let x = x0;
   for (const letter of text) {
-    const rows = glyph(letter), y0 = top - (accented(rows) ? ACCENT : 0);
+    const rows = glyph(letter, face), y0 = top - (accented(rows, face) ? ACCENT : 0);
     rows.forEach((row, j) => {
       for (let i = 0; i < row.length; i++) if (row[i] === "#") cells.push([x + i, y0 + j]);
     });
-    x += advance(letter) + 1;
+    x += advance(letter, face) + 1;
   }
   return cells;
 }
@@ -382,7 +573,7 @@ function lines(name, room) {
     let best = null;
     let widest = Infinity;
     for (const at of each) {
-      const parts = split(at), wide = Math.max(...parts.map(widthOf));
+      const parts = split(at), wide = Math.max(...parts.map((part) => widthOf(part, NAMES)));
       if (parts.every(Boolean) && wide <= room && wide < widest) [best, widest] = [parts, wide];
     }
     if (best) return best;
@@ -391,29 +582,34 @@ function lines(name, room) {
 }
 
 /**
- * The box of an icon: in the middle of the stompbox, centered on the rows from ICON_TOP to ICON_BOTTOM, or from ICON_TOP
+ * The box of an icon of w x h cells: in the middle of the stompbox, centered on the rows from top to bottom, or from top
  * down when it is taller.
- * @param {Drawing} icon
+ * @param {number} w
+ * @param {number} h
  * @param {number} width
+ * @param {number} top
+ * @param {number} bottom
  * @returns {Box}
  */
-function iconBox(icon, width) {
-  const w = icon.rows[0].length, h = icon.rows.length;
-  return [Math.round(width / 2 - w / 2), ICON_TOP + Math.max(0, Math.floor((ICON_BOTTOM - ICON_TOP - h) / 2)), w, h];
+function iconBox(w, h, width, top, bottom) {
+  return [Math.round(width / 2 - w / 2), top + Math.max(0, Math.floor((bottom - top - h) / 2)), w, h];
 }
 
 /**
  * The enamel with its corners cut in a stair of three cells, the outline, the light on the top and the left edges and
  * the dark on the others, the wall at the foot, and the shadow on the felt, one cell to the right and two below. The
  * enamel has no speckle in the box `smooth` and the cell around it, so the fine lines of the icon read on it.
+ * A framed body has the gold frame of FRAME cells inside its outline, down to its wall, in place of the light and the
+ * dark edges: each cell takes the tone of its distance to the outline, or to the cut corner.
  * @param {Brush} brush
  * @param {number} width
  * @param {number} height
  * @param {Tone} enamel
  * @param {number} seed
  * @param {Box} smooth
+ * @param {boolean} framed
  */
-function body(brush, width, height, enamel, seed, [sx, sy, sw, sh]) {
+function body(brush, width, height, enamel, seed, [sx, sy, sw, sh], framed) {
   const light = rgbOf(mix(enamel, [255, 250, 236], 0.24)), dim = rgbOf(times(enamel, 0.56));
   const wall = rgbOf(times(enamel, 0.64)), seam = rgbOf(mix(enamel, OUTLINE_TONE, 0.5));
   /**
@@ -435,9 +631,13 @@ function body(brush, width, height, enamel, seed, [sx, sy, sw, sh]) {
       const ex = Math.min(x, width - 1 - x), ey = Math.min(y, height - 1 - y), edge = Math.min(ex, ey);
       if (ex + ey < 4) continue;
       const topLeft = ey <= ex ? y < height / 2 : x < width / 2;
+      const depth = Math.min(ex, y, height - WALL_ROWS - y, ex + ey - 4);
       let color;
       if (edge === 0 || ex + ey === 4) color = OUTLINE;
-      else if (edge === 1 || ex + ey === 5) color = topLeft ? light : dim;
+      else if (framed && y < height - WALL_ROWS && depth <= FRAME) {
+        const lit = (x < width / 2 && ex <= FRAME) || (y < height / 2 && y <= FRAME);
+        color = (lit ? GOLD_LIGHT : GOLD_SHADOW)[depth - 1];
+      } else if (edge === 1 || ex + ey === 5) color = topLeft ? light : dim;
       else if (y >= height - WALL_ROWS) color = y === height - WALL_ROWS ? seam : wall;
       else {
         const h = plain(x, y) ? 0.5 : speckle(x, y, seed);
@@ -529,7 +729,7 @@ function nameplate(brush, placed, plate) {
   /** @type {Set<number>} */
   const block = new Set();
   for (const [text, x0, top] of placed) {
-    for (const [x, y] of cellsOf(text, x0, top)) if (x >= 0 && x < W) letters.add(key(x, y));
+    for (const [x, y] of cellsOf(text, x0, top, NAMES)) if (x >= 0 && x < W) letters.add(key(x, y));
   }
   for (const k of letters) {
     const x = k % W, y = (k - x) / W;
@@ -599,21 +799,159 @@ function nameplate(brush, placed, plate) {
  */
 function stompbox(name, enamel, icon, on, seed, foot) {
   return (brush) => {
-    const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2), box = iconBox(icon, width);
-    body(brush, width, height, enamel, seed, box);
+    const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2);
+    const box = iconBox(icon.rows[0].length, icon.rows.length, width, ICON_TOP, ICON_BOTTOM);
+    body(brush, width, height, enamel, seed, box, false);
     for (const [x, y] of [[3, 3], [width - 6, 3], [3, height - 10], [width - 6, height - 10]]) screw(brush, x, y);
     drawAt(brush, icon, box[0], box[1]);
     const shown = lines(name, width - 7);
     const placed = shown.map((text, k) => {
       /** @type {Line} */
-      const line = [text, Math.round(width / 2 - widthOf(text) / 2), NAME_TOP[shown.length] + k * PITCH[shown.length]];
+      const line = [text, Math.round(width / 2 - widthOf(text, NAMES) / 2), NAME_TOP[shown.length] + k * PITCH[shown.length]];
       return line;
     });
-    const near = new Set(placed.flatMap(([text, x, y]) => cellsOf(text, x, y)).flatMap(([x, y]) =>
-      [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => `${x + dx},${y + dy}`))));
+    const near = around(placed);
     led(brush, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`));
     nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
     Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
+    foot.draw();
+  };
+}
+
+/**
+ * The cells up to two cells from the letters of the lines, which the glow of a lit LED leaves alone.
+ * @param {Line[]} placed
+ */
+function around(placed) {
+  return new Set(placed.flatMap(([text, x, y]) => cellsOf(text, x, y, NAMES)).flatMap(([x, y]) =>
+    [-2, -1, 0, 1, 2].flatMap((dy) => [-2, -1, 0, 1, 2].map((dx) => `${x + dx},${y + dy}`))));
+}
+
+/**
+ * A line in the letters of the names, with one cell of the plate around each letter.
+ * @param {Brush} brush
+ * @param {Line} line
+ * @param {number} color
+ * @param {number} plate
+ */
+function outlined(brush, [text, x0, top], color, plate) {
+  const cells = cellsOf(text, x0, top, NAMES), letters = new Set(cells.map(([x, y]) => `${x},${y}`));
+  for (const [x, y] of cells) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) if (!letters.has(`${x + dx},${y + dy}`)) dot(brush, x + dx, y + dy, plate);
+    }
+  }
+  for (const [x, y] of cells) dot(brush, x, y, color);
+}
+
+/**
+ * The display of the pedal, DISPLAY_WIDTH x DISPLAY_HEIGHT cells from x0, y0: the outline, the dark inner edge, the
+ * glass, lit amber in the middle while the pedal is on, and under it the light rim of its recess. The text has no
+ * outline and sits in the middle: a voice in LCD_VOICE, SAY SOMETHING and READY in LCD_STEP, with 4 cells between the
+ * words, or 3 when 4 do not fit, and 2 cells of margin on the glass; else in LCD, with no margin; else in the letters of
+ * the names, cut at the glass. The check of READY comes 4 cells after the text. LISTENING is in the letters of the
+ * names, with the marks of its bar after it: 3 x 5 cells, 3 cells after the text and 1 apart, the lit ones amber and the
+ * others hollow; or, when the word leaves no room for those, 2 x 5, 2 cells after it, the others filled in a darker
+ * amber.
+ * @param {Brush} brush
+ * @param {number} x0
+ * @param {number} y0
+ * @param {Shown} shown
+ * @param {boolean} on
+ * @param {Tone} enamel
+ */
+function display(brush, x0, y0, shown, on, enamel) {
+  const w = DISPLAY_WIDTH, h = DISPLAY_HEIGHT;
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const edge = Math.min(i, j, w - 1 - i, h - 1 - j);
+      dot(brush, x0 + i, y0 + j, edge === 0 ? OUTLINE : edge === 1 ? GLASS_EDGE : edge === 2 || !on ? GLASS : GLASS_LIT);
+    }
+  }
+  const rim = rgbOf(mix(enamel, RECESS, 0.3));
+  for (let i = 1; i < w - 1; i++) dot(brush, x0 + i, y0 + h, rim);
+  const color = on && !shown.out ? AMBER : AMBER_OFF, room = w - 6, from = x0 + 2, to = x0 + w - 2;
+  const bar = shown.step === "listening", check = shown.step === "ready";
+  let face = NAMES, text = shown.text, mark = 0, extra;
+  if (bar) {
+    mark = widthOf(text, NAMES) + 3 + shown.marks * 4 - 1 <= room ? 3 : 2;
+    extra = mark + shown.marks * (mark + 1) - 1;
+  } else {
+    const wide = check || shown.step === "say" ? LCD_STEP : LCD_VOICE, thin = text.replaceAll(" ", "\u2009");
+    /** @param {Face} f */
+    const tail = (f) => (check ? 4 + CHECK[f.cap][0].length : 0);
+    /**
+     * @param {string} t
+     * @param {Face} f
+     * @param {number} margin
+     */
+    const fits = (t, f, margin) => covers(t, f.glyphs) && widthOf(t, f) + tail(f) <= room - 2 * margin;
+    if (fits(text, wide, 2)) face = wide;
+    else if (fits(thin, wide, 2)) [face, text] = [wide, thin];
+    else if (fits(text, LCD, 0)) face = LCD;
+    extra = tail(face);
+  }
+  const width = widthOf(text, face), x = Math.max(from, Math.round(x0 + (w - width - extra) / 2));
+  const top = y0 + 2 + Math.floor((h - 4 - face.cap) / 2);
+  for (const [cx, cy] of cellsOf(text, x, top, face)) if (cx >= from && cx < to) dot(brush, cx, cy, color);
+  const tall = face.cap - 2;
+  for (let k = 0; k < shown.marks; k++) {
+    for (let j = 0; j < tall; j++) {
+      for (let i = 0; i < mark; i++) {
+        const edge = mark === 2 || i === 0 || j === 0 || i === mark - 1 || j === tall - 1;
+        const tone = k < shown.lit ? color : !edge ? 0 : mark === 2 ? AMBER_EMPTY : AMBER_OFF;
+        if (tone) dot(brush, x + width + mark + k * (mark + 1) + i, top + 1 + j, tone);
+      }
+    }
+  }
+  if (!check) return;
+  CHECK[face.cap].forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) if (row[i] === "#") dot(brush, x + width + 4 + i, top + 1 + j, color);
+  });
+}
+
+/**
+ * The voice changer pedal: the framed body, the screws, the LED, its name, the display and the voices, and the head
+ * with the two faces and the footswitch put in place.
+ * @param {string} name
+ * @param {Tone} enamel
+ * @param {boolean} on
+ * @param {number} seed
+ * @param {Shown} shown
+ * @param {Footswitch} foot
+ * @param {Faces} faces
+ * @returns {Sheet}
+ */
+function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
+  return (brush) => {
+    const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2), left = middle - 4;
+    const rows = TWO_FACES.rows;
+    const box = iconBox(Math.ceil(rows[0].length / CELL), Math.ceil(rows.length / CELL), width, FACES_TOP, FACES_BOTTOM);
+    body(brush, width, height, enamel, seed, box, true);
+    for (const [x, y] of [[6, 6], [width - 9, 6], [6, height - 12], [width - 9, height - 12]]) screw(brush, x, y);
+    const voiceLines = shown.voices.slice(0, 2).map(([voice], k) => {
+      const text = voice.toUpperCase();
+      /** @type {Line} */
+      const line = [text, k ? left + 16 : left - 8 - widthOf(text, NAMES), VOICE_TOP];
+      return line;
+    });
+    const near = around(voiceLines);
+    led(brush, left, PEDAL_LED_TOP, on, (x, y) => y <= DISPLAY_TOP + DISPLAY_HEIGHT + 1 || near.has(`${x},${y}`));
+    const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.replaceAll("\u00AD", "").toUpperCase();
+    nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
+    display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
+    voiceLines.forEach((line, k) => {
+      const [voice, chosen] = shown.voices[k];
+      outlined(brush, line, chosen ? CREAM : rgbOf(mix(enamel, CREAM_TONE, MAUVE)), plate);
+      if (voice !== shown.hovered) return;
+      const x0 = line[1] - 3, y0 = VOICE_TOP - 3, x1 = line[1] + widthOf(line[0], NAMES) + 2, y1 = VOICE_TOP + CAP + 2;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) dot(brush, x, y, AMBER);
+      }
+    });
+    Object.assign(faces.canvas.style, { left: `${CELL * box[0]}px`, top: `${CELL * box[1]}px` });
+    faces.draw();
+    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * PEDAL_FOOT_TOP}px` });
     foot.draw();
   };
 }
@@ -629,7 +967,7 @@ function footswitch() {
   const [released, pressed] = (frames ??= [RELEASED, PRESSED].map(pixels));
   const canvas = Object.assign(document.createElement("canvas"), { width: FOOT, height: FOOT });
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = FOOT_CANVAS;
+  canvas.style.cssText = FINE_CANVAS;
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   let since = 0;
   let timer = 0;
@@ -657,6 +995,24 @@ function footswitch() {
   };
 }
 
+/** @type {ImageData | undefined} */
+let facesFrame;
+
+/** The canvas of the head with the two faces. draw() paints it again, as on contextrestored. */
+function twoFaces() {
+  const canvas = Object.assign(document.createElement("canvas"), {
+    width: TWO_FACES.rows[0].length,
+    height: TWO_FACES.rows.length,
+  });
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText = FINE_CANVAS;
+  const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+  const draw = () => pen.putImageData((facesFrame ??= pixels(TWO_FACES)), 0, 0);
+  canvas.addEventListener("contextrestored", draw);
+  draw();
+  return { canvas, draw };
+}
+
 /**
  * @param {HTMLElement} root
  * @param {() => readonly VoiceVoiceEffectOption[]} effects
@@ -667,25 +1023,82 @@ export function dress(root, effects) {
   const drawn = new WeakMap();
   /** @type {WeakMap<HTMLButtonElement, Footswitch>} */
   const feet = new WeakMap();
+  /** @type {WeakMap<HTMLButtonElement, Faces>} */
+  const facesOf = new WeakMap();
   /** @type {Set<Footswitch>} */
   const down = new Set();
+  let hovered = "";
+  let out = false;
+  let blinking = 0;
+
+  /**
+   * What the pedal shows, read from its display and its voices in the piece.
+   * @param {HTMLButtonElement} button
+   * @returns {Shown}
+   */
+  function shownBy(button) {
+    const box = /** @type {HTMLElement} */ (button.parentElement);
+    const readout = /** @type {HTMLElement} */ (box.querySelector(".display"));
+    const voices = /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll("[data-voice]"));
+    return {
+      step: readout.dataset.step ?? "",
+      text: readout.textContent ?? "",
+      marks: readout.querySelectorAll("i").length,
+      lit: readout.querySelectorAll("[data-on]").length,
+      out,
+      voices: [...voices].map((voice) => [voice.dataset.voice ?? "", voice.getAttribute("aria-pressed") === "true"]),
+      hovered,
+    };
+  }
+
+  function blink() {
+    const says = Boolean(root.querySelector('.display[data-step="say"]')) && !reducedMotion.matches;
+    if (says === Boolean(blinking)) return;
+    clearInterval(blinking);
+    out = false;
+    blinking = says ? setInterval(() => {
+      if (document.hidden) return;
+      out = !out;
+      update();
+    }, BLINK_MS) : 0;
+  }
+
   function update() {
+    blink();
     const looks = new Map(effects().map((each) => [each.id, each.look]));
     for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll("button"))) {
       const look = looks.get(button.value), name = button.firstChild?.textContent ?? "";
-      const on = button.getAttribute("aria-pressed") === "true", drawnAs = [look?.enamel, look?.icon, name, on].join();
-      if (!look || button.value === PEDAL || drawn.get(button) === drawnAs) continue;
+      const on = button.getAttribute("aria-pressed") === "true", shown = button.value === PEDAL ? shownBy(button) : null;
+      const drawnAs = [look?.enamel, look?.icon, name, on, JSON.stringify(shown)].join();
+      if (!look || drawn.get(button) === drawnAs) continue;
       drawn.set(button, drawnAs);
-      button.style.setProperty("--rows", String(ROWS));
       const enamel = [1, 3, 5].map((at) => parseInt(look.enamel.slice(at, at + 2), 16));
-      const icon = Object.hasOwn(ICONS, look.icon) ? ICONS[look.icon] : GENERIC;
       const foot = feet.get(button) ?? footswitch();
       feet.set(button, foot);
-      paint(button, stompbox(name, enamel, icon, on, seedOf(button.value), foot));
+      if (shown) {
+        const faces = facesOf.get(button) ?? twoFaces();
+        facesOf.set(button, faces);
+        paint(button, voiceChanger(name, enamel, on, seedOf(button.value), shown, foot, faces));
+        if (faces.canvas.parentElement !== button) button.append(faces.canvas);
+      } else {
+        button.style.setProperty("--rows", String(ROWS));
+        const icon = Object.hasOwn(ICONS, look.icon) ? ICONS[look.icon] : GENERIC;
+        paint(button, stompbox(name, enamel, icon, on, seedOf(button.value), foot));
+      }
       if (foot.canvas.parentElement !== button) button.append(foot.canvas);
     }
   }
+
+  /** @param {EventTarget | null} target */
+  function hover(target) {
+    hovered = (target instanceof Element && target.closest("[data-voice]")?.getAttribute("data-voice")) || "";
+    update();
+  }
+
   new MutationObserver(update).observe(root, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
+  root.addEventListener("pointerover", (event) => hover(event.target));
+  root.addEventListener("pointerout", (event) => hover(event.relatedTarget));
+  reducedMotion.addEventListener("change", update);
   root.addEventListener("pointerdown", (event) => {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
     const foot = button && feet.get(button);
