@@ -17,7 +17,6 @@ def test_the_album_track_with_no_tempo_yet_goes_after_the_one_in_reach() -> None
     deck = PlaybackState(Track("youtube:deck0000001", "Deck"), "playing")
     tempos = (
         VideoTempo("youtube:deck0000001", Tempo(118.0, 120.0)),
-        VideoTempo(VIDEO.ref, Tempo(121.0, 121.0)),
         VideoTempo(OTHER.ref, Tempo(122.0, 122.0)),
     )
     start = State().put(deck).put(AutoplayState(analyzed=tempos))

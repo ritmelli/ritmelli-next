@@ -71,10 +71,7 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
 def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
     fast = Entry("q1", "youtube:fast0000001", "Fast", 200.0, similar=True)
     near = Entry("q2", "youtube:near0000001", "Near", 200.0, similar=True)
-    tempos = (
-        VideoTempo(fast.ref, Tempo(140.0, 140.0)),
-        VideoTempo(near.ref, Tempo(121.0, 121.0)),
-    )
+    tempos = (VideoTempo(near.ref, Tempo(121.0, 121.0)),)
     analyzing = LibraryState(shelf=(ONE, TWO), analyzing="r2")
     start = ON_AIR.put(analyzing).put(AutoplayState(analyzed=tempos))
     start = start.put(QueueState(items=(fast, near)))

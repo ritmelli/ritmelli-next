@@ -26,10 +26,7 @@ def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
 def test_a_request_queued_before_the_similar_entries_orders_them_from_its_end() -> None:
     near = Entry("q1", "youtube:near0000001", "Near", 200.0, similar=True)
     fast = Entry("q2", "youtube:fast0000001", "Fast", 200.0, similar=True)
-    tempos = (
-        VideoTempo(near.ref, Tempo(121.0, 121.0)),
-        VideoTempo(fast.ref, Tempo(140.0, 140.0)),
-    )
+    tempos = (VideoTempo(fast.ref, Tempo(140.0, 140.0)),)
     late = LibraryState(shelf=(replace(R1, tempo=Tempo(139.0, 139.0)),))
     start = State().put(QueueState(items=(near, fast), next_qid=5)).put(late)
     start = start.put(PlaybackState(ZERO, "playing")).put(
