@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "src/ritmelli/features/autoplay/on_similar_found_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-05T22:29:15+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "c4f256501086fb5669f49db94894a994f351fc37818fdd09f1a1c47d40011cec"
+  "fingerprint": "fd03e61de41ef618a1d7355516b90fd70777a5296a2e6b1f146f0ef6a5c39588"
 }

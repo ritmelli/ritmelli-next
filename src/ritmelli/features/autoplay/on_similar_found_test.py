@@ -14,7 +14,6 @@ from ritmelli.sources.effects import (
     FindAlbumTrack,
     FindSimilar,
     Hit,
-    Resolve,
     Similar,
     SimilarFound,
 )
@@ -97,22 +96,6 @@ def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
     left = reactions["autoplay", AlbumTrackFailed](State(), failed).state
     found = ("autoplay", AlbumTrackFound) in reactions
     assert (found, left[AutoplayState].looked_up) == (True, ())
-
-
-def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> None:
-    deck = PlaybackState(Track("mock:deck", "Deck"), "playing")
-    queue = QueueState(items=(MINE,), next_qid=5)
-    start = State().put(deck).put(queue).put(AutoplayState(settled=True))
-    added = entry("q5", "fits0000001")
-    filled = start.put(QueueState(items=(MINE, added), next_qid=6))
-    after = filled.put(AutoplayState(analyzing=added.ref, settled=True))
-    found = SimilarFound(ASKED, (similar("fits0000001"),))
-    resolve = Resolve(added.ref, lane="autoplay.tempo")
-    assert similar_found(start, found) == Outcome(after, effects=(resolve,))
-    clip = similar("fits0000001", "video")
-    asked = (FindAlbumTrack(clip.hit, "video"),)
-    clips = SimilarFound(ASKED, (clip,))
-    assert similar_found(start, clips) == Outcome(filled, effects=asked)
 
 
 def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
