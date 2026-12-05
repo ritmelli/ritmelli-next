@@ -20,6 +20,7 @@ from ritmelli.audio.effects import (
     LoadDeck,
     LoudnessMeasured,
     SeekDeck,
+    StopDeck,
     SwapStream,
 )
 from ritmelli.audio.feeder import Feed, Feeder
@@ -128,15 +129,18 @@ def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -
 
 def test_a_swap_from_a_stream_with_no_loudness_aims_the_deck_at_the_file() -> None:
     sound, posted = attached()
-    run.load_deck(stream := LoadDeck("https://a", 0.0, False, None), posted.append)
+    run.load_deck(load := LoadDeck("https://a", 0.0, False, None), posted.append)
     run.on_event(Started(1, 0, 0.0))
     run.swap_stream(SwapStream("a.webm", None), posted.append)
-    sound.calls.clear()
     sound.asked[0][1](-14.0)
-    measured = [LoudnessMeasured(stream, -14.0), GainAimed(stream, 3.0)]
-    assert [s for s, _ in sound.asked] == ["a.webm"]
-    assert sound.calls == [DeckGain(0, 3.0)]
-    assert posted == [DeckStarted(stream, 0, 0.0), *measured]
+    run.stop_deck(StopDeck(), posted.append)
+    run.load_deck(load, posted.append)
+    run.on_event(Started(3, 0, 0.0))
+    run.swap_stream(SwapStream("a.webm", None), posted.append)
+    played = [DeckStarted(load, 0, 0.0), LoudnessMeasured(load, -14.0)]
+    aimed = [c for c in sound.calls if isinstance(c, DeckGain)]
+    assert ([s for s, _ in sound.asked], aimed) == (["a.webm"], [DeckGain(0, 3.0)] * 2)
+    assert posted == [*played, GainAimed(load, 3.0)] * 2
 
 
 def test_a_swap_measures_no_record_with_a_loudness() -> None:
