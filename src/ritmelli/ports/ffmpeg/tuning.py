@@ -8,6 +8,7 @@ FREEZE_S = Constant(
 EXIT_S = Constant(
     1.0, "s", why="Far longer than ffmpeg takes to exit after its last byte or a kill."
 )
+MEASURE_S = Constant(600.0, "s", why="A hung read ends its measure, as in v0.7.0.")
 WAVE_RATE = Constant(
     12000,
     "Hz",

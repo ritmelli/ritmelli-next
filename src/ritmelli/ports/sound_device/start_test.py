@@ -68,6 +68,7 @@ class Pc:
         self.start_volume = mock.Mock(return_value=mock.Mock())
         self.watch = mock.Mock(return_value=mock.Mock())
         self.analysis = mock.Mock()
+        self.FileLoudness = mock.Mock()
         for name, fake in vars(self).items():
             monkeypatch.setattr(start, name, fake)
         monkeypatch.setattr(start, "_opened", None)
@@ -140,12 +141,19 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     assert pc.open_devices.call_args_list == [mock.call(sd, "in 1", "out 1", 8)]
     assert pc.target_of_mic.call_args_list == [mock.call(UMC)]
     ffmpeg = [mock.call(FFMPEG)]
-    assert pc.decoder.call_args_list == pc.waveform_decoder.call_args_list == ffmpeg
+    assert [
+        each.call_args_list
+        for each in (pc.decoder, pc.waveform_decoder, pc.FileLoudness)
+    ] == [ffmpeg] * 3
     ring = mock.call(mapping.layout.map, mapping.layout.size)
     assert pc.open_existing.call_args_list == [ring]
     assert pc.above_normal.call_count == pc.sound_thread.return_value.call_count == 1
-    stops = pc.start_volume.return_value.call_count, pc.analysis.close.call_count
-    assert (active, post, stops) == (UMC, posted.append, (1, 1))
+    stops = (
+        pc.start_volume.return_value.call_count,
+        pc.analysis.close.call_count,
+        pc.FileLoudness.return_value.stop.call_count,
+    )
+    assert (active, post, stops) == (UMC, posted.append, (1, 1, 1))
 
 
 def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(

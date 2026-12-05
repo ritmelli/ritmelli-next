@@ -6,6 +6,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 from typing import IO, cast
 
@@ -73,6 +74,13 @@ def _text(raw: bytes) -> str:
     return raw.decode(errors="replace").rstrip("\r\n")
 
 
+def _expire(process: subprocess.Popen[bytes], timeout: float) -> None:
+    try:
+        process.wait(timeout)
+    except subprocess.TimeoutExpired:
+        terminate(process.pid)
+
+
 def _listen(
     process: subprocess.Popen[bytes],
     heard: Callable[[str | None], None],
@@ -91,13 +99,8 @@ def _listen(
         for raw in errors:
             said(_text(raw))
 
-    def expire() -> None:
-        try:
-            process.wait(timeout)
-        except subprocess.TimeoutExpired:
-            terminate(process.pid)
-
-    for target in (hear, tell) if timeout is None else (hear, tell, expire):
+    expire = () if timeout is None else (partial(_expire, process, timeout),)
+    for target in (hear, tell, *expire):
         threading.Thread(target=target, daemon=True).start()
     return child
 
@@ -133,3 +136,9 @@ def spawn(argv: Sequence[str]) -> Child:
 
 def spawn_below_normal(argv: Sequence[str]) -> Child:
     return Child(_open(argv, subprocess.DEVNULL, BELOW_NORMAL_PRIORITY_CLASS))
+
+
+def spawn_below_normal_with_stderr(argv: Sequence[str], timeout: float) -> Child:
+    process = _open(argv, subprocess.STDOUT, BELOW_NORMAL_PRIORITY_CLASS)
+    threading.Thread(target=_expire, args=(process, timeout), daemon=True).start()
+    return Child(process)
