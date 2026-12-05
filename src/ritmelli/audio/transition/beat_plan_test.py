@@ -10,15 +10,9 @@ from ritmelli.audio.beat.grid_test import BASS, KICK
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.stretch import stretch
 from ritmelli.audio.stretch.stretch_test import CLICK, unchanged
-from ritmelli.audio.transition import beat_plan
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, kept, played
-
-np.set_printoptions(threshold=8)
-BEAT = np.r_[0.5 * KICK, np.zeros(len(BASS) - len(KICK)), 0.15 * BASS]
-BEAT[len(BASS) : len(BASS) + len(CLICK)] += CLICK
 
 
 def tone(seconds: float, level: float) -> NDArray[np.float64]:
@@ -46,6 +40,9 @@ def first_click(out: Kept, at_block: int, splice: NDArray[np.float32]) -> float:
     return (peak - len(CLICK) // 2) / RATE
 
 
+np.set_printoptions(threshold=8)
+BEAT = np.r_[0.5 * KICK, np.zeros(len(BASS) - len(KICK)), 0.15 * BASS]
+BEAT[len(BASS) : len(BASS) + len(CLICK)] += CLICK
 CLICKS = 0.5 * CLICK.astype(np.float64)
 CUT = music(36.48, 100.0, 0.5, 0.1, BEAT)
 SECO = decoded(CUT, np.zeros(RATE))
@@ -54,7 +51,7 @@ NEXT = decoded(music(40.0, 103.0, 0.1, 0.1, CLICKS))
 
 @pytest.fixture(autouse=True)
 def no_rubber_band(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(stretch, "pitch_back", unchanged)
+    monkeypatch.setattr("ritmelli.audio.stretch.stretch.pitch_back", unchanged)
 
 
 def test_the_next_track_lands_its_first_beat_on_the_beat_after_a_hard_ending() -> None:
@@ -70,8 +67,7 @@ def test_the_next_track_lands_its_first_beat_on_the_beat_after_a_hard_ending() -
     assert p.beat and p.grid_out and p.grid_in and 0 < p.at - p.cross < 0.01
     assert p.fade_in == p.full_at == pytest.approx(p.at - p.cross + 0.005, abs=1e-4)
     shape = (p.speed, p.held, p.ramp, p.lift, p.fade_out, p.hold_out, p.in_level)
-    expected = (0.97087, 5.4, 29.09, -0.029, 0.25, 0.0, 1.0)
-    assert shape == pytest.approx(expected, abs=5e-3)
+    assert shape == pytest.approx((0.97087, 5.4, 29.09, -0.029, 0.25, 0, 1), abs=5e-3)
     assert astuple(p.grid_out) == pytest.approx((100, 0.6, 28.7, 16.5, 36.5), abs=0.05)
     assert p.grid_out.end == pytest.approx(36.48, abs=1e-3)
     assert astuple(p.grid_in) == pytest.approx((103, 0.5826, 0.1, 0.0, 20.0), abs=0.05)
@@ -113,6 +109,6 @@ def test_a_beat_is_placed_only_where_the_comb_lands_3_times_over_its_mean(
     def scored(*args: Any) -> tuple[float, float]:
         return grid.phase(*args)[0], next(given)
 
-    monkeypatch.setattr(beat_plan, "phase", scored)
+    monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
     planned = plan(SECO, 0.0, NEXT, 0.0, Splice(3600), GENERATION)
     assert isinstance(planned, Planned) and planned.plan.reason == reason

@@ -12,7 +12,7 @@ from ritmelli.audio.feeder import Claims, Kept
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.transition.planner import Planned, plan
-from ritmelli.audio.transition.planner_test import volume
+from ritmelli.audio.transition.planner_test import hard
 
 pytestmark = pytest.mark.filterwarnings(
     "error::pytest.PytestUnhandledThreadExceptionWarning"
@@ -136,7 +136,7 @@ def test_a_prepare_asked_with_the_transition_armed_waits_for_the_splice_and_plan
         sound.send(messages.Continue(6, 0))
         [_, following] = told.wait(Planned, 2)
     assert told.index(told.of(messages.SpliceDone)[0]) < told.index(following)
-    assert following == Planned(2975, 2945, 25, 0.25, 0.0, volume(29.75, 0.0, 0.25))
+    assert following == Planned(2975, 2945, 25, 0.25, 0, hard(29.75, 0, "short_start"))
 
 
 def test_a_drop_as_the_planner_wakes_leaves_it_waiting_for_the_next_prepare(
