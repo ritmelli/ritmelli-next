@@ -1,4 +1,5 @@
 import { notice, noticeDone } from "../../notice.js";
+import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { noticeQueued } from "../queue/queued.js";
 import { paintSave, saveButton, videoOf } from "../save/button.js";
@@ -95,12 +96,10 @@ export function mount(root, { send, mirror, t }) {
    * @returns {Promise<readonly Hit[] | string>}
    */
   async function ask(text, start) {
-    try {
-      const reply = await send("search", { text, count: PAGE, start });
-      return reply.ok ? /** @type {{hits: Hit[]}} */ (reply.data).hits : said(reply.error);
-    } catch {
-      return `${t("search.error.offline")} ${t("search.error.offline_hint")}`;
-    }
+    const reply = await send("search", { text, count: PAGE, start });
+    if (reply.ok) return /** @type {{hits: Hit[]}} */ (reply.data).hits;
+    if (reply.error.key !== NO_REPLY) return said(reply.error);
+    return `${t("search.error.offline")} ${t("search.error.offline_hint")}`;
   }
 
   /** @param {string} text */

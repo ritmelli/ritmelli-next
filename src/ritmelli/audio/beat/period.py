@@ -76,7 +76,9 @@ def _best_phase(o: Curve, period: float, near: float | None) -> Fit:
     i = int(np.argmax(score))
     d = np.abs(phases - phases[i])
     far = np.minimum(d, period - d) > 0.15 * period
-    return period, float(phases[i]), float(score[i]), float(score[far].max() / score[i])
+    top = float(score[i])
+    rival = float(score[far].max()) / top if top else np.nan
+    return period, float(phases[i]), top, rival
 
 
 def comb(o: Curve, lag: float, refine: bool, near: float | None) -> Fit:

@@ -1,6 +1,6 @@
 #pairing-open {
   min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px;
-  background: rgba(255,240,220,.04); border: 1px solid rgba(238,227,207,.28); font-weight: 500;
+  background: rgba(255,240,220,.04); border: 1px solid color-mix(in srgb, var(--ivory) 28%, transparent); font-weight: 500;
 }
 #pairing dialog, #pairing .screen {
   border: 0; border-radius: 4px; color-scheme: light; background: #EFE4CB; color: var(--ink);
