@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from ritmelli.features.library.state import Tempo
 from ritmelli.kernel import Event, Role, shown, slice_
-from ritmelli.sources.effects import AlbumTrack
+from ritmelli.sources.effects import AlbumTrack, Similar
 
 
 @dataclass(frozen=True)
@@ -22,9 +22,12 @@ class VideoAlbumTrack:
 class AutoplayState:
     on: bool = shown(True, to={Role.PHONE})
     refused: tuple[str, ...] = ()
-    analyzed: tuple[VideoTempo, ...] = ()
+    found: tuple[Similar, ...] = ()
+    analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
     analyzing: str | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
+    failed_lookups: tuple[Similar, ...] = ()
+    settled: bool = False
 
 
 @dataclass(frozen=True)

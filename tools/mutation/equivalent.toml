@@ -81,3 +81,9 @@ file = "tools/lint/constant_with_no_reader.py"
 function = "read_elsewhere"
 change = "'' -> *()"
 why = "An attribute on a name no import binds then reads as module None in place of '': check compares the module with the stem of a file, and no file has either stem."
+
+[[mutant]]
+file = "tools/shot.py"
+function = "opened"
+change = "found -> True"
+why = "found is empty only when the search read the output of the browser to its end, so a thread started then reads nothing and ends. The if stays so that no thread starts with nothing to do."
