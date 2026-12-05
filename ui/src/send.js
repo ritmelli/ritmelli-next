@@ -1,5 +1,3 @@
-import { t } from "./texts.js";
-
 /** @import { Commands, Message } from "./contract.js" */
 
 /**
@@ -23,6 +21,6 @@ export async function send(name, args) {
     });
     return await response.json();
   } catch {
-    return { ok: false, rev: -1, error: { key: NO_REPLY, params: {}, text: t(NO_REPLY) } };
+    return { ok: false, rev: -1, error: { key: NO_REPLY, params: {}, text: NO_REPLY } };
   }
 }
