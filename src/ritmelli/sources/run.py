@@ -126,8 +126,13 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
         return SimilarFound(effect, tuple(similar))
 
     def request(target: str) -> Mapping[str, Any]:
-        window = {"shortest": effect.shortest, "longest": effect.longest}
-        return {"op": "similar", "target": target, "count": effect.count} | window
+        return {
+            "op": "similar",
+            "target": target,
+            "count": effect.count,
+            "shortest": effect.shortest,
+            "longest": effect.longest,
+        }
 
     failed = partial(SimilarFailed, effect)
     _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)

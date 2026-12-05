@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import pytest
 
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.on_deck_heard import deck_heard
 from ritmelli.features.library.on_waited import waited
 from ritmelli.features.library.state import DeckHeard, LibraryState, Record, Tempo
@@ -55,4 +56,13 @@ def test_no_analysis_while_planning_or_in_flight_off_the_shelf_or_once_measured(
     heard = deck_heard(_start(ref, library, transition), DeckHeard(ref, 0.0, True))
     done = waited(heard.state, Waited(LISTEN, "2026-01-01T00:00:00+00:00"))
     assert done.state[LibraryState].analyzing == library.analyzing
+    assert [each for each in done.effects if isinstance(each, FindAudio)] == []
+
+
+def test_no_analysis_while_the_autoplay_measures_a_similar_track() -> None:
+    measuring = AutoplayState(analyzing="youtube:similar0001")
+    start = _start("shelf:r1", SHELF, TransitionState()).put(measuring)
+    heard = deck_heard(start, DeckHeard("shelf:r1", 0.0, True))
+    done = waited(heard.state, Waited(LISTEN, "2026-01-01T00:00:00+00:00"))
+    assert done.state[LibraryState].analyzing is None
     assert [each for each in done.effects if isinstance(each, FindAudio)] == []

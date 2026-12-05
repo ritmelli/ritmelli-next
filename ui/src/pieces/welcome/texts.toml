@@ -42,7 +42,7 @@ pt = "Use o mesmo microfone no jogo e na chamada"
 en = "In the audio settings of your game and your call app, make sure the microphone is the same one as in step\u00A01. If it isn't, choose the same microphone in Ritmelli, in the game, and in the call: the one you speak into. To review this later, use the Mic and headphones button."
 pt = "Nas configurações de áudio do jogo e do programa de chamada, verifique se o microfone é o mesmo do passo\u00A01. Se não for, escolha o mesmo microfone no Ritmelli, no jogo e na chamada: o que você usa para falar. Para revisar depois, use o botão Microfone e fone."
 
-["devices.discordHint"]
+["devices.discord_hint"]
 en = "In Discord, go to User Settings > Voice & Video, check the microphone under Input Device, and choose Studio under Input Profile. The other profiles can cut out the music."
 pt = "No Discord, em Configurações de usuário > Voz e vídeo, verifique o microfone em Dispositivo de entrada e escolha Estúdio em Perfil de entrada: os outros perfis podem cortar a música."
 

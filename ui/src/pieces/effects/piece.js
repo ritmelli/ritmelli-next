@@ -9,7 +9,7 @@ import { elsewhere } from "../deck/piece.js";
 const NONE = "none";
 const PEDAL = "voice-changer";
 const BLOCKS = 6;
-const LABEL_KEYS = ["effects.voicePedal.voiceLow", "effects.voicePedal.voiceHigh"];
+const LABEL_KEYS = ["effects.voice_pedal.voice_low", "effects.voice_pedal.voice_high"];
 
 const sheet = Object.assign(document.createElement("link"), {
   rel: "stylesheet",
@@ -75,7 +75,7 @@ export function mount(root, { send, mirror, t }) {
   /** @param {VoiceVoiceEffectOption} each */
   function described(each) {
     const button = stompbox(each.id, t(`effect.${each.id}.name`));
-    const text = t(`effect.${each.id}.desc`) + (each.id === PEDAL ? ` ${t("effects.voicePedal.howTo")}` : "");
+    const text = t(`effect.${each.id}.desc`) + (each.id === PEDAL ? ` ${t("effects.voice_pedal.how_to")}` : "");
     const said = Object.assign(document.createElement("span"), { id: `effect-${each.id}`, hidden: true });
     said.textContent = button.title = text;
     button.setAttribute("aria-describedby", said.id);
@@ -119,7 +119,7 @@ export function mount(root, { send, mirror, t }) {
    * @param {string} chosen
    */
   function drawPedal(pedal, chosen) {
-    const step = pedal.step ? t(`effects.voicePedal.${pedal.step}`) : "";
+    const step = pedal.step ? t(`effects.voice_pedal.${pedal.step}`) : "";
     display.dataset.step = pedal.step ?? "";
     display.textContent = (step || chosen).toUpperCase();
     if (pedal.step === "listening") {

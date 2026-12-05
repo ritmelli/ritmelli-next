@@ -2,6 +2,7 @@
 name = "catalog"
 title = "Name of a command or a field, new or changed, in the catalog"
 paths = ["catalog/**", "src/ritmelli/features/*/**"]
+reserved = ["catalog/**"]
 proof = "Runs the catalog test and the conformance, shows that no file of the diff adds an apply, and the Proof step shows each new shell answering 501."
 
 [[kind]]
