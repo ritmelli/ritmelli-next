@@ -10,6 +10,8 @@ from ritmelli.sources.effects import AlbumTrackFailed, Similar
 @on(AlbumTrackFailed)
 def album_lookup_failed(state: State, event: AlbumTrackFailed, /) -> Outcome[Result]:
     autoplay, asked = state[AutoplayState], event.of
+    if any(each.hit.ref == asked.hit.ref for each in autoplay.failed_lookups):
+        return Outcome(state)
     failed = (*autoplay.failed_lookups, Similar(asked.hit, asked.kind))
     kept = state.put(replace(autoplay, failed_lookups=failed))
     return Outcome(kept, effects=(Wait(FAILED_AGAIN_AFTER),))

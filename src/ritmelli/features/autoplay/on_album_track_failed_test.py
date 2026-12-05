@@ -17,3 +17,9 @@ def test_a_failed_lookup_keeps_its_kind_after_the_earlier_ones_for_600_s() -> No
     assert album_lookup_failed(start, failed) == Outcome(
         start.put(kept), effects=(Wait(600.0),)
     )
+
+
+def test_a_second_failed_lookup_of_a_clip_already_waiting_adds_nothing() -> None:
+    start = State().put(AutoplayState(failed_lookups=(Similar(CLIP, "video"),)))
+    failed = AlbumTrackFailed(FindAlbumTrack(CLIP, "video"), "no network")
+    assert album_lookup_failed(start, failed) == Outcome(start)
