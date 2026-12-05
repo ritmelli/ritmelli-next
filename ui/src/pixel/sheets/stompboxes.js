@@ -932,7 +932,7 @@ function voiceChanger(name, enamel, on, seed, shown, foot, faces) {
       return line;
     });
     const near = around(voiceLines);
-    led(brush, left, PEDAL_LED_TOP, on, (x, y) => y <= DISPLAY_TOP + DISPLAY_HEIGHT + 1 || near.has(`${x},${y}`));
+    led(brush, left, PEDAL_LED_TOP, on, (x, y) => near.has(`${x},${y}`));
     const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.toUpperCase();
     nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
     display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
