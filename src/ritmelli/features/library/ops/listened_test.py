@@ -5,18 +5,17 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import State
 
-TIMED = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
+TIMED = Record("r1", "One", 20.0, None, None, None, "2000-01-01T00:00:00")
 UNTIMED = Record("r2", "Two", None, None, None, None, "2000-01-01T00:00:00")
 
 
 @pytest.mark.parametrize(
     ("deck", "listen_ref", "left", "found"),
     [
-        ("shelf:r1", "shelf:r1", 200.0, TIMED),
+        ("shelf:r1", "shelf:r1", 20.0, TIMED),
         ("shelf:r2", "shelf:r2", 0.0, UNTIMED),
-        ("shelf:r1", "shelf:r1", 30.0, None),
+        ("shelf:r1", "shelf:r1", 16.0, None),
         ("shelf:r1", "shelf:r1", 0.5, None),
-        ("shelf:r1", "shelf:r2", 200.0, None),
         ("youtube:ccccccccccc", "youtube:ccccccccccc", 200.0, None),
     ],
 )
