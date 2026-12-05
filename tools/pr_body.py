@@ -16,7 +16,9 @@ NO_ROUND = (
     " as review.toml says"
 )
 OPEN = '"## Review" has no "No open findings." line: write it once no finding is open'
-ON_A_PC = "line {}: a local path of a PC, see docs/CONTRIBUTING.md:141"
+ON_A_PC = (
+    'line {}: a local path of a PC, see "Never in the body" in docs/CONTRIBUTING.md'
+)
 
 
 def broken(body: str, rounds: int) -> list[str]:

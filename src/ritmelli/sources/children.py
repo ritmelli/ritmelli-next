@@ -135,15 +135,16 @@ def once(
     progress: Callable[[float], None],
     done: Callable[[Any], None],
 ) -> None:
-    answered: list[dict[str, Any]] = []
+    answered = False
 
     def heard(line: str | None) -> None:
+        nonlocal answered
         gone = {"error": f"the {name} source quit without an answer"}
         answer: dict[str, Any] = gone if line is None else json.loads(line)
         if "progress" in answer:
             progress(answer["progress"])
         elif not answered:
-            answered.append(answer)
+            answered = True
             failed = "error" in answer
             done(SourceFailed(answer["error"]) if failed else answer["result"])
 

@@ -281,12 +281,13 @@ def equivalents(file: Path) -> set[tuple[str, str, str]]:
 
 def main(root: Path, base: str) -> int:
     central = equivalents(root / "tools" / "mutation" / "equivalent.toml")
-    found: list[str] = []
+    survived = False
     for path, numbers in changed(root, base).items():
         equivalent = central | equivalents(root / Path(path).parent / "equivalent.toml")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-            found += survivors(copied(root, Path(folder)), path, numbers, equivalent)
-    return 1 if found else 0
+            left = survivors(copied(root, Path(folder)), path, numbers, equivalent)
+            survived |= bool(left)
+    return 1 if survived else 0
 
 
 if __name__ == "__main__":

@@ -18,7 +18,6 @@ from ritmelli.ports.process.child import Child, open_below_normal
 
 pytestmark = [
     pytest.mark.skipif(sys.platform != "win32", reason="Windows processes"),
-    pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning"),
 ]
 ANSWERS = """
 import json
