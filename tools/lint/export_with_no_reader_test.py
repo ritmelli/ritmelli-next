@@ -49,6 +49,11 @@ FORMS = {
         ("ui/src/main.js", 'import { send } from "./send.js";\n'),
         ["send at ui/src/send.js:13"],
     ),
+    "one letter": (
+        ("ui/src/texts.js", "\n" * 25 + "export function t(key, params = {}) {\n}\n"),
+        ("ui/src/main.js", 'import { t } from "./texts.js";\n'),
+        ["t at ui/src/texts.js:26"],
+    ),
 }
 
 
