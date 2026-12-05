@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import pytest
 
 from ritmelli.audio import run
@@ -6,6 +8,7 @@ from ritmelli.audio.effects import (
     DeckFailed,
     DeckStarted,
     LoadDeck,
+    Plan,
     SetMusicGain,
     StopDeck,
 )
@@ -18,8 +21,10 @@ from ritmelli.audio.messages import (
     Loop,
     MusicGain,
     Started,
+    StartTransition,
     Unload,
 )
+from ritmelli.audio.transition.planner import Planned
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
@@ -34,6 +39,7 @@ class Recorded:
         self.decks: list[int] = []
         self.laps = Laps(1)
         self.now: Meter | None = NOW
+        self.dones: list[Callable[[Planned | Plan], None]] = []
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
@@ -62,6 +68,21 @@ class Recorded:
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:
         self.calls.append((token, stream, seconds))
+
+    def prepare(
+        self,
+        feed: Feed,
+        lufs: tuple[float | None, float | None],
+        done: Callable[[Planned | Plan], None],
+    ) -> None:
+        self.calls.append((feed, lufs))
+        self.dones.append(done)
+
+    def arm(self, start: StartTransition) -> None:
+        self.calls.append(start)
+
+    def drop(self) -> None:
+        self.calls.append("drop")
 
 
 @pytest.fixture(autouse=True)

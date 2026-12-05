@@ -18,7 +18,6 @@ from ritmelli.audio.effects import (
     TransitionPlanned,
 )
 from ritmelli.kernel import Event
-from ritmelli.kernel.effect import executors
 
 GRID = Grid(bpm=120.0, period=0.5, phase=0.0, start=0.0, end=20.0)
 FADE = Plan(
@@ -77,20 +76,6 @@ def test_the_mock_hands_over_at_once_only_for_a_handover_stream() -> None:
 def test_the_mock_keeps_each_drop() -> None:
     mock.drop_transition(drop := DropTransition(), list[Event]().append)
     assert mock.sent[-1:] == [drop]
-
-
-def test_until_the_planner_the_run_mode_fails_the_plan_and_raises_on_arm() -> None:
-    found = executors("run", ("ritmelli.audio",))
-    plan = asked("memory:mock:one")
-    events: list[Event] = []
-    found[PrepareTransition].run(plan, events.append)
-    found[DropTransition].run(DropTransition(), events.append)
-    with pytest.raises(RuntimeError) as raised:
-        found[ArmTransition].run(ArmTransition("q1"), events.append)
-    assert (str(raised.value), events) == (
-        "the sound is not started",
-        [TransitionFailed(plan, "the sound has no planner")],
-    )
 
 
 def test_a_plan_its_grids_and_a_missed_transition_are_frozen() -> None:

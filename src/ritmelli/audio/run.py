@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from itertools import count
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
@@ -16,6 +16,7 @@ from ritmelli.audio.effects import (
     ArmTransition,
     DeckEnded,
     DeckFailed,
+    DeckHandedOver,
     DeckMarked,
     DeckMoved,
     DeckPaused,
@@ -34,6 +35,7 @@ from ritmelli.audio.effects import (
     MicRateChanged,
     MuteVoice,
     PauseDeck,
+    Plan,
     PlayQuickSound,
     PositionRead,
     PrepareTransition,
@@ -53,7 +55,10 @@ from ritmelli.audio.effects import (
     SilenceQuickSounds,
     StopDeck,
     SwapStream,
+    TransitionEnded,
     TransitionFailed,
+    TransitionMissed,
+    TransitionPlanned,
     VoiceByAppFailed,
     VoicePresetTaken,
     WaveformDrawn,
@@ -74,6 +79,7 @@ from ritmelli.audio.messages import (
     DuckGame,
     Ended,
     Failed,
+    HandedOver,
     Held,
     Hold,
     Jump,
@@ -93,13 +99,24 @@ from ritmelli.audio.messages import (
     ReachedMark,
     ReadersChanged,
     Released,
+    SpliceDone,
     Started,
+    StartTransition,
     Tone,
+    TransitionLate,
     Unload,
 )
+from ritmelli.audio.transition.planner import Planned
 from ritmelli.audio.tuning import SWAP_BEFORE_END_S
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Emit, Event, runs
+
+
+class Armed(NamedTuple):
+    start: StartTransition
+    arm: ArmTransition
+    load: LoadDeck
+    feed: Feed
 
 
 class Controls(Protocol):
@@ -122,6 +139,17 @@ class Controls(Protocol):
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None: ...
 
+    def prepare(
+        self,
+        feed: Feed,
+        lufs: tuple[float | None, float | None],
+        done: Callable[[Planned | Plan], None],
+    ) -> None: ...
+
+    def arm(self, start: StartTransition) -> None: ...
+
+    def drop(self) -> None: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit) -> None:
@@ -142,6 +170,9 @@ class Attached:
         self.whole_token = 0
         self.goals: dict[int, float] = {}
         self.started_token = 0
+        self.lufs: float | None = None
+        self.prepared: tuple[LoadDeck, Feed, Planned] | None = None
+        self.armed: dict[int, Armed] = {}
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -224,7 +255,29 @@ def on_event(event: AudioEvent) -> None:
         case Released():
             attached.post(FileReleased(event.stream))
         case _:
+            _on_transition(attached, event)
+
+
+def _on_transition(attached: Attached, event: AudioEvent) -> None:
+    match event:
+        case HandedOver():
+            _handed_over(attached, event)
+        case SpliceDone():
+            arm = attached.armed.pop(event.token).arm
+            attached.post(TransitionEnded(arm, event.frame, event.seconds, event.whole))
+        case TransitionLate():
+            attached.post(TransitionMissed(attached.armed.pop(event.token).arm))
+        case _:
             _on_quick_sound(attached, event)
+
+
+def _handed_over(attached: Attached, event: HandedOver) -> None:
+    start, arm, load, feed = attached.armed[event.token]
+    attached.deck, attached.fed, attached.lufs = start.in_deck, feed, load.lufs
+    attached.loads = {start.in_token: load}
+    attached.started_token = start.in_token
+    attached.post(DeckHandedOver(arm, event.frame, event.seconds, event.out_seconds))
+    attached.post(GainAimed(load, start.in_db))
 
 
 def _on_quick_sound(attached: Attached, event: AudioEvent) -> None:
@@ -247,16 +300,20 @@ def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
     _sound().sound.send(AutoGain(effect.on))
 
 
+def _feed(attached: Attached, load: LoadDeck) -> Feed:
+    measure = load.lufs is None and load.stream.startswith("http")
+    generation = next(attached.generations)
+    return Feed(generation, load.stream, load.start, measure, load.repeat)
+
+
 @runs(LoadDeck, rail="sound")
 def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    token, generation = next(attached.tokens), next(attached.generations)
-    measure = effect.lufs is None and effect.stream.startswith("http")
-    feed = Feed(generation, effect.stream, effect.start, measure, effect.repeat)
-    attached.loads, attached.fed = {token: effect}, feed
+    token, feed = next(attached.tokens), _feed(attached, effect)
+    attached.loads, attached.fed, attached.lufs = {token: effect}, feed, effect.lufs
     attached.goals = {} if effect.lufs is None else {token: gain_db(effect.lufs)}
     attached.sound.feed(attached.deck, feed)
-    attached.sound.send(Load(token, attached.deck, generation, effect.start))
+    attached.sound.send(Load(token, attached.deck, feed.generation, effect.start))
     attached.sound.send(Loop(effect.repeat))
     if effect.lufs is not None:
         attached.sound.send(DeckGain(attached.deck, gain_db(effect.lufs)))
@@ -265,7 +322,7 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
 @runs(StopDeck, rail="sound")
 def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
     attached = _sound()
-    attached.loads, attached.fed = {}, None
+    attached.loads, attached.fed, attached.lufs = {}, None, None
     attached.sound.halt(attached.deck)
     attached.sound.send(Unload(next(attached.tokens), attached.deck))
 
@@ -321,7 +378,7 @@ def mark_deck(effect: MarkDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token = next(attached.tokens)
     attached.marks[token] = effect
-    attached.sound.send(NotifyAt(token, 0, effect.seconds))
+    attached.sound.send(NotifyAt(token, attached.deck, effect.seconds))
 
 
 @runs(ReadPosition, rail="sound")
@@ -409,17 +466,55 @@ def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
 
 @runs(PrepareTransition, rail="sound")
 def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
-    emit(TransitionFailed(effect, "the sound has no planner"))
+    attached = _sound()
+    feed = _feed(attached, effect.load)
+    done = partial(_planned, attached, effect, feed, emit)
+    attached.sound.prepare(feed, (attached.lufs, effect.load.lufs), done)
+
+
+def _planned(
+    attached: Attached,
+    effect: PrepareTransition,
+    feed: Feed,
+    emit: Emit,
+    planned: Planned | Plan,
+) -> None:
+    match planned:
+        case Plan():
+            attached.sound.drop()
+            emit(TransitionFailed(effect, str(planned.reason)))
+        case Planned():
+            attached.prepared = (effect.load, feed, planned)
+            emit(TransitionPlanned(effect, planned.plan))
 
 
 @runs(ArmTransition, rail="sound")
-def arm_transition(_effect: ArmTransition, _emit: Emit, /) -> None:
-    raise RuntimeError("the sound is not started")
+def arm_transition(effect: ArmTransition, _emit: Emit, /) -> None:
+    attached = _sound()
+    match attached.prepared:
+        case (load, feed, planned):
+            start = StartTransition(
+                token=next(attached.tokens),
+                out_deck=attached.deck,
+                in_deck=1 - attached.deck,
+                in_token=next(attached.tokens),
+                in_generation=feed.generation,
+                in_from_block=planned.in_from_block,
+                in_seconds=planned.in_seconds,
+                in_db=planned.in_db if load.lufs is None else gain_db(load.lufs),
+                at_block=planned.at_block,
+                latest_block=planned.latest_block,
+                splice_generation=feed.generation,
+            )
+            attached.armed[start.token] = Armed(start, effect, load, feed)
+            attached.sound.arm(start)
+        case None:
+            pass
 
 
 @runs(DropTransition, rail="sound")
 def drop_transition(_effect: DropTransition, _emit: Emit, /) -> None:
-    pass
+    _sound().sound.drop()
 
 
 @runs(AdoptDeck, rail="sound")

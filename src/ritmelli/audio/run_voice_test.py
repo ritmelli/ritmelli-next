@@ -1,11 +1,14 @@
+from collections.abc import Callable
+
 import pytest
 
 from ritmelli.audio import run
 from ritmelli.audio.core.meters import Laps, Meter
 from ritmelli.audio.core.mixer_test import Parts
-from ritmelli.audio.effects import MuteVoice, SetVoiceMonitor, SetVoiceMonitorGain
+from ritmelli.audio.effects import MuteVoice, Plan, SetVoiceMonitor, SetVoiceMonitorGain
 from ritmelli.audio.feeder import Feed
-from ritmelli.audio.messages import AudioCommand, MonitorVoice
+from ritmelli.audio.messages import AudioCommand, MonitorVoice, StartTransition
+from ritmelli.audio.transition.planner import Planned
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
@@ -38,6 +41,20 @@ class Wired:
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:
         raise AssertionError(stream)
+
+    def prepare(
+        self,
+        feed: Feed,
+        lufs: tuple[float | None, float | None],
+        done: Callable[[Planned | Plan], None],
+    ) -> None:
+        raise AssertionError(feed)
+
+    def arm(self, start: StartTransition) -> None:
+        raise AssertionError(start)
+
+    def drop(self) -> None:
+        raise AssertionError("the voice drops no transition")
 
 
 @pytest.fixture(autouse=True)
