@@ -34,20 +34,36 @@
 }
 
 /* The stompboxes of ui/src/pixel/sheets/stompboxes.js on the desk. Each canvas covers its button, and the button turns
-   transparent under it. A button is at least as many rows of 2 px high as the --rows its name needs, plus the border,
+   transparent under it. A button is at least as many rows of 2 px high as the --rows the sheet sets, plus the border,
    and a row of the grid takes the height of its tallest button. A column is at least 92 px wide: inside its border,
    44 cells of body, as the stompbox of 88 px of v0.7.0, and one cell of shadow. The heading of a group is hidden, as on
    the desk of v0.7.0, and screen readers still read it.
    As in v0.7.0, the stompboxes show only on the desk with two decks, and only where ui/src/layouts/desk.css gives each
-   half of the board three columns beside the mixer: from 1780 px wide and 740 px high. Elsewhere the canvas is hidden,
+   half of the board three columns beside the mixer: from 1852 px wide and 740 px high. Elsewhere the canvas is hidden,
    and each button keeps the color and the ink of its look, as on the phone. The button clips its canvas: a canvas still
    at the size of a wider button, until it is painted again, would make the receiver scroll and keep it scrolled.
-   The voice changer pedal takes one cell among the stompboxes, as in the row of v0.7.0, and not a row of its own. */
-@media (min-width: 1780px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
+   The voice changer pedal has the box of v0.7.0, 148 x 240 px, with a column of shadow and the border: 152 x 242 px,
+   between the stompboxes of the second row of its group, top to top and 18 px taller, as there. Its button holds the
+   canvas of its art. Once the art lays that canvas, the button fills the box, and its display and its two voices sit
+   over it where v0.7.0 drew them, transparent once drawn; until then they stay in the flow of the box under the
+   button, as outside this media. */
+@media (min-width: 1852px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
   #effects .group:has(> button > canvas) {
     position: relative; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
-  #effects .group:has(> button > canvas) > .pedal { grid-column: auto; }
+  #effects .group:has(> button > canvas):has(> .pedal) { grid-template-columns: 92px 152px 92px; align-items: start; }
+  #effects .group:has(> button > canvas):has(> .pedal) > button { justify-self: center; width: 92px; }
+  #effects .group:has(> button > canvas) > .pedal { grid-column: auto; position: relative; min-height: 242px; }
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > .display {
+    position: absolute; left: 15px; top: 117px; width: 120px; height: 32px; min-height: 0; pointer-events: none;
+  }
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > [data-voice] {
+    position: absolute; left: 13px; top: 153px; width: 50px; height: 34px;
+  }
+  #effects .group:has(> button > canvas) > .pedal:has(> button > canvas) > [data-voice] ~ [data-voice] { left: 87px; }
+  #effects .pedal:has(> button > canvas[data-drawn]) > :is(.display, [data-voice]) {
+    border-color: transparent; background: none; color: transparent;
+  }
   #effects .group:has(> button > canvas) h3 {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
@@ -57,6 +73,6 @@
   #effects button:has(> canvas[data-drawn])::before,
   #effects button:has(> canvas[data-drawn]) > :not(canvas) { opacity: 0; }
 }
-@media not ((min-width: 1780px) and (min-height: 740px) and (min-aspect-ratio: 20/19)) {
+@media not ((min-width: 1852px) and (min-height: 740px) and (min-aspect-ratio: 20/19)) {
   #effects button > canvas { display: none; }
 }

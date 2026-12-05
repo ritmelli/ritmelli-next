@@ -102,16 +102,20 @@
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
 }
-/* From 1780 px wide and 740 px high on that desk, the effect board shows its stompboxes (ui/src/pieces/effects/
+/* From 1852 px wide and 740 px high on that desk, the effect board shows its stompboxes (ui/src/pieces/effects/
    piece.css), three in a row in each half: the receiver column is at least the mixer, two halves of three columns of
    92 px with their gaps of 6 px, and the two gaps around the mixer. There two rows of stompboxes as high as those of
-   v0.7.0, 222 px, fit beside the mixer, and each deck keeps its floor of 344 px. Below about 1775 px wide the decks
-   would go under that floor; below about 730 px high the receiver would scroll inside.
+   v0.7.0, 222 px, fit beside the mixer, and each deck keeps its floor of 344 px. With the voice changer pedal, 60 px
+   wider there than a stompbox, the second half takes 60 px more: 1852 px is the narrowest window where the decks keep
+   that floor at every height. Below about 730 px high the receiver would scroll inside.
    The mixer clips its art, as a stompbox clips its canvas: in a lower window the canvas of the mixer keeps its old
    height until it is painted again, and that would make the receiver scroll and keep it scrolled. */
-@media (min-width: 1780px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
+@media (min-width: 1852px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
   .desk {
     grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(23rem + 2 * (3 * 92px + 2 * 6px) + 24px), 1fr);
+  }
+  .desk:has(#effects .pedal) {
+    grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px), 1fr);
   }
   .desk #mix { overflow: clip; }
 }
