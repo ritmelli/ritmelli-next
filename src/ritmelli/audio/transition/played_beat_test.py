@@ -19,7 +19,7 @@ def test_the_echo_keeps_the_beat_of_the_grid_when_the_model_is_not_steady() -> N
 
 def test_the_echo_repeats_at_the_beat_the_model_hears_in_30_s_of_the_next() -> None:
     splice, model = Splice(3600), Beats(0.5, 0.1)
-    planned = plan(SECO, 0.0, NEXT, -1000.0, splice, GENERATION, model)
+    planned = plan(SECO, 0.0, NEXT, -1000.0, splice, GENERATION, downbeat=model)
     assert isinstance(planned, Planned)
     a, p = played(splice)[0], planned.plan
     closed, every = round(p.fade_out * RATE), round(0.5 / p.speed * RATE)

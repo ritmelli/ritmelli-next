@@ -50,7 +50,9 @@ DROP = 3048
 def test_the_model_gives_the_grid_and_the_beat_where_the_onsets_give_none(
     out: Kept, into: Kept, period: float, grids: tuple[float, ...]
 ) -> None:
-    planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION, Beats(period, 0.1))
+    planned = plan(
+        out, 0.0, into, 0.0, Splice(3600), GENERATION, downbeat=Beats(period, 0.1)
+    )
     assert isinstance(planned, Planned)
     p = planned.plan
     assert p.beat and p.reason is None and p.grid_out and p.grid_in
@@ -65,12 +67,16 @@ def test_under_a_fade_out_the_model_hears_the_12_s_or_more_before_the_drop(
 ) -> None:
     out = kept(0.0, DROP - blocks, FADED.blocks[DROP - blocks :])
     into = decoded(music(40.0, 76.0, 0.1, 0.1, CLICKS))
-    planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION, Beats(0.8, 0.5))
+    planned = plan(
+        out, 0.0, into, 0.0, Splice(3600), GENERATION, downbeat=Beats(0.8, 0.5)
+    )
     assert isinstance(planned, Planned)
     assert (planned.plan.beat, planned.plan.reason) == (reason is None, reason)
 
 
 def test_a_model_beat_off_the_grid_is_no_phase(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.COMB_MIN", 99.0)
-    planned = plan(SECO, 0.0, NEXT, 0.0, Splice(3600), GENERATION, Beats(0.6, 0.52))
+    planned = plan(
+        SECO, 0.0, NEXT, 0.0, Splice(3600), GENERATION, downbeat=Beats(0.6, 0.52)
+    )
     assert isinstance(planned, Planned) and planned.plan.reason == "no_phase"

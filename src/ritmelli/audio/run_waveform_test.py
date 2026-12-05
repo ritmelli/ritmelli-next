@@ -58,7 +58,7 @@ def attached(
     sound = Sound(
         lambda: None, no_dll, fed, drawn, 12000, Realtime(), run.on_event, None, None
     )
-    run.attach(sound, post)
+    run.attach(sound, post, lambda _stream, _done: lambda: None)
     request.addfinalizer(sound.stop)
     return sound
 

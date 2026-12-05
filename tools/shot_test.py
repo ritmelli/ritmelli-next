@@ -42,6 +42,30 @@ PASS --expect #deck .title=Three
 PASS --expect body[data-role=pc]
 PASS fits 1366x768
 """
+DOM = """const element = (localName, id, textContent, shown, box, select = null, children = []) => ({
+  localName, id, textContent, children,
+  checkVisibility: (options) => shown === true || (shown === "invisible" && !options?.visibilityProperty),
+  getBoundingClientRect: () => box,
+  closest: () => select,
+});
+const list = element("select", "", "Windows default (Usb mic)Line in", true);
+const found = {
+  "#pairing .code": element("p", "", "123456", false),
+  "#devices .mic option": element("option", "", "Windows default (Usb mic)", false, null, list),
+  "#search": element("div", "search", "One", false, null, null, [element("form", "", "", true)]),
+  "#stage #effects": element("div", "effects", "Echo", "invisible", null, null, [element("button", "", "Echo", "invisible")]),
+  "#effects": element("div", "effects", "Echo", false, null, null, [element("div", "", "Echo", true)]),
+};
+const dialog = ([id, left, top, right, bottom]) => element("dialog", id, "", true, { left, top, right, bottom });
+let layer = [];
+Object.assign(globalThis, { innerWidth: 390, innerHeight: 844 });
+globalThis.document = {
+  documentElement: { scrollWidth: 390, scrollHeight: 844 },
+  querySelector: (selector) => found[selector] ?? null,
+  querySelectorAll: (selector) => ({ "body, body *": [], "dialog[open], :popover-open": layer.map(dialog) })[selector],
+};
+for (const code of process.argv.slice(1)) console.log(JSON.stringify(eval(code)));
+"""
 
 type Started = list[tuple[list[str], subprocess.Popen[Any]]]
 type Asked = tuple[str, dict[str, Any], str | None]
@@ -120,7 +144,7 @@ def test_each_step_runs_in_its_order_and_a_page_that_fits_is_shot(
     typed = f'({shot.FOCUSED})(...["#search input"])'
     center = shot.called(shot.CENTER, "#deck .bar")
     answers = dict.fromkeys([READY, typed, *seen], True) | {center: [100.5, 20.0]}
-    flat = {FITS: {"width": 1367, "height": 769, "past": ""}}
+    flat = {FITS: {"width": 1367, "height": 769, "past": "", "top": ""}}
     expects = ["--expect", "#deck .title=Three", "--expect", "body[data-role=pc]"]
     argv = options(tmp_path, "1366x768") + STEPS + expects
     code, made, asked = shoot(monkeypatch, answers | flat, argv, None)
@@ -155,7 +179,8 @@ def test_a_step_that_finds_nothing_and_a_page_wider_than_the_screen_fail(
     clock = iter([0.0, 0.0, 0.0, 4.9, 5.0])
     monkeypatch.setattr(shot, "time", SimpleNamespace(monotonic=clock.__next__))
     cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="cp1252")
-    wide = {READY: True, FITS: {"width": 3000, "height": 844, "past": "body"}}
+    page = {"width": 3000, "height": 844, "past": "body", "top": ""}
+    wide = {READY: True, FITS: page}
     steps = ["--click", "#gone", "--type", "#gone=曲", "--expect", "#gone"]
     argv = options(tmp_path, "390x844") + steps
     code, made, asked = shoot(monkeypatch, wide, argv, "chrome")
@@ -191,7 +216,41 @@ def test_a_browser_that_exits_before_its_address_ends_the_mock_and_exits_with_1(
 
 
 def test_a_page_that_scrolls_down_fits_only_below_the_desk_width() -> None:
-    page = {"width": 900, "height": 602, "past": "main"}
+    page = {"width": 900, "height": 602, "past": "main", "top": ""}
     wide = page | {"width": 901, "height": 600}
     ok = [shot.fit(page, 900, 600), shot.fit(page, 899, 600), shot.fit(wide, 899, 600)]
     assert ok == [False, True, False]
+
+
+@pytest.mark.timeout(5)
+def test_a_text_on_a_hidden_element_and_an_open_dialog_past_the_screen_fail(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    seen = [
+        ("#pairing .code", "123456"),
+        ("#pairing .code", ""),
+        ("#devices .mic option", "Usb mic"),
+        ("#devices .mic option", "Line in"),
+        ("#search", "One"),
+        ("#stage #effects", "Echo"),
+        ("#effects", "Echo"),
+    ]
+    layers = [
+        [["edge", -1, -1, 391, 845]],
+        [["left", -2, 0, 100, 100]],
+        [["top", 0, -2, 100, 100]],
+        [["", 0, 0, 392, 100]],
+        [["edge", 0, 0, 100, 100], ["bottom", 0, 0, 100, 846]],
+    ]
+    codes = [shot.called(shot.SEEN, *pair) for pair in seen]
+    codes += [f"(layer = {json.dumps(each)}, {FITS})" for each in layers]
+    node = ["node", "-e", DOM, *codes]
+    ran = subprocess.run(node, capture_output=True, encoding="utf-8", check=True)
+    *found, bottom = [json.loads(line) for line in ran.stdout.splitlines()]
+    page = {"width": 390, "height": 844, "past": ""}
+    tops = ["", "dialog#left", "dialog#top", "dialog"]
+    shown = [False, True, True, False, False, False, True]
+    assert found == [*shown, *(page | {"top": top} for top in tops)]
+    assert [shot.fit(bottom, 390, 844), shot.fit(bottom, 1366, 900)] == [False, False]
+    said = "FAIL fits {}: dialog#bottom goes past the screen\n"
+    assert capsys.readouterr().out == said.format("390x844") + said.format("1366x900")

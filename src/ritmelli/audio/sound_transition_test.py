@@ -1,4 +1,5 @@
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, override
 
@@ -77,11 +78,12 @@ def test_a_plan_that_raises_answers_failed_and_the_planner_answers_the_next(
         in_db: float,
         splice: Splice,
         gen: int,
+        now: Callable[[], float],
         downbeat: Downbeat | None,
     ) -> Planned | Plan:
         if fell:
             raise fell.pop()
-        return plan(out, out_db, into, in_db, splice, gen, downbeat)
+        return plan(out, out_db, into, in_db, splice, gen, now, downbeat)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", falls)
     a = Tape(music(*[0.25] * 400), None)
