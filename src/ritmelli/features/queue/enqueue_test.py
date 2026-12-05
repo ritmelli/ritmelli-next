@@ -1,6 +1,7 @@
 from dataclasses import replace
 
-from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.library.state import DownloadAsked, LibraryState, Record, Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
 from ritmelli.features.queue.state import Entry, QueueState
@@ -20,6 +21,7 @@ WATCH = "https://www.youtube.com/watch?v=abcdefghijk"
 HTTP = "http://example.com/a.mp3"
 HTTPS = "https://example.com/b.mp3"
 VIDEO = "youtube:abcdefghijk"
+BPM = Tempo(127.46, None)
 
 
 def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> None:
@@ -54,12 +56,13 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
         Enqueue(url=HTTP, duration=0.0),
         Enqueue(url=HTTPS, duration=86400.0),
     )
-    assert [run(start, each).state[QueueState].items for each in asked] == [
+    heard = start.put(AutoplayState(analyzed=(VideoTempo(VIDEO, BPM),)))
+    assert [run(heard, each).state[QueueState].items for each in asked] == [
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
-        (Entry("q0", VIDEO, WATCH, job=VIDEO),),
-        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO),),
+        (Entry("q0", VIDEO, WATCH, job=VIDEO, tempo=BPM),),
+        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO, tempo=BPM),),
         (Entry("q0", f"youtube:{HTTP}", HTTP, 0.0, job=f"youtube:{HTTP}"),),
         (Entry("q0", f"youtube:{HTTPS}", HTTPS, 86400.0, job=f"youtube:{HTTPS}"),),
     ]

@@ -3,7 +3,8 @@ from dataclasses import replace
 import pytest
 
 from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
+from ritmelli.features.library.state import Tempo
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
@@ -17,7 +18,8 @@ COVER = "https://lh3.googleusercontent.com/album=w544-h544"
 ALBUM = "youtube:album000001"
 CHOSEN = Entry("q1", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB)
 OTHER = Entry("q2", "youtube:other000001", "Other", 200.0, "Channel", similar=True)
-VIDEO = Entry("q3", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB, similar=True)
+TEMPO = Tempo(120.0, None)
+VIDEO = Entry("q3", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB, similar=True, tempo=TEMPO)
 LAST = Entry("q4", "youtube:last0000001", "Last", 200.0, "Channel", similar=True)
 QUEUE = QueueState(items=(CHOSEN, OTHER, VIDEO, LAST), next_qid=5)
 ASKED = FindAlbumTrack(Hit(CLIP, TITLE, 275.0, "ArtistVEVO", THUMB), "video")
@@ -62,11 +64,13 @@ def test_no_album_track_one_that_played_or_an_entry_gone_leaves_the_queue_and_is
 
 
 def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
-    start = State().put(QueueState(items=(VIDEO, OTHER)))
+    measured = AutoplayState(analyzed=(VideoTempo(ALBUM, Tempo(98.0, None)),))
+    start = State().put(QueueState(items=(VIDEO, OTHER))).put(measured)
     album = Entry("q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True)
     looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
-    after = start.put(QueueState(items=(album, OTHER))).put(
-        AutoplayState(refused=(CLIP,), looked_up=looked_up)
+    swapped = (replace(album, tempo=Tempo(98.0, None)), OTHER)
+    after = start.put(QueueState(items=swapped)).put(
+        replace(measured, refused=(CLIP,), looked_up=looked_up)
     )
     events = (NextChanged(swapped=True),)
     saved = (SaveAlbumTracks(looked_up),)

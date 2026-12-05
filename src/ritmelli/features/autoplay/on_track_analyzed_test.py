@@ -16,10 +16,11 @@ from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import Resolve, ResolveFailed
 
 LANE = "autoplay.tempo"
-DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
+HEARD = Tempo(98.0, 100.0)
+DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0, tempo=HEARD), "paused")
 ONE = Entry("q1", "youtube:similar0001", "One", 180.0, similar=True)
 TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
-BEFORE = (VideoTempo("youtube:deck0000001", Tempo(98.0, 100.0)),)
+BEFORE = (VideoTempo("youtube:deck0000001", HEARD),)
 MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref)
 ANALYZE = AnalyzeTrack(ONE.ref, "https://a.example/s", 180.0, lane=LANE)
 BOTH = State().put(DECK).put(QueueState(items=(ONE, TWO))).put(MEASURING)
@@ -37,10 +38,13 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
     deck: PlaybackState, items: tuple[Entry, ...], asked: tuple[Resolve, ...]
 ) -> None:
     start = BOTH.put(deck).put(QueueState(items=items))
-    analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(120.47, None)))
+    tempo = Tempo(120.47, None)
+    analyzed = (*BEFORE, VideoTempo(ONE.ref, tempo))
     after = AutoplayState(analyzed=analyzed, analyzing=TWO.ref if asked else None)
+    queue = QueueState(items=(replace(ONE, tempo=tempo), *items[1:]))
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
-    assert track_analyzed(start, answer) == Outcome(start.put(after), effects=asked)
+    done = start.put(after).put(queue)
+    assert track_analyzed(start, answer) == Outcome(done, effects=asked)
 
 
 def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:

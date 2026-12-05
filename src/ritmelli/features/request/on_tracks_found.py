@@ -2,6 +2,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
+from ritmelli.features.playback.ops.record_track import record_track
 from ritmelli.features.playback.ops.resumed import resumed
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -73,9 +75,9 @@ def _chosen(
 def _picked(state: State, hit: Hit, /) -> Track:
     record = shelved(state, hit.ref.removeprefix("youtube:"))
     if record is None:
-        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
-    ref = f"shelf:{record.id}"
-    return Track(ref, record.title, record.duration, record.channel, record.thumb)
+        tempo = tempo_of(state, hit.ref)
+        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, tempo)
+    return record_track(state, record)
 
 
 def _asked(state: State, track: Track, title: str, /) -> Outcome[Requested]:
@@ -90,7 +92,13 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     if now or state[PlaybackState].status in ("idle", "ended"):
         return _asked(state, track, track.title)
     entry = Entry(
-        "", track.ref, track.title, track.duration, track.channel, track.thumb
+        "",
+        track.ref,
+        track.title,
+        track.duration,
+        track.channel,
+        track.thumb,
+        tempo=track.tempo,
     )
     counted, entry = numbered(state, entry)
     placed, at = place(counted, entry, False)

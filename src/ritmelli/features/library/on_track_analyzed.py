@@ -2,6 +2,7 @@ from dataclasses import replace
 
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.queue.ops.spread_tempo import spread_tempo
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.analysis.effects import TrackAnalyzed
 from ritmelli.storage.effects import SaveShelf
@@ -22,4 +23,4 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     if measured == shelf:
         return ended
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
-    return Outcome(kept, effects=(SaveShelf(measured),))
+    return Outcome(spread_tempo(kept), effects=(SaveShelf(measured),))

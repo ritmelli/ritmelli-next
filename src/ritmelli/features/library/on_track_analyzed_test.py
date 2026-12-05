@@ -5,6 +5,7 @@ import pytest
 from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.storage.effects import DeleteAudio, SaveShelf
@@ -32,11 +33,13 @@ ON_AIR = State().put(PlaybackState(Track("shelf:r2", "Two"), "playing"))
 def test_the_answer_goes_to_the_record_asked_with_another_one_on_the_deck(
     answer: TrackAnalyzed, measured: Record
 ) -> None:
-    start = ON_AIR.put(ANALYZING)
+    queued = Entry("q1", "shelf:r1", "One")
+    start = ON_AIR.put(ANALYZING).put(QueueState(items=(queued,)))
     shelf = (measured, TWO)
     done = replace(ANALYZING, shelf=shelf, analyzed=("r3", "r1"), analyzing=None)
+    queue = QueueState(items=(replace(queued, tempo=measured.tempo),))
     assert track_analyzed(start, answer) == Outcome(
-        start.put(done), effects=(SaveShelf(shelf),)
+        start.put(done).put(queue), effects=(SaveShelf(shelf),)
     )
 
 
