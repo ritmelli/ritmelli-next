@@ -34,7 +34,7 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
     cases = (([600.0] * 20, True), ([720.0] * 20, True), (under, True))
     after: list[tuple[str, bool]] = []
     for lengths, on in (*cases, ([600.0] * 20, False)):
-        kinds = ("video" if n == 5 else "song" for n in range(20))
+        kinds = ("video" if n in (0, 5) else "song" for n in range(20))
         found = tuple(map(listed, map(str, range(20)), lengths, kinds))
         pairs = zip(found, bpms, strict=True)
         tempos = (VideoTempo(each.hit.ref, Tempo(bpm, bpm)) for each, bpm in pairs)

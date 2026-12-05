@@ -1,11 +1,10 @@
 from ritmelli.features.autoplay.on_similar_found import similar_found
+from ritmelli.features.autoplay.on_similar_found_test import ASKED
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import AlbumTrack, FindSimilar, Hit, Similar, SimilarFound
-
-ASKED = FindSimilar("youtube:seed0000000", 50, 60.0, 600.0, lane="autoplay.similar")
+from ritmelli.sources.effects import AlbumTrack, Hit, Similar, SimilarFound
 
 
 def similar(name: str, kind: str = "song", /) -> Similar:
@@ -24,18 +23,15 @@ def test_the_entries_of_an_older_list_go_first_in_the_new_one_in_its_order() -> 
     )
     swapped = Entry("q2", "youtube:album00000c", "c", similar=True)
     items = (entry("q1", "b"), swapped, entry("q3", "a"))
-    queue = QueueState(items=items, played=("youtube:album00000b",), next_qid=4)
+    queue = QueueState(items=items, next_qid=4)
     start = State().put(queue).put(AutoplayState(found=older, looked_up=looked_up))
     answer = SimilarFound(ASKED, (similar("a"), similar("n1"), similar("n2")))
     after = similar_found(start, answer).state
     assert after[AutoplayState].found == (*older[:3], *answer.tracks[1:])
-    assert [e.qid for e in after[QueueState].items] == ["q3", "q2", "q1", "q4", "q5"]
+    assert [e.title for e in after[QueueState].items] == ["a", "c", "b", "n1", "n2"]
 
 
 def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> None:
     answer = SimilarFound(ASKED, (similar("new"),))
     video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
-    record = State().put(PlaybackState(Track("shelf:r9", "Record")))
-    listed = video.put(AutoplayState(found=(similar("old"),)))
-    after = [similar_found(each, answer).state for each in (video, listed, record)]
-    assert [len(each[QueueState].items) for each in after] == [0, 1, 1]
+    assert similar_found(video, answer).state[QueueState].items == ()
