@@ -286,7 +286,6 @@ def opened() -> Generator[str]:
             yield found.removeprefix(LISTENING).strip().decode()
         finally:
             edge.kill()
-            edge.communicate(timeout=READY)
 
 
 async def shoot(argv: list[str], /) -> int:
