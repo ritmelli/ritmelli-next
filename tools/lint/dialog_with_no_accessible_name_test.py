@@ -36,6 +36,7 @@ NAMED = """\
 UNNAMED = """\
 const CARD = `<div class="card" role="dialog" aria-modal="true"><h2></h2></div>`;
 const ALERT = `<div class="card" role="alertdialog" aria-modal="true"><h2></h2></div>`;
+const BOX = `<dialog class="box"><form method="dialog"></form></dialog>`;
   stage.setAttribute("role", "dialog");
   const a = Object.assign(document.createElement("dialog"), { id: "a" });
   a.append(form);
@@ -62,4 +63,4 @@ def test_the_dialogs_named_in_their_tag_or_on_the_next_line_pass() -> None:
 
 
 def test_a_role_dialog_and_a_name_past_the_next_line_are_flagged() -> None:
-    assert flagged("ui/src/layouts/phone.js", 1, UNNAMED) == [1, 2, 3, 4, 8]
+    assert flagged("ui/src/layouts/phone.js", 1, UNNAMED) == [1, 2, 3, 4, 5, 9]
