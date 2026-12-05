@@ -12,6 +12,13 @@ phase = {type = "float"}
 start = {type = "float"}
 end = {type = "float"}
 
+[type.Hit]
+ref = {type = "str"}
+title = {type = "str"}
+duration = {type = "float | None"}
+channel = {type = "str | None"}
+thumb = {type = "str | None"}
+
 [type.Plan]
 beat = {type = "bool"}
 at = {type = "float"}
@@ -30,3 +37,7 @@ bass = {type = "tuple[float, ...] | None"}
 grid_out = {type = "Grid | None"}
 grid_in = {type = "Grid | None"}
 reason = {type = "Literal['no_end', 'short_end', 'short_start', 'unsteady_end', 'unsteady_start', 'far_tempos', 'no_phase', 'failed'] | None"}
+
+[type.Similar]
+hit = {type = "Hit"}
+kind = {type = "str | None"}
