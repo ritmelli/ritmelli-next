@@ -23,6 +23,7 @@ MAX_LINES = 60
 TESTS = re.findall("python_files = (.+)", PYTEST_INI.read_text("utf-8"))[0].split()
 
 Check = Callable[[Path, ast.Module, str], list[tuple[int, str]]]
+Checks = dict[str, tuple[Check, set[Path]]]
 
 
 def rules(lint: Path) -> list[Path]:
@@ -59,15 +60,17 @@ def refusals(rule: Path) -> list[str]:
     return found
 
 
-def hits(root: Path, name: str, check: Check, paths: list[Path]) -> list[str]:
-    found: list[str] = []
-    for path in paths:
+def hits(root: Path, checks: Checks) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {name: [] for name in checks}
+    for path in sorted({p for _, given in checks.values() for p in given}):
         where = path.relative_to(root)
         source = path.read_text(encoding="utf-8")
         python = path.suffix in SOURCES
         tree = ast.parse(source if python else "", filename=str(where))
-        for line, message in check(where, tree, source):
-            found.append(f"{where.as_posix()}:{line}: {name}: {message}")
+        for name, (check, given) in checks.items():
+            if path in given:
+                for line, message in check(where, tree, source):
+                    found[name].append(f"{where.as_posix()}:{line}: {name}: {message}")
     return found
 
 
@@ -75,14 +78,16 @@ def main(root: Path) -> int:
     lint = root / "tools" / "lint"
     found = [line for rule in rules(lint) for line in refusals(rule)]
     if not found:
-        python = sorted(
+        python = [
             p for f in FOLDERS for p in (root / f).rglob("*") if p.suffix in SOURCES
-        )
+        ]
+        checks: Checks = {}
         for rule in rules(lint):
             loaded = runpy.run_path(str(rule))
-            paths = sorted(root.glob(loaded["FILES"])) if "FILES" in loaded else python
-            given = [p for p in paths if not p.is_relative_to(lint / "ruff")]
-            found += hits(root, rule.stem.replace("_", "-"), loaded["check"], given)
+            paths = root.glob(loaded["FILES"]) if "FILES" in loaded else python
+            given = {p for p in paths if not p.is_relative_to(lint / "ruff")}
+            checks[rule.stem.replace("_", "-")] = loaded["check"], given
+        found = [line for lines in hits(root, checks).values() for line in lines]
     for line in found:
         print(line)
     return 1 if found else 0
