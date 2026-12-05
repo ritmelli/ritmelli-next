@@ -26,12 +26,17 @@ BOTH = State().put(DECK).put(QueueState(items=(ONE, TWO))).put(MEASURING)
 
 
 @pytest.mark.parametrize(
-    ("items", "asked"), [((ONE, TWO), (Resolve(TWO.ref, lane=LANE),)), ((ONE,), ())]
+    ("deck", "items", "asked"),
+    [
+        (DECK, (ONE, TWO), (Resolve(TWO.ref, lane=LANE),)),
+        (DECK, (ONE,), ()),
+        (PlaybackState(), (ONE, TWO), ()),
+    ],
 )
-def test_the_tempo_is_kept_and_the_next_video_with_no_tempo_is_asked(
-    items: tuple[Entry, ...], asked: tuple[Resolve, ...]
+def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
+    deck: PlaybackState, items: tuple[Entry, ...], asked: tuple[Resolve, ...]
 ) -> None:
-    start = BOTH.put(QueueState(items=items))
+    start = BOTH.put(deck).put(QueueState(items=items))
     analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(120.47, None)))
     after = AutoplayState(analyzed=analyzed, analyzing=TWO.ref if asked else None)
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
