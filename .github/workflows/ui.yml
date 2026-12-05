@@ -38,4 +38,3 @@ jobs:
         with:
           name: shots
           path: shots/
-          retention-days: 7
