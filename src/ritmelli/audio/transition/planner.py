@@ -16,7 +16,7 @@ from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.handover import handover
 from ritmelli.audio.transition.levels import block_at, levels, second
 from ritmelli.audio.transition.render import Draft, render, unstretched
-from ritmelli.audio.transition.tuning import HEADROOM_S
+from ritmelli.audio.transition.tuning import HEADROOM_S, RENDER_S
 
 VOLUME = Plan(
     False,
@@ -62,6 +62,7 @@ def plan(
         return replace(VOLUME, reason="no_end")
     chosen = choice(end)
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
+    file_end = second(out, len(out.blocks))
     start = beginning(levels(into))
     entry = block_at(into, start)
     overlap = round(chosen.overlap * RATE / BLOCK)
@@ -75,7 +76,8 @@ def plan(
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
     while True:
         if not isinstance(draft, Draft):
-            hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
+            soon = min(now() + HEADROOM_S + RENDER_S, file_end)
+            hand = handover(starts, file_end, max(chosen.cross, soon))
             fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
             volume = replace(VOLUME, start=start, reason=draft, **fades)
             coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)

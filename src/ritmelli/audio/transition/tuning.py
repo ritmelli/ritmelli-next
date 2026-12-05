@@ -138,6 +138,12 @@ ECHO_IN_S = Constant(0.005, "s", why="Each echo comes in full but for a click.")
 ECHO_REPEATS = Constant(6, "times", why="Chosen by ear: the echo dies under the next.")
 ECHO_LEVEL = Constant(0.6, "ratio", why="The first echo stays under the next track.")
 ECHO_FALL = Constant(0.5, "ratio", why="Each echo this much of the one before it.")
+RENDER_S = Constant(
+    0.15,
+    "s",
+    why="A volume transition crosses no sooner than this past HEADROOM_S from the"
+    " clock: time to render its splice and arm it.",
+)
 JOURNAL_DAYS = Constant(
     7,
     "days",
