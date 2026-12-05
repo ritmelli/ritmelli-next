@@ -1,7 +1,7 @@
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.kernel import Emit, State, message, runs
 from ritmelli.kernel.codec import Json, decode
 from ritmelli.storage import disk
@@ -15,52 +15,52 @@ VERSION = 1
 memory: list[tuple[Path, str | None]] = []
 
 
-def _old(here: Path, notes: list[str], /) -> list[VideoAlbumTrack]:
-    match disk.read(here / legacy.NAME):
+def read_old(path: Path, what: str, notes: list[str], /) -> dict[str, Json]:
+    match disk.read(path):
         case None:
-            return []
+            return {}
         case dict() as data:
-            return legacy.looked_up(data)
+            return data
         case disk.Unreadable(reason):
             why = reason
         case _:
             why = "it is not a JSON object"
     notes.append(
-        f"library/{legacy.NAME} does not open ({why}): none of its album tracks"
+        f"library/{path.name} does not open ({why}): none of its {what}"
         " come in this run, and it is kept as it is"
     )
-    return []
+    return {}
 
 
-def _new(
-    path: Path, notes: list[str], /
-) -> tuple[tuple[VideoAlbumTrack, ...], str | None]:
+def read_new(
+    path: Path, field: str, what: str, notes: list[str], /
+) -> tuple[AutoplayState, str | None]:
     data = disk.read(path)
     if data is None:
-        return (), None
+        return AutoplayState(), None
     if not isinstance(data, disk.Unreadable):
         data = disk.versioned(data, VERSION, {})
     if isinstance(data, dict):
-        match decode(AutoplayState, {"looked_up": data.get("looked_up")}):
-            case AutoplayState(looked_up=looked_up):
-                return looked_up, None
+        match decode(AutoplayState, {field: data.get(field)}):
+            case AutoplayState() as found:
+                return found, None
             case refused:
                 said = message("ritmelli.kernel", refused.key, **refused.params)
                 data = disk.Unreadable(said.text)
     blocked = (
-        f"library/{NAME} does not open ({data.reason}): none of its album tracks"
+        f"library/{path.name} does not open ({data.reason}): none of its {what}"
         " come in this run, it is kept as it is, and none is saved"
     )
     notes.append(blocked)
-    return (), blocked
+    return AutoplayState(), blocked
 
 
 def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / LIBRARY
     notes: list[str] = []
-    old = _old(here, notes)
-    new, blocked = _new(here / NAME, notes)
-    found = {each.ref: each for each in (*old, *new)}
+    old = legacy.looked_up(read_old(here / legacy.NAME, "album tracks", notes))
+    new, blocked = read_new(here / NAME, "looked_up", "album tracks", notes)
+    found = {each.ref: each for each in (*old, *new.looked_up)}
     memory[:] = [(here / NAME, blocked)]
     autoplay = replace(state[AutoplayState], looked_up=tuple(found.values()))
     return state.put(autoplay), tuple(notes)
