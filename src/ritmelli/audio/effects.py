@@ -267,7 +267,9 @@ class GainAimed(Event, feature="playback"):
     """The deck aims the track that the LoadDeck in `of` put on it at `db` decibels,
     which the music takes while SetAutoLevel is on. It comes right after the
     DeckStarted when the load brought a loudness or the stream was measured before the
-    start, then at each new measure. After an AdoptDeck, `of` is the AdoptDeck."""
+    start, or right after the DeckHandedOver that put it on air, at the gain of its
+    loudness or else of the plan, then at each new measure. After an AdoptDeck, `of`
+    is the AdoptDeck."""
 
     of: LoadDeck | AdoptDeck
     db: float

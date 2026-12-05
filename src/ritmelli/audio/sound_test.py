@@ -78,7 +78,9 @@ def test_a_load_plays_at_the_ring_target_and_starts_on_the_pump(text: str) -> No
     open_ring, record = reading(text, BLOCK)
     heard = Heard()
     tape = opener(Tape(np.full((3000 * BLOCK, 2), 0.5, np.float32), None))
-    sound = Sound(open_ring, no_dll, tape, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(
+        open_ring, no_dll, tape, drawer(), 12000, Realtime(), heard, None, None
+    )
     assert sound.meter() is None
     sound.use(Memory(), 123)
     sound.start()
@@ -102,7 +104,15 @@ def test_halt_and_stop_free_a_stuck_read_and_stop_joins_the_threads(text: str) -
     first, second, third, realtime = Frozen(), Frozen(), Frozen(), Realtime()
     tape = opener(first, second, third)
     sound = Sound(
-        reading(text, BLOCK)[0], no_dll, tape, drawer(), 12000, realtime, Heard(), None
+        reading(text, BLOCK)[0],
+        no_dll,
+        tape,
+        drawer(),
+        12000,
+        realtime,
+        Heard(),
+        None,
+        None,
     )
     sound.start()
     ours = [t for t in threading.enumerate() if t.name.startswith("ritmelli-")]
@@ -132,7 +142,15 @@ def test_a_dry_out_is_an_m1_line_and_a_log_that_fails_holds_back_no_event(
     for log in (kept, tmp_path / "gone" / "m1.jsonl"):
         heard, tape = Heard(), opener(Tape(music(0.5), None))
         sound = Sound(
-            reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), heard, log
+            reading(text, 0)[0],
+            no_dll,
+            tape,
+            drawer(),
+            12000,
+            Realtime(),
+            heard,
+            log,
+            None,
         )
         sound.start()
         assert heard.wait(DryOut, 2)

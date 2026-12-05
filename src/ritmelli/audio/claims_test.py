@@ -82,7 +82,15 @@ def test_a_reload_of_the_stream_on_the_deck_holds_it_until_the_stop_closed_it(
 
     tape, waveforms = opener(first, second), drawer()
     sound = Sound(
-        lambda: None, no_dll, tape, waveforms, 12000, Realtime(), run.on_event, None
+        lambda: None,
+        no_dll,
+        tape,
+        waveforms,
+        12000,
+        Realtime(),
+        run.on_event,
+        None,
+        None,
     )
     run.attach(sound, post)
     sound.start()
@@ -99,7 +107,9 @@ def test_a_reload_of_the_stream_on_the_deck_holds_it_until_the_stop_closed_it(
 def test_each_deck_holds_its_own_file_and_a_halt_lets_go_of_that_one_only() -> None:
     first, second, heard = Tape(music(0.5), None), Frozen(), Heard()
     tape = opener(first, second)
-    sound = Sound(lambda: None, no_dll, tape, drawer(), 12000, Realtime(), heard, None)
+    sound = Sound(
+        lambda: None, no_dll, tape, drawer(), 12000, Realtime(), heard, None, None
+    )
     sound.start()
     sound.feed(0, Feed(1, "a.webm", 0.0, False, False))
     sound.send(Load(7, 0, 1, 0.0))

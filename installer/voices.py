@@ -5,6 +5,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+from ritmelli.machine.installed import VOICES
 from ritmelli.ports.voice_changer.voice_manifest import (
     VoiceManifest,
     releases,
@@ -32,7 +33,7 @@ def voices_iss(manifest: VoiceManifest) -> str:
     lines = [f'  "{tag}|{file.name}|{file.sha256};" + \\' for tag, file in files]
     copies = [
         f'Source: "{{tmp}}\\voices-{tag}-{file.name}"; DestName: "{file.name}"; '
-        f'DestDir: "{{app}}\\vozes\\{tag}"; ExternalSize: {file.size}; '
+        f'DestDir: "{{app}}\\{VOICES}\\{tag}"; ExternalSize: {file.size}; '
         "Flags: external ignoreversion; "
         f"Check: VoiceMissing('{tag}\\{file.name}', '{file.sha256}')"
         for tag, file in files

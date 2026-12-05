@@ -50,7 +50,7 @@ def test_the_planner_makes_the_lap_planning_until_it_is_back_for_the_next(
     told, a = Told(), Gate(music(*[0.25] * 400), 100)
     polls, tape = Polls(monkeypatch, told), opener(a, Tape(music(*[0.25] * 100), None))
     sound = Sound(
-        reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), told, None
+        reading(text, 0)[0], no_dll, tape, drawer(), 12000, Realtime(), told, None, None
     )
     sound.start()
     try:

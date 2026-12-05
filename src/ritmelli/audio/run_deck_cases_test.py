@@ -143,7 +143,15 @@ def test_repeat_on_and_off_reach_the_feeder_and_the_mixer() -> None:
         return Tape(music(0.5), None)
 
     sound = Sound(
-        lambda: None, no_dll, tape, drawer(), 12000, Realtime(), run.on_event, None
+        lambda: None,
+        no_dll,
+        tape,
+        drawer(),
+        12000,
+        Realtime(),
+        run.on_event,
+        None,
+        None,
     )
     run.attach(sound, post)
     vars(run)["_attached"].deck = 1

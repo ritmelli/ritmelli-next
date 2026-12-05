@@ -34,6 +34,7 @@ from ritmelli.kernel.contract import contract
 from ritmelli.kernel.effect import Executor, executors
 from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
+from ritmelli.machine.installed import VOICES
 from ritmelli.ports.graphics import run as graphics
 from ritmelli.ports.sound_device import start as sound
 from ritmelli.ports.sound_device.start import SoundSetup
@@ -56,7 +57,6 @@ HOST = "127.0.0.1"
 RUN = ("ritmelli.ports", "ritmelli.storage", "ritmelli.sources", "ritmelli.audio")
 MEMORY: tuple[str, ...] = ()
 HOME_EVERY = 3.0
-VOICES = "vozes"
 
 
 class Served(NamedTuple):
@@ -95,6 +95,7 @@ def sound_setup(devices: DevicesState, data_folder: Path, /) -> SoundSetup:
         abi / "ring.layout.json",
         data_folder / "logs" / "m1.jsonl",
         downbeat,
+        data_folder / "logs" / "passagens",
     )
 
 

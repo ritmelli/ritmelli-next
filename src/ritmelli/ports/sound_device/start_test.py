@@ -106,7 +106,7 @@ def test_a_load_plays_at_the_target_of_the_mic_and_stop_closes_it_after_the_soun
     posted, load = list[Event](), LoadDeck("a.webm", 0.0, False, None)
     before = set(threading.enumerate())
     stop = start.start(
-        posted.append, SoundSetup("in 1", "out 1", FFMPEG, layout, None, MODEL)
+        posted.append, SoundSetup("in 1", "out 1", FFMPEG, layout, None, MODEL, None)
     )
     request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
@@ -157,7 +157,7 @@ def test_with_no_ring_the_sound_plays_by_the_clock_and_writes_no_m1_line(
     opened, log = voiced(lambda: None), tmp_path / "m1.jsonl"
     Pc(monkeypatch, None, opened, 0)
     stop = start.start(
-        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None)
+        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None, None)
     )
     request.addfinalizer(stop)
     assert until(lambda: played() >= RATE // 5)
@@ -176,7 +176,7 @@ def test_a_ring_of_another_version_is_closed_and_its_failure_is_an_m1_line(
     mapping, log = Mapping(layout, 1), tmp_path / "m1.jsonl"
     pc = Pc(monkeypatch, mapping, voiced(lambda: None), 123)
     stop = start.start(
-        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None)
+        list[Event]().append, SoundSetup(UMC, None, FFMPEG, layout, log, None, None)
     )
     request.addfinalizer(stop)
     assert until(log.exists)
@@ -200,7 +200,9 @@ def test_devices_that_fail_leave_the_sound_running_on_no_device_at_target_0(
     pc = Pc(monkeypatch, mapping, *((opened, error) if after_opening else (error, 123)))
     posted = list[Event]()
     before = set(threading.enumerate())
-    stop = start.start(posted.append, SoundSetup(UMC, None, FFMPEG, layout, None, None))
+    stop = start.start(
+        posted.append, SoundSetup(UMC, None, FFMPEG, layout, None, None, None)
+    )
     request.addfinalizer(stop)
     ours = set(threading.enumerate()) - before
     assert until(lambda: played() >= RATE // 5)

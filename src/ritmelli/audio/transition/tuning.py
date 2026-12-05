@@ -99,3 +99,8 @@ TEMPO_MAX = Constant(0.05, "ratio", why="6.4% sounded unlike the track; 4.9% did
 HELD_BEATS = Constant(8, "beats", why="Chosen by ear; then the next one eases back.")
 HARD_FADE_IN_S = Constant(0.005, "s", why="The next one comes in full but for a click.")
 HARD_FADE_OUT_S = Constant(1.0, "s", why="The outgoing one falls this long at most.")
+JOURNAL_DAYS = Constant(
+    7,
+    "days",
+    why="The journal of transitions keeps this long: it grew a file a day forever.",
+)
