@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept
@@ -56,6 +57,7 @@ def plan(
     splice: Splice,
     generation: int,
     now: Callable[[], float] = lambda: -math.inf,
+    downbeat: Downbeat | None = None,
 ) -> Planned | Plan:
     end = ending(levels(out))
     if end is None:
@@ -68,7 +70,9 @@ def plan(
     if len(into.blocks) <= entry + overlap:
         return replace(VOLUME, reason="short_start")
     try:
-        draft = (on_fade if chosen.fade else on_beat)(out, into, end, start, starts)
+        draft = (on_fade if chosen.fade else on_beat)(
+            out, into, end, start, starts, downbeat
+        )
     except Exception:
         traceback.print_exc()
         draft = "failed"

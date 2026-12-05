@@ -13,6 +13,7 @@ from threading import Condition, Event, Lock, Thread
 import numpy as np
 from numpy.typing import NDArray
 
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Headroom, Laps, Levels, Meter
 from ritmelli.audio.core.mixer import Mixer, Out, Slots
@@ -152,6 +153,8 @@ class Hour:
 
 
 class Sound:
+    downbeat: Downbeat | None = None
+
     def __init__(
         self,
         open_ring: Callable[[], tuple[Ring, Callable[[], None]] | None],
@@ -414,7 +417,14 @@ class Sound:
         out_db, in_db = map(self._db, prepare[1], (out, into))
         splice, generation = self._mixer.splice, prepare[0].generation
         return plan(
-            out, out_db, into, in_db, splice, generation, lambda: self._mixer.seconds
+            out,
+            out_db,
+            into,
+            in_db,
+            splice,
+            generation,
+            lambda: self._mixer.seconds,
+            self.downbeat,
         )
 
     def _db(self, lufs: float | None, kept: Kept) -> float:

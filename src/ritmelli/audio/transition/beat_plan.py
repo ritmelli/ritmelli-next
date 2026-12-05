@@ -3,7 +3,9 @@ from math import ceil
 import numpy as np
 from numpy.typing import NDArray
 
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.beat.grid import BeatGrid, measure, phase
+from ritmelli.audio.beat.model_grid import model_grid, model_phase
 from ritmelli.audio.effects import Grid, Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
@@ -12,7 +14,7 @@ from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.ending import Ending
 from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
-from ritmelli.audio.transition.hit import cut, last_hit
+from ritmelli.audio.transition.hit import cut, last_hit, played_beat
 from ritmelli.audio.transition.levels import block_at, levels, second
 from ritmelli.audio.transition.render import Coming, Draft, unstretched
 from ritmelli.audio.transition.tuning import (
@@ -21,6 +23,7 @@ from ritmelli.audio.transition.tuning import (
     DJ_IN_LEVEL,
     DJ_OUT_BEATS,
     EARLY_BEAT_S,
+    ECHO_HEARD_S,
     GRID_MIN_S,
     GRID_S,
     HARD_FADE_IN_S,
@@ -46,28 +49,62 @@ def long_grid(kept: Kept, start: float, end: float) -> tuple[float, BeatGrid] | 
     return (at, measure(x, RATE)) if len(x) >= GRID_MIN_S * RATE else None
 
 
-def measured(out: Kept, into: Kept, last: float, start: float) -> Measured | str:
+def firmed(
+    kept: Kept, found: tuple[float, BeatGrid], end: float, downbeat: Downbeat | None
+) -> tuple[float, BeatGrid]:
+    if found[1].firm or downbeat is None:
+        return found
+    at, x = excerpt(kept, end - GRID_S, end)
+    grid = model_grid(downbeat, x, RATE) if len(x) >= GRID_MIN_S * RATE else None
+    return found if grid is None else (at, grid)
+
+
+def measured(
+    out: Kept,
+    into: Kept,
+    last: float,
+    before: float,
+    start: float,
+    downbeat: Downbeat | None,
+) -> Measured | str:
     going = long_grid(out, last - GRID_S, last)
     if going is None:
         return "short_end"
     coming = long_grid(into, start, start + GRID_S)
     if coming is None:
         return "short_start"
+    going = firmed(out, going, before, downbeat)
+    coming = firmed(into, coming, start + GRID_S, downbeat)
     return (going, coming) if going[1].firm else "unsteady_end"
 
 
 def placed(
-    kept: Kept, start: float, end: float, period: float, near: float
+    kept: Kept,
+    start: float,
+    end: float,
+    period: float,
+    near: float,
+    downbeat: Downbeat | None,
 ) -> float | None:
     at, x = excerpt(kept, start, end)
-    found, score = phase(x, RATE, period, (near - at) % period)
-    return at + found if score >= COMB_MIN else None
+    around = (near - at) % period
+    found, score = phase(x, RATE, period, around)
+    if score >= COMB_MIN:
+        return at + found
+    if downbeat is None:
+        return None
+    by_model = model_phase(downbeat, x, RATE, period, around)
+    return None if by_model is None else at + by_model
 
 
-def first_beat(into: Kept, start: float, at: float, beats: BeatGrid) -> float | None:
+def first_beat(
+    into: Kept, start: float, at: float, beats: BeatGrid, downbeat: Downbeat | None
+) -> float | None:
     if not beats.firm:
         return 0.0
-    found = placed(into, start, start + PHASE_S, beats.period, at + beats.phase)
+    found = placed(
+        into, start, start + PHASE_S, beats.period, at + beats.phase, downbeat
+    )
     if found is None:
         return None
     return (found - start + EARLY_BEAT_S) % beats.period - EARLY_BEAT_S
@@ -92,17 +129,23 @@ def head(
 
 
 def on_beat(
-    out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    downbeat: Downbeat | None,
 ) -> Draft | str:
-    found = measured(out, into, end.end, start)
+    found = measured(out, into, end.end, end.end, start, downbeat)
     if isinstance(found, str):
         return found
     (out_at, out_grid), coming = found
     period, in_grid = out_grid.period, coming[1]
     if in_grid.firm and low_intro(levels(into), start, period):
-        return dj(out, into, end, start, starts, found)
-    beat = placed(out, end.end - PHASE_S, end.end, period, out_at + out_grid.phase)
-    first = first_beat(into, start, *coming)
+        return dj(out, into, end, start, starts, found, downbeat)
+    near = out_at + out_grid.phase
+    beat = placed(out, end.end - PHASE_S, end.end, period, near, downbeat)
+    first = first_beat(into, start, *coming, downbeat)
     if beat is None or first is None:
         return "no_phase"
     speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
@@ -118,7 +161,8 @@ def on_beat(
     fall = round(min(max(end.end - at, HARD_OVERLAP_S), HARD_FADE_OUT_S) * RATE / BLOCK)
     fall, hold, echo = fall * BLOCK, 0, None
     if found is not None:
-        played = in_grid.period / speed
+        echo_heard = excerpt(into, start, start + ECHO_HEARD_S)[1]
+        played = played_beat(downbeat, echo_heard, in_grid.period) / speed
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     held_s = in_grid.period / speed + HELD_BEATS * period
     held = int(held_s * RATE) if in_grid.firm else 0
@@ -136,10 +180,17 @@ def on_beat(
 
 
 def on_fade(
-    out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    downbeat: Downbeat | None,
 ) -> Draft | str:
-    found = measured(out, into, end.low, start)
-    return found if isinstance(found, str) else dj(out, into, end, start, starts, found)
+    found = measured(out, into, end.low, end.drop, start, downbeat)
+    if isinstance(found, str):
+        return found
+    return dj(out, into, end, start, starts, found, downbeat)
 
 
 def dj(
@@ -149,6 +200,7 @@ def dj(
     start: float,
     starts: NDArray[np.float64],
     found: Measured,
+    downbeat: Downbeat | None,
 ) -> Draft | str:
     (out_at, out_grid), (in_at, in_grid) = found
     if not in_grid.firm:
@@ -165,8 +217,10 @@ def dj(
     turn = end.drop - beats * period
     if block_at(out, turn - PHASE_BEFORE_S) < 0:
         return "short_end"
-    beat = placed(out, turn - PHASE_BEFORE_S, end.drop, period, out_at + out_grid.phase)
-    first = first_beat(into, begins, in_at, in_grid)
+    beat = placed(
+        out, turn - PHASE_BEFORE_S, end.drop, period, out_at + out_grid.phase, downbeat
+    )
+    first = first_beat(into, begins, in_at, in_grid, downbeat)
     if beat is None or first is None:
         return "no_phase"
     at = on_grid(beat, period, turn, first / speed)

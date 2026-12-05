@@ -6,6 +6,7 @@ import pytest
 
 from ritmelli.audio import messages
 from ritmelli.audio.a_to_b_test import Told, next_track, rigged, started
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Claims, Kept
@@ -91,9 +92,10 @@ def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
         splice: Splice,
         gen: int,
         now: Callable[[], float],
+        downbeat: Downbeat | None,
     ) -> Planned | Plan:
         ends.append((out.first, len(out.blocks), now() >= 61.0))
-        return plan(out, out_db, into, in_db, splice, gen, now)
+        return plan(out, out_db, into, in_db, splice, gen, now, downbeat)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", kept_end)
     a = Tape(music(*[0.25] * 400), None)
