@@ -41,11 +41,14 @@ def test_a_failure_is_not_asked_again_and_a_stopped_child_is_at_the_next_listen(
     ("deck", "in_use"),
     [("shelf:r2", False), ("shelf:r1", True)],
 )
-def test_the_file_of_a_deleted_record_goes_now_or_when_the_deck_lets_go(
+def test_the_file_of_a_deleted_record_goes_after_ffmpeg_or_when_the_deck_lets_go(
     deck: str, in_use: bool
 ) -> None:
     start = State().put(PlaybackState(Track(deck, "One"), "playing"))
     analyzing = start.put(LibraryState(analyzing="r1"))
     failed = analysis_failed(analyzing, AnalysisFailed(ANALYZE, "stopped"))
-    deleted = DeleteAudio("r1", in_use=in_use)
-    assert failed == Outcome(start.put(LibraryState()), effects=(deleted,))
+    exited = Wait(1.0, lane="library.analyze")
+    assert failed == Outcome(analyzing, effects=(exited,))
+    ended = waited(failed.state, Waited(exited, "2026-01-01T00:00:00+00:00"))
+    deleted = (DeleteAudio("r1", in_use=in_use),)
+    assert ended == Outcome(start.put(LibraryState(analyzed=("r1",))), effects=deleted)

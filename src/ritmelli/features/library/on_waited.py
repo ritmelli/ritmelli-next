@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.library.tuning import COVER_STEP
@@ -16,6 +17,8 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     if event.of.lane == "library.covers":
         return _next_cover(state)
     library, deck = state[LibraryState], state[PlaybackState]
+    if event.of.lane == "library.analyze" and library.analyzing is not None:
+        return analysis_ended(state, library.analyzing, next_listen=False)
     match deck:
         case PlaybackState(track=Track(ref=ref), status="playing") if (
             ref == library.listen_ref
