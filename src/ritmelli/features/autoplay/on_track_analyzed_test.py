@@ -48,10 +48,10 @@ def test_the_tempo_is_kept_and_saved_and_the_next_video_asked_with_a_track_on_de
     assert track_analyzed(start, answer) == Outcome(start.put(after), (saved, *asked))
 
 
-def test_a_failure_keeps_the_video_with_no_tempo_and_asks_the_next() -> None:
+def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
     analyzed = (*BEFORE, VideoTempo(ONE.ref, None))
     after = BOTH.put(AutoplayState(analyzed=analyzed, analyzing=TWO.ref))
-    asked = (Resolve(TWO.ref, lane=LANE),)
+    asked = (Resolve(TWO.ref, lane=LANE), Wait(600.0, lane="autoplay.failed"))
     failed = AnalysisFailed(ANALYZE, "RuntimeError: ffmpeg did not exit with code 0: 1")
     assert analysis_failed(BOTH, failed) == Outcome(after, effects=asked)
     gone = ResolveFailed(Resolve(ONE.ref, lane=LANE), "Video unavailable")
