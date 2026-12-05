@@ -59,6 +59,7 @@ class LibraryState:
     listen_ref: str | None = None
     listen_from: float = 0.0
     listen_left: float = 0.0
+    listened_ref: str | None = None
     analyzed: tuple[str, ...] = ()
     analyzing: str | None = None
     loudness: tuple[VideoLoudness, ...] = ()

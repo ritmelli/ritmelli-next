@@ -28,6 +28,7 @@ unread = {type = "tuple[str, ...]", default = "()", shown = ["phone"]}
 listen_ref = {type = "str | None", default = "None"}
 listen_from = {type = "float", default = "0.0"}
 listen_left = {type = "float", default = "0.0"}
+listened_ref = {type = "str | None", default = "None"}
 analyzed = {type = "tuple[str, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
 loudness = {type = "tuple[VideoLoudness, ...]", default = "()"}
