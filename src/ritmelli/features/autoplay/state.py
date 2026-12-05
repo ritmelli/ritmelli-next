@@ -25,6 +25,7 @@ class AutoplayState:
     analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
+    settled: bool = False
 
 
 @dataclass(frozen=True)
