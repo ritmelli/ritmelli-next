@@ -1,16 +1,18 @@
 from dataclasses import replace
 
-from ritmelli.audio.effects import DropTransition, TransitionPlanned
-from ritmelli.features.queue.state import QueueState
-from ritmelli.features.transition.state import TransitionState
+from ritmelli.audio.effects import ArmTransition, DropTransition, TransitionPlanned
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import Armed, TransitionState
 from ritmelli.kernel import Outcome, Result, State, on
 
 
 @on(TransitionPlanned)
 def transition_planned(state: State, event: TransitionPlanned, /) -> Outcome[Result]:
-    transition, items = state[TransitionState], state[QueueState].items
-    first = items[0].qid if items else None
-    if transition.stage != "planning" or first != transition.qid:
-        return Outcome(state, effects=(DropTransition(),))
-    kept = replace(transition, coming=event.plan, stage="armed")
-    return Outcome(state.put(kept))
+    transition = state[TransitionState]
+    match state[QueueState].items:
+        case (Entry(qid=transition.qid) as entry, *_) if transition.stage == "planning":
+            armed = Armed(entry, event.plan)
+        case _:
+            return Outcome(state, effects=(DropTransition(),))
+    kept = replace(transition, coming=event.plan, stage="armed", armed=armed)
+    return Outcome(state.put(kept), effects=(ArmTransition(entry.qid),))
