@@ -106,7 +106,9 @@
 #mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }
 #mix:has(> canvas) .crossfader { grid-column: 1 / -1; }
 /* The meters of v0.7.0 in pixel art, while their faces fit: the faces on the canvas of the mixer, and the needles on
-   the layer that ui/src/pixel/sheets/mix.js lays in the window of the meters. The meters under them are transparent. */
+   the layer that ui/src/pixel/sheets/mix.js lays in the window of the meters. The meters under them are hidden, but
+   for a name with no data-drawn, which shows on its band. */
 #mix .meters:has(> .needles:not([hidden])) { position: relative; }
 #mix .needles { position: absolute; inset: 0; pointer-events: none; }
-#mix .meters:has(> .needles:not([hidden])) .meter { opacity: 0; }
+#mix .meters:has(> .needles:not([hidden])) .meter { visibility: hidden; }
+#mix .meters:has(> .needles:not([hidden])) .name:not([data-drawn]) { visibility: visible; }
