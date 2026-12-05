@@ -105,6 +105,24 @@ PHASE_BEFORE_S = Constant(
     why="Where the next one comes in before the bass swap, the beat of the outgoing"
     " one is placed from this long before it comes in.",
 )
+PHASE_MIN_S = Constant(
+    4.0,
+    "s",
+    why="The beat of an outgoing track that changed speed is placed on at least this"
+    " much of its changed audio, up to the bass swap.",
+)
+OUT_SPEED_MAX = Constant(
+    0.02,
+    "ratio",
+    why="Past TEMPO_MAX the outgoing track plays the rest, up to this: 2% on it and"
+    " 3.9% on the next went unheard; 4.9% on the outgoing one was heard.",
+)
+RAMP_CLEAR_S = Constant(
+    0.5,
+    "s",
+    why="The ramp of the outgoing track ends this long before its beat is placed:"
+    " there its speed is already steady.",
+)
 BASS_HZ = Constant(180.0, "Hz", why="Below it, one track at a time: the basses swap.")
 DJ_OUT_BEATS = Constant(
     4, "beats", why="After the bass swap, the outgoing one fades in this many beats."
