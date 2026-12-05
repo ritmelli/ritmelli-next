@@ -8,11 +8,12 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.choice import Choice, choice
-from ritmelli.audio.transition.ending import Ending, beginning, ending
+from ritmelli.audio.transition.ending import BlockLevels, Ending, beginning, ending
 from ritmelli.audio.transition.entry import body, dj_entry, level, low_intro
 from ritmelli.audio.transition.handover import handover
 
 GOLDEN = Path(__file__).with_name("golden.npz")
+LAST_BITS_OF_A_LEVEL = 8 * np.spacing(21.0)
 PORTED = (
     "ending beginning choice handover ratio low_intro dj_entry level body last_beat"
     " on_grid bass_swap"
@@ -43,13 +44,23 @@ def replayed(functions: Mapping[str, Callable[..., object]]) -> dict[str, int]:
                     called.append(given(golden, golden[slot]))
                 returned = np.array(function(*called), dtype=np.float64)
                 expected = golden[f"{prefix}returned"]
-                assert_allclose(returned, expected, rtol=0, atol=0, err_msg=prefix)
+                assert_allclose(
+                    returned,
+                    expected,
+                    rtol=0,
+                    atol=LAST_BITS_OF_A_LEVEL,
+                    err_msg=prefix,
+                )
                 count[name] += 1
     return count
 
 
 def chosen(end: float, drop: float, low: float, _: float) -> Choice:
     return choice(Ending(end, drop, low))
+
+
+def level_of_another_cpu(levels: BlockLevels, start: float, end: float) -> float:
+    return level(levels, start, end) + np.spacing(21.0)
 
 
 def test_ending_and_beginning_give_what_v0_7_0_gave() -> None:
@@ -70,6 +81,7 @@ def test_the_entry_of_the_next_track_gives_what_v0_7_0_gave() -> None:
         {"level": level, "body": body, "low_intro": low_intro, "dj_entry": dj_entry}
     )
     assert counted == {"level": 7, "body": 2, "low_intro": 1, "dj_entry": 6}
+    replayed({"level": level_of_another_cpu})
 
 
 def test_ratio_and_the_beats_give_what_v0_7_0_gave_at_the_rate_of_the_sound() -> None:

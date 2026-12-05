@@ -94,12 +94,13 @@ def test_the_head_eases_back_to_1_on_a_block_start_or_is_not_stretched(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(module, "pitch_back", unchanged)
-    speed, held, start, end = 0.9915, RATE + 100, 3, 949
+    speed, held, start, end, pad = 0.9915, RATE + 100, 3, 949, 258
     blocks = [np.zeros((BLOCK, 2), np.float32)] * (end + 1)
-    assert stretch_head(blocks[:end], start, speed, held) is None
-    head = stretch_head(blocks, start, speed, held)
+    assert stretch_head(blocks[:end], start, speed, held, pad) is None
+    head = stretch_head(blocks, start, speed, held, pad)
     assert head is not None
     assert head.audio.shape == (held + head.ramp, 2)
+    assert (pad + held + head.ramp) % BLOCK == 0
     assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK)
     went = np.diff(head.positions)
     quarter = np.arange(4) * (head.ramp - 1) // 4

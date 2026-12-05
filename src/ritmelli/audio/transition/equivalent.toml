@@ -27,3 +27,9 @@ file = "src/ritmelli/audio/transition/entry.py"
 function = "dj_entry"
 change = "begins < start - 1e-06 -> begins <= start - 1e-06"
 why = "Only an intro that begins exactly 1e-6 s before the start of the next track tells them apart, and its begin, a beat of its grid less whole bars, does not land on that float."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/beat_plan.py"
+function = "on_beat"
+change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
+why = "A speed near 1 less 1 is a whole number of 2**-53, and no such number is the float TEMPO_MAX: no speed lands on the limit."
