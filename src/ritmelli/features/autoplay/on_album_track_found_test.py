@@ -19,7 +19,7 @@ ALBUM = "youtube:album000001"
 CHOSEN = Entry("q1", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB)
 OTHER = Entry("q2", "youtube:other000001", "Other", 200.0, "Channel", similar=True)
 TEMPO = Tempo(120.0, None)
-VIDEO = Entry("q3", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB, similar=True, tempo=TEMPO)
+VIDEO = replace(CHOSEN, qid="q3", similar=True, kind="video", tempo=TEMPO)
 LAST = Entry("q4", "youtube:last0000001", "Last", 200.0, "Channel", similar=True)
 QUEUE = QueueState(items=(CHOSEN, OTHER, VIDEO, LAST), next_qid=5)
 ASKED = FindAlbumTrack(Hit(CLIP, TITLE, 275.0, "ArtistVEVO", THUMB), "video")
@@ -37,7 +37,9 @@ def test_the_album_track_takes_the_place_of_the_similar_video_which_then_stays_o
     cover: str | None, thumb: str
 ) -> None:
     start = State().put(QUEUE).put(AutoplayState(looked_up=(EARLIER,)))
-    album = Entry("q3", ALBUM, "Song", 238.0, "Artist", thumb, similar=True)
+    album = Entry(
+        "q3", ALBUM, "Song", 238.0, "Artist", thumb, similar=True, kind="song"
+    )
     swapped = replace(QUEUE, items=(CHOSEN, OTHER, album, LAST))
     looked_up = (EARLIER, VideoAlbumTrack(CLIP, found(cover).track))
     autoplay = AutoplayState(refused=(CLIP,), looked_up=looked_up)
@@ -66,7 +68,9 @@ def test_no_album_track_one_that_played_or_an_entry_gone_leaves_the_queue_and_is
 def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
     measured = AutoplayState(analyzed=(VideoTempo(ALBUM, Tempo(98.0, None)),))
     start = State().put(QueueState(items=(VIDEO, OTHER))).put(measured)
-    album = Entry("q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True)
+    album = Entry(
+        "q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True, kind="song"
+    )
     looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
     swapped = (replace(album, tempo=Tempo(98.0, None)), OTHER)
     after = start.put(QueueState(items=swapped)).put(

@@ -141,6 +141,7 @@ jobs:
             dist/contract.json
             dist/ritmelli/ritmelli.exe
             dist/Ritmelli-${{ env.VERSION }}-setup.exe
+          retention-days: 7
           if-no-files-found: error
       - name: A setup without the filter DLL, for the exit code 9
         shell: powershell

@@ -1,6 +1,8 @@
+from dataclasses import replace
+
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.ops.played import played
-from ritmelli.features.library.tuning import RETRY
+from ritmelli.features.library.tuning import FAILED_AGAIN_AFTER, RETRY
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.analysis.effects import AnalysisFailed
 from ritmelli.ports.clock.effects import Wait
@@ -13,4 +15,6 @@ def analysis_failed(state: State, event: AnalysisFailed, /) -> Outcome[Result]:
         return Outcome(state, effects=(Wait(EXIT_S, lane="library.analyze"),))
     if event.reason == "stopped":
         return Outcome(state, effects=(Wait(RETRY, lane="library.analyze"),))
-    return analysis_ended(state, event.of.record)
+    ended = analysis_ended(state, event.of.record)
+    again = Wait(FAILED_AGAIN_AFTER, lane=f"library.failed:{event.of.record}")
+    return replace(ended, effects=(*ended.effects, again))

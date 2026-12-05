@@ -36,8 +36,9 @@ def similar(video: str, kind: str | None = "song", /) -> Similar:
     return Similar(Hit(f"youtube:{video}", video, 200.0, "Channel", None), kind)
 
 
-def entry(qid: str, video: str, /) -> Entry:
-    return Entry(qid, f"youtube:{video}", video, 200.0, "Channel", similar=True)
+def entry(qid: str, video: str, kind: str | None = "song", /) -> Entry:
+    ref = f"youtube:{video}"
+    return Entry(qid, ref, video, 200.0, "Channel", similar=True, kind=kind)
 
 
 FOUND = SimilarFound(ASKED, tuple(map(similar, (*VIDEOS, "past0000003"))))
@@ -61,7 +62,7 @@ def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
     clip = similar("clip0000001", "video")
     tracks = (clip, similar("song0000001"), similar("past0000003", "video"))
     start = State().put(QueueState(items=TAIL, next_qid=5))
-    added = (entry("q5", "clip0000001"), entry("q6", "song0000001"))
+    added = (entry("q5", "clip0000001", "video"), entry("q6", "song0000001"))
     filled = QueueState(items=(*TAIL, *added), next_qid=7)
     asked = (FindAlbumTrack(clip.hit, "video"),)
     found = SimilarFound(ASKED, tracks)
@@ -81,8 +82,8 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
         .put(QueueState(items=TAIL[:1], next_qid=5))
         .put(AutoplayState(looked_up=looked_up))
     )
-    swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True)
-    added = (swapped, entry("q6", clips[1]), entry("q7", clips[2]))
+    swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True, kind="song")
+    added = (swapped, entry("q6", clips[1], "video"), entry("q7", clips[2], "video"))
     filled = QueueState(items=(TAIL[0], *added), next_qid=8)
     autoplay = AutoplayState(refused=("youtube:clip0000001",), looked_up=looked_up)
     asked = (FindAlbumTrack(tracks[2].hit, "video"),)

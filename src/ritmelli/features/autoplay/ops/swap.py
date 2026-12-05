@@ -22,6 +22,7 @@ def swap(state: State, video: str, track: AlbumTrack | None, /) -> State:
         duration=track.duration,
         channel=track.artist,
         thumb=track.cover or entry.thumb,
+        kind="song",
         tempo=tempo_of(state, track.ref),
     )
     items = tuple(swapped if each is entry else each for each in queue.items)
