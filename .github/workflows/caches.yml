@@ -10,10 +10,6 @@ on:
 permissions:
   actions: write
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
   closed:
     name: The caches of the closed PR
@@ -32,9 +28,6 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      actions: write
-      pull-requests: read
     steps:
       - name: Delete them
         env:
