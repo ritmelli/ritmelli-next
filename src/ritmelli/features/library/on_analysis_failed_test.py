@@ -9,7 +9,7 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalysisFailed, AnalyzeTrack
 from ritmelli.ports.clock.effects import Wait, Waited
-from ritmelli.storage.effects import AudioReleased, FindAudio
+from ritmelli.storage.effects import DeleteAudio, FindAudio
 
 ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
 ANALYZE = AnalyzeTrack("r1", "memory:shelf:r1", lane="library.analyze")
@@ -38,13 +38,14 @@ def test_a_failure_is_not_asked_again_and_a_stopped_child_is_at_the_next_listen(
 
 
 @pytest.mark.parametrize(
-    ("deck", "released"),
-    [("shelf:r2", (AudioReleased("memory:shelf:r1"),)), ("shelf:r1", ())],
+    ("deck", "in_use"),
+    [("shelf:r2", False), ("shelf:r1", True)],
 )
-def test_the_file_of_a_deleted_record_goes_unless_the_deck_plays_it(
-    deck: str, released: tuple[AudioReleased, ...]
+def test_the_file_of_a_deleted_record_goes_now_or_when_the_deck_lets_go(
+    deck: str, in_use: bool
 ) -> None:
     start = State().put(PlaybackState(Track(deck, "One"), "playing"))
     analyzing = start.put(LibraryState(analyzing="r1"))
     failed = analysis_failed(analyzing, AnalysisFailed(ANALYZE, "stopped"))
-    assert failed == Outcome(start.put(LibraryState()), effects=released)
+    deleted = DeleteAudio("r1", in_use=in_use)
+    assert failed == Outcome(start.put(LibraryState()), effects=(deleted,))

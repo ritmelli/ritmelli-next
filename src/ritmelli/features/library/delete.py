@@ -1,7 +1,8 @@
 """Delete a record from the shelf, and its file. The deck, or a quick sound on top,
-keeps playing it, or the next deck or the analysis holds it, and the file goes when
-they let go of it, unless the record is saved again first or the library of
-v0.7.0 lists the file. The record leaves the queue and the history, and stays out of
+keeps playing it, or the next deck holds it for a transition, and the file goes when
+the sound lets go of it, unless the record is saved again first or the library of
+v0.7.0 lists the file. The file of a record under analysis waits for the end of the
+analysis first. The record leaves the queue and the history, and stays out of
 both when it leaves the deck. A record off the shelf refuses, and so does a delete
 while the shelf file did not open. As the DELETE /api/library/{iid} in
 `server.py:2090-2099` of `v0.7.0`."""
@@ -33,5 +34,7 @@ class Delete(Command):
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
         left = forget(state.put(replace(library, shelf=shelf)), ref)
-        deleted = (SaveShelf(shelf), DeleteAudio(self.id, in_use(state, ref)))
-        return Outcome(left, effects=deleted, events=next_changed(state, left))
+        saved = SaveShelf(shelf)
+        deleted = DeleteAudio(self.id, in_use(state, ref))
+        effects = (saved,) if library.analyzing == self.id else (saved, deleted)
+        return Outcome(left, effects=effects, events=next_changed(state, left))

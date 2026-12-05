@@ -5,7 +5,7 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack
-from ritmelli.storage.effects import AudioFound, AudioReleased, FindAudio
+from ritmelli.storage.effects import AudioFound, DeleteAudio, FindAudio
 
 FOUND = AudioFound(FindAudio("r1", lane="library.analyze"), "memory:shelf:r1")
 ANALYZING = State().put(LibraryState(analyzing="r1"))
@@ -19,12 +19,12 @@ def test_the_file_found_opens_the_child_while_no_transition_is_planned() -> None
 
 
 @pytest.mark.parametrize(
-    ("shelf", "released"),
-    [((ONE,), ()), ((), (AudioReleased("memory:shelf:r1"),))],
+    ("shelf", "deleted"),
+    [((ONE,), ()), ((), (DeleteAudio("r1", in_use=False),))],
 )
 def test_a_file_found_while_planning_opens_no_child_and_frees_the_analysis(
-    shelf: tuple[Record, ...], released: tuple[AudioReleased, ...]
+    shelf: tuple[Record, ...], deleted: tuple[DeleteAudio, ...]
 ) -> None:
     start = State().put(TransitionState(stage="planning", qid="q2"))
     found = audio_found(start.put(LibraryState(shelf, analyzing="r1")), FOUND)
-    assert found == Outcome(start.put(LibraryState(shelf)), effects=released)
+    assert found == Outcome(start.put(LibraryState(shelf)), effects=deleted)

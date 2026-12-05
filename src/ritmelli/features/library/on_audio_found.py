@@ -8,6 +8,6 @@ from ritmelli.storage.effects import AudioFound
 @on(AudioFound)
 def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
     if state[TransitionState].stage == "planning":
-        return analysis_ended(state, event.of.record, event.stream, next_listen=True)
+        return analysis_ended(state, event.of.record, next_listen=True)
     analyze = AnalyzeTrack(event.of.record, event.stream, lane="library.analyze")
     return Outcome(state, effects=(analyze,))
