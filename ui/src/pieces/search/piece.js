@@ -99,7 +99,7 @@ export function mount(root, { send, mirror, t }) {
       const reply = await send("search", { text, count: PAGE, start });
       return reply.ok ? /** @type {{hits: Hit[]}} */ (reply.data).hits : said(reply.error);
     } catch {
-      return `${t("search.error.offline")} ${t("search.error.offlineHint")}`;
+      return `${t("search.error.offline")} ${t("search.error.offline_hint")}`;
     }
   }
 
@@ -165,12 +165,12 @@ export function mount(root, { send, mirror, t }) {
     found.hidden = back.hidden = !looked;
     if (!looked) return;
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
-    heading.title = heading.textContent = link ? t("search.pastedLink") : t("search.resultsFor", { query: text });
-    const empty = failed || hits.length ? "" : t("search.noResults");
-    status.textContent = busy ? t("search.searching") : link ? t("search.linkHint") : empty;
+    heading.title = heading.textContent = link ? t("search.pasted_link") : t("search.results_for", { query: text });
+    const empty = failed || hits.length ? "" : t("search.no_results");
+    status.textContent = busy ? t("search.searching") : link ? t("search.link_hint") : empty;
     error.textContent = failed;
     const over = end && hits.length ? t("search.end") : "";
-    tail.textContent = more ? t("search.loadingMore") : stuck ? t("search.moreFailed") : over;
+    tail.textContent = more ? t("search.loading_more") : stuck ? t("search.more_failed") : over;
     if (hits !== drawn) {
       const grown = drawn.length > 0 && drawn.every((hit, at) => hits[at] === hit);
       const rows = hits.slice(grown ? drawn.length : 0).map((hit) => row(hit, link));
@@ -198,7 +198,7 @@ export function mount(root, { send, mirror, t }) {
     const line = made(video ? "button" : "div", "line");
     const cover = made("span", "cover");
     if (thumb) cover.append(Object.assign(document.createElement("img"), { src: thumb, alt: "", loading: "lazy" }));
-    const from = link ? t("search.pastedLink") : (channel ?? t("search.result.noChannel"));
+    const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
     const words = made("span", "words");
     words.append(made("span", "title", title), made("span", "sub", duration ? `${from} · ${clock(duration)}` : from));
     line.append(cover, words);
@@ -220,9 +220,9 @@ export function mount(root, { send, mirror, t }) {
     return li;
   }
 
-  input.placeholder = t(mirror.role === "phone" ? "search.promptShort" : "search.prompt");
+  input.placeholder = t(mirror.role === "phone" ? "search.prompt_short" : "search.prompt");
   input.setAttribute("aria-label", t("search.prompt"));
-  back.setAttribute("aria-label", t("search.backToShelf"));
+  back.setAttribute("aria-label", t("search.back_to_shelf"));
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const text = input.value.trim();

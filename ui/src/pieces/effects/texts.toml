@@ -30,26 +30,26 @@ pt = "Troca de voz"
 en = "Swaps your voice for another one, live. When the display asks, say something so the pedal can measure your pitch."
 pt = "Troca a sua voz por outra, ao vivo. Quando o visor pedir, fale algo para o pedal medir o seu tom."
 
-["effects.voicePedal.howTo"]
+["effects.voice_pedal.how_to"]
 en = "Click a voice name under the display to pick it. Clicking the chosen voice tunes the pitch again."
 pt = "Clique no nome de uma voz, embaixo do visor, para escolher. Na voz escolhida, o clique ajusta o tom de novo."
 
-["effects.voicePedal.voiceLow"]
+["effects.voice_pedal.voice_low"]
 en = "The {name} voice, the lower one"
 pt = "Voz {name}, a mais grave"
 
-["effects.voicePedal.voiceHigh"]
+["effects.voice_pedal.voice_high"]
 en = "The {name} voice, the higher one"
 pt = "Voz {name}, a mais aguda"
 
-["effects.voicePedal.say"]
+["effects.voice_pedal.say"]
 en = "Say something"
 pt = "Fale algo"
 
-["effects.voicePedal.listening"]
+["effects.voice_pedal.listening"]
 en = "Listening"
 pt = "Ouvindo"
 
-["effects.voicePedal.ready"]
+["effects.voice_pedal.ready"]
 en = "Ready"
 pt = "Pronto"
