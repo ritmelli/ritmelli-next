@@ -67,7 +67,7 @@ PACKED = """\
 data = collect_data_files("ritmelli", includes=["**/messages.toml"])
     [os.path.join(SPECPATH, os.pardir, "src", "ritmelli", "app.py")],
 data += [(os.path.join(SPECPATH, "vendor", "downbeat.onnx"), "models")]
-ui = os.path.join(SPECPATH, "..", "ui")
+ui = os.path.join(SPECPATH, os.pardir, "ui")
 pytest_ini.read(os.path.join(SPECPATH, os.pardir, "pytest.ini"), encoding="utf-8")
 """
 

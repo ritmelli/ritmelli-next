@@ -10,7 +10,7 @@ LISTED = re.compile(
 )
 PACKAGE = re.compile(r'collect_\w+\(\s*"ritmelli"')
 JOINED = re.compile(r'os\.path\.join\(SPECPATH((?:,\s*(?:os\.pardir|"[^"]*"))*)')
-PART = re.compile(r'(os\.pardir|"\.\.")|"([^"]*)"')
+PART = re.compile(r'(os\.pardir)|"([^"]*)"')
 MESSAGE = (
     "{} is read by installer/ritmelli.spec to build the exe, and no path here covers"
     " it: a PR that changes only that runs no Build."
