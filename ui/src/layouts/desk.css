@@ -87,8 +87,10 @@
    that desk: its column is never narrower than the 23rem of the mixer, 6rem for each half, where the longest group
    title fits, and their two gaps. The decks give up the width it lacks, with the 12 px gap of that desk between the
    columns. Where the height sets their width, they also give up the 22 px of height that the line of readouts under
-   the visor takes here (ui/src/pieces/visor/piece.css), so the cabinet of the visor still fits under them; the lid of
-   each deck still reads the --rest of the desk.
+   the visor takes here (ui/src/pieces/visor/piece.css), so the cabinet of the visor still fits under them and each
+   lid still fills its deck. Where the floor of 344 px keeps them wider, the lid of each deck gives up that height
+   alone: it takes the width it would have if the height set the decks, while that is 200 px or more, the narrowest lid
+   a deck draws. Under that, the lid reads the --rest of the desk, as before.
    That line shows the countdown to the transition, as on that desk, so the plate of the automatic on the mixer keeps
    its lamp and its label, and its title keeps the time. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
@@ -106,6 +108,9 @@
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
   .desk #mix .countdown { display: none; }
+  .desk :is(#deck, #next_deck)::before {
+    max-width: max((100dvh - var(--rest) - 22px) * 1.25 - 56px, (256px - (100dvh - var(--rest) - 22px) * 1.25) * 1000);
+  }
 }
 /* From 1852 px wide and 740 px high on that desk, the effect board shows its stompboxes (ui/src/pieces/effects/
    piece.css), three in a row in each half: the receiver column is at least the mixer, two halves of three columns of
