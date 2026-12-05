@@ -72,23 +72,25 @@ def plan(
     except Exception:
         traceback.print_exc()
         draft = "failed"
-    if isinstance(draft, Draft) and draft.plan.at - now() < HEADROOM_S:
-        draft = None
-    if not isinstance(draft, Draft):
-        hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
-        fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
-        volume = replace(VOLUME, start=start, reason=draft, **fades)
-        coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
-        draft = Draft(hand, *coming, overlap, overlap * BLOCK, volume)
-    cross = draft.hand.cross
-    if cross is None:
-        return replace(VOLUME, reason="short_end")
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
-    at_block = render(out, cross, draft, gains, splice, generation)
-    if at_block is None:
-        return replace(VOLUME, reason="short_start")
+    while True:
+        if not isinstance(draft, Draft):
+            hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
+            fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
+            volume = replace(VOLUME, start=start, reason=draft, **fades)
+            coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
+            draft = Draft(hand, *coming, overlap, overlap * BLOCK, volume)
+        cross = draft.hand.cross
+        if cross is None:
+            return replace(VOLUME, reason="short_end")
+        at_block = render(out, cross, draft, gains, splice, generation)
+        if at_block is None:
+            return replace(VOLUME, reason="short_start")
+        latest = at_block - round(HEADROOM_S * RATE / BLOCK)
+        if not draft.plan.beat or now() < second(out, latest - out.first):
+            break
+        draft = None
     at = draft.plan.at if draft.plan.beat else cross
-    latest = at_block - round(HEADROOM_S * RATE / BLOCK)
     resumed = draft.from_block
     made = replace(draft.plan, at=at, cross=cross)
     return Planned(at_block, latest, resumed, second(into, resumed), in_db, made)

@@ -39,9 +39,3 @@ file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "dj"
 change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
 why = "The speed is the same ratio of periods as in on_beat, a whole number of 2**-53 off 1, and TEMPO_MAX is not one."
-
-[[mutant]]
-file = "src/ritmelli/audio/transition/planner.py"
-function = "plan"
-change = "draft.plan.at - now() < HEADROOM_S -> draft.plan.at - now() <= HEADROOM_S"
-why = "Only a clock exactly HEADROOM_S before `at` tells them apart. The clock of the deck moves in whole blocks from the second its feed starts, and `at`, a beat the comb placed less the first beat of the next track over its speed, does not land on that float."
