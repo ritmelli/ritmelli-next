@@ -420,7 +420,7 @@ export function mount(root, { send, mirror, t }) {
   function sync() {
     const deck = mirror.state.playback;
     const ref = deck?.track?.ref ?? "";
-    const anchored = `${ref} ${deck?.anchor?.frame} ${deck?.anchor?.seconds}`;
+    const anchored = `${deck?.starting} ${deck?.anchor?.frame} ${deck?.anchor?.seconds}`;
     const go = deck?.status === "playing" && !deck.starting;
     const repeat = Boolean(deck?.repeat);
     if (anchored !== mark) [mark, base, since, jumped] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null];

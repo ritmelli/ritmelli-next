@@ -60,19 +60,25 @@ def test_the_sound_starts_on_the_devices_of_the_start_and_logs_in_the_data_folde
     run.served(0).close()
     program = ffmpeg if on_path else Path("ffmpeg")
     m1_log = tmp_path / "Ritmelli" / "logs" / "m1.jsonl"
-    assert sound.setups == [SoundSetup(mic, headphones, program, LAYOUT, m1_log)]
+    assert sound.setups == [SoundSetup(mic, headphones, program, LAYOUT, m1_log, None)]
 
 
-def test_the_exe_gives_the_sound_the_ffmpeg_and_the_ring_layout_it_carries(
+def test_the_exe_gives_the_sound_the_ffmpeg_the_ring_layout_and_the_model_it_carries(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "ritmelli.exe"))
     setup = run.sound_setup(DevicesState(), tmp_path / "Ritmelli")
     internal = tmp_path / "_internal"
-    assert (setup.ffmpeg, setup.layout) == (
+    model = internal / "models" / "downbeat.onnx"
+    model.parent.mkdir(parents=True)
+    model.touch()
+    shipped = run.sound_setup(DevicesState(), tmp_path / "Ritmelli").downbeat
+    assert (setup.ffmpeg, setup.layout, setup.downbeat, shipped) == (
         internal / "bin" / "ffmpeg.exe",
         internal / "microfone" / "ring.layout.json",
+        None,
+        model,
     )
 
 

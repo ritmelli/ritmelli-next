@@ -26,6 +26,7 @@ from ritmelli.kernel.keeper import Keeper
 from ritmelli.machine import single_instance
 from ritmelli.ports.sound_device import start as sound
 from ritmelli.ports.sound_device.start import SoundSetup
+from ritmelli.ports.voice_changer.voice_manifest import VoiceManifest
 from ritmelli.ports.window import run as window
 from ritmelli.sources import children
 from ritmelli.storage.legacy import folder
@@ -48,6 +49,10 @@ def heard(events: HTTPResponse) -> Any:
 
 
 def cold(_name: str, /) -> None:
+    pass
+
+
+def no_pedal(_manifest: VoiceManifest, _voices: Path, /) -> None:
     pass
 
 
@@ -74,6 +79,7 @@ def quiet(monkeypatch: pytest.MonkeyPatch, happened: list[object], /) -> Quiet:
 
     monkeypatch.setattr(audio, "_attached", None)
     monkeypatch.setattr(sound, "start", started)
+    monkeypatch.setattr(run, "pedal_of", no_pedal)
     return fake
 
 
