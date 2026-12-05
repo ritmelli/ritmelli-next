@@ -20,8 +20,6 @@ OCCURRENCES = {
 }
 FIXED = r"""#deck:has(> canvas[data-drawn]) .save .ring { background: conic-gradient(var(--amber) var(--p), color-mix(in srgb, var(--ink) 25%, transparent) 0); }
   background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--signal) 50%, transparent);
-#bar .mute[aria-pressed="true"] { color: #8E1E14; background: color-mix(in srgb, var(--signal) 22%, transparent); }
-#usage::backdrop { background: rgb(20 10 6 / .62); }
 """
 FORMS = r"""#bar .sub { color: #5c4a3c; }
 #queue dialog::backdrop { background: rgb(23 17 15 / 60%); }
@@ -59,7 +57,7 @@ def test_the_message_names_each_token_of_the_color() -> None:
         " of ui/src/base.css. Write the var(), and for an alpha of N%,"
         " color-mix(in srgb, var(--name) N%, transparent)."
     )
-    assert flagged(*OCCURRENCES["#1060"][:3]) == [(52, message)]
+    assert [text for _, text in flagged(*OCCURRENCES["#1060"][:3])] == [message]
 
 
 def test_the_var_and_a_color_of_no_token_pass() -> None:

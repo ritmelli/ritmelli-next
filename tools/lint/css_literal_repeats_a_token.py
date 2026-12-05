@@ -6,9 +6,9 @@ from pathlib import Path
 FILES = "ui/src/**/*.css"
 BASE = Path("ui/src/base.css")
 TOKENS_BLOCK = re.compile(r":root\s*\{[^}]*\}")
-TOKEN = re.compile(r"(--[\w-]+):\s*#([\dA-F]{6});", re.IGNORECASE)
+TOKEN = re.compile(r"(--[\w-]+):\s*#([\dA-F]{6})", re.IGNORECASE)
 LITERAL = re.compile(
-    r"rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)[^)]*\)|#([\dA-F]{6})", re.IGNORECASE
+    r"rgba?\((\d+)[\s,]+(\d+)[\s,]+(\d+)[^)]*\)|#([\dA-F]{6})", re.IGNORECASE
 )
 MESSAGE = (
     "{} repeats {} of ui/src/base.css. Write the var(), and for an alpha of N%,"

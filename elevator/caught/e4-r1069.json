@@ -4,5 +4,5 @@
     {"file": "", "rule": "uv run pytest", "time": "2026-12-05T16:01:46+00:00", "tool": "pytest"},
     {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-05T16:02:09+00:00", "tool": "python tools/proof/prove.py"}
   ],
-  "fingerprint": "00282e438ed9449cf99179e1b66a10986824adaef8954509f3106e667a4497a7"
+  "fingerprint": "41bcbb4a18dfd8752acc0269fd34e8c14b50e0ba597098337151e95b9b68e27c"
 }
