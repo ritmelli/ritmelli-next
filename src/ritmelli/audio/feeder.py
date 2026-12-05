@@ -129,12 +129,13 @@ class Measuring:
     def __init__(self, deck: Deck, feed: Feed) -> None:
         self._deck = deck
         self._feed = feed
+        self.on = feed.measure
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
         self.lufs: float | None = None
 
     def hear(self, block: NDArray[np.float32]) -> None:
-        if not self._feed.measure:
+        if not self.on:
             return
         self._loudness.hear(block)
         if self._guesses and self._loudness.seconds >= self._guesses[0]:
@@ -142,7 +143,7 @@ class Measuring:
             self._report(False)
 
     def stop(self, whole: bool) -> None:
-        if whole or self._guesses:
+        if self.on and (whole or self._guesses):
             self._report(whole)
 
     def _report(self, whole: bool) -> None:
@@ -182,7 +183,7 @@ class Feeder:
         self._reading: Reading | None = None
         self._prepared: dict[int, int] = {}
         self._cued: tuple[int, int] | None = None
-        self._swaps: dict[int, tuple[str, float]] = {}
+        self._swaps: dict[int, tuple[Feed, float]] = {}
 
     def ask(self, feed: Feed) -> None:
         self._wanted = (feed.generation, feed.repeat)
@@ -225,7 +226,7 @@ class Feeder:
         self.forget()
 
     def swap(self, feed: Feed, before: float) -> None:
-        self._swaps = {feed.generation: (feed.stream, before)}
+        self._swaps = {feed.generation: (feed, before)}
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -311,8 +312,9 @@ class Feeder:
         if swap is not None and seconds < swap[1]:
             opened = max(seconds - SWAP_PREROLL_S, 0.0)
             try:
-                decoder.swap(self._open(swap[0], opened), seconds - opened)
-                reading.feed = feed._replace(stream=swap[0])
+                decoder.swap(self._open(swap[0].stream, opened), seconds - opened)
+                reading.feed = feed._replace(stream=swap[0].stream)
+                reading.measuring.on = swap[0].measure
             except Exception as error:
                 print(f"the deck keeps its stream: {error}", file=sys.stderr)
         return decoder.read(BLOCK)

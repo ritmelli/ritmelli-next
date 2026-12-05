@@ -340,9 +340,8 @@ def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
     _sound().sound.send(AutoGain(effect.on))
 
 
-def _measure(attached: Attached, load: LoadDeck) -> None:
-    stream = load.stream
-    if load.lufs is None and not stream.startswith("http"):
+def _measure(attached: Attached, stream: str, lufs: float | None) -> None:
+    if lufs is None and not stream.startswith("http"):
         if stream not in attached.measuring and stream not in attached.measured:
             done = partial(_file_measured, attached, stream)
             attached.measuring[stream] = attached.measure_file(stream, done)
@@ -387,7 +386,7 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
         attached.sound.send(DeckGain(attached.deck, gain_db(effect.lufs)))
     if effect.lufs is None and (lufs := attached.measured.get(feed.stream)) is not None:
         _aim(attached, lufs)
-    _measure(attached, effect)
+    _measure(attached, effect.stream, effect.lufs)
 
 
 @runs(StopDeck, rail="sound")
@@ -431,12 +430,18 @@ def seek_deck(effect: SeekDeck, _emit: Emit, /) -> None:
 
 
 @runs(SwapStream, rail="sound")
+@_locked
 def swap_stream(effect: SwapStream, _emit: Emit, /) -> None:
     attached = _sound()
-    if attached.fed is not None:
-        attached.fed = attached.fed._replace(stream=effect.stream)
+    fed = attached.fed
+    if fed is not None:
+        stream = effect.stream
+        measure = fed.measure and stream.startswith("http")
+        attached.fed = fed._replace(stream=stream, measure=measure)
         duration = math.inf if effect.duration is None else effect.duration
         attached.sound.swap(attached.deck, attached.fed, duration - SWAP_BEFORE_END_S)
+        if fed.measure:
+            _measure(attached, stream, None)
 
 
 @runs(RepeatDeck, rail="sound")
@@ -543,7 +548,7 @@ def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
 def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
     attached = _sound()
     attached.waiting = (effect, emit)
-    _measure(attached, effect.load)
+    _measure(attached, effect.load.stream, effect.load.lufs)
     _prepare(attached)
 
 

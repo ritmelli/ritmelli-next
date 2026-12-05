@@ -139,7 +139,8 @@ class SwapStream(Effect):
     what the deck holds, with no DeckStarted, and a SeekDeck after it opens `stream`.
     Near the end of `duration`, once the stream before was read to its end, or when
     `stream` gives no audio there, the track plays on from the stream before. On an
-    empty deck, nothing changes."""
+    empty deck, nothing changes. When the sound measures the stream before and
+    `stream` is a file, it measures the whole file instead, as after a LoadDeck."""
 
     stream: str
     duration: float | None
