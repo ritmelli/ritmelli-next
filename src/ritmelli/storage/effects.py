@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from ritmelli.features.autoplay.state import VideoAlbumTrack
+from ritmelli.features.autoplay.state import VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.state import Record
 from ritmelli.features.pairing.state import Phone
 from ritmelli.kernel import Effect, Event
@@ -67,3 +67,8 @@ class SavePhones(Effect):
 @dataclass(frozen=True)
 class SaveAlbumTracks(Effect):
     looked_up: tuple[VideoAlbumTrack, ...]
+
+
+@dataclass(frozen=True)
+class SaveTempos(Effect):
+    analyzed: tuple[VideoTempo, ...]
