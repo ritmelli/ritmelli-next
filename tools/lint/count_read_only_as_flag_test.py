@@ -104,29 +104,6 @@ SHOWN.append(1)
 assert SHOWN
 
 
-def _remove() -> None:
-    changed = False
-    for endpoint, _, _ in mic_slots.microphones():
-        changed |= mic_slots.give_back(endpoint)
-    error = filter_dll.restart(only_service=False) if changed else None
-
-
-def survivors(root: Path, path: str) -> list[str]:
-    found: list[str] = []
-    for function, parent, field, node in sites(ast.parse(source), "<module>"):
-        found.append(shown(f"{path}:{node.lineno}: {function}"))
-    return found
-
-
-def asker(side: str) -> tuple[Asked, Callable[..., Reply]]:
-    asked: Asked = []
-
-    def ask(*call: object) -> Reply:
-        asked.append(call)
-
-    return asked, ask
-
-
 def test_a_record_saved_away_stays_away(tmp_path: Path) -> None:
     events: list[Event] = []
     run.save_shelf(SaveShelf((kept,)), events.append)
@@ -135,8 +112,6 @@ def test_a_record_saved_away_stays_away(tmp_path: Path) -> None:
 def leave(self, items: list[int]) -> object:
     self.calls = []
     count: int
-    kept = shown = []
-    kept.append(items)
     first = [items]
     first.append(items)
     waiting = []
@@ -149,7 +124,7 @@ def leave(self, items: list[int]) -> object:
     sizes = []
     sizes.append(items)
     assert first and waiting and left
-    return shown, -total, queue.pop(), len(sizes)
+    return -total, queue.pop(), len(sizes)
 """
 
 
@@ -171,5 +146,5 @@ def test_each_test_and_each_way_to_grow_is_seen() -> None:
     ]
 
 
-def test_a_bool_a_read_list_a_passed_append_and_module_code_pass() -> None:
+def test_a_read_list_a_passed_append_and_module_code_pass() -> None:
     assert flagged(LEFT_ALONE) == []

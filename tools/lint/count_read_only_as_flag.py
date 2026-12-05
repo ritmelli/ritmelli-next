@@ -31,7 +31,7 @@ def grown(nodes: list[ast.AST]) -> set[int]:
 
 
 def starts(nodes: list[ast.AST]) -> list[ast.Name]:
-    assigns = [n for n in nodes if isinstance(n, ast.Assign) and len(n.targets) == 1]
+    assigns = [n for n in nodes if isinstance(n, ast.Assign)]
     bound = [(n.targets[0], n.value) for n in assigns]
     bound += [(n.target, n.value) for n in nodes if isinstance(n, ast.AnnAssign)]
     empty = [t for t, value in bound if value and ast.unparse(value) in EMPTY]
