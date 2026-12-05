@@ -48,6 +48,7 @@ NOTED = [
     ("ruff format", "uv run ruff format --check", "src/e.py"),
     ("pyright", "reportAssignmentType", "src/b.py"),
     ("pyright", "uv run pyright", "src/c.py"),
+    ("pyright", "reportDeprecated", "src/d.py"),
     ("lint-imports", "Subprocess", ""),
     ("python tools/check_layout.py", "uv run python tools/check_layout.py", "src/f.py"),
     ("python tools/lint/run.py", "no-comments", "src/g.py"),
@@ -105,6 +106,7 @@ def red(root: Path) -> Callable[..., CompletedProcess[bytes]]:
         {"rule": "reportAssignmentType", "file": str(root / "src/b.py")} | error,
         {"file": str(root / "src/c.py")} | error,
         {"rule": "reportDeprecated", "file": str(root / "src/d.py")} | warning,
+        {"file": str(root / "src/i.py"), "severity": "information"},
     ]
     reruns = {
         "uv run ruff check --ignore-noqa --output-format json": json.dumps(ruff),
