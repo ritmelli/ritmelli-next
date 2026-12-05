@@ -141,9 +141,9 @@ ECHO_FALL = Constant(0.5, "ratio", why="Each echo this much of the one before it
 RENDER_S = Constant(
     0.15,
     "s",
-    why="A volume transition crosses about this far past HEADROOM_S from the"
-    " clock, or at the end of its file if that comes first: time to render its"
-    " splice and arm it.",
+    why="A volume transition whose handover comes sooner than this past"
+    " HEADROOM_S from the clock hands over about there, or at the end of its file"
+    " if that comes first: time to render its splice and arm it.",
 )
 JOURNAL_DAYS = Constant(
     7,

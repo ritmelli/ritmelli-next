@@ -76,8 +76,8 @@ def plan(
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
     while True:
         if not isinstance(draft, Draft):
-            soon = min(now() + HEADROOM_S + RENDER_S, file_end)
-            hand = handover(starts, file_end, max(chosen.cross, soon))
+            earliest = min(now() + HEADROOM_S + RENDER_S, file_end)
+            hand = handover(starts, file_end, max(chosen.cross, earliest))
             fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
             volume = replace(VOLUME, start=start, reason=draft, **fades)
             coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
