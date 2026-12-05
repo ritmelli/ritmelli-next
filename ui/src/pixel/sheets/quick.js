@@ -6,13 +6,14 @@
  * pads with no sound.
  * It reads where the piece put each element when it draws: the face of a pad is the lamp of its button, and its plate
  * is the title of its button. The names, the title and the buttons stay in the HTML.
- * The title writes with letters 9 cells high, the p 2 more below its line, and only those of its two texts: a missing
- * letter leaves a blank.
+ * The title writes with letters 9 cells high, the p 2 more below its line, and only those of its two texts. The sheet
+ * gives the h2 of the section data-drawn when it writes the title; with another letter in it, it writes none and takes
+ * data-drawn away, so the piece.css shows the real title.
  * The canvas holds no cell past the section, so the box leaves its last cells, right and below, to its shadow.
  */
 
 import { CELL, OUTLINE, OUTLINE_SOFT, SHADOW, SHADOW_SOFT, dot, rgb } from "../engine.js";
-import { advance, write } from "../letters.js";
+import { advance, covers, write } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
 /** @typedef {{x0: number, y0: number, x1: number, y1: number}} Box */
@@ -501,12 +502,13 @@ export function woodenBox(section) {
       pads.push({ x, y, size, name: y + size + 2, tone: EMPTY_PAD, colors: EMPTY_PLATE });
     }
     const width = brush.width - SHADE, height = brush.height - SHADE;
-    const text = part(section, "h2").textContent.trim();
+    const heading = part(section, "h2"), text = heading.textContent.trim(), written = covers(text, LETTERS);
+    heading.toggleAttribute("data-drawn", written);
     wallShadow(brush, width, height);
     frame(brush, width, height);
     panel(brush, width, height);
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) corner(brush, width, height, sx, sy);
-    title(brush, text, Math.floor((width - advance(text, LETTERS) + 1) / 2));
+    if (written) title(brush, text, Math.floor((width - advance(text, LETTERS) + 1) / 2));
     for (const each of pads) {
       pad(brush, each.x, each.y, each.size, each.tone);
       plate(brush, { x0: each.x, y0: each.name, x1: each.x + each.size, y1: each.name + tall }, each.colors);

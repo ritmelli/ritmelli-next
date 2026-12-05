@@ -36,13 +36,12 @@ def _put_on_all() -> mic_check.Report | None:
     app = Path(sys.executable).parent
     dll = app / "_internal" / "microfone" / "micfx.dll"
     replaced = filter_dll.place(str(dll), str(app / "microfone"))
-    changed = 0
+    changed = False
     failures: list[str] = []
     for endpoint, name, device in mic_slots.microphones():
         try:
             with contextlib.suppress(mic_slots.LeftOut):
-                if mic_slots.put_on(endpoint):
-                    changed += 1
+                changed |= mic_slots.put_on(endpoint)
         except OSError as error:
             failures.append(
                 f"the filter wasn't installed on {name} ({device}): {error}"
