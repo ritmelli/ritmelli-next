@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
@@ -8,7 +7,7 @@ from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 R0 = Record("r0", "Zero", None, None, None, None, "2026-01-01T00:00:00+00:00")
 R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added)
@@ -24,7 +23,7 @@ VIDEO = "youtube:abcdefghijk"
 
 
 def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> None:
-    example = Enqueue(**json.loads(json.dumps(Enqueue.EXAMPLE)))
+    example = sent(Enqueue)
     refused = (
         (example, "not_on_shelf"),
         (Enqueue(), "nothing_to_queue"),

@@ -1,10 +1,8 @@
-import json
-
 from ritmelli.features.queue.shuffle import Shuffle
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 Q1 = Entry("q1", "mock:one", "One")
 Q2 = Entry("q2", "mock:two", "Two")
@@ -15,7 +13,7 @@ S6 = Entry("q6", "mock:six", "Six", similar=True)
 
 
 def test_the_example_shuffles_the_entries_of_a_person_and_the_seed_moves() -> None:
-    example = Shuffle(**json.loads(json.dumps(Shuffle.EXAMPLE)))
+    example = sent(Shuffle)
     start = QueueState(items=(Q1, S5, Q2, Q3, S6))
     assert run(start, example) == Outcome(
         State().put(

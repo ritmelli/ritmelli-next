@@ -39,3 +39,21 @@ file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "dj"
 change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
 why = "The speed is the same ratio of periods as in on_beat, a whole number of 2**-53 off 1, and TEMPO_MAX is not one."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/beat_plan.py"
+function = "on_beat"
+change = "lead <= CUT_LEAD_MAX_S -> lead < CUT_LEAD_MAX_S"
+why = "Only a next track that leads its first beat by exactly CUT_LEAD_MAX_S tells them apart, and that lead, a comb phase over the speed, does not land on that float."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/hit.py"
+function = "last_hit"
+change = "hit >= lowest -> hit > lowest"
+why = "Only a beat exactly HIT_DROP_BEATS periods before the drop tells them apart, and a beat of the measured grid less the start of a block does not land on that float."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/hit.py"
+function = "last_hit"
+change = "level >= floor -> level > floor"
+why = "Only a peak exactly HIT_DB under the 75th percentile of the usual ones tells them apart, and a dB of a mean power less a percentile does not land on that float."

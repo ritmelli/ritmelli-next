@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.audio.effects import LoadDeck, PrepareTransition
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState
 from ritmelli.features.queue.state import QueueState
@@ -18,5 +19,9 @@ def prepare(state: State, ref: str, stream: str, /) -> Outcome[Result]:
     load = LoadDeck(stream, 0.0, False, lufs)
     planning = replace(transition, stage="planning")
     preparing = PrepareTransition(load, lane="transition.plan")
-    stop = (StopAnalysis(),) if state[LibraryState].analyzing is not None else ()
+    busy = (
+        state[LibraryState].analyzing is not None
+        or state[AutoplayState].analyzing is not None
+    )
+    stop = (StopAnalysis(),) if busy else ()
     return Outcome(state.put(planning), effects=(*stop, preparing))

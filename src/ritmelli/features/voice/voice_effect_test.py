@@ -1,4 +1,3 @@
-import json
 from dataclasses import replace
 
 import pytest
@@ -13,9 +12,9 @@ from ritmelli.features.voice.state import Pedal, VoiceState
 from ritmelli.features.voice.voice_effect import VoiceEffect
 from ritmelli.kernel import Message, Outcome, Rejected, State
 from ritmelli.ports.voice_changer.effects import StartVoiceChanger, StopVoiceChanger
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = VoiceEffect(**json.loads(json.dumps(VoiceEffect.EXAMPLE)))
+SENT = sent(VoiceEffect)
 ECHO = next(each for each in effects() if each.id == "eco")
 LISTED = options()
 WITH_PEDAL = with_pedal(lambda: 380.0)

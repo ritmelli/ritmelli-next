@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 from ritmelli.audio.effects import AdoptDeck, ArmTransition, DeckHandedOver
 from ritmelli.features.autoplay.state import SimilarAsked
 from ritmelli.features.library.state import DeckHeard, LibraryState, Record
@@ -10,7 +8,6 @@ from ritmelli.features.transition.on_deck_changed_test import PLAN
 from ritmelli.features.transition.on_deck_handed_over import deck_handed_over
 from ritmelli.features.transition.state import Armed, TransitionState
 from ritmelli.kernel import Outcome, State
-from ritmelli.storage.effects import SaveShelf
 
 ONE = Track("mock:one", "One", 240.0)
 TWO = Entry("q2", "youtube:bbbbbbbbbbb", "Two")
@@ -56,7 +53,7 @@ def test_a_new_first_entry_stays_and_the_armed_one_leaves_the_queue() -> None:
 def test_an_entry_taken_off_the_queue_comes_on_air_from_the_arm() -> None:
     full = Entry("q2", "mock:two", "Two", 200.0, "Channel", "mock:cover")
     due = TransitionState(stage="due", armed=Armed(full, PLAN))
-    state = State().put(PlaybackState(ONE, "paused")).put(due)
+    state = State().put(PlaybackState(ONE, "playing")).put(due)
     done = deck_handed_over(state, HANDED).state
     two = Track("mock:two", "Two", 200.0, "Channel", "mock:cover")
     assert done[PlaybackState] == PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
@@ -77,11 +74,10 @@ def test_a_similar_track_keeps_the_other_similar_tracks_in_the_queue() -> None:
     assert deck_handed_over(state, HANDED).state[QueueState].items == (SIMILAR,)
 
 
-def test_the_track_going_out_keeps_the_second_of_the_handover() -> None:
-    record = Record("r1", "One", 300.0, None, None, None, "2026-01-01T00:00:00+00:00")
+def test_the_track_going_out_keeps_the_position_it_had_before_the_handover() -> None:
+    record = Record("r1", "One", 300.0, None, None, None, "", last_position=42.0)
     one = Track("shelf:r1", "One", 300.0)
     state = State().put(LibraryState(shelf=(record,))).put(_armed(TWO))
-    state = state.put(PlaybackState(one, "playing")).put(QueueState(items=(TWO,)))
-    event = DeckHandedOver(ArmTransition("q2"), 9, 0.1, 240.0)
-    kept = SaveShelf((replace(record, last_position=240.0),))
-    assert deck_handed_over(state, event).effects == (ADOPTED, kept)
+    state = state.put(PlaybackState(one, "playing"))
+    done = deck_handed_over(state, HANDED)
+    assert (done.effects, done.state[LibraryState].shelf) == ((ADOPTED,), (record,))

@@ -5,6 +5,7 @@ import tomllib
 REQUEST = re.compile(r"Type [1-4]: \S")
 COMMENT = re.compile(r"<!--.*-->")
 REVIEW = re.compile(r"^## Review$(.*?)(?:^## |\Z)", re.MULTILINE | re.DOTALL)
+PC_PATH = re.compile(r"[\\/](?:home|Users)[\\/]+\w|[A-Z0-9]{6}~\d")
 NOT_ASKED = (
     'a core PR names who asked for it on the first line after "Kind: core":'
     ' "Type 1: " to "Type 4: ", as "Core" in docs/CONTRIBUTING.md says'
@@ -15,6 +16,7 @@ NO_ROUND = (
     " as review.toml says"
 )
 OPEN = '"## Review" has no "No open findings." line: write it once no finding is open'
+ON_A_PC = "line {}: a local path of a PC, see docs/CONTRIBUTING.md:141"
 
 
 def broken(body: str, rounds: int) -> list[str]:
@@ -22,6 +24,11 @@ def broken(body: str, rounds: int) -> list[str]:
     written = (line for line in rest if line.strip() and not COMMENT.fullmatch(line))
     asked = kind != "Kind: core" or REQUEST.match(next(written, ""))
     found: list[str] = [] if asked else [NOT_ASKED]
+    found += [
+        ON_A_PC.format(n)
+        for n, line in enumerate(body.split("\n"), 1)
+        if PC_PATH.search(line)
+    ]
     review = REVIEW.search(body)
     if review is None:
         return [*found, NO_REVIEW]
