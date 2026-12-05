@@ -56,7 +56,7 @@ def test_a_new_first_entry_stays_and_the_armed_one_leaves_the_queue() -> None:
 def test_an_entry_taken_off_the_queue_comes_on_air_from_the_arm() -> None:
     full = Entry("q2", "mock:two", "Two", 200.0, "Channel", "mock:cover")
     due = TransitionState(stage="due", armed=Armed(full, PLAN))
-    state = State().put(PlaybackState(ONE, "paused")).put(due)
+    state = State().put(PlaybackState(ONE, "playing")).put(due)
     done = deck_handed_over(state, HANDED).state
     two = Track("mock:two", "Two", 200.0, "Channel", "mock:cover")
     assert done[PlaybackState] == PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
