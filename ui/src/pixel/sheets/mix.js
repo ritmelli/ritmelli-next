@@ -12,11 +12,12 @@
  * fit in it: the panel holds the face of each, in a box of its own, with the arc, the marks of -40, -20 and -10, the
  * red zone and the lamp of the peak, and its name under it; the layer holds the needles and their pivots. The voice
  * meter dims while the voice is muted, and its name turns red. The layer paints again, alone, each time the piece
- * turns a needle.
+ * turns a needle. The sheet gives the name of a meter data-drawn when its face writes it; with a letter NAME lacks,
+ * the face writes none and the sheet takes data-drawn away, so the piece.css shows the real name.
  */
 
 import { CELL, OUTLINE, SHADOW, SHADOW_SOFT, dot, paint, rgb } from "../engine.js";
-import { advance, write } from "../letters.js";
+import { advance, covers, write } from "../letters.js";
 import { boxShadow, rel } from "./deck.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
@@ -369,7 +370,8 @@ function faceIn({ x0, y0, x1 }) {
  * The dark box of a meter with its hard shadow and its corners in steps of 2, the face with its light on top and its
  * edges, the arc with its last 5 columns in the red zone and a darker red under the first 4 of them, the lamp of the
  * peak past it, the marks of -40, -20 and -10 with their figures, a short mark each side of -20, and the name on the
- * band under the face. A muted meter is darker, but for its box and its name, and its name is red.
+ * band under the face when NAME covers it. A muted meter is darker, but for its box and its name, and its name is red.
+ * Gives back whether it wrote the name.
  * @param {Brush} brush
  * @param {Box} box
  * @param {string} name
@@ -420,7 +422,9 @@ function face(brush, box, name, muted) {
   for (const x of [middle - 4, middle + 4]) dot(brush, left + x, top + row(x) - 1, tone(VU.arc));
   const text = name.toUpperCase(), width = advance(text, NAME) - 1;
   const baseline = bottom + Math.ceil((y1 - 2 - bottom - NAME_ROWS) / 2) + NAME_ROWS;
+  if (!covers(text, NAME)) return false;
   write(brush, text, NAME, Math.round((x0 + x1 - width) / 2), baseline, muted ? VU.nameMuted : VU.name);
+  return true;
 }
 
 /**
@@ -553,7 +557,8 @@ export function mixer(piece) {
     panel(brush, width, height, split, [...texts, ...values]);
     for (const [x, y] of [[3, 3], [width - 8, 3], [3, height - 8], [width - 8, height - 8]]) screw(brush, x, y);
     for (const { meter, box } of windows(piece, origin)) {
-      face(brush, box, /** @type {string} */ (meter.dataset.name), meter.hasAttribute("data-muted"));
+      const written = face(brush, box, /** @type {string} */ (meter.dataset.name), meter.hasAttribute("data-muted"));
+      /** @type {HTMLElement} */ (meter.querySelector(".name")).toggleAttribute("data-drawn", written);
     }
     for (const fader of faders) {
       rail(brush, fader);
