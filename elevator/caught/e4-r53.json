@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "migration/judge_expect_test.py", "rule": "uv run pytest", "time": "2026-12-05T15:51:05+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "0eb9d0e2d97a142982264179a4c6ef0f196ccd3ed7b01a25f0eaabc429d52df9"
+}

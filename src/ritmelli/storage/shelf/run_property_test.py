@@ -24,8 +24,15 @@ def test_every_unknown_key_file_and_aside_row_comes_back_and_the_old_names_go(
         "thumb_video": (None, "https://example.invalid/t.jpg"),
         "file": ("fixture.webm", "fixture.m4a"),
     }
-    unset: dict[str, Json] = {"duration": None, "youtube_id": None, "thumb": None}
-    unset |= {"channel": None, "plays": 0, "lufs": None, "tempo": None}
+    unset: dict[str, Json] = {
+        "duration": None,
+        "youtube_id": None,
+        "thumb": None,
+        "channel": None,
+        "plays": 0,
+        "lufs": None,
+        "tempo": None,
+    }
     unknown: list[Json] = ["", "Café", -7, 2.5, True, None, [1, "a"], {"b": [{}]}]
     old: list[Json] = []
     expected: list[Json] = []

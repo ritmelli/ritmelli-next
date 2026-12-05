@@ -15,10 +15,20 @@ def test_the_old_file_gives_its_phones_with_their_hashes_and_nothing_saves_befor
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     old = tmp_path / "library" / "celulares.json"
-    one: dict[str, Json] = {"id": "fixture0001", "hash": "1" * 64, "nome": "One"}
-    one |= {"desde": "2026-01-02T03:04:05", "visto": "2026-01-03T04:05:06"}
-    two: dict[str, Json] = {"id": "fixture0002", "hash": "2" * 64, "nome": "Two"}
-    two |= {"desde": "2026-02-03T04:05:06", "visto": "2026-02-04T05:06:07"}
+    one: dict[str, Json] = {
+        "id": "fixture0001",
+        "hash": "1" * 64,
+        "nome": "One",
+        "desde": "2026-01-02T03:04:05",
+        "visto": "2026-01-03T04:05:06",
+    }
+    two: dict[str, Json] = {
+        "id": "fixture0002",
+        "hash": "2" * 64,
+        "nome": "Two",
+        "desde": "2026-02-03T04:05:06",
+        "visto": "2026-02-04T05:06:07",
+    }
     no_hash = {key: value for key, value in two.items() if key != "hash"}
     events: list[Event] = []
     monkeypatch.setattr(run, "memory", [])
@@ -69,10 +79,20 @@ def test_a_save_keeps_what_the_file_does_not_know_and_the_items_that_are_no_phon
 ) -> None:
     here = tmp_path / "library"
     at = "2026-01-02T03:04:05"
-    one: dict[str, Json] = {"id": "fixture0001", "name": "One", "since": at}
-    one |= {"seen": at, "key_hash": "1" * 64, "color": [1, None]}
-    no_hash: dict[str, Json] = {"id": "fixture0002", "name": "Two", "since": at}
-    no_hash |= {"seen": at}
+    one: dict[str, Json] = {
+        "id": "fixture0001",
+        "name": "One",
+        "since": at,
+        "seen": at,
+        "key_hash": "1" * 64,
+        "color": [1, None],
+    }
+    no_hash: dict[str, Json] = {
+        "id": "fixture0002",
+        "name": "Two",
+        "since": at,
+        "seen": at,
+    }
     theme: dict[str, Json] = {"dark": True}
     disk.write(
         here / "phones.json",
