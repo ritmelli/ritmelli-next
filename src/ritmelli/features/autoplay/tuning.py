@@ -1,11 +1,12 @@
 from ritmelli.kernel import Constant
 
 MEASURE_AFTER = Constant(
-    30.0,
+    31.0,
     "s",
-    why="A tempo is measured this long after the autoplay asks for similar tracks,"
-    " which each new track on the deck does: skipping from track to track measures"
-    " nothing, as in v0.7.0.",
+    why="v0.7.0 measured a tempo 30 s after a new track on the deck. One second more"
+    " lets the listen of the library, which starts with the same track, ask first for"
+    " a record of the shelf on the deck: two timers of the same length fire in either"
+    " order on Windows. Skipping from track to track measures nothing.",
 )
 RETRY = Constant(
     1.0,

@@ -16,7 +16,7 @@ from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import Resolve, ResolveFailed
 
 LANE = "autoplay.tempo"
-DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "playing")
+DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
 ONE = Entry("q1", "youtube:similar0001", "One", 180.0, similar=True)
 TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
 BEFORE = (VideoTempo("youtube:deck0000001", Tempo(98.0, 100.0)),)

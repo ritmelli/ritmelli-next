@@ -16,9 +16,9 @@ DECK = State().put(PlaybackState(Track(VIDEO, "Deck", 240.0), "playing"))
 
 def test_the_stream_of_the_video_is_analyzed_with_its_duration() -> None:
     start = DECK.put(AutoplayState(analyzing=VIDEO))
-    stream = Resolved(Resolve(VIDEO, lane=LANE), "https://a.example/s")
+    found = Resolved(Resolve(VIDEO, lane=LANE), "https://a.example/s")
     analyze = AnalyzeTrack(VIDEO, "https://a.example/s", 240.0, lane=LANE)
-    assert resolved(start, stream) == Outcome(start, effects=(analyze,))
+    assert resolved(start, found) == Outcome(start, effects=(analyze,))
 
 
 @pytest.mark.parametrize(
@@ -32,6 +32,6 @@ def test_no_analysis_while_planning_or_for_a_video_that_left_the_deck_and_queue(
     video: str, transition: TransitionState, asked: str | None, effect: Wait | Resolve
 ) -> None:
     start = DECK.put(AutoplayState(analyzing=video)).put(transition)
-    stream = Resolved(Resolve(video, lane=LANE), "https://a.example/s")
+    found = Resolved(Resolve(video, lane=LANE), "https://a.example/s")
     after = start.put(AutoplayState(analyzing=asked))
-    assert resolved(start, stream) == Outcome(after, effects=(effect,))
+    assert resolved(start, found) == Outcome(after, effects=(effect,))

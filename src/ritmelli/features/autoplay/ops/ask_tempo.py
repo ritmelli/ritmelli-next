@@ -4,7 +4,6 @@ from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import RETRY
 from ritmelli.features.library.state import LibraryState
-from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.clock.effects import Wait
@@ -15,7 +14,7 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     video = next(iter(unmeasured(state)), None)
     idle = state.put(replace(autoplay, analyzing=None))
-    if not (autoplay.on and video and state[PlaybackState].status == "playing"):
+    if not (autoplay.on and video):
         return Outcome(idle)
     library, transition = state[LibraryState], state[TransitionState]
     if library.analyzing is not None or transition.stage == "planning":
