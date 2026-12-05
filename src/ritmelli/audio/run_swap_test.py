@@ -121,7 +121,7 @@ def test_after_a_swap_the_deck_lets_go_of_the_stream_and_holds_the_file() -> Non
     stream, heard = Tape(music(0.0, 1.0, 2.0, 3.0, 4.0), None), Heard()
     clicks = Clicks(5, {"https://a": stream})
     sound = Sound(
-        lambda: None, no_dll, clicks, drawer(), 12000, Realtime(), heard, None
+        lambda: None, no_dll, clicks, drawer(), 12000, Realtime(), heard, None, None
     )
     sound.start()
     sound.feed(0, Feed(1, "https://a", 0.0, False, True))

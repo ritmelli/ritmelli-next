@@ -56,7 +56,7 @@ def attached(
     post: Emit,
 ) -> Sound:
     sound = Sound(
-        lambda: None, no_dll, fed, drawn, 12000, Realtime(), run.on_event, None
+        lambda: None, no_dll, fed, drawn, 12000, Realtime(), run.on_event, None, None
     )
     run.attach(sound, post)
     request.addfinalizer(sound.stop)

@@ -35,6 +35,7 @@ class SoundSetup(NamedTuple):
     layout: Path
     m1_log: Path | None
     downbeat: Path | None
+    journal: Path | None
 
 
 _opened: Opened | None = None
@@ -97,6 +98,7 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         sound_thread,
         on_event,
         setup.m1_log,
+        setup.journal,
     )
     import sounddevice as sd
 
