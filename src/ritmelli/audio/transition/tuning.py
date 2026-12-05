@@ -142,7 +142,8 @@ RENDER_S = Constant(
     0.15,
     "s",
     why="A volume transition crosses no sooner than this past HEADROOM_S from the"
-    " clock: time to render its splice and arm it.",
+    " clock, or at the end of its file if that comes first: time to render its"
+    " splice and arm it.",
 )
 JOURNAL_DAYS = Constant(
     7,

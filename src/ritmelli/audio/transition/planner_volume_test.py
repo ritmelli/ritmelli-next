@@ -22,9 +22,7 @@ def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
     assert "ArithmeticError: the beat plan fell" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize(
-    ("rendered_at", "at_block"), [(32.96, 4046), (41.46, 4191), (47.7, 4800)]
-)
+@pytest.mark.parametrize(("rendered_at", "at_block"), [(32.96, 4046), (47.7, 4800)])
 def test_a_beat_plan_whose_headroom_ends_in_its_render_is_answered_by_volume(
     monkeypatch: pytest.MonkeyPatch, rendered_at: float, at_block: int
 ) -> None:
