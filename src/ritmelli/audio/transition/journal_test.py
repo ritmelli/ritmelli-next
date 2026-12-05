@@ -34,10 +34,10 @@ def test_a_line_holds_the_plan_the_file_end_portrait_of_a_and_the_margin_left() 
 
 def test_a_late_volume_plan_keeps_its_planned_handover_and_how_late_it_came() -> None:
     out = kept(60.0, 50, track((45, 0.25), (100, 0.0)))
-    moved = Planned(125, 95, 25, 0.25, 0.0, volume(61.25, 0.0, 0.25))
+    moved = Planned(95, 95, 25, 0.25, 0.0, volume(60.95, 0.0, 0.25))
     said = line(out, moved, 0.125, 60.8)
     assert (said["ahead"], said["volume_at"], said["volume_ahead"]) == pytest.approx(
-        (0.45, 60.7, -0.1)
+        (0.15, 60.7, -0.1)
     )
     silent = kept(60.0, 50, track((50, 0.0)))
     no_end = line(silent, replace(VOLUME, reason="no_end"), 0.5, 60.8)

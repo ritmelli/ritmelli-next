@@ -74,10 +74,13 @@ def plan(
         traceback.print_exc()
         draft = "failed"
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
+    headroom = round(HEADROOM_S * RATE / BLOCK)
     while True:
         if not isinstance(draft, Draft):
-            earliest = min(now() + HEADROOM_S + RENDER_S, file_end)
-            hand = handover(starts, file_end, max(chosen.cross, earliest))
+            ready = now() + RENDER_S
+            if chosen.cross < ready + HEADROOM_S:
+                headroom = 0
+            hand = handover(starts, file_end, max(chosen.cross, min(ready, file_end)))
             fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
             volume = replace(VOLUME, start=start, reason=draft, **fades)
             coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
@@ -88,7 +91,7 @@ def plan(
         at_block = render(out, cross, draft, gains, splice, generation)
         if at_block is None:
             return replace(VOLUME, reason="short_start")
-        latest = at_block - round(HEADROOM_S * RATE / BLOCK)
+        latest = at_block - headroom
         if not draft.plan.beat or now() < second(out, latest - out.first):
             break
         draft = None

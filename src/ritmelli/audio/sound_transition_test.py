@@ -129,6 +129,6 @@ def test_a_volume_plan_1_s_past_its_handover_crosses_at_the_first_block_it_still
     [handed] = told.of(messages.HandedOver)
     seconds, levels = zip(*stalled.heard, strict=True)
     [turn] = [n for n in range(1, len(seconds)) if seconds[n] < seconds[n - 1]]
-    assert (in_time.at_block, in_time.plan.at, late.at_block) == (86, 60.86, 230)
+    assert (in_time.at_block, in_time.plan.at, late.at_block) == (86, 60.86, 201)
     assert (seconds[turn - 1], handed.out_seconds) == (late.plan.at, late.plan.at)
     assert levels[turn - 1 : turn + 1] == pytest.approx([0.0625] * 2, abs=1e-3)

@@ -21,7 +21,10 @@ LOW_DB = Constant(
     why="This far under the usual level a fade is over for the ear: its tail is cut.",
 )
 HEADROOM_S = Constant(
-    0.3, "s", why="A plan comes in only while its handover is still this far ahead."
+    0.3,
+    "s",
+    why="A plan comes in only while its handover is still this far ahead; a late"
+    " volume transition, while it is ahead at all.",
 )
 DJ_BEATS = Constant(
     16,
@@ -142,8 +145,9 @@ RENDER_S = Constant(
     0.15,
     "s",
     why="A volume transition whose handover comes sooner than this past"
-    " HEADROOM_S from the clock hands over about there, or at the end of its file"
-    " if that comes first: time to render its splice and arm it.",
+    " HEADROOM_S from the clock is late. It keeps no headroom and hands over about"
+    " this after the clock at the soonest, or at the end of its file if that comes"
+    " first: time to render its splice and arm it.",
 )
 JOURNAL_DAYS = Constant(
     7,
