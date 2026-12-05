@@ -255,7 +255,11 @@ class Feeder:
             while len(waiting) > stays:
                 waiting.pop()
             waiting.extend(blocks)
-            reading.count, reading.bent = first + len(blocks), (first, seconds)
+            bent = reading.bent
+            start = first if bent is None else min(bent[0], first)
+            earlier = () if bent is None else bent[1][: first - start]
+            reading.count = first + len(blocks)
+            reading.bent = (start, [*earlier, *seconds])
             if reading.kept is not None:
                 reading.kept[1][first - reading.kept[0] :] = blocks
             return True
