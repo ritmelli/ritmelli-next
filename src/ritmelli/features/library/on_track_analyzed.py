@@ -29,8 +29,9 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
         left = keep_tempo(ended.state, video, tempo)
         return replace(left, effects=(*ended.effects, *left.effects))
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
+    effects = (SaveShelf(measured), *ended.effects)
     record = next(each for each in measured if each.id == event.of.record)
     if record.youtube_id is None:
-        return Outcome(kept, effects=(SaveShelf(measured),))
+        return Outcome(kept, effects=effects)
     done = keep_tempo(kept, f"youtube:{record.youtube_id}", record.tempo)
-    return replace(done, effects=(SaveShelf(measured), *done.effects))
+    return replace(done, effects=(*effects, *done.effects))
