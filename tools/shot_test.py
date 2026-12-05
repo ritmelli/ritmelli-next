@@ -52,7 +52,7 @@ const list = element("select", "", "Windows default (Usb mic)Line in", true);
 const found = {
   "#pairing .code": element("p", "", "123456", false),
   "#devices .mic option": element("option", "", "Windows default (Usb mic)", false, null, list),
-  "#search": element("div", "search", "One", false, null, null, [element("div", "", "One", false), element("form", "", "", true)]),
+  "#search": element("div", "search", "One", false, null, null, [element("form", "", "", true)]),
   "#stage #effects": element("div", "effects", "Echo", "invisible", null, null, [element("button", "", "Echo", "invisible")]),
   "#effects": element("div", "effects", "Echo", false, null, null, [element("div", "", "Echo", true)]),
 };
