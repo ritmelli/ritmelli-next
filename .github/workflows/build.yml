@@ -199,7 +199,7 @@ jobs:
           if (-not $exe.WaitForExit(5000)) { $exe.Kill(); throw 'ritmelli.exe --describe still runs after 5 s' }
           $held = @((Get-Content "$bare\describe.json" -Raw | ConvertFrom-Json).modules)
           $all = @((Get-Content dist\build-info.json -Raw | ConvertFrom-Json).modules)
-          if ($held.Count -ge $all.Count) { throw "the exe frozen without the package holds $($held.Count) of the $($all.Count) modules" }
+          if ($held.Count -ge $all.Count) { throw "the exe frozen without the package holds $($held.Count) of the $($all.Count) modules: $held" }
           uv run --no-sync python installer\build_info.py "$bare\describe.json" "$bare\build-info.json" "$bare\ritmelli\ritmelli.exe"
           if ($LASTEXITCODE -ne 1) { throw "build_info.py exited with $LASTEXITCODE, not 1" }
           $global:LASTEXITCODE = 0

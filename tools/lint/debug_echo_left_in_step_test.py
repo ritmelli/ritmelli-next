@@ -65,18 +65,20 @@ NOTHING_READS_IT = r"""          while IFS= read -r file; do
 POWERSHELL = r"""      - name: The DirectML in the exe
         shell: powershell
         run: |
-          $dll = Get-Item dist\ritmelli\_internal\onnxruntime\capi\DirectML.dll -ErrorAction SilentlyContinue
-          if (-not $dll) { throw 'the exe has no _internal\onnxruntime\capi\DirectML.dll' }
           "::notice::DirectML.dll: FileVersion $($dll.VersionInfo.FileVersion)"
           "run=$run" >> "$env:GITHUB_OUTPUT"
-          Write-Output "files=$files" | Out-File -Append $env:GITHUB_OUTPUT
-          $files | ForEach-Object {
+          $names = @(
+            "$env:RUNNER_TEMP\digest.txt"
+          )
+          $listed = @($names | ForEach-Object {
+            "$_ (listed)"
+          })
+          $names | ForEach-Object {
             "- $_"
-          } | Add-Content $env:GITHUB_STEP_SUMMARY
-          "the exe has no manifest"
+          }
           "dist\ritmelli: $((Get-ChildItem dist\ritmelli -Recurse -File | Measure-Object Length -Sum).Sum) bytes"
           Write-Host "the exe has $manifest"
-          write-output $files
+          Write-Output $files
 """
 SHELLS = r"""          "$RUNNER_TEMP/actionlint"
       - name: Freeze
@@ -88,7 +90,8 @@ SHELLS = r"""          "$RUNNER_TEMP/actionlint"
         shell: bash
         run: |
           "$RUNNER_TEMP/actionlint"
-      - shell: pwsh
+      - name: Freeze again
+        shell: pwsh
         run: |
           "$RUNNER_TEMP/actionlint"
 """
@@ -112,8 +115,8 @@ def test_only_an_echo_that_nothing_reads_is_flagged() -> None:
 
 
 def test_in_powershell_a_string_or_a_write_that_nothing_reads_is_flagged() -> None:
-    assert flagged(".github/workflows/build.yml", 1, POWERSHELL) == [13, 14, 15]
+    assert flagged(".github/workflows/build.yml", 1, POWERSHELL) == [13, 15, 16, 17]
 
 
 def test_a_string_alone_prints_only_in_a_step_of_powershell() -> None:
-    assert flagged(".github/workflows/check.yml", 1, SHELLS) == [13]
+    assert flagged(".github/workflows/check.yml", 1, SHELLS) == [14]
