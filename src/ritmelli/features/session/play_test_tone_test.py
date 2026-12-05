@@ -1,14 +1,12 @@
-import json
-
 from ritmelli.audio.effects import SendTestTone
 from ritmelli.features.session.play_test_tone import PlayTestTone
 from ritmelli.features.voice.state import VoiceState
 from ritmelli.kernel import Outcome, Rejected, State
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
 
 def test_the_example_sends_the_beep_and_changes_nothing() -> None:
-    example = PlayTestTone(**json.loads(json.dumps(PlayTestTone.EXAMPLE)))
+    example = sent(PlayTestTone)
     assert run(VoiceState(), example) == Outcome(
         State().put(VoiceState()),
         effects=(SendTestTone(),),

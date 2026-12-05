@@ -85,6 +85,7 @@ ${HERE}
 Otherwise write the PR on the branch ${args.branch}. When it does not exist yet, create it from origin/${BASE} with \`git switch -c\`.
 Run \`uv run python tools/check.py\`, and of the proof card only the items that change nothing outside ${args.dir}: no PR, no session, no push. They are not the proof. Make one commit, with \`elevator/caught/<branch>.json\` in it, and no push.
 Count the lines from origin/${BASE}. When the count stops you, make no commit and return the lines the PR needs.
+Run \`uv run python tools/check_citations.py HEAD\` with the draft body on its standard input, and fix each citation it prints.
 Return the commit, the files, the lines, the result of the Check, each cut with why, the local proof, each departure from the spec with why, what is pending, and the draft title and body of the PR, with no Round line yet.`,
     { label: `write:${ID}`, phase: 'Write', agentType: 'pr-author', schema: WRITTEN, model: MODEL })
   if (!written) throw new Error(`${ID}: the author returned nothing`)
@@ -116,6 +117,7 @@ const TASK = PR
   ? `Editing the body and pushing to the branch are two rights. A fix of code goes in one commit and one push; then wait for the checks. When this account cannot push to the branch, because \`gh pr view ${PR} --json isCrossRepository,maintainerCanModify\` gives a fork that maintainers cannot modify, or \`gh api repos/{owner}/{repo} --jq .permissions.push\` gives false, this review round has no push: change only the body, and no file of the clone.`
   : `Then push the branch and open the PR with \`gh pr create --base ${base}\`, with the title and the body the author drafted, brought up to date with the fixes:
 ${JSON.stringify({ title: written.title, body: written.body }, null, 2)}
+The PR makes the body public, so before \`gh pr create\` run \`uv run python tools/pr_body.py review.toml\` with that body on its input. Fix each line it prints, such as a local path of a PC. Only the lines on the rounds still to come and on "No open findings." wait for the last round.
 Then wait for the checks.`
 const opened = await agent(`${BRIEF}
 

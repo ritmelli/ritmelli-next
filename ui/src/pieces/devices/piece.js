@@ -24,7 +24,7 @@ const MARKUP = `
 <h2 id="devices-title" data-text="devices.button"></h2>
 <label><span data-text="devices.mic"></span><select class="mic"></select><small></small></label>
 <label><span data-text="devices.headphones"></span><select class="headphones"></select><small></small></label>
-<p class="tips"><span data-text="devices.same_mic"></span> <span data-text="devices.discordHint"></span>
+<p class="tips"><span data-text="devices.same_mic"></span> <span data-text="devices.discord_hint"></span>
 <span data-text="welcome.game.push_to_talk"></span></p>
 <div class="usage"><h3 data-text="usage.title"></h3><small></small><button type="button"></button></div>
 <p class="said" role="status"></p>

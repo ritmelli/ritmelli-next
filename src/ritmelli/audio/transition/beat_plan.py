@@ -1,3 +1,5 @@
+from math import ceil
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -10,10 +12,12 @@ from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.ending import Ending
 from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
+from ritmelli.audio.transition.hit import cut, last_hit
 from ritmelli.audio.transition.levels import block_at, levels, second
 from ritmelli.audio.transition.render import Coming, Draft, unstretched
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
+    CUT_LEAD_MAX_S,
     DJ_IN_LEVEL,
     DJ_OUT_BEATS,
     EARLY_BEAT_S,
@@ -26,6 +30,7 @@ from ritmelli.audio.transition.tuning import (
     PHASE_BEFORE_S,
     PHASE_S,
     TEMPO_MAX,
+    USUAL_BEATS,
 )
 
 Measured = tuple[tuple[float, BeatGrid], tuple[float, BeatGrid]]
@@ -69,12 +74,12 @@ def first_beat(into: Kept, start: float, at: float, beats: BeatGrid) -> float | 
 
 
 def head(
-    into: Kept, start: float, speed: float, held: int, hand: Handover, fall: int
+    into: Kept, start: float, speed: float, held: int, hand: Handover, blocks: int
 ) -> tuple[Coming, tuple[float, float, float, float]] | None:
     entry, lead = block_at(into, start), hand.silent_blocks * BLOCK
     if not held:
         pad = round(hand.silent_frames / BLOCK) * BLOCK
-        return unstretched(into, entry, fall, lead + pad), (speed, 0.0, 0.0, 0.0)
+        return unstretched(into, entry, blocks, lead + pad), (speed, 0.0, 0.0, 0.0)
     stretched = stretch_head(into.blocks, entry, speed, held, hand.silent_frames)
     if stretched is None:
         return None
@@ -103,22 +108,31 @@ def on_beat(
     speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
     if abs(speed - 1) > TEMPO_MAX:
         return "far_tempos"
-    hit = beat + last_beat(beat, period, first / speed, end.end, end.low) * period
-    at = hit - first / speed
-    hand = handover(starts, second(out, len(out.blocks)), at)
+    lead = first / speed
+    after = beat + last_beat(beat, period, lead, end.end, end.low) * period
+    heard = excerpt(out, after - USUAL_BEATS * period, after)
+    found = last_hit(heard, after, period, end.drop) if lead <= CUT_LEAD_MAX_S else None
+    hit = after if found is None else found
+    at, file_end = hit - lead, second(out, len(out.blocks))
+    hand = handover(starts, file_end, at)
     fall = round(min(max(end.end - at, HARD_OVERLAP_S), HARD_FADE_OUT_S) * RATE / BLOCK)
+    fall, hold, echo = fall * BLOCK, 0, None
+    if found is not None:
+        played = in_grid.period / speed
+        hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     held_s = in_grid.period / speed + HELD_BEATS * period
     held = int(held_s * RATE) if in_grid.firm else 0
-    shaped = head(into, start, speed, held, hand, fall)
+    blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
+    shaped = head(into, start, speed, held, hand, blocks)
     if shaped is None:
         return "short_start"
     rise = hand.silent_frames + int(HARD_FADE_IN_S * RATE)
-    fades = (fall * BLOCK / RATE, rise / RATE, 0.0, 1.0, rise / RATE)
-    grid_out = Grid(out_grid.bpm, period, beat, out_at, max(end.end, hit))
+    fades = (fall / RATE, rise / RATE, hold / RATE, 1.0, rise / RATE)
+    grid_out = Grid(out_grid.bpm, period, beat, out_at, max(end.end, after))
     grid_in = Grid(in_grid.bpm, in_grid.period, start + first, start, start + GRID_S)
     grids = (grid_out, grid_in if in_grid.firm else None)
     plan = Plan(True, at, start, at, *shaped[1], *fades, None, *grids, None)
-    return Draft(hand, *shaped[0], fall, rise, plan)
+    return Draft(hand, *shaped[0], fall, rise, plan, echo)
 
 
 def on_fade(
@@ -168,4 +182,4 @@ def dj(
     grid_in = Grid(in_grid.bpm, in_grid.period, begins + first, begins, begins + GRID_S)
     bass = (since / RATE, full / RATE)
     plan = Plan(True, at, begins, at, *shaped[1], *fades, bass, grid_out, grid_in, None)
-    return Draft(hand, *shaped[0], fall, since, plan)
+    return Draft(hand, *shaped[0], fall * BLOCK, since, plan)

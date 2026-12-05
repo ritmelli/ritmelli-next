@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from ritmelli.audio.voice_changer.f0 import Mel, MelSettings, coarse, f0_of
 
@@ -10,7 +11,17 @@ def hz_of(cent: float) -> float:
     return 10 * 2 ** (cent / 1200)
 
 
-def test_the_pitch_is_the_mean_of_the_cents_of_the_9_bins_around_the_peak() -> None:
+def test_the_pitch_is_the_mean_of_the_cents_of_the_9_bins_around_the_peak(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    take = np.take_along_axis
+
+    def axis_required(
+        arr: NDArray[np.float32], indices: NDArray[np.intp], axis: int
+    ) -> NDArray[np.float32]:
+        return take(arr, indices, axis)
+
+    monkeypatch.setattr(np, "take_along_axis", axis_required)
     output = np.zeros((3, 360), np.float32)
     output[0, 0] = 0.5
     output[1, 359] = 0.6

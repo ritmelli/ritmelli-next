@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from ritmelli.audio.effects import SetVoiceMonitorGain
@@ -10,9 +8,9 @@ from ritmelli.features.voice.voice_monitor_volume import (
 )
 from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import SaveSettings
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = VoiceMonitorVolume(**json.loads(json.dumps(VoiceMonitorVolume.EXAMPLE)))
+SENT = sent(VoiceMonitorVolume)
 
 
 @pytest.mark.parametrize(

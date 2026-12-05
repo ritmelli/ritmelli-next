@@ -52,7 +52,8 @@ When a step fails, `tools/check.py` adds what it caught to `elevator-caught.json
 file. A tool with no rule names, such as pytest, gives the step as the rule; a broken contract gives no file. That
 folder never goes to GitHub.
 A green run also keeps each catch that `elevator/caught/<branch>.json` already holds, so a branch that goes on in
-another clone loses nothing; after a merge conflict in that file, keep the other clone's side and run the Check again.
+another clone loses nothing; after a merge conflict in that file, keep the other clone's side, commit the merge, then
+run the Check again: while a merge is open, `tools/check.py` stops before any step.
 
 When every step passes, it writes `elevator/caught/<branch>.json`, with each `/` of the branch as `-`. The file lists
 each catch of the branch once, with the first time it came. It also holds a fingerprint of the files the PR changes
@@ -131,19 +132,20 @@ such as an old commit, v0.7.0 or a tree that a proof plants, names the tree righ
 backticks that the cited lines hold, on one line: of `<ref>` or at `<ref>`, with a sha of 7 to 40 hex digits or a
 version tag as the ref. For example `server.py:2636` of `v0.7.0` for `--port`. It fails without the for and the code,
 and so does a group with and, such as `pastas.py:18-19` and `:42-43` at `8cacd23`: cite each range with its path and
-its own for, since a bare `:42-43` is not read. A citation of the head may take for and code too. A citation with for
+its own for, since a bare `:42-43` is not read. A citation of the head takes for and code too. A citation with for
 also fails when its tree lacks the file, the line or the code on the cited lines. A citation of another repo starts
 with the repo: `ritmelli/ritmelli:app/server.py:2414`. A `name.ext:N` whose `.ext` no file at the head has, such as
 the address `example.com:8443`, is not read. The step reads the head, a commit of the clone, or a version tag it clones
 from ritmelli/ritmelli. It does not read the code for a commit the clone lacks. A citation right after cites or cited
-reports another text: the step does not read its code, and one of another tree needs no for.
+reports another text: the step does not read its code, and it needs no for.
 
 Never in the body: a local path of a PC (`C:\Users\...`), a secret, or an output that carries one.
 
 ### Its kind
 
 The first line of the PR body is `Kind: <name>`, one entry of `kinds.toml`.
-Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind.
+Every file the PR changes, except its file in `elevator/caught/`, must match a path of that kind and no path in the
+`reserved` list of another kind.
 The Budget check reads `kinds.toml` from the base branch.
 After the first line, up to 15 lines say what changes for the person using the app.
 
