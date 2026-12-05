@@ -8,19 +8,13 @@ import pytest
 ENGINE = "ui/src/pixel/engine.js"
 LETTERS = "ui/src/pixel/letters.js"
 DIM = "export const dim = (color, k) =>\n"
-LETTERS_HEAD = (
-    "/**\n"
-    " * The bitmap letters of the plates of the desk.\n"
-    " * BOLD writes the titles: capitals 9 cells high, an x 7.\n"
-    " * REGULAR writes the counts: digits 7 cells high, an x 5.\n"
-    " */\n"
-)
-REGULAR = 'export const REGULAR = {\n  "0": [".###.", "##.##", ".###."],\n};\n'
+LETTERS_HEAD = "/**\n * REGULAR writes the counts: digits 7 cells high, an x 5.\n */\n"
+REGULAR = "export const REGULAR = {\n"
 OCCURRENCES = {
     "#774 dim": (ENGINE, "\n" * 32 + DIM, f"dim at {ENGINE}:33"),
     "#774 REGULAR": (
         LETTERS,
-        LETTERS_HEAD + "\n" * 37 + REGULAR,
+        LETTERS_HEAD + "\n" * 39 + REGULAR,
         f"REGULAR at {LETTERS}:43",
     ),
 }
