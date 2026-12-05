@@ -3,8 +3,9 @@ from typing import Literal
 
 import pytest
 
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.on_downloaded import downloaded
-from ritmelli.features.library.state import Download, LibraryState, Record
+from ritmelli.features.library.state import Download, LibraryState, Record, Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, SwapAsked, Track
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Outcome, State
@@ -38,6 +39,21 @@ def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() 
         start.put(LibraryState(shelf=(record,), downloads=(done, other))),
         effects=(SaveShelf((record,), (AudioFile(ID, f"{ID}.webm"),)),),
         events=(DeckAsked(track, 30.0, True),),
+    )
+
+
+def test_the_record_of_a_video_the_autoplay_measured_takes_its_tempo() -> None:
+    other = VideoTempo("youtube:aaaaaaaaaaa", Tempo(90.0, None))
+    analyzed = (other, VideoTempo(VIDEO, Tempo(120.47, 121.03)))
+    start = State().put(AutoplayState(analyzed=analyzed))
+    hit = Hit(VIDEO, "Two", 180.0, "Channel", None)
+    event = Downloaded(DownloadAudio(VIDEO, VIDEO), f"{ID}.webm", hit, ADDED)
+    record = Record(
+        ID, "Two", 180.0, ID, None, "Channel", ADDED, tempo=analyzed[1].tempo
+    )
+    assert downloaded(start, event) == Outcome(
+        start.put(LibraryState(shelf=(record,))),
+        effects=(SaveShelf((record,), (AudioFile(ID, f"{ID}.webm"),)),),
     )
 
 

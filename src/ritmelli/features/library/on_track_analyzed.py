@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.kernel import Outcome, Result, State, on
@@ -22,4 +23,8 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     if measured == shelf:
         return ended
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
-    return Outcome(kept, effects=(SaveShelf(measured),))
+    record = next(each for each in measured if each.id == event.of.record)
+    if record.youtube_id is None:
+        return Outcome(kept, effects=(SaveShelf(measured),))
+    done = keep_tempo(kept, f"youtube:{record.youtube_id}", record.tempo)
+    return replace(done, effects=(SaveShelf(measured), *done.effects))
