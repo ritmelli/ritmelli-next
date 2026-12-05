@@ -1,0 +1,102 @@
+name: Proof 1225
+
+on:
+  pull_request:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: sweep-read or sweep-dry
+        required: true
+
+permissions:
+  actions: read
+
+jobs:
+  closed-read:
+    name: The closed job with actions read
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      REF: refs/pull/${{ github.event.pull_request.number }}/merge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Wait for the cache that the Check of this PR saves
+        run: |
+          for _ in $(seq 120); do
+            found=$(gh cache list --ref "$REF" --repo "$GITHUB_REPOSITORY" --json id --jq length)
+            [ "$found" -gt 0 ] && break
+            sleep 5
+          done
+          gh cache list --ref "$REF" --repo "$GITHUB_REPOSITORY" --json id,key,ref,sizeInBytes
+      - name: The run block of the closed job, with the token of this workflow
+        id: plant
+        continue-on-error: true
+        run: |
+          yq '.jobs.closed.steps[0].run' .github/workflows/caches.yml | tee "$RUNNER_TEMP/closed.sh"
+          bash -e "$RUNNER_TEMP/closed.sh"
+      - name: It failed, and the cache stays
+        env:
+          OUTCOME: ${{ steps.plant.outcome }}
+        run: |
+          gh cache list --ref "$REF" --repo "$GITHUB_REPOSITORY" --json id,key,ref,sizeInBytes
+          test "$OUTCOME" = failure
+          test "$(gh cache list --ref "$REF" --repo "$GITHUB_REPOSITORY" --json id --jq length)" -gt 0
+
+  sweep-read:
+    name: The sweep with actions read
+    if: inputs.job == 'sweep-read'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: The run block of the sweep, with the token of this workflow
+        run: |
+          yq '.jobs.sweep.steps[0].run' .github/workflows/caches.yml | tee "$RUNNER_TEMP/sweep.sh"
+          bash -e "$RUNNER_TEMP/sweep.sh"
+
+  sweep-dry:
+    name: The sweep with and without the closed filter, deletes logged and not made
+    if: inputs.job == 'sweep-dry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run both against the real lists
+        run: |
+          real=$(command -v gh)
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/gh" <<EOF
+          #!/bin/bash
+          if [ "\$1 \$2" = "cache delete" ]; then
+            printf '%s\n' "\$*" >> "\$LOG"
+            exit 0
+          fi
+          exec $real "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/bin/gh"
+          yq '.jobs.sweep.steps[0].run' .github/workflows/caches.yml > "$RUNNER_TEMP/kept.sh"
+          grep -vF -e '= closed ]' "$RUNNER_TEMP/kept.sh" > "$RUNNER_TEMP/planted.sh"
+          diff "$RUNNER_TEMP/kept.sh" "$RUNNER_TEMP/planted.sh" || true
+          PATH="$RUNNER_TEMP/bin:$PATH" LOG="$RUNNER_TEMP/kept.txt" bash -e "$RUNNER_TEMP/kept.sh"
+          PATH="$RUNNER_TEMP/bin:$PATH" LOG="$RUNNER_TEMP/planted.txt" bash -e "$RUNNER_TEMP/planted.sh"
+          touch "$RUNNER_TEMP/kept.txt" "$RUNNER_TEMP/planted.txt"
+          for list in kept planted; do
+            while read -r _ _ _ _ ref _; do
+              pr=${ref#refs/pull/}
+              printf '%s %s %s\n' "$list" "$ref" "$(gh api "repos/$GITHUB_REPOSITORY/pulls/${pr%/merge}" --jq .state)"
+            done < "$RUNNER_TEMP/$list.txt"
+          done
