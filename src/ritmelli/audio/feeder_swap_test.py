@@ -118,7 +118,7 @@ def test_a_swap_once_the_stream_was_read_to_its_end_changes_nothing_on_repeat(
     assert clicks.opened == [("https://a", 0)] * 5
 
 
-def test_a_swap_to_a_feed_that_does_not_measure_ends_the_measure_of_the_stream(
+def test_a_swap_ends_the_measure_of_the_stream(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck = Polls(monkeypatch), Measures(1000)

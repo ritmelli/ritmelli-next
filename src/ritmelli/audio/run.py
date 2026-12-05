@@ -435,13 +435,11 @@ def swap_stream(effect: SwapStream, _emit: Emit, /) -> None:
     attached = _sound()
     fed = attached.fed
     if fed is not None:
-        stream = effect.stream
-        measure = fed.measure and stream.startswith("http")
-        attached.fed = fed._replace(stream=stream, measure=measure)
+        attached.fed = fed._replace(stream=effect.stream, measure=False)
         duration = math.inf if effect.duration is None else effect.duration
         attached.sound.swap(attached.deck, attached.fed, duration - SWAP_BEFORE_END_S)
         if fed.measure:
-            _measure(attached, stream, None)
+            _measure(attached, effect.stream, None)
 
 
 @runs(RepeatDeck, rail="sound")

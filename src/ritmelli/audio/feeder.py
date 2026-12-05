@@ -183,7 +183,7 @@ class Feeder:
         self._reading: Reading | None = None
         self._prepared: dict[int, int] = {}
         self._cued: tuple[int, int] | None = None
-        self._swaps: dict[int, tuple[Feed, float]] = {}
+        self._swaps: dict[int, tuple[str, float]] = {}
 
     def ask(self, feed: Feed) -> None:
         self._wanted = (feed.generation, feed.repeat)
@@ -226,7 +226,7 @@ class Feeder:
         self.forget()
 
     def swap(self, feed: Feed, before: float) -> None:
-        self._swaps = {feed.generation: (feed, before)}
+        self._swaps = {feed.generation: (feed.stream, before)}
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -312,9 +312,9 @@ class Feeder:
         if swap is not None and seconds < swap[1]:
             opened = max(seconds - SWAP_PREROLL_S, 0.0)
             try:
-                decoder.swap(self._open(swap[0].stream, opened), seconds - opened)
-                reading.feed = feed._replace(stream=swap[0].stream)
-                reading.measuring.on = swap[0].measure
+                decoder.swap(self._open(swap[0], opened), seconds - opened)
+                reading.feed = feed._replace(stream=swap[0])
+                reading.measuring.on = False
             except Exception as error:
                 print(f"the deck keeps its stream: {error}", file=sys.stderr)
         return decoder.read(BLOCK)
