@@ -108,7 +108,8 @@ def test_a_drop_keeps_the_armed_transition_for_the_answer_of_the_sound(
     run.on_event(answer)
     ended = [TransitionEnded(arm, 48000, 7.0, False)]
     on_air = [DeckHandedOver(arm, 48000, 7.0, 58.5), GainAimed(B, -3.0)]
-    assert (sound.calls, posted) == (["drop"], on_air if handed else ended)
+    halted = ["halt"] if handed else []
+    assert (sound.calls, posted) == (["drop", *halted], on_air if handed else ended)
 
 
 def test_the_handover_puts_the_next_track_on_air_for_the_owner() -> None:
@@ -116,14 +117,17 @@ def test_the_handover_puts_the_next_track_on_air_for_the_owner() -> None:
     run.on_event(HANDED)
     run.on_event(Ended(token=1, frame=48480, seconds=60.0))
     run.on_event(Measured(token=3, lufs=-11.0, whole=False))
+    run.adopt_deck(adopt := AdoptDeck(), posted.append)
     run.mark_deck(MarkDeck(120.0), posted.append)
     run.seek_deck(SeekDeck(30.0), posted.append)
     assert posted == [
         DeckHandedOver(arm, 48000, 7.0, 58.5),
         GainAimed(B, -3.0),
-        GainAimed(B, gain_db(-11.0)),
+        GainAimed(adopt, gain_db(-11.0)),
     ]
+    assert sound.decks == [0, 0, 1]
     assert sound.calls == [
+        "halt",
         NotifyAt(token=4, deck=1, seconds=120.0),
         Feed(3, "https://b", 30.0, True, False),
         Jump(token=5, deck=1, generation=3, seconds=30.0),
@@ -140,6 +144,7 @@ def test_the_shelf_track_on_air_is_aimed_and_planned_at_its_lufs() -> None:
     run.arm_transition(late := ArmTransition("q2"), posted.append)
     run.on_event(TransitionLate(token=4))
     assert sound.calls == [
+        "halt",
         (Feed(3, "c.webm", 0.0, False, False), (-17.0, None)),
         StartTransition(
             token=4,

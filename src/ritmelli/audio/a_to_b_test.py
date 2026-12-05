@@ -172,7 +172,6 @@ def test_the_handover_comes_at_its_block_and_the_meter_runs_on_into_b(
     assert (seconds[turn - 1], handed.out_seconds, done.whole) == (63.75, 63.75, True)
     assert seconds[turn : turn + 140] == pytest.approx(after)
     assert levels[turn - 1 : turn + 1] == pytest.approx([0.25 * 10 ** (6 / 20)] * 2)
-    assert told.of(messages.Released) == [messages.Released("a.webm")]
 
 
 @pytest.mark.parametrize("auto_off", [True, False])

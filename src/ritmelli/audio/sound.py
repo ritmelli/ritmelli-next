@@ -2,9 +2,10 @@ import json
 import math
 import sys
 import time
+import traceback
 from collections import deque
 from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import partial
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread
@@ -47,7 +48,7 @@ from ritmelli.audio.messages import (
 from ritmelli.audio.ring import Chain, Lap, Ring, loop
 from ritmelli.audio.transition.journal import line, write
 from ritmelli.audio.transition.levels import second
-from ritmelli.audio.transition.planner import Planned, plan
+from ritmelli.audio.transition.planner import VOLUME, Planned, plan
 from ritmelli.audio.tuning import (
     AHEAD,
     DECAY,
@@ -357,7 +358,11 @@ class Sound:
                 self.halt(into)
                 continue
             began = time.perf_counter()
-            planned = self._planned(prepare, *both)
+            try:
+                planned = self._planned(prepare, *both)
+            except Exception:
+                traceback.print_exc()
+                planned = replace(VOLUME, reason="failed")
             took = time.perf_counter() - began
             if self._preparing is prepare:
                 self._answered, self._next = prepare, into
@@ -419,12 +424,10 @@ class Sound:
     def _follow(self, event: AudioEvent) -> None:
         with self._planning:
             match event, self._armed:
-                case HandedOver(), StartTransition(out_deck=out):
-                    self.halt(out)
+                case HandedOver(), StartTransition():
                     self._next = None
                 case SpliceDone() | TransitionLate(), StartTransition():
-                    if self._next is not None:
-                        self.halt(self._next)
+                    self.halt(1 - self._mixer.on_air)
                     self._armed = None
                     self._planning.notify()
                 case _:

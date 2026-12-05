@@ -333,6 +333,7 @@ class Mixer:
             return
         start, into = self._splicing
         self._splicing, into.cued = None, False
+        self.splice.stop()
         cut = SpliceDone(start.token, self.frame, self.splice.seconds, False)
         self._outbox.append(cut)
 

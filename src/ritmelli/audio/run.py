@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
 from itertools import count
+from threading import RLock
 from typing import NamedTuple, Protocol
 
 import numpy as np
@@ -173,6 +174,9 @@ class Attached:
         self.lufs: float | None = None
         self.prepared: tuple[LoadDeck, Feed, Planned] | None = None
         self.armed: dict[int, Armed] = {}
+        self.splicing: dict[int, ArmTransition] = {}
+        self.held: list[Ended | Measured] | None = None
+        self.lock = RLock()
 
     def ask(self, answer: Callable[[int, float], Event]) -> int:
         token = next(self.tokens)
@@ -194,6 +198,14 @@ def _sound() -> Attached:
     return _attached
 
 
+def _locked[*Ts](run: Callable[[*Ts], None]) -> Callable[[*Ts], None]:
+    def locked(*args: *Ts) -> None:
+        with _sound().lock:
+            run(*args)
+
+    return locked
+
+
 def meter() -> Meter | None:
     return None if _attached is None else _attached.sound.meter()
 
@@ -208,6 +220,8 @@ def _of_load(
     event: Started | Failed | Ended | Measured,
 ) -> None:
     match event:
+        case Ended() | Measured() if attached.held is not None:
+            attached.held.append(event)
         case Started() if isinstance(load, LoadDeck):
             attached.started_token = event.token
             attached.post(DeckStarted(load, event.frame, event.seconds))
@@ -229,6 +243,7 @@ def _of_load(
             pass
 
 
+@_locked
 def on_event(event: AudioEvent) -> None:
     attached = _sound()
     match event:
@@ -260,21 +275,31 @@ def on_event(event: AudioEvent) -> None:
 
 def _on_transition(attached: Attached, event: AudioEvent) -> None:
     match event:
-        case HandedOver():
-            _handed_over(attached, event)
-        case SpliceDone():
-            arm = attached.armed.pop(event.token).arm
+        case HandedOver() if (
+            armed := attached.armed.pop(event.token, None)
+        ) is not None:
+            _handed_over(attached, event, armed)
+        case SpliceDone() if (arm := _ending(attached, event.token)) is not None:
             attached.post(TransitionEnded(arm, event.frame, event.seconds, event.whole))
-        case TransitionLate():
-            attached.post(TransitionMissed(attached.armed.pop(event.token).arm))
+        case TransitionLate() if (
+            armed := attached.armed.pop(event.token, None)
+        ) is not None:
+            attached.post(TransitionMissed(armed.arm))
         case _:
             _on_quick_sound(attached, event)
 
 
-def _handed_over(attached: Attached, event: HandedOver) -> None:
-    start, arm, load, feed = attached.armed[event.token]
+def _ending(attached: Attached, token: int) -> ArmTransition | None:
+    armed = attached.armed.pop(token, None)
+    return attached.splicing.pop(token, None) if armed is None else armed.arm
+
+
+def _handed_over(attached: Attached, event: HandedOver, armed: Armed) -> None:
+    start, arm, load, feed = armed
+    attached.sound.halt(start.out_deck)
     attached.deck, attached.fed, attached.lufs = start.in_deck, feed, load.lufs
-    attached.loads = {start.in_token: load}
+    attached.loads, attached.held = {start.in_token: load}, []
+    attached.splicing = {event.token: arm}
     attached.started_token = start.in_token
     attached.post(DeckHandedOver(arm, event.frame, event.seconds, event.out_seconds))
     attached.post(GainAimed(load, start.in_db))
@@ -307,10 +332,12 @@ def _feed(attached: Attached, load: LoadDeck) -> Feed:
 
 
 @runs(LoadDeck, rail="sound")
+@_locked
 def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
     attached = _sound()
     token, feed = next(attached.tokens), _feed(attached, effect)
     attached.loads, attached.fed, attached.lufs = {token: effect}, feed, effect.lufs
+    attached.armed, attached.prepared, attached.held = {}, None, None
     attached.goals = {} if effect.lufs is None else {token: gain_db(effect.lufs)}
     attached.sound.feed(attached.deck, feed)
     attached.sound.send(Load(token, attached.deck, feed.generation, effect.start))
@@ -320,9 +347,11 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
 
 
 @runs(StopDeck, rail="sound")
+@_locked
 def stop_deck(_effect: StopDeck, _emit: Emit, /) -> None:
     attached = _sound()
     attached.loads, attached.fed, attached.lufs = {}, None, None
+    attached.armed, attached.prepared, attached.held = {}, None, None
     attached.sound.halt(attached.deck)
     attached.sound.send(Unload(next(attached.tokens), attached.deck))
 
@@ -465,6 +494,7 @@ def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
 
 
 @runs(PrepareTransition, rail="sound")
+@_locked
 def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
     attached = _sound()
     feed = _feed(attached, effect.load)
@@ -472,6 +502,7 @@ def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
     attached.sound.prepare(feed, (attached.lufs, effect.load.lufs), done)
 
 
+@_locked
 def _planned(
     attached: Attached,
     effect: PrepareTransition,
@@ -489,6 +520,7 @@ def _planned(
 
 
 @runs(ArmTransition, rail="sound")
+@_locked
 def arm_transition(effect: ArmTransition, _emit: Emit, /) -> None:
     attached = _sound()
     match attached.prepared:
@@ -513,11 +545,16 @@ def arm_transition(effect: ArmTransition, _emit: Emit, /) -> None:
 
 
 @runs(DropTransition, rail="sound")
+@_locked
 def drop_transition(_effect: DropTransition, _emit: Emit, /) -> None:
     _sound().sound.drop()
 
 
 @runs(AdoptDeck, rail="sound")
+@_locked
 def adopt_deck(effect: AdoptDeck, _emit: Emit, /) -> None:
     attached = _sound()
     attached.loads = dict.fromkeys(attached.loads, effect)
+    held, attached.held = attached.held or [], None
+    for event in held:
+        _of_load(attached, effect, event)
