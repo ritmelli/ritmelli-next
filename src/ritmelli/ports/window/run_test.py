@@ -35,6 +35,7 @@ CHANNELS = (
 )
 NAMES = "shown maximized restored closing closed"
 DISPLAY_WIDTH = 1920
+DPI = 144
 
 
 def opened_at(
@@ -89,6 +90,7 @@ class Window:
         self.native = SimpleNamespace(Handle=SimpleNamespace(ToInt64=lambda: HWND))
         self.done = done
         self.width, self.height, self.x, self.y = 1920, 1032, -8, -8
+        self.minimized = False
 
     def restore(self) -> None:
         self.done.append("restore")
@@ -129,6 +131,12 @@ def lived(
         def MonitorFromPoint(self, point: wintypes.POINT, flags: int) -> int:
             done.append((point.x, point.y, flags))
             return int(point.x < DISPLAY_WIDTH)
+
+        def IsIconic(self, hwnd: ctypes.c_void_p) -> int:
+            return int(hwnd.value == HWND and window.minimized)
+
+        def GetDpiForWindow(self, hwnd: ctypes.c_void_p) -> int:
+            return DPI
 
     canary = rf"HKCU\{CLIENTS}\{CHANNELS[3]}"
     monkeypatch.setitem(sys.modules, "winreg", Registry({canary: "120.0.2210.91"}))
@@ -268,4 +276,29 @@ def test_a_place_on_no_display_is_dropped_and_a_maximized_window_keeps_its_size(
         "largura": 1000,
         "altura": 700,
         "maximizada": True,
+    }
+
+
+def test_a_window_closed_minimized_saves_the_place_it_had_before_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    file = tmp_path / "janela.json"
+    file.write_bytes(b'{"maximizada": false}')
+    events: list[Event] = []
+
+    def life(window: Window) -> None:
+        window.events.shown.set()
+        window.native.RestoreBounds = SimpleNamespace(
+            X=300, Y=150, Width=1350, Height=960
+        )
+        window.minimized = True
+        run.close_window(CloseWindow(), events.append)
+
+    lived(monkeypatch, tmp_path, life)
+    assert json.loads(file.read_bytes()) == {
+        "largura": 900,
+        "altura": 640,
+        "x": 200,
+        "y": 100,
+        "maximizada": False,
     }
