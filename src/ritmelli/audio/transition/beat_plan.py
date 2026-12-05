@@ -54,8 +54,6 @@ def measured(out: Kept, into: Kept, last: float, start: float) -> Measured | str
 def placed(
     kept: Kept, start: float, end: float, period: float, near: float
 ) -> float | None:
-    if block_at(kept, start) < 0:
-        return None
     at, x = excerpt(kept, start, end)
     found, score = phase(x, RATE, period, (near - at) % period)
     return at + found if score >= COMB_MIN else None
@@ -151,6 +149,8 @@ def dj(
     )
     begins = second(into, block_at(into, begins))
     turn = end.drop - beats * period
+    if block_at(out, turn - PHASE_BEFORE_S) < 0:
+        return "short_end"
     beat = placed(out, turn - PHASE_BEFORE_S, end.drop, period, out_at + out_grid.phase)
     first = first_beat(into, begins, in_at, in_grid)
     if beat is None or first is None:

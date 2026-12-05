@@ -67,7 +67,10 @@ INTRO = decoded(quiet(music(40.0, 102.5, 0.1, 0.1, CLICKS) + bass(40.0), 102.5, 
 
 
 def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
-    [_, (planned, audio)] = both(OUT, NEXT)
+    splice = Splice(3600)
+    planned = plan(OUT, -1000.0, NEXT, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned)
+    audio = played(splice)[0]
     beats = [30.5 + 0.6 * n for n in range(4)]
     assert clicks(planned.at_block, audio, beats) == pytest.approx(beats, abs=0.005)
     p = planned.plan

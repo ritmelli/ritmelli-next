@@ -25,7 +25,7 @@ def kept_from(block: int) -> Kept:
         (OUT, decoded(tone(40.0, 0.1)), (False, "unsteady_start")),
         (OUT, decoded(music(40.0, 110.0, 0.1, 0.1, CLICKS)), (False, "far_tempos")),
         (OUT, NEXT._replace(blocks=NEXT.blocks[:2000]), (False, "short_start")),
-        (kept_from(DROP - 399), NEXT, (False, "no_phase")),
+        (kept_from(DROP - 399), NEXT, (False, "short_end")),
         (kept_from(DROP - 400), NEXT, (True, None)),
     ],
 )
