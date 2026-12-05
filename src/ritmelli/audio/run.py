@@ -501,7 +501,7 @@ def arm_transition(effect: ArmTransition, _emit: Emit, /) -> None:
                 in_generation=feed.generation,
                 in_from_block=planned.in_from_block,
                 in_seconds=planned.in_seconds,
-                in_db=planned.in_db,
+                in_db=planned.in_db if load.lufs is None else gain_db(load.lufs),
                 at_block=planned.at_block,
                 latest_block=planned.latest_block,
                 splice_generation=feed.generation,

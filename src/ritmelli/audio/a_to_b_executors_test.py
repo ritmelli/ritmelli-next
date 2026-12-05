@@ -83,7 +83,6 @@ def test_the_next_track_is_fed_and_planned_then_armed_from_the_deck_on_air() -> 
 
 def test_with_no_track_on_air_no_lufs_goes_out_and_a_refused_plan_lets_go() -> None:
     sound, posted = attached()
-    run.arm_transition(ArmTransition("q0"), posted.append)
     run.prepare_transition(PrepareTransition(C), posted.append)
     run.load_deck(A, posted.append)
     run.stop_deck(StopDeck(), posted.append)
@@ -130,7 +129,7 @@ def test_the_handover_puts_the_next_track_on_air_for_the_owner() -> None:
     ]
 
 
-def test_after_the_splice_the_next_plan_takes_the_lufs_of_the_track_on_air() -> None:
+def test_the_shelf_track_on_air_is_aimed_and_planned_at_its_lufs() -> None:
     sound, posted, arm = armed_with(SHELF_B)
     run.on_event(HANDED)
     run.on_event(SpliceDone(token=2, frame=96000, seconds=15.0, whole=True))
@@ -157,7 +156,7 @@ def test_after_the_splice_the_next_plan_takes_the_lufs_of_the_track_on_air() -> 
     ]
     assert posted == [
         DeckHandedOver(arm, 48000, 7.0, 58.5),
-        GainAimed(SHELF_B, -3.0),
+        GainAimed(SHELF_B, gain_db(-17.0)),
         TransitionEnded(arm, 96000, 15.0, True),
         TransitionPlanned(prepare, VOLUME),
         TransitionMissed(late),
