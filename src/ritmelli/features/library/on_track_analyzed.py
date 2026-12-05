@@ -14,11 +14,12 @@ def _measured(record: Record, event: TrackAnalyzed, /) -> Record:
 
 @on(TrackAnalyzed)
 def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
-    done, shelf = analysis_ended(state, event.of.record), state[LibraryState].shelf
+    shelf = state[LibraryState].shelf
+    ended = analysis_ended(state, event.of.record, event.of.stream, next_listen=False)
     measured = tuple(
         _measured(each, event) if each.id == event.of.record else each for each in shelf
     )
     if measured == shelf:
-        return Outcome(done)
-    kept = done.put(replace(done[LibraryState], shelf=measured))
+        return ended
+    kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
     return Outcome(kept, effects=(SaveShelf(measured),))

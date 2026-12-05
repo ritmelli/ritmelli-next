@@ -5,4 +5,4 @@ from ritmelli.storage.effects import AudioMissing
 
 @on(AudioMissing)
 def audio_missing(state: State, event: AudioMissing, /) -> Outcome[Result]:
-    return Outcome(analysis_ended(state, event.of.record))
+    return analysis_ended(state, event.of.record, None, next_listen=False)

@@ -5,6 +5,5 @@ from ritmelli.ports.analysis.effects import AnalysisFailed
 
 @on(AnalysisFailed)
 def analysis_failed(state: State, event: AnalysisFailed, /) -> Outcome[Result]:
-    if event.reason == "stopped":
-        return Outcome(analysis_ended(state))
-    return Outcome(analysis_ended(state, event.of.record))
+    stopped = event.reason == "stopped"
+    return analysis_ended(state, event.of.record, event.of.stream, next_listen=stopped)
