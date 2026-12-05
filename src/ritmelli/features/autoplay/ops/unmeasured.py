@@ -13,7 +13,7 @@ def unmeasured(state: State, /) -> dict[str, float]:
     while tail and items[tail - 1].similar:
         tail -= 1
     measured = {each.ref for each in state[AutoplayState].analyzed}
-    on_deck = (track,) if track and played(state, track.ref) is None else ()
+    on_deck = (track,) if track else ()
     return {
         each.ref: each.duration
         for each in (*on_deck, *items[tail - 1 : tail], *items[tail:])

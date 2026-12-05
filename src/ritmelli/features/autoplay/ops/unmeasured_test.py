@@ -50,17 +50,16 @@ def test_no_measured_video_or_record_no_link_and_no_unknown_length() -> None:
     assert unmeasured(state) == {"youtube:similar0001": 200.0}
 
 
-def test_a_record_of_the_shelf_with_no_tempo_but_the_one_on_the_deck() -> None:
+def test_the_deck_record_then_the_last_chosen_record_then_a_similar_one() -> None:
     two = replace(RECORD, id="r2", youtube_id=None)
     three = replace(RECORD, id="r3", youtube_id="onshelf0003")
     deck = PlaybackState(Track("shelf:r1", "One", 200.0), "playing")
     items = (
         Entry("q1", "shelf:r2", "Two", 200.0),
-        similar("q2", "youtube:similar0001"),
         similar("q3", "youtube:onshelf0003"),
     )
     queue = QueueState(items=items)
     library = LibraryState(shelf=(RECORD, two, three))
     state = State().put(library).put(deck).put(queue)
-    found = ["shelf:r2", "youtube:similar0001", "youtube:onshelf0003"]
+    found = ["shelf:r1", "shelf:r2", "youtube:onshelf0003"]
     assert list(unmeasured(state)) == found
