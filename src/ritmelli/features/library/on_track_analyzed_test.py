@@ -48,11 +48,11 @@ def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -
     video = "youtube:video000001"
     other = VideoTempo("youtube:other000001", Tempo(90.0, None))
     seen = replace(ONE, youtube_id="video000001")
-    start = ON_AIR.put(replace(ANALYZING, shelf=(seen, TWO)))
+    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO, seen)))
     start = start.put(AutoplayState(analyzed=(VideoTempo(video, None), other)))
     done = track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0))
     analyzed = (other, VideoTempo(video, Tempo(98.0, 100.0)))
-    shelf = (replace(seen, lufs=-9.5, tempo=analyzed[1].tempo), TWO)
+    shelf = (TWO, replace(seen, lufs=-9.5, tempo=analyzed[1].tempo))
     saved = (SaveShelf(shelf), SaveTempos(analyzed))
     assert (done.state[AutoplayState].analyzed, done.effects) == (analyzed, saved)
     left = Delete("r1").apply(done.state).state
