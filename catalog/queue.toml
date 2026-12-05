@@ -58,5 +58,6 @@ job = {type = "str | None", default = "None"}
 album_title = {type = "str | None", default = "None"}
 album_artist = {type = "str | None", default = "None"}
 similar = {type = "bool", default = "False"}
+kind = {type = "str | None", default = "None"}
 pinned = {type = "bool", default = "False"}
 tempo = {type = "Tempo | None", default = "None"}

@@ -7,7 +7,7 @@ from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
-from ritmelli.storage.effects import DeleteAudio, SaveShelf
+from ritmelli.storage.effects import DeleteAudio, FindAudio, SaveShelf
 
 ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00", lufs=-14.2)
 TWO = Record("r2", "Two", 180.0, None, None, None, "2000-01-01T00:00:00")
@@ -40,9 +40,24 @@ def test_the_answer_goes_to_the_record_asked_with_another_one_on_the_deck(
     )
 
 
-def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
-    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO,)))
-    done = LibraryState(shelf=(TWO,), analyzed=("r3", "r1"))
+def test_the_record_on_the_deck_whose_listen_came_meanwhile_is_asked_next() -> None:
+    listened = replace(ANALYZING, listen_ref="shelf:r2", listen_left=180.0)
+    start = ON_AIR.put(listened)
+    measured = replace(ONE, lufs=-9.5, tempo=Tempo(98.0, 100.0))
+    asked = replace(
+        listened, shelf=(measured, TWO), analyzed=("r3", "r1"), analyzing="r2"
+    )
+    find = FindAudio("r2", lane="library.analyze")
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
-        start.put(done), effects=(DeleteAudio("r1", in_use=False),)
+        start.put(asked), effects=(SaveShelf((measured, TWO)), find)
+    )
+
+
+def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
+    left = replace(ANALYZING, shelf=(TWO,), listen_ref="shelf:r2", listen_left=180.0)
+    start = ON_AIR.put(left)
+    done = replace(left, analyzed=("r3", "r1"), analyzing="r2")
+    find = FindAudio("r2", lane="library.analyze")
+    assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
+        start.put(done), effects=(DeleteAudio("r1", in_use=False), find)
     )

@@ -18,6 +18,10 @@ pt = "Na espera"
 en = "Outgoing"
 pt = "Saindo"
 
+["next_deck.bpm"]
+en = "BPM"
+pt = "BPM"
+
 ["next_deck.previous"]
 en = "The Previous button only works on the turntable that's on air"
 pt = "O botão Anterior só funciona no toca-discos no ar"
