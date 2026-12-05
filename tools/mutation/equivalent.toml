@@ -63,3 +63,9 @@ file = "src/ritmelli/ports/voice_changer/voice_manifest.py"
 function = "shipped"
 change = "'utf-8' -> *()"
 why = "voices.json holds only ASCII, which reads the same in UTF-8 and in the code page of any PC. The encoding stays for tools/lint/text_read_without_encoding.py."
+
+[[mutant]]
+file = "tools/lint/constant_with_no_reader.py"
+function = "read_elsewhere"
+change = "'' -> *()"
+why = "An attribute on a name no import binds then reads as module None in place of '': check compares the module with the stem of a file, and no file has either stem."
