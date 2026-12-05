@@ -15,9 +15,3 @@ file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
 function = "_cost"
 change = "1.0 - rise <= REACH -> 1.0 - rise < REACH"
 why = "A rise is a whole number of 2**-50 under 1, so 1.0 less it is one too, and REACH is not one: no rise lands on it."
-
-[[mutant]]
-file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
-function = "_tempo"
-change = "record is not None and record.youtube_id is not None -> record is not None"
-why = "A record with no youtube_id is found only by its shelf ref, and unmeasured leaves out every ref the shelf holds, so the slice has no tempo for that ref, nor for youtube:None, which is no ref: both reads give None."
