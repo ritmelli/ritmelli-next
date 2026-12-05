@@ -90,7 +90,7 @@ def stretch_out(
     rise = np.linspace(0.0, 1.0, join, dtype=np.float32)[: joined - warm, None]
     z[:warm] = y[:warm]
     z[warm:joined] = y[warm:joined] * (1 - rise) + z[warm:joined] * rise
-    return np.ascontiguousarray(z), _positions(curve)
+    return z, _positions(curve)
 
 
 def stretch_head(

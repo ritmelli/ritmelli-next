@@ -61,8 +61,8 @@ def test_no_5_ms_of_the_first_300_ms_falls_3_db_under_the_track(speed: float) ->
     assert 20 * np.log10(quietest / np.sqrt(np.mean(x[: RATE * 3 // 10] ** 2))) >= -3
 
 
-def test_inputs_shorter_than_the_warm_up_come_back_whole() -> None:
-    for frames in (RATE * 3 // 100, RATE * 75 // 1000):
+def test_inputs_shorter_than_the_warm_up_and_its_join_come_back_whole() -> None:
+    for frames in (RATE * 5 // 100, RATE * 75 // 1000):
         out, positions = stretch_out(noise(frames), 1.01, frames // 2)
         assert out.shape == (len(positions), 2)
         assert frames - 2 - 2 * 1.01 < positions[-1] <= frames - 2 - 1.01
