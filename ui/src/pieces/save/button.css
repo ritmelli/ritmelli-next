@@ -3,6 +3,6 @@
 .save.retry { color: var(--signal); }
 .save .ring {
   width: 22px; height: 22px; border-radius: 50%;
-  background: conic-gradient(var(--amber) var(--p), rgba(238, 227, 207, .22) 0);
+  background: conic-gradient(var(--amber) var(--p), color-mix(in srgb, var(--ivory) 22%, transparent) 0);
   -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px); mask: radial-gradient(circle, transparent 7px, #000 7.5px);
 }

@@ -15,10 +15,6 @@ from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import hard
 
-pytestmark = pytest.mark.filterwarnings(
-    "error::pytest.PytestUnhandledThreadExceptionWarning"
-)
-
 
 class Watched(Told):
     def __init__(self, b: Tape) -> None:

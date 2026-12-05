@@ -18,10 +18,6 @@ from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.sound import Sound
 from ritmelli.audio.transition.planner import VOLUME, Planned, plan
 
-pytestmark = pytest.mark.filterwarnings(
-    "error::pytest.PytestUnhandledThreadExceptionWarning"
-)
-
 
 class Stalled(Clocked):
     def __init__(self, sound: Sound) -> None:

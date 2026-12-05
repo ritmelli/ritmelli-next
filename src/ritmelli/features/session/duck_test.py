@@ -1,13 +1,11 @@
-import json
-
 from ritmelli.audio.effects import DuckMusic
 from ritmelli.features.mix import state as mix
 from ritmelli.features.session.duck import Duck, Ducked
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.ports.clock.effects import Wait
-from ritmelli.testing import run
+from ritmelli.testing import run, sent
 
-SENT = Duck(**json.loads(json.dumps(Duck.EXAMPLE)))
+SENT = sent(Duck)
 BEFORE = State().put(mix.MixState(ducked=mix.Duck(3.0, 30000)))
 
 

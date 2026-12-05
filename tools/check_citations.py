@@ -17,14 +17,14 @@ FOR = re.compile(rf"(?:\s+(?:of|at)\s+{TREE})?\s+for\s+`([^`]+)`")
 REPORTED = re.compile(r"\bcite[sd]\s+$")
 RELEASES = "https://github.com/ritmelli/ritmelli.git"
 GIT_TIMEOUT = 60.0
-Citation = tuple[int, str, str, int, int, str | None, str | None, bool]
+Citation = tuple[int, str, str, int, int, str | None, str | None, bool, bool]
 
 
 def citations(body: str) -> Iterator[Citation]:
     for number, line in enumerate(body.replace("\r", "").split("\n"), 1):
         for span in SPAN.finditer(line):
             cited = CITATION.fullmatch(span[1])
-            reported = REPORTED.search(line, 0, span.start())
+            reported = REPORTED.search(line, 0, span.start()) is not None
             named = None if reported else FOR.match(line, span.end())
             other = OTHER_TREE.match(line, span.end())
             if cited and not (reported and other):
@@ -34,7 +34,7 @@ def citations(body: str) -> Iterator[Citation]:
                 tree = other and (other[1] or other[2])
                 grouped = other is not None and other[0].split()[0] == "and"
                 bounds = int(first), int(last or first)
-                yield number, span[1], path, *bounds, tree, code, grouped
+                yield number, span[1], path, *bounds, tree, code, grouped, reported
 
 
 def wrong(
@@ -44,7 +44,9 @@ def wrong(
 ) -> list[str]:
     suffixes = {PurePosixPath(name).suffix for name in names(None)}
     found: list[str] = []
-    for number, text, path, first, last, tree, code, grouped in citations(body):
+    for number, text, path, first, last, tree, code, grouped, reported in citations(
+        body
+    ):
         if PurePosixPath(path).suffix not in suffixes:
             continue
         if grouped:
@@ -52,10 +54,8 @@ def wrong(
                 f"line {number}: {text}: a group with and needs a path and a for on each range"
             )
             continue
-        if tree and not code:
-            found.append(
-                f"line {number}: {text}: a citation of {tree} needs for and code"
-            )
+        if not (code or reported):
+            found.append(f"line {number}: {text}: a citation needs for and code")
             continue
         files = [n for n in names(tree) if n == path or n.endswith(f"/{path}")]
         contents = [read(tree, name) for name in files]

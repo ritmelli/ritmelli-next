@@ -22,6 +22,6 @@ pt = "Cancelar"
 en = "Ritmelli is off"
 pt = "O Ritmelli está desligado"
 
-["shutdown.offText"]
+["shutdown.off_text"]
 en = "The music stopped playing through the microphone, but your voice still reaches the game as usual. To turn Ritmelli back on, open it from the Start menu on the computer."
 pt = "A música parou de tocar no microfone, e a sua voz continua normal no jogo. Para ligar o Ritmelli novamente, abra-o pelo menu Iniciar do computador."

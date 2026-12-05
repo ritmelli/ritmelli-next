@@ -66,7 +66,16 @@ jobs:
           mapfile -t patterns <<< "$paths"
           outside=$(git diff --no-renames --name-only "$BASE...$HEAD" -- . "${patterns[@]/#/:(exclude,glob)}" ':(exclude)elevator/caught')
           while IFS= read -r file; do [ -z "$file" ] || echo "::error::$file is outside the kind $name"; done <<< "$outside"
-          [ -z "$outside" ]
+          reserved=$(git show "$BASE:kinds.toml" | python3 -c '
+          import sys, tomllib
+          for kind in tomllib.load(sys.stdin.buffer)["kind"]:
+              for path in kind.get("reserved", []):
+                  print(kind["name"], path)
+          ' | while read -r owner path; do
+            [ "$owner" = "$name" ] || git diff --no-renames --name-only "$BASE...$HEAD" -- ":(glob)$path" | sed "s/^/$owner /"
+          done)
+          while read -r owner file; do [ -z "$file" ] || echo "::error::$file: a command or a field changes first in a PR of Kind: $owner (AGENTS.md)"; done <<< "$reserved"
+          [ -z "$outside$reserved" ]
       - name: Title
         if: ${{ !cancelled() }}
         env:

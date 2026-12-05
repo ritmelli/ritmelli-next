@@ -14,8 +14,15 @@ class Events:
 class IntPtr:
     def ToInt64(self) -> int: ...
 
+class Rectangle:
+    X: int
+    Y: int
+    Width: int
+    Height: int
+
 class Form:
     Handle: IntPtr
+    RestoreBounds: Rectangle
 
 class Window:
     events: Events
