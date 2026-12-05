@@ -1,0 +1,48 @@
+from dataclasses import replace
+
+import pytest
+
+from ritmelli.features.library.on_track_analyzed import track_analyzed
+from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.kernel import Outcome, State
+from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
+from ritmelli.storage.effects import DeleteAudio, SaveShelf
+
+ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00", lufs=-14.2)
+TWO = Record("r2", "Two", 180.0, None, None, None, "2000-01-01T00:00:00")
+ANALYZE = AnalyzeTrack("r1", "memory:shelf:r1", lane="library.analyze")
+ANALYZING = LibraryState(shelf=(ONE, TWO), analyzed=("r3",), analyzing="r1")
+ON_AIR = State().put(PlaybackState(Track("shelf:r2", "Two"), "playing"))
+
+
+@pytest.mark.parametrize(
+    ("answer", "measured"),
+    [
+        (
+            TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0),
+            replace(ONE, lufs=-9.5, tempo=Tempo(98.0, 100.0)),
+        ),
+        (
+            TrackAnalyzed(ANALYZE, None, None, 100.0),
+            replace(ONE, tempo=Tempo(None, 100.0)),
+        ),
+    ],
+)
+def test_the_answer_goes_to_the_record_asked_with_another_one_on_the_deck(
+    answer: TrackAnalyzed, measured: Record
+) -> None:
+    start = ON_AIR.put(ANALYZING)
+    shelf = (measured, TWO)
+    done = replace(ANALYZING, shelf=shelf, analyzed=("r3", "r1"), analyzing=None)
+    assert track_analyzed(start, answer) == Outcome(
+        start.put(done), effects=(SaveShelf(shelf),)
+    )
+
+
+def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
+    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO,)))
+    done = LibraryState(shelf=(TWO,), analyzed=("r3", "r1"))
+    assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
+        start.put(done), effects=(DeleteAudio("r1", in_use=False),)
+    )

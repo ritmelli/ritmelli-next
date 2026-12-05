@@ -12,7 +12,9 @@ from ritmelli.storage.effects import SaveShelf
 
 ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
 TWO = Record("r2", "Two", None, None, None, None, "2000-01-01T00:00:00")
-LISTEN = LibraryState(shelf=(ONE, TWO), listen_from=10.0, listen_left=30.0)
+LISTEN = LibraryState(
+    shelf=(ONE, TWO), listen_from=10.0, listen_left=30.0, analyzed=("r1", "r2")
+)
 WAIT = Wait(30.0, lane="library.listen")
 LAP = Wait(200.0, lane="library.listen")
 THUMB = "https://i.ytimg.com/vi/eeeeeeeeeee/mqdefault.jpg"
