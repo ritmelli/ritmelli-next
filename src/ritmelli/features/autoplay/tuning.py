@@ -19,7 +19,8 @@ RETRY = Constant(
 FAILED_AGAIN_AFTER = Constant(
     600.0,
     "s",
-    why="A measure that failed, on a stream that was down or a network that dropped,"
-    " is asked again after this, as v0.7.0 did. Sooner, a stream that stays down"
-    " takes the one analysis child of the app again and again.",
+    why="A measure or a search for an album track that failed, on a stream that was"
+    " down or a network that dropped, is asked again after this, as v0.7.0 did."
+    " Sooner, a stream that stays down takes the one analysis child of the app"
+    " again and again.",
 )

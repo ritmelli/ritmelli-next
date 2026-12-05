@@ -1,15 +1,14 @@
-import ritmelli.features
+from ritmelli.features.autoplay.on_album_track_failed import keep_failed_lookup
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
-from ritmelli.kernel.command import discover
+from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import (
     AlbumTrack,
     AlbumTrackFailed,
-    AlbumTrackFound,
     FindAlbumTrack,
     FindSimilar,
     Hit,
@@ -88,10 +87,13 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
     assert similar_found(start, found) == Outcome(after, effects=asked)
 
 
-def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
-    reactions = discover(ritmelli.features).reactions
-    answers = {event for feature, event in reactions if feature == "autoplay"}
-    assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
+def test_a_failed_search_for_the_album_track_is_kept_apart_for_ten_minutes() -> None:
+    earlier, clip = similar("clip0000001", "video"), similar("clip0000002", "video")
+    start = State().put(AutoplayState(failed_lookups=(earlier,)))
+    failed = AlbumTrackFailed(FindAlbumTrack(clip.hit, "video"), "no answer")
+    after = State().put(AutoplayState(failed_lookups=(earlier, clip)))
+    again = (Wait(600.0, lane="autoplay.failed"),)
+    assert keep_failed_lookup(start, failed) == Outcome(after, effects=again)
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
