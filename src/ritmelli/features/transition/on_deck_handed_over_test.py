@@ -78,6 +78,6 @@ def test_the_track_going_out_keeps_the_position_it_had_before_the_handover() -> 
     record = Record("r1", "One", 300.0, None, None, None, "", last_position=42.0)
     one = Track("shelf:r1", "One", 300.0)
     state = State().put(LibraryState(shelf=(record,))).put(_armed(TWO))
-    state = state.put(PlaybackState(one, "playing")).put(QueueState(items=(TWO,)))
-    done = deck_handed_over(state, DeckHandedOver(ArmTransition("q2"), 9, 0.1, 240.0))
+    state = state.put(PlaybackState(one, "playing"))
+    done = deck_handed_over(state, HANDED)
     assert (done.effects, done.state[LibraryState].shelf) == ((ADOPTED,), (record,))
