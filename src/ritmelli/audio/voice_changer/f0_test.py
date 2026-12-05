@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from ritmelli.audio.voice_changer.f0 import Mel, MelSettings, coarse, f0_of
 
@@ -28,6 +29,23 @@ def test_a_frame_on_the_floor_in_float32_and_a_silent_one_have_no_pitch() -> Non
     with np.errstate(all="raise"):
         hz, _ = f0_of(output, CENTS)
     assert hz.tolist() == [0.0, 0.0, pytest.approx(hz_of(4000))]
+
+
+def test_the_pitch_runs_on_the_take_along_axis_of_numpy_2_0(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    take = np.take_along_axis
+
+    def axis_required(
+        arr: NDArray[np.float32], indices: NDArray[np.intp], axis: int
+    ) -> NDArray[np.float32]:
+        return take(arr, indices, axis)
+
+    monkeypatch.setattr(np, "take_along_axis", axis_required)
+    output = np.zeros((1, 360), np.float32)
+    output[0, 100] = 0.5
+    hz, _ = f0_of(output, CENTS)
+    assert hz.tolist() == [pytest.approx(hz_of(4000))]
 
 
 def test_coarse_rounds_the_mel_of_the_pitch_to_a_note_from_1_to_255() -> None:
