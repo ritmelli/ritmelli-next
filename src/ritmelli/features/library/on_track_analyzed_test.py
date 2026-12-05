@@ -79,12 +79,14 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file(
 def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -> None:
     other = VideoTempo("youtube:other000001", Tempo(90.0, None))
     seen = replace(ONE, youtube_id="video000001")
-    start = ON_AIR.put(replace(ANALYZING, shelf=(TWO, seen)))
+    listened = replace(ANALYZING, listen_ref="shelf:r2", listen_left=180.0)
+    start = ON_AIR.put(replace(listened, shelf=(TWO, seen)))
     start = start.put(AutoplayState(analyzed=(other,)))
     done = track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0))
     analyzed = (other, ROW)
     shelf = (TWO, replace(seen, lufs=-9.5, tempo=ROW.tempo))
-    saved = (SaveShelf(shelf), SaveTempos(analyzed))
+    find = FindAudio("r2", lane="library.analyze")
+    saved = (SaveShelf(shelf), find, SaveTempos(analyzed))
     assert (done.state[AutoplayState].analyzed, done.effects) == (analyzed, saved)
     left = Delete("r1").apply(done.state).state
     similar = Entry("q1", ROW.ref, "One", 200.0, similar=True)
