@@ -1,0 +1,30 @@
+from dataclasses import replace
+
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.tuning import RETRY
+from ritmelli.features.transition.state import TransitionState
+from ritmelli.kernel import Effect, Outcome, Result, State
+from ritmelli.ports.clock.effects import Wait
+from ritmelli.storage.effects import FindAudio
+
+
+def analysis_if_due(
+    state: State, record: Record, effects: tuple[Effect, ...], /
+) -> Outcome[Result]:
+    library = state[LibraryState]
+    unmeasured = record.tempo is None and record.id not in library.analyzed
+    if not (unmeasured and library.analyzing is None):
+        return Outcome(state, effects=effects)
+    asked = state.put(replace(library, analyzing=record.id))
+    return Outcome(asked, effects=(*effects, ask_or_wait(asked, record.id)))
+
+
+def ask_or_wait(state: State, record: str, /) -> Effect:
+    busy = (
+        state[AutoplayState].analyzing is not None
+        or state[TransitionState].stage == "planning"
+    )
+    if busy:
+        return Wait(RETRY, lane="library.analyze")
+    return FindAudio(record, lane="library.analyze")

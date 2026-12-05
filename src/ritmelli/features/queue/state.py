@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import Track
 from ritmelli.kernel import Event, Role, shown, slice_
 
@@ -16,7 +17,9 @@ class Entry:
     album_title: str | None = None
     album_artist: str | None = None
     similar: bool = False
+    kind: str | None = None
     pinned: bool = False
+    tempo: Tempo | None = None
 
 
 @slice_

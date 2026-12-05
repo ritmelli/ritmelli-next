@@ -13,3 +13,7 @@ pt = "Não enviar"
 ["usage.send"]
 en = "Send"
 pt = "Enviar"
+
+["usage.save_failed"]
+en = "Couldn't save your choice. {reason}"
+pt = "Não foi possível salvar a escolha. {reason}"

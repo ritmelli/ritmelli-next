@@ -3,6 +3,7 @@ import { notice } from "../../notice.js";
 /** @import { Tools } from "../../main.js" */
 
 const TEXT_VERSION = 2;
+const SAVE_FAILED = "usage.save_failed";
 
 const style = Object.assign(document.createElement("link"), { rel: "stylesheet" });
 document.head.append(Object.assign(style, { href: new URL("piece.css", import.meta.url).href }));
@@ -47,7 +48,7 @@ export function mount(root, { send, mirror, t }) {
   dialog.addEventListener("close", async () => {
     if (!dialog.returnValue) return;
     const reply = await send("telemetry", { on: dialog.returnValue === "yes" });
-    if (!reply.ok) notice(reply.error);
+    if (!reply.ok) notice({ key: SAVE_FAILED, params: { reason: reply.error }, text: SAVE_FAILED });
   });
   mirror.subscribe(draw);
   draw();

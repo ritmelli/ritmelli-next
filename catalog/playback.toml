@@ -64,3 +64,4 @@ title = {type = "str"}
 duration = {type = "float | None", default = "None"}
 channel = {type = "str | None", default = "None"}
 thumb = {type = "str | None", default = "None"}
+tempo = {type = "Tempo | None", default = "None"}
