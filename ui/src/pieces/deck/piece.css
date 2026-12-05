@@ -9,13 +9,14 @@
   border-radius: 50%; background: none;
 }
 #deck .save svg { width: 22px; height: 22px; }
-#deck .tempo {
-  display: flex; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl); color: var(--ivory-2);
-  font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+/* The tempo under the title, on the deck and on the next deck. */
+:is(#deck, #next_deck) .tempo {
+  display: flex; place-self: start; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl);
+  color: var(--ivory-2); font-size: .875rem; font-variant-numeric: tabular-nums;
 }
-#deck .tempo b { font-weight: 600; color: var(--amber); }
-#deck .tempo .speed { color: #7FE3F5; }
-#deck .tempo .speed:empty { display: none; }
+:is(#deck, #next_deck) .tempo b { font-weight: 600; color: var(--amber); }
+:is(#deck, #next_deck) .tempo .speed { color: #7FE3F5; }
+:is(#deck, #next_deck) .tempo .speed:empty { display: none; }
 #deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #deck .marquee { display: inline-flex; gap: 3rem; }
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
@@ -42,7 +43,7 @@
   width: min(var(--lid), max(0px, (var(--lid) - 199px) * 1000));
 }
 #deck:has(> canvas[data-drawn]) > :not(canvas) { position: relative; z-index: 1; }
-#deck:has(> canvas[data-drawn]) :is(.status, .title, .elapsed, .length, .buttons button) { color: transparent; background: none; }
+#deck:has(> canvas[data-drawn]) :is(.status, .title, .tempo, .tempo *, .elapsed, .length, .buttons button) { color: transparent; background: none; }
 #deck:has(> canvas[data-drawn]) .status::before { visibility: hidden; }
 #deck:has(> canvas[data-drawn]) .title { padding: 4px 0; }
 #deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
