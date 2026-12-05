@@ -68,6 +68,7 @@ def shoot(
     answers: Mapping[str, object],
     argv: list[str],
     chrome: str | None,
+    shared: bool = False,
 ) -> tuple[int, Started, list[Asked]]:
     asked: list[Asked] = []
 
@@ -91,7 +92,8 @@ def shoot(
         app.router.add_get("/x", devtools)
         async with TestServer(app) as server:
             made = started(patch, UP.format(server.make_url("/x").port), chrome)
-            return await shot.shoot(argv), made
+            given = ["--browser", str(server.make_url("/x"))] if shared else []
+            return await shot.shoot(argv + given), made
 
     return *asyncio.run(run()), asked
 

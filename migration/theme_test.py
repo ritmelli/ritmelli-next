@@ -10,6 +10,9 @@ import pytest
 import theme
 
 SHOT = str(Path(__file__).parents[1] / "tools" / "shot.py")
+OPEN = [sys.executable, "-u", SHOT, "--open"]
+ADDRESS = "ws://127.0.0.1:9/x"
+BROWSER = {"stdin": subprocess.PIPE, "stdout": subprocess.PIPE, "encoding": "utf-8"}
 OPTIONS = {
     "stdout": subprocess.PIPE,
     "stderr": subprocess.STDOUT,
@@ -67,16 +70,21 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
         pid = 4321
 
         def __init__(self, command: list[str], **options: Any) -> None:
-            seed = Path(command[command.index("--seed") + 1]).read_text("utf-8")
+            seed = ""
+            if command != OPEN:
+                seed = Path(command[command.index("--seed") + 1]).read_text("utf-8")
             calls.append((command, options, seed))
             Path(options["env"]["TMP"], "profile").mkdir()
             self.held = Path(options["env"]["TMP"], "held").open("w")
+            self.stdout = io.StringIO(f"{ADDRESS}\n")
             self.command = command
             self.returncode = int("#gone" in command or "#slow" in command)
 
         def communicate(self, timeout: float | None = None) -> tuple[str, None]:
             if "#slow" in self.command and timeout:
                 raise subprocess.TimeoutExpired(self.command, timeout)
+            if self.command == OPEN:
+                calls.append((["ended"], {"timeout": timeout}, ""))
             gone = "FAIL --click #gone 曲\n" if "#gone" in self.command else ""
             return f"PASS ready\n{gone}", None
 
@@ -91,7 +99,7 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> Ran:
 def shot(folder: Path, name: str, role: str, size: str, *steps: str) -> list[str]:
     seed, picture = str(folder / f"{name}.json"), str(folder / f"{name}-{size}.png")
     options = ["--seed", seed, "--role", role, "--size", size, "--out", picture]
-    return [sys.executable, "-u", SHOT, *options, *steps]
+    return [sys.executable, "-u", SHOT, *options, "--browser", ADDRESS, *steps]
 
 
 def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pass(
@@ -106,15 +114,18 @@ def test_a_line_that_fails_shows_its_steps_and_one_that_waits_or_is_out_is_no_pa
     folder = tmp_path / "shots" / "new"
     assert (theme.main(folder), capsys.readouterr().out) == (1, SAID)
     assert [command for command, _, _ in ran] == [
+        OPEN,
         shot(folder, "shown", "pc", "1366x768", "--expect", "#deck .title=Three"),
         shot(folder, "gone", "phone", "390x844", "--click", "#gone"),
         shot(folder, "gone", "phone", "1024x600", "--click", "#gone"),
         shot(folder, "slow", "pc", "1366x768", "--click", "#slow"),
         ["taskkill", "/T", "/F", "/PID", "4321"],
+        ["ended"],
     ]
-    temps = [options.pop("env") for _, options, _ in ran[:4]]
+    temps = [options.pop("env") for _, options, _ in ran[:5]]
     shots = [(OPTIONS, '{"note": "Café"}')] * 4 + [(KILLED, "")]
-    assert [(options, seed) for _, options, seed in ran] == shots
+    asked = [(BROWSER, ""), *shots, ({"timeout": 300.0}, "")]
+    assert [(options, seed) for _, options, seed in ran] == asked
     assert temps == [os.environ | dict.fromkeys(TEMP, env["TMP"]) for env in temps]
     assert {Path(env["TMP"]).parent for env in temps} == {folder}
     assert not any(Path(env["TMP"], "profile").exists() for env in temps)
@@ -140,5 +151,5 @@ def test_the_list_of_v070_runs_through_the_shot_tool_into_the_given_folder(
     with pytest.raises(SystemExit) as ended:
         runpy.run_path(str(Path(__file__).with_name("theme.py")), run_name="__main__")
     assert ended.value.code == 1
-    shots = {(command[2], Path(command[4]).parent) for command, _, _ in ran}
-    assert shots == {(SHOT, tmp_path)}
+    shots = {(command[2], Path(command[4]).parent) for command, _, _ in ran[1:-1]}
+    assert (ran[0][0], shots, ran[-1][0]) == (OPEN, {(SHOT, tmp_path)}, ["ended"])

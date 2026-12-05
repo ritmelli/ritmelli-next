@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
 from pathlib import Path
 from subprocess import DEVNULL, PIPE
 from typing import IO, Any, cast
@@ -32,7 +32,7 @@ FLAGS = (
     "--hide-scrollbars",
     "about:blank",
 )
-OPTIONS = ("--seed", "--role", "--size", "--out")
+OPTIONS = ("--seed", "--role", "--size", "--out", "--browser")
 TAKES = {"--touch": 0, "--offline": 0, "--send": 3}
 LISTENING = b"DevTools listening on "
 PAIR = re.compile(r"((?:[^=\[]|\[[^\]]*\])*)=(.*)")
@@ -108,6 +108,7 @@ class Tab:
         self.ports = ports
         self.mock = mock
         self.session: dict[str, str] = {}
+        self.context: dict[str, str] = {}
         self.ids = itertools.count()
         self.touch = False
 
@@ -207,7 +208,8 @@ class Tab:
         self, url: str, given: dict[str, str], steps: list[tuple[str, list[str]]], /
     ) -> int:
         width, height = map(int, given["--size"].split("x"))
-        target = await self.call("Target.createTarget", {"url": "about:blank"})
+        blank = {"url": "about:blank", **self.context}
+        target = await self.call("Target.createTarget", blank)
         attach = {"targetId": target["targetId"], "flatten": True}
         attached = await self.call("Target.attachToTarget", attach)
         self.session = {"sessionId": attached["sessionId"]}
@@ -224,6 +226,16 @@ class Tab:
         shot = await self.call("Page.captureScreenshot", {"format": "png"})
         Path(given["--out"]).write_bytes(base64.b64decode(shot["data"]))
         return int(not all(passed))
+
+    async def isolated(
+        self, url: str, given: dict[str, str], steps: list[tuple[str, list[str]]], /
+    ) -> int:
+        self.context = await self.call("Target.createBrowserContext", {})
+        try:
+            return await self.shown(url, given, steps)
+        finally:
+            self.session = {}
+            await self.call("Target.disposeBrowserContext", self.context)
 
 
 STEPS = {
@@ -250,34 +262,47 @@ def browser(profile: str, /) -> list[str]:
     return [shutil.which("google-chrome") or EDGE, *FLAGS, f"--user-data-dir={profile}"]
 
 
+@contextlib.contextmanager
+def opened() -> Generator[str]:
+    with (
+        tempfile.TemporaryDirectory() as profile,
+        subprocess.Popen(browser(profile), stdout=DEVNULL, stderr=PIPE) as edge,
+    ):
+        try:
+            lines = cast(IO[bytes], edge.stderr)
+            found = next((line for line in lines if line.startswith(LISTENING)), b"")
+            threading.Thread(target=lines.read).start()
+            yield found.removeprefix(LISTENING).strip().decode()
+        finally:
+            edge.kill()
+            edge.communicate(timeout=READY)
+
+
 async def shoot(argv: list[str], /) -> int:
     cast(io.TextIOWrapper, sys.stdout).reconfigure(encoding="utf-8")
     pairs = parsed(argv)
     given = {word: values[0] for word, values in pairs if word in OPTIONS}
     steps = [pair for pair in pairs if pair[0] not in OPTIONS]
+    shared = "--browser" in given
     with (
         subprocess.Popen([*MOCK, given["--seed"]], stdin=PIPE, stdout=PIPE) as mock,
-        tempfile.TemporaryDirectory() as profile,
-        subprocess.Popen(browser(profile), stdout=DEVNULL, stderr=PIPE) as opened,
+        contextlib.nullcontext(given["--browser"]) if shared else opened() as address,
     ):
-        try:
-            ports = json.loads(cast(IO[bytes], mock.stdout).readline())
-            lines = cast(IO[bytes], opened.stderr)
-            found = next((line for line in lines if line.startswith(LISTENING)), b"")
-            if not said(bool(found), "browser"):
-                return 1
-            threading.Thread(target=lines.read).start()
-            address = found.removeprefix(LISTENING).strip().decode()
-            async with (
-                aiohttp.ClientSession() as session,
-                session.ws_connect(address, max_msg_size=0) as socket,
-            ):
-                url = ports[given["--role"]] + PAGE
-                return await Tab(socket, ports, mock).shown(url, given, steps)
-        finally:
-            opened.kill()
-            opened.communicate(timeout=READY)
+        ports = json.loads(cast(IO[bytes], mock.stdout).readline())
+        if not said(bool(address), "browser"):
+            return 1
+        async with (
+            aiohttp.ClientSession() as session,
+            session.ws_connect(address, max_msg_size=0) as socket,
+        ):
+            url = ports[given["--role"]] + PAGE
+            tab = Tab(socket, ports, mock)
+            return await (tab.isolated if shared else tab.shown)(url, given, steps)
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(shoot(sys.argv[1:])))
+    if sys.argv[1:] != ["--open"]:
+        sys.exit(asyncio.run(shoot(sys.argv[1:])))
+    with opened() as address:
+        print(address)
+        sys.stdin.read()
