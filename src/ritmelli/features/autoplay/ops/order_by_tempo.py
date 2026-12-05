@@ -1,6 +1,7 @@
 import math
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.artists import artists
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import REACH, SAME_ARTIST
 from ritmelli.features.library.ops.played import played
@@ -45,17 +46,17 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     known = next((bpm for bpm in sides if bpm is not None), None)
     cursor = known if nearest is not None else None
     no_beat = nearest is not None and nearest.end is None
-    artist = next((each.channel for each in before), None)
+    last = next((artists(each) for each in before), frozenset[str]())
     chosen: list[Entry] = []
     for _ in range(len(left)):
         costs = [
             _cost(_tempo(state, each.ref), cursor, no_beat)
-            + SAME_ARTIST * (each.channel is not None and each.channel == artist)
+            + SAME_ARTIST * bool(artists(each) & last)
             for each in left
         ]
         pick = left.pop(costs.index(min(costs)))
         chosen.append(pick)
-        artist, tempo = pick.channel, _tempo(state, pick.ref)
+        last, tempo = artists(pick), _tempo(state, pick.ref)
         if tempo is not None:
             cursor = tempo.end or tempo.start or cursor
             no_beat = tempo.end is None

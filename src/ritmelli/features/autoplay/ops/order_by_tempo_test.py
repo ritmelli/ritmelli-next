@@ -57,7 +57,7 @@ def test_each_pick_moves_the_cursor_to_its_end_and_an_end_with_no_beat_leaps() -
         "c1": Tempo(153.0, 153.0),
         "a": Tempo(100.0, 150.0),
     }
-    channels = {"c2": "X", "a": "X"}
+    channels = {"c2": "Delta", "a": "Delta"}
     items = tuple(
         similar(name, channels.get(name)) for name in ("c2", "n", "u", "b", "c1", "a")
     )
@@ -72,10 +72,19 @@ def test_the_unmeasured_one_takes_the_leap_and_one_a_little_below_serves() -> No
     assert ordered(queued(items, below)) == ["l", "u", "h"]
 
 
-def test_two_of_the_same_channel_never_in_a_row_while_another_is_left() -> None:
-    items = tuple(similar(name, "A" if name in "xz" else "B") for name in "xzyw")
-    deck = replace(DECK, channel="A")
-    assert ordered(queued(items, {}, deck)) == ["y", "x", "w", "z"]
+def test_two_of_the_same_artist_never_in_a_row_while_another_is_left() -> None:
+    tempos = {
+        "deck": CLIMB["deck"],
+        "a": CLIMB["s2"],
+        "ab": Tempo(102.0, 102.0),
+        "c": Tempo(104.0, 104.0),
+    }
+    channels = {"a": "Alpha", "ab": "Alpha, Beta", "c": "Gamma"}
+    items = tuple(similar(name, channel) for name, channel in channels.items())
+    video = replace(DECK, title="Alpha - Song (Official Video)", channel="alphaVEVO")
+    assert ordered(queued(items, tempos, video)) == ["c", "ab", "a"]
+    deck = replace(DECK, channel="Alpha")
+    assert ordered(queued(items, tempos, deck)) == ["c", "ab", "a"]
 
 
 def test_the_cursor_is_the_last_tempo_known_and_none_just_before_keeps_the_radio() -> (
