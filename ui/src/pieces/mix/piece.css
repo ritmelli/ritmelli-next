@@ -100,7 +100,7 @@
 #mix:has(> canvas) input::-webkit-slider-thumb { width: 24px; height: 40px; margin-top: -16px; }
 #mix:has(> canvas) button {
   grid-column: 1 / -1; padding: 6px 12px; background: var(--aluminium-light);
-  border: 2px solid var(--ink); box-shadow: 0 2px 0 rgba(42, 24, 18, .35);
+  border: 2px solid var(--ink); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
 }
 #mix:has(> canvas) .auto-level { margin-top: 14px; }
 #mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }
