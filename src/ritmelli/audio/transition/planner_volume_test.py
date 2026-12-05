@@ -8,6 +8,7 @@ from ritmelli.audio.transition.fade_plan_test import INTRO, OUT
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, HARD, B, hard
 from ritmelli.audio.transition.render import render
+from ritmelli.audio.transition.tuning import HEADROOM_S, RENDER_S
 
 
 def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
@@ -24,7 +25,12 @@ def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
 
 @pytest.mark.parametrize(
     ("rendered_at", "at_block", "latest"),
-    [(32.96, 4046, 4016), (40.2, 4046, 4046), (47.9, 4800, 4800)],
+    [
+        (32.96, 4046, 4016),
+        (40.46 - RENDER_S - HEADROOM_S, 4046, 4016),
+        (40.2, 4046, 4046),
+        (47.9, 4800, 4800),
+    ],
 )
 def test_a_beat_plan_whose_headroom_ends_in_its_render_is_answered_by_volume(
     monkeypatch: pytest.MonkeyPatch, rendered_at: float, at_block: int, latest: int
