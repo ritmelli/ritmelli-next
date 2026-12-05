@@ -108,10 +108,7 @@ def replay(
         yield {"old": "old", "new": "new"}
 
     def replayed(script: str) -> str:
-        tones: list[object] = []
-
-        def tone(command: list[object], timeout: float) -> None:
-            tones.append(command)
+        def tone(command: list[object], timeout: float) -> None: ...
 
         (tmp_path / "s.toml").write_text(script, "utf-8")
         monkeypatch.setattr(judge, "_apps", apps)

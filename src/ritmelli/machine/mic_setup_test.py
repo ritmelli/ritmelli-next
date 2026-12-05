@@ -66,7 +66,7 @@ def pc(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PC:
     return fake
 
 
-def test_the_task_comes_first_and_each_device_is_named_once_in_ascii(
+def test_the_task_comes_first_each_device_is_named_once_and_a_rerun_restarts_nothing(
     pc: PC, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pc.mic({EFX: LAPTOP_EFX})
@@ -90,6 +90,9 @@ def test_the_task_comes_first_and_each_device_is_named_once_in_ascii(
     place = ("place", dll, str(tmp_path / "microfone"))
     create = ("create", MIC_TASK, tasks.MIC_XML, exe)
     assert pc.calls == [create, place, ("restart", False), ("check",)]
+    pc.calls.clear()
+    assert mic_setup.main(["instala-todos"]) == 0
+    assert pc.calls == [place]
 
 
 def test_the_remove_gives_the_original_back_and_takes_the_rest(
