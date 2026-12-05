@@ -6,16 +6,19 @@ from types import SimpleNamespace
 import check_citations
 import pytest
 
-NAMES = [
-    "installer/ritmelli.iss",
-    "src/ritmelli/machine/mic_setup.py",
-    "src/ritmelli/update/client.py",
-]
+NAMES = {
+    "installer/ritmelli.iss": 120,
+    "src/ritmelli/machine/mic_setup.py": 140,
+    "src/ritmelli/update/client.py": 210,
+    "ui/src/pieces/queue/piece.css": 18,
+    "src/ritmelli/audio/transition/ending.py": 25,
+    "src/ritmelli/sources/run.py": 87,
+    "installer/third_party.py": 69,
+    "src/ritmelli/features/voice/voice_effect.py": 46,
+}
 DOWNLOAD = "src/ritmelli/update/download.py"
 TREES = {
-    None: {
-        name: [b""] * size for name, size in zip(NAMES, (120, 140, 210), strict=True)
-    }
+    None: {name: [b"pass"] * size for name, size in NAMES.items()}
     | {
         DOWNLOAD: [b""] * 57
         + [b'def download(url: str | None, sep: str = "\\|") -> None:']
@@ -39,10 +42,10 @@ def wrong(body: str) -> list[str]:
     )
 
 
-def test_a_citation_of_another_tree_fails_until_it_names_its_tree_and_code() -> None:
+def test_a_citation_fails_until_it_names_its_code_and_its_tree() -> None:
     assert wrong(f"Kind: core\n\n{SERVER}\n{MIGRATION}") == [
-        "line 3: server.py:2414-2420: no such file at the head",
-        "line 4: microfone.py:1049-1057: no such file at the head",
+        "line 3: server.py:2414-2420: a citation needs for and code",
+        "line 4: microfone.py:1049-1057: a citation needs for and code",
     ]
     body = [
         "- VIVO_OPS, which sent only the stream (`server.py:262` of `v0.7.0`).",
@@ -50,31 +53,43 @@ def test_a_citation_of_another_tree_fails_until_it_names_its_tree_and_code() -> 
         MIGRATION.replace("1057`", "1057` at `8cacd23`"),
         "`pastas.py:22` of v0.7.0",
         "`pastas.py:18-19` and `:42-43` of v0.7.0",
+        "the cap at `ui/src/pieces/queue/piece.css:18`",
+        "the np.convolve of smoothed (`src/ritmelli/audio/transition/ending.py:24`)",
+        "the failure branch of `_once` (`run.py:85`)",
+        "`installer/third_party.py:55` gives `TERCEIROS.txt` a `beat_this` part",
+        "(`src/ritmelli/features/voice/voice_effect.py:46`)",
     ]
     assert wrong("\n".join(body)) == [
-        "line 1: server.py:262: a citation of v0.7.0 needs for and code",
-        "line 2: server.py:467: a citation of v0.7.0 needs for and code",
-        "line 3: microfone.py:1049-1057: a citation of 8cacd23 needs for and code",
-        "line 4: pastas.py:22: a citation of v0.7.0 needs for and code",
+        "line 1: server.py:262: a citation needs for and code",
+        "line 2: server.py:467: a citation needs for and code",
+        "line 3: microfone.py:1049-1057: a citation needs for and code",
+        "line 4: pastas.py:22: a citation needs for and code",
         "line 5: pastas.py:18-19: a group with and needs a path and a for on each range",
+        "line 6: ui/src/pieces/queue/piece.css:18: a citation needs for and code",
+        "line 7: src/ritmelli/audio/transition/ending.py:24: a citation needs for and code",
+        "line 8: run.py:85: a citation needs for and code",
+        "line 9: installer/third_party.py:55: a citation needs for and code",
+        "line 10: src/ritmelli/features/voice/voice_effect.py:46: a citation needs for and code",
     ]
-    assert wrong("the draft cited `mic_setup.py:999` of `instala()`") == [
-        "line 1: mic_setup.py:999: the file has 140 lines"
-    ]
+    drafts = "the draft cited `mic_setup.py:999` of `instala()`\ncited `mic_setup.py:9`"
+    assert wrong(drafts) == ["line 1: mic_setup.py:999: the file has 140 lines"]
 
 
 def test_a_line_past_the_end_of_the_file_fails() -> None:
-    body = "`installer/ritmelli.iss:101-120`, `update/client.py:24`, `mic_setup.py:121-141`"
+    body = (
+        "`installer/ritmelli.iss:101-120` for `pass`, `update/client.py:24` for `pass`,"
+        " `mic_setup.py:121-141` for `pass`"
+    )
     assert wrong(body) == ["line 1: mic_setup.py:121-141: the file has 140 lines"]
     assert check_citations.lines("a\r\nb\r\n".encode("utf-16")) == [b"a", b"b"]
 
 
 def test_the_proof_and_the_review_are_read() -> None:
-    planted = "exit 1 (`src/ritmelli/machine/planted_word.py:1`, `MIC_ACTIONS[1]`)"
+    planted = "exit 1 (`src/ritmelli/machine/planted_word.py:1` for `MIC_ACTIONS[1]`)"
     quoted = "the cut list cited a path that does not exist for `server.py:2414-2420`"
     assert wrong(f"## Proof\n\n{planted}\n\n## Review\n\n{quoted}") == [
         "line 3: src/ritmelli/machine/planted_word.py:1: no such file at the head",
-        "line 7: server.py:2414-2420: no such file at the head",
+        "line 7: server.py:2414-2420: a citation needs for and code",
     ]
 
 
