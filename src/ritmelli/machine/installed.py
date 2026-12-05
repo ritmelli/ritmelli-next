@@ -10,6 +10,7 @@ UPDATE_ACTIONS = ("tarefa", "remove")
 MIC_MODE = "--microfone"
 MIC_ACTIONS = ("instala-todos", "remove")
 HOOK_KEY = r"SOFTWARE\Ritmelli\Atualizador"
+VOICES = "vozes"
 
 FILTER_CLSID = "{C17A1D48-D473-40D9-9ED3-D024AA46EBE2}"
 HOST_CLSIDS = (
