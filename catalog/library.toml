@@ -30,6 +30,7 @@ listen_from = {type = "float", default = "0.0"}
 listen_left = {type = "float", default = "0.0"}
 analyzed = {type = "tuple[str, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
+loudness = {type = "tuple[VideoLoudness, ...]", default = "()"}
 
 [type.Download]
 id = {type = "str"}
@@ -64,3 +65,7 @@ tempo = {type = "Tempo | None", default = "None"}
 [type.Tempo]
 start = {type = "float | None"}
 end = {type = "float | None"}
+
+[type.VideoLoudness]
+ref = {type = "str"}
+lufs = {type = "float"}
