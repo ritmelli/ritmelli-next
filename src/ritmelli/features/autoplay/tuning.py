@@ -16,3 +16,10 @@ RETRY = Constant(
     why="While the library measures a record or the transition is planned, the"
     " autoplay looks again this often, as v0.7.0 did.",
 )
+FAILED_AGAIN_AFTER = Constant(
+    600.0,
+    "s",
+    why="A measure that failed, on a stream that was down or a network that dropped,"
+    " is asked again after this, as v0.7.0 did. Sooner, a stream that stays down"
+    " takes the one analysis child of the app again and again.",
+)

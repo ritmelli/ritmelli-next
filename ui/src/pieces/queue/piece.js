@@ -1,6 +1,7 @@
 import { notice, noticeDone } from "../../notice.js";
 import { cover } from "../cover.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
+import { tempoOf } from "../tempo.js";
 
 /** @import { QueueEntry, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -57,7 +58,7 @@ function row(entry, t) {
   const { title } = entry;
   const li = Object.assign(document.createElement("li"), { className: entry.similar ? "similar" : "" });
   li.dataset.qid = entry.qid;
-  const usual = [entry.similar && t("queue.similar"), entry.channel, entry.duration !== null && clock(entry.duration)];
+  const length = entry.duration !== null && clock(entry.duration);
   const [about, video] = [line("about", ""), videoOf(entry.ref)];
   const save = saveButton(video, title);
   const play = button("play", t("queue.play", { title }), "");
@@ -68,6 +69,8 @@ function row(entry, t) {
     const { look, percent } = saveLook(state, video);
     save.hidden = !video || look === "saved";
     if (!save.hidden) paintSave(save, state, t);
+    const bpm = tempoOf(state, entry.ref);
+    const usual = [entry.similar && t("queue.similar"), entry.channel, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
     const text = look === "downloading" ? t("queue.downloading", { percent })
       : look === "retry" ? t("queue.not_downloaded") : usual.filter(Boolean).join(" · ");
     if (about.textContent !== text) about.textContent = text;

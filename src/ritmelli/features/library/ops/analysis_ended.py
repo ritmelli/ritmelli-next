@@ -7,11 +7,9 @@ from ritmelli.kernel import Outcome, Result, State
 from ritmelli.storage.effects import DeleteAudio
 
 
-def analysis_ended(
-    state: State, record: str, /, *, next_listen: bool
-) -> Outcome[Result]:
+def analysis_ended(state: State, record: str, /) -> Outcome[Result]:
     library = state[LibraryState]
-    analyzed = library.analyzed if next_listen else (*library.analyzed, record)
+    analyzed = (*library.analyzed, record)
     ended = state.put(replace(library, analyzed=analyzed, analyzing=None))
     ref = f"shelf:{record}"
     if played(ended, ref) is not None:

@@ -2,6 +2,7 @@ import { notice, noticeDone } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
+import { tempoOf } from "../tempo.js";
 import { clock, position, since, speedAt } from "./air.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -103,8 +104,7 @@ export function mount(root, { send, mirror, t }) {
   function pace() {
     const deck = mirror.state.playback;
     const { coming, done } = mirror.state.transition ?? {};
-    const record = mirror.state.library?.shelf.find((each) => deck?.track?.ref === `shelf:${each.id}`);
-    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? record?.tempo?.start ?? record?.tempo?.end;
+    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, deck?.track?.ref ?? "");
     const shift = done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0;
     const sign = shift > 0 ? "+" : "-";
     const speed = Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`;
