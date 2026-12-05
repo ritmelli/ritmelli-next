@@ -8,7 +8,8 @@
  */
 export function tempoOf(state, ref) {
   const record = state.library?.shelf.find((each) => ref === `shelf:${each.id}` || ref === `youtube:${each.youtube_id}`);
-  const measured = state.autoplay?.analyzed?.find((each) => each.ref === ref)?.tempo;
+  const video = record?.youtube_id ? `youtube:${record.youtube_id}` : ref;
+  const measured = state.autoplay?.analyzed?.find((each) => each.ref === video)?.tempo;
   const tempo = record?.tempo ?? measured;
   const bpm = tempo?.start ?? tempo?.end;
   return bpm ? Math.round(bpm * 10) / 10 : null;
