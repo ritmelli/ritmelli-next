@@ -22,25 +22,17 @@ FIRST_DONE = (
     VideoTempo(CHOSEN.ref, Tempo(121.0, None)),
     VideoTempo(FIRST.ref, Tempo(122.0, None)),
 )
-FIRST_ANSWERED = (VideoAlbumTrack(FIRST.ref, None),)
 SECOND_FAILED = (Similar(Hit(SECOND.ref, "Two", 220.0, None, None), "video"),)
-BOTH_ANSWERED = (*FIRST_ANSWERED, VideoAlbumTrack(SECOND.ref, None))
+SECOND_ANSWERED = (VideoAlbumTrack(SECOND.ref, None),)
 
 
 @pytest.mark.parametrize(
     ("autoplay", "asked"),
     [
-        (AutoplayState(analyzed=FIRST_DONE, looked_up=FIRST_ANSWERED), SONG.ref),
-        (
-            AutoplayState(
-                analyzed=FIRST_DONE,
-                looked_up=FIRST_ANSWERED,
-                failed_lookups=SECOND_FAILED,
-            ),
-            SECOND.ref,
-        ),
-        (AutoplayState(analyzed=FIRST_DONE, looked_up=BOTH_ANSWERED), SECOND.ref),
-        (AutoplayState(analyzed=DECK_DONE, looked_up=FIRST_ANSWERED), CHOSEN.ref),
+        (AutoplayState(analyzed=FIRST_DONE), SONG.ref),
+        (AutoplayState(analyzed=FIRST_DONE, failed_lookups=SECOND_FAILED), SECOND.ref),
+        (AutoplayState(analyzed=FIRST_DONE, looked_up=SECOND_ANSWERED), SECOND.ref),
+        (AutoplayState(analyzed=DECK_DONE), CHOSEN.ref),
     ],
 )
 def test_the_chain_skips_a_similar_clip_whose_album_lookup_has_not_answered(
