@@ -20,6 +20,10 @@ KEPT = (
     VideoTempo(FLAT.ref, Tempo(None, None)),
 )
 HELD = (KEPT[0], VideoTempo(FAILED.ref, None), KEPT[1])
+IN_FLIGHT = AutoplayState(analyzed=HELD, analyzing=NEXT.ref)
+FROM_RECORD = AutoplayState(
+    analyzed=(*KEPT, VideoTempo(FAILED.ref, Tempo(98.0, 100.0))), settled=True
+)
 START = State().put(DECK).put(QueueState(items=(FAILED,)))
 TEN_MINUTES = Waited(
     Wait(600.0, lane=f"autoplay.failed:{FAILED.ref}"), "2026-01-01T00:10:00+00:00"
@@ -32,24 +36,20 @@ QUEUED = Entry("q4", CLIP.hit.ref, "Clip", 275.0, similar=True)
 
 def test_ten_minutes_after_its_failure_a_video_alone_is_asked_at_once() -> None:
     later = VideoTempo(NEXT.ref, None)
-    queue = START.put(QueueState(items=(FAILED, NEXT)))
-    start = queue.put(AutoplayState(analyzed=(*HELD, later), settled=True))
+    start = START.put(AutoplayState(analyzed=(*HELD, later), settled=True))
     freed = AutoplayState(analyzed=(*KEPT, later), analyzing=FAILED.ref, settled=True)
     resolve = Resolve(FAILED.ref, lane="autoplay.tempo")
-    assert waited(start, TEN_MINUTES) == Outcome(queue.put(freed), effects=(resolve,))
+    assert waited(start, TEN_MINUTES) == Outcome(START.put(freed), effects=(resolve,))
 
 
 @pytest.mark.parametrize(
-    ("items", "analyzing"),
-    [((FAILED,), NEXT.ref), ((), None)],
+    ("before", "after"),
+    [(IN_FLIGHT, replace(IN_FLIGHT, analyzed=KEPT)), (FROM_RECORD, FROM_RECORD)],
 )
 def test_nothing_is_asked_with_a_measure_in_flight_or_no_video_left_to_measure(
-    items: tuple[Entry, ...], analyzing: str | None
+    before: AutoplayState, after: AutoplayState
 ) -> None:
-    queue = START.put(QueueState(items=items))
-    start = queue.put(AutoplayState(analyzed=HELD, analyzing=analyzing, settled=True))
-    freed = queue.put(AutoplayState(analyzed=KEPT, analyzing=analyzing, settled=True))
-    assert waited(start, TEN_MINUTES) == Outcome(freed)
+    assert waited(START.put(before), TEN_MINUTES) == Outcome(START.put(after))
 
 
 def test_the_oldest_failed_lookup_with_its_clip_queued_is_asked_again() -> None:
