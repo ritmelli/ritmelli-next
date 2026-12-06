@@ -1,3 +1,5 @@
+import pytest
+
 from ritmelli.features.autoplay.on_similar_asked import similar_asked
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
@@ -27,8 +29,11 @@ def test_with_autoplay_off_nothing_is_asked_and_the_wait_still_counts() -> None:
     assert similar_asked(off, NEW_TRACK) == Outcome(off, effects=(WAIT,))
 
 
-def test_a_removed_similar_entry_or_a_clear_keeps_the_measure_and_the_wait() -> None:
-    deck = QUEUED.put(AutoplayState(analyzing=MEASURING.analyzing))
+@pytest.mark.parametrize("settled", [False, True])
+def test_a_removed_similar_entry_or_a_clear_keeps_the_measure_and_the_wait(
+    settled: bool,
+) -> None:
+    deck = QUEUED.put(AutoplayState(analyzing=MEASURING.analyzing, settled=settled))
     assert similar_asked(deck, SimilarAsked()) == Outcome(deck, effects=(ASKED,))
 
 
