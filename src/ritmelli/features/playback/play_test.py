@@ -26,9 +26,10 @@ def test_resume_plays_from_the_last_position_and_the_same_record_keeps_repeat() 
     assert played == Outcome(start, events=(asked,), result=DECK)
 
 
-def test_a_record_of_no_length_plays_on_the_deck_from_0_with_the_repeat_asked() -> None:
-    start = State().put(LibraryState(shelf=(replace(R1, duration=None, tempo=BPM),)))
-    track = Track("shelf:r1", "One", None, "Channel", "cover", BPM)
+def test_a_record_of_no_length_plays_from_0_with_its_video_and_repeat_asked() -> None:
+    record = replace(R1, duration=None, youtube_id="abcdefghijk", tempo=BPM)
+    start = State().put(LibraryState(shelf=(record,)))
+    track = Track("shelf:r1", "One", None, "Channel", "cover", BPM, "abcdefghijk")
     asked = DeckAsked(track, 0.0, True)
     played = run(start, Play("r1", repeat=True))
     assert played == Outcome(start, events=(asked,), result=DECK)
