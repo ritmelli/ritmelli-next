@@ -26,7 +26,7 @@ def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
 @pytest.mark.parametrize(
     ("rendered_at", "at_block", "latest"),
     [
-        (32.96, 4046, 4016),
+        (32.97, 4046, 4016),
         (40.46 - RENDER_S - HEADROOM_S, 4046, 4016),
         (40.2, 4046, 4046),
         (47.9, 4800, 4800),

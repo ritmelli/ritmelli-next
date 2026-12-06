@@ -66,7 +66,7 @@
 }
 #shelf .sleeve {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 6px; border-radius: 3px;
-  background: linear-gradient(160deg, #4D3123, #3A2419);
+  background: var(--grain, none), linear-gradient(160deg, #4D3123, #3A2419);
 }
 #shelf .hole {
   display: grid; place-items: center; width: 52%; aspect-ratio: 1; border-radius: 50%;

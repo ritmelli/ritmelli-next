@@ -1,4 +1,5 @@
 import { said } from "../../texts.js";
+import { bolded } from "../bold.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -49,7 +50,7 @@ if (given) history.replaceState(null, "", location.pathname + location.hash);
 function written(root, markup, t) {
   root.innerHTML = markup;
   for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
-    each.textContent = t(each.dataset.text ?? "");
+    each.replaceChildren(...bolded(t(each.dataset.text ?? "")));
   }
   return (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
 }
@@ -127,7 +128,7 @@ function panel(root, { send, mirror, t }) {
     pick(".no-network").hidden = next.url !== null;
     box.hidden = next.url === null;
     box.classList.toggle("burned", next.burned);
-    pick(".open").textContent = t("pairing.or_open", { url: next.url ?? "" });
+    pick(".open").replaceChildren(...bolded(t("pairing.or_open", { url: next.url ?? "" })));
     pick(".code").textContent = next.code;
     qr.innerHTML = next.qr.length ? drawn(next.qr) : "";
     qr.querySelector("svg")?.setAttribute("aria-label", t("pairing.qr"));

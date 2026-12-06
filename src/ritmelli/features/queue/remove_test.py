@@ -6,14 +6,14 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.testing import run
 
 ONE = Entry("q1", "mock:one", "One")
-TWO = Entry("q2", "mock:two", "Two", similar=True)
+TWO = Entry("q2", "mock:two", "Aa - Bb", similar=True)
 QUEUE = QueueState(items=(ONE, TWO), shuffle=True, built_order=("q1", "q2"))
 START = State().put(QUEUE).put(AutoplayState())
 
 
 def test_a_similar_entry_leaves_the_queue_and_the_built_order_and_stays_out() -> None:
     left = QueueState(items=(ONE,), shuffle=True, built_order=("q1",))
-    refused = AutoplayState(refused=("mock:two",))
+    refused = AutoplayState(refused=("mock:two",), left_out_songs=("aa bb",))
     assert run(START, Remove("q2")) == Outcome(
         START.put(left).put(refused), events=(SimilarAsked(),)
     )

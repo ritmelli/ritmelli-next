@@ -65,14 +65,16 @@ steps = ["--type", "#search input=one", "--expect", "#search .found li .title=On
 [line.5-memory-hit]
 steps = ["--type", "#search input=one", "--expect", "#search li:not(:has(.queue)) .title=One"]
 [line.5-on-the-shelf]
-steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--expect", "#search .save.saved:disabled"]
+steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--expect", "#search .save.saved:enabled"]
+[line.5-off-the-shelf]
+steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--click", "#search .save", "--expect", "#notice=Removed from the shelf.", "--expect", "#search .save[aria-label='Save to the shelf: https://youtu.be/a1b2c3d4e5f']:enabled", "--click", "#notice button", "--expect", "#search .save.retry:enabled"]
 [line.5-enqueue-link]
 steps = ["--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--click", "#search .queue", "--click", "#search .back", "--expect", "#queue li:nth-child(3) .title=https://youtu.be/dQw4w9WgXcQ"]
 [line.5-play-now]
 steps = ["--type", "#search input=https://youtu.be/a1b2c3d4e5f", "--click", "#search button.line", "--expect", "#deck .title=Five"]
 [line.5-save]
 seed = '{"library": {"downloads": [{"id": "youtube:dQw4w9WgXcQ", "kind": "download", "label": "https://youtu.be/dQw4w9WgXcQ", "status": "running", "progress": 0.404, "error": null, "record_id": null, "play": false, "started": 0.0}]}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'
-steps = ["--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--expect-style", "#search .save:--p=40%", "--expect", "#search .save.downloading:disabled .ring"]
+steps = ["--type", "#search input=https://youtu.be/dQw4w9WgXcQ", "--expect-style", "#search .save:--p=40%", "--expect", "#search .save.downloading:enabled .ring", "--click", "#search .save", "--expect", "#notice=Already downloading to the shelf."]
 [line.6-downloads]
 seed = '''{"library": {"shelf": [{"id": "a1b2c3d4e5f", "title": "Kept", "duration": 200.0, "youtube_id": "a1b2c3d4e5f", "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}], "downloads": [
   {"id": "youtube:dQw4w9WgXcQ", "kind": "download", "label": "Coming", "status": "running", "progress": 0.404, "error": null, "record_id": null, "play": false, "started": 0.0},
@@ -155,6 +157,14 @@ steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
 seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "library": {"shelf": [{"id": "r2", "title": "Two", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}]}}'
 steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu .rename", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(243, 167, 60)"]
+[line.queue-on-the-shelf]
+seed = '''{"library": {"shelf": [{"id": "kkkkkkkkkkk", "title": "Kept", "duration": 180.0, "youtube_id": "kkkkkkkkkkk", "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}], "downloads": [
+  {"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}
+]}, "queue": {"items": [{"qid": "q0", "ref": "youtube:kkkkkkkkkkk", "title": "Kept", "similar": true}, {"qid": "q1", "ref": "youtube:bbbbbbbbbbb", "title": "Busy"}]}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'''
+steps = ["--expect", "#queue li[data-qid=q0] .save.saved[aria-label='On the shelf. Remove from the shelf: Kept']:enabled", "--click", "#queue li[data-qid=q0] .save", "--expect", "#notice=Removed from the shelf.", "--expect", "#queue li:first-child[data-qid=q1] .save.downloading:focus", "--click", "#queue li[data-qid=q1] .save", "--expect", "#notice=Already downloading to the shelf."]
+[line.deck-downloading]
+seed = '{"library": {"downloads": [{"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}]}, "playback": {"track": {"ref": "youtube:bbbbbbbbbbb", "title": "Busy"}}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'
+steps = ["--expect", "#deck .channel > .save.downloading:enabled .ring", "--click", "#deck .save", "--expect", "#notice=Already downloading to the shelf."]
 [line.smooth-scroll]
 out = "the pixel art"
 [line.reduced-motion]
