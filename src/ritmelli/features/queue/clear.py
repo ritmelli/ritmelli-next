@@ -1,6 +1,6 @@
 """Clear: the queue and the built order of shuffle empty. The similar entries of
-autoplay that were in it do not come back in this session, and autoplay asks again for
-the similar tracks of the deck. See `server.py:1402-1406` of `v0.7.0`.
+autoplay that were in it do not come back in this session, and autoplay fills its room
+again. See `server.py:1402-1406` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace

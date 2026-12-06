@@ -1,3 +1,5 @@
+import pytest
+
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.on_similar_found_test import ASKED, MINE, entry, similar
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
@@ -52,3 +54,20 @@ def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> No
     answer = SimilarFound(ASKED, (similar("new00000000"),))
     video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
     assert similar_found(video, answer).state[QueueState].items == ()
+
+
+@pytest.mark.parametrize(
+    ("played", "kept"),
+    [((), "left0000001"), (("youtube:left0000001",), "late0000001")],
+)
+def test_a_late_answer_falls_while_the_list_has_a_track_left_and_fills_from_it(
+    played: tuple[str, ...], kept: str
+) -> None:
+    deck = PlaybackState(Track("youtube:next0000001", "Next"), "loading")
+    queue = QueueState(items=(MINE,), played=played, next_qid=5)
+    listed = AutoplayState(found=(similar("left0000001"),))
+    start = State().put(deck).put(queue).put(listed)
+    done = similar_found(start, SimilarFound(ASKED, (similar("late0000001"),)))
+    found = [each.hit.ref for each in done.state[AutoplayState].found]
+    refs = [each.ref for each in done.state[QueueState].items]
+    assert (found, refs) == ([f"youtube:{kept}"], [MINE.ref, f"youtube:{kept}"])

@@ -4,7 +4,7 @@ from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.clock.effects import Wait, Waited
-from ritmelli.sources.effects import FindSimilar, SimilarFailed
+from ritmelli.sources.effects import FindSimilar, Hit, Similar, SimilarFailed
 
 VIDEO = "youtube:deck0000001"
 ON = State().put(PlaybackState(Track(VIDEO, "Deck", 240.0), "playing"))
@@ -22,3 +22,10 @@ def test_a_failed_search_waits_60_s_on_its_lane_then_asks_again() -> None:
 
 def test_with_autoplay_off_at_the_failure_no_wait_is_armed() -> None:
     assert similar_failed(OFF, FAILED) == Outcome(OFF)
+
+
+def test_a_failure_with_a_track_left_in_the_list_waits_for_nothing() -> None:
+    left = Similar(Hit("youtube:left0000001", "Left", 200.0, "Left", None), "song")
+    listed = ON.put(AutoplayState(found=(left,)))
+    outcomes = (similar_failed(listed, FAILED), waited(listed, MINUTE))
+    assert outcomes == (Outcome(listed), Outcome(listed))

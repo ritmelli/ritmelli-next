@@ -1,11 +1,12 @@
 """Autoplay: while it is on, up to 5 similar tracks sit at the end of the queue. When a
 YouTube video a person chose goes on the deck from the queue, a play or a request, they
-leave, unless it is the video that left the deck last. Previous keeps them. Each YouTube
-video that starts on the deck, a record of the shelf by its video, asks for its similar
-tracks to fill the room: none a person took out, none that played, none on the deck or
-in the queue, and no video an album track replaced in this session. After a failed
-search, the queue can run out. On asks for the video on the deck; off takes the similar
-entries out. It is saved, and a new install starts with it on.
+leave, unless it is the video that left the deck last, and the list empties. Previous
+keeps them. The room fills from the list while it has a track left to add: none a person
+took out, none that played, none on the deck or in the queue, and no video an album
+track replaced in this session. With none left, the YouTube video on the deck, a record
+of the shelf by its video, asks for its similar tracks, and they become the list. After
+a failed search, the queue can run out. On fills the room the same way; off takes the
+similar entries out. It is saved, and a new install starts with it on.
 See `automatico.py:76-83` of `v0.7.0`, `automatico.py:114-129` of `v0.7.0`,
 `automatico.py:210-238` of `v0.7.0`, `server.py:588-589` of `v0.7.0` and
 `server.py:2240-2242` of `v0.7.0`.
@@ -15,6 +16,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.look_again import look_again
+from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.ops.drop_similar import drop_similar
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -31,9 +33,10 @@ class Autoplay(Command):
 
     def apply(self, state: State, /) -> Outcome[Result]:
         switched = state.put(replace(state[AutoplayState], on=self.on))
-        left = switched if self.on else drop_similar(switched)
+        filled = order_with_next_hour(switched if self.on else drop_similar(switched))
+        left = filled.state
         saved = SaveSettings("autoplay.on", self.on)
         changed = next_changed(state, left)
         looked = look_again(left)
-        effects = (saved, *ask_similar(left), *looked.effects)
+        effects = (saved, *ask_similar(left), *filled.effects, *looked.effects)
         return Outcome(looked.state, effects=effects, events=changed)
