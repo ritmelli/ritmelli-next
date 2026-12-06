@@ -1,4 +1,5 @@
 from ritmelli.audio.effects import ReadPosition, SilenceQuickSounds, StopDeck
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.play import Play
 from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
@@ -9,6 +10,7 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.testing import run
 
 MOVED = (DeckChanged(moved=True),)
+STOPPED = State().put(PlaybackState()).put(AutoplayState())
 
 
 def test_the_record_read_goes_to_the_history_and_the_quick_sound_stops() -> None:
@@ -16,7 +18,7 @@ def test_the_record_read_goes_to_the_history_and_the_quick_sound_stops() -> None
     deck = PlaybackState(one, "playing", on_top=(horn,))
     read, stop = ReadPosition("save:mock:one"), StopDeck(lane="deck.load")
     assert run(deck, Stop()) == Outcome(
-        State().put(QueueState(history=(one,))).put(PlaybackState()),
+        STOPPED.put(QueueState(history=(one,))),
         effects=(read, stop, SilenceQuickSounds(lane="quick.find")),
         events=MOVED,
     )
@@ -25,7 +27,7 @@ def test_the_record_read_goes_to_the_history_and_the_quick_sound_stops() -> None
 def test_a_record_that_ended_goes_to_the_history_with_no_read() -> None:
     one = Track("mock:one", "One")
     assert run(PlaybackState(one, "ended"), Stop()) == Outcome(
-        State().put(QueueState(history=(one,))).put(PlaybackState()),
+        STOPPED.put(QueueState(history=(one,))),
         effects=(StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
         events=MOVED,
     )
