@@ -87,8 +87,8 @@
   #deck:not(.desk *) .bar:disabled::-webkit-slider-thumb { opacity: 0; }
 }
 /* In a browser that reads the -moz- parts, such as Firefox, the bar of the phone is the same slide switch. Firefox lays
-   the rail and the pin each on the middle of the bar and takes no margin on the pin, so the pin moves down the 7/3 px
-   under that middle where the margin of the -webkit- pin sets it. */
+   the pin on the middle of the bar and takes no margin on it, so the pin moves down 7/3 px, to the place on the rail
+   where the margin of the -webkit- pin sets it. Firefox lays the whole switch a little lower than Edge does. */
 @supports selector(::-moz-range-thumb) {
   #deck:not(.desk *) .bar { --thumb-width: 24px; appearance: none; background: none; }
   #deck:not(.desk *) .bar::-moz-range-track {
@@ -138,6 +138,7 @@
 :is(#deck, #next_deck):has(> canvas[data-drawn]) .channel > span { overflow: hidden; white-space: nowrap; }
 #deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
 #deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
+#deck:has(> canvas[data-drawn]) .bar::-moz-range-thumb { width: 16px; height: 26px; border: 0; border-radius: 0; background: none; }
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
 /* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
