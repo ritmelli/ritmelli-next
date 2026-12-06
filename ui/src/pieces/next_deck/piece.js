@@ -1,6 +1,6 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
-import { since, untilCross } from "../deck/air.js";
+import { deckSecond, since, untilCross } from "../deck/air.js";
 import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -59,12 +59,9 @@ function outgoing(mirror) {
   const { playback, queue, transition } = mirror.state;
   const plan = transition?.done, track = queue?.history?.at(-1);
   if (!plan || !track) return null;
-  const { frame = 0, seconds = 0 } = playback?.anchor ?? {};
-  const heard = mirror.meter;
   const status = playback?.status ?? "idle";
   if (status !== "playing" && status !== "paused") return null;
-  const now = status === "playing" && heard !== null && heard.frame >= frame ? heard.seconds : seconds;
-  const out = since(plan, now);
+  const out = since(plan, deckSecond(mirror));
   if (out > untilCross(plan) + plan.fade_out) return null;
   const played = Math.min(plan.at + plan.speed_out * Math.max(0, out), track.duration ?? Infinity);
   return { track, status, seconds: played, speed: plan.speed_out };

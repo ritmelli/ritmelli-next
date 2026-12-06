@@ -146,7 +146,7 @@ class Measuring:
         self._measures = measures
         self._key = feed.tag or feed.stream
         _, whole = measures.get(self._key, (None, False))
-        self.on = feed.measure and not whole
+        self.on = feed.measure and not whole and feed.stream.startswith("http")
         self._said: tuple[float, bool] | None = None
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]

@@ -7,7 +7,7 @@ its place again. An entry that already left refuses. See
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.autoplay.ops.refuse import refuse_with_songs
 from ritmelli.features.autoplay.state import SimilarAsked, TempoAsked
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
@@ -29,6 +29,6 @@ class Remove(Command):
         items = tuple(item for item in queue.items if item.qid != self.qid)
         order = tuple(qid for qid in queue.built_order if qid != self.qid)
         kept = state.put(replace(queue, items=items, built_order=order))
-        left = order_by_tempo(refuse(kept, gone))
+        left = order_by_tempo(refuse_with_songs(kept, gone))
         asked = SimilarAsked() if gone[0].similar else TempoAsked()
         return Outcome(left, events=(asked, *next_changed(state, left)))
