@@ -53,8 +53,10 @@
     background: url(top-room.webp) right bottom / contain no-repeat;
   }
 }
-/* Under 900 px of height the plates and the frame of the search shrink, and the deck gets the rest. */
+/* Under 900 px of height the plates and the frame of the search shrink, the room stands 8 px from the keys instead of
+   14, and the deck gets the rest. */
 @media (min-width: 900px) and (max-height: 899.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  #app .desk > .top::before { margin-right: -4px; }
   #app :is(#pairing-open, #devices > button, #shutdown > button) { height: 44px; }
   #app #search form { padding: 5px; }
   #app #search input { height: 38px; }
