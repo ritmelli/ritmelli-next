@@ -10,7 +10,7 @@ from ritmelli.kernel import Outcome, State
 ONE = Track("mock:one", "One")
 NOW = NowPlaying("mock:one", "One")
 CHANGED = DeckChanged(moved=True)
-ASKED = SimilarAsked(new_track=True)
+ASKED = SimilarAsked(new_track=True, track=ONE.ref)
 
 
 def test_the_started_deck_plays_from_the_anchor_of_the_event() -> None:
@@ -37,3 +37,18 @@ def test_a_record_paused_while_it_loaded_is_paused_once_it_starts() -> None:
         events=(CHANGED, ASKED),
         result=NOW,
     )
+
+
+def test_a_started_link_tells_the_autoplay_the_video_its_site_gives() -> None:
+    video = "youtube:1234567890"
+    load = LoadDeck("https://a.example/s", 0.0, False, None, video, lane="deck.load")
+    loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
+    started = deck_started(State().put(loading), DeckStarted(load, 7, 0.0))
+    asked = SimilarAsked(new_track=True, track=ONE.ref, video=video)
+    assert started.events[-1] == asked
+
+
+def test_a_start_with_no_track_on_the_deck_names_no_track() -> None:
+    load = LoadDeck("memory:mock:one", 0.0, False, None, lane="deck.load")
+    started = deck_started(State(), DeckStarted(load, 7, 0.0))
+    assert started == Outcome(State(), events=(SimilarAsked(new_track=True),))
