@@ -17,9 +17,11 @@ SHELF = State().put(LibraryState(shelf=(replace(R1, tempo=TEMPO), R2)))
 ONE = Hit("youtube:dQw4w9WgXcQ", "One (video)", 181.0, None, None)
 TWO = Hit("youtube:abcdefghijk", "Two (video)", 201.0, None, None)
 NEW = Hit("youtube:zyxwvutsrqp", "New", 90.0, "Channel", "mock:thumb")
-NEW_TRACK = Track("youtube:zyxwvutsrqp", "New", 90.0, "Channel", "mock:thumb")
+NEW_TRACK = Track(NEW.ref, "New", 90.0, "Channel", "mock:thumb", video="zyxwvutsrqp")
 MEASURED = AutoplayState(analyzed=(VideoTempo(NEW.ref, TEMPO),))
-SHELF_ONE = Track("shelf:r1", "One", 180.0, "Channel", "mock:cover", TEMPO)
+SHELF_ONE = Track(
+    "shelf:r1", "One", 180.0, "Channel", "mock:cover", TEMPO, R1.youtube_id
+)
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
 HEARD = Hit("youtube:heard123456", "Heard", 100.0, None, None)
@@ -47,7 +49,8 @@ def exact(text: str, hits: tuple[Hit, ...]) -> Outcome[Requested]:
 
 
 def plays(hit: Hit) -> Outcome[Requested]:
-    track = Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
+    video = hit.ref.removeprefix("youtube:")
+    track = Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, None, video)
     return asked(State(), track, hit.title)
 
 
@@ -91,7 +94,7 @@ def test_a_queued_video_is_never_added_twice_and_a_paused_deck_takes_it_now() ->
     already = Requested("already_queued", "Two", 2)
     assert found(playing, (TWO,), "queue") == Outcome(playing, result=already)
     left = paused.put(replace(queue, items=(Q1,), built_order=("q1",)))
-    taken = Track("shelf:r2", "Two", 200.0)
+    taken = Track("shelf:r2", "Two", 200.0, video="abcdefghijk")
     assert found(paused, (TWO,), "queue") == asked(left, taken, "Two")
 
 
