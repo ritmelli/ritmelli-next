@@ -7,24 +7,34 @@
   position: absolute; z-index: 1; top: 0; left: 0; padding: 1px 4px 0 3px;
   font: 1rem/13px "Jersey 10", monospace; letter-spacing: .05em; color: var(--ivory); background: rgba(11, 8, 7, .82);
 }
-#visor .left { left: auto; right: 0; padding: 1px 3px 0 4px; color: var(--ivory-2); }
+#visor .left { left: auto; right: 0; padding: 1px 3px 0 4px; color: #CDB99B; }
 /* The cabinet of ui/src/pixel/sheets/visor.js around the screen, while the sheet finds the room for it in the area.
    It comes before the canvas of the waveform, so it lies under it, and it takes no click. */
 #visor:has(> .cabinet:not([hidden])) { margin: 34px 68px 34px 26px; }
 #visor > .cabinet { position: absolute; inset: -30px -68px -34px -26px; pointer-events: none; }
 #visor .badge { top: auto; bottom: 0; color: #7FE3F5; }
-#visor .badge.fade { color: var(--ivory-2); }
+#visor .badge.fade { color: #CDB99B; }
 /* The line of readouts under the screen, only where the two decks show (ui/src/layouts/desk.css), as v0.7.0 showed it
    only under the screen of its two-deck desk: the cabinet grows by its height, and the sheet takes it into the glass.
    The letter of each deck sits on its color, amber on air and cyan for the next deck, and the transition and the
-   tempos go to the right. It takes no click, so a click under the screen does not seek. */
-#visor > .readouts { display: none; }
+   tempos go to the right. It takes no click, so a click under the screen does not seek.
+   On that desk the caption, a cream label, sits in the middle of the top of the cabinet, across the frame of the
+   tube, as the label on top of the TV of v0.7.0; while the cabinet does not show, at the top of the screen. It takes
+   no click either, so a click on it does not seek. */
+#visor > :is(.caption, .readouts) { display: none; }
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  #visor > .caption {
+    position: absolute; z-index: 1; inset: 0 0 auto; display: block; width: fit-content; margin-inline: auto;
+    padding: 2px 12px 1px; font: 18.667px/1 "Jersey 10", monospace; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink); background: #E2D3B3; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='2' y='0' width='10' height='2'/%3E%3Crect x='2' y='12' width='10' height='2'/%3E%3Crect x='0' y='2' width='4' height='2'/%3E%3Crect x='0' y='10' width='4' height='2'/%3E%3Crect x='10' y='2' width='4' height='2'/%3E%3Crect x='10' y='10' width='4' height='2'/%3E%3Crect x='0' y='4' width='2' height='6'/%3E%3Crect x='12' y='4' width='2' height='6'/%3E%3C/g%3E%3Cg fill='%23FFFFFF' fill-opacity='0.75'%3E%3Crect x='4' y='2' width='6' height='1'/%3E%3Crect x='4' y='3' width='1' height='1'/%3E%3Crect x='9' y='3' width='1' height='2'/%3E%3Crect x='2' y='4' width='3' height='1'/%3E%3Crect x='2' y='9' width='3' height='1'/%3E%3Crect x='2' y='5' width='1' height='4'/%3E%3C/g%3E%3Cg fill='%232A1812' fill-opacity='0.1'%3E%3Crect x='9' y='5' width='2' height='1'/%3E%3Crect x='9' y='8' width='2' height='1'/%3E%3Crect x='10' y='6' width='1' height='2'/%3E%3C/g%3E%3Cg fill='%232A1812' fill-opacity='0.14'%3E%3Crect x='8' y='8' width='1' height='2'/%3E%3Crect x='5' y='9' width='1' height='1'/%3E%3Crect x='5' y='10' width='4' height='1'/%3E%3C/g%3E%3C/svg%3E") 6 / 6px / 2px;
+    pointer-events: none;
+  }
+  #visor:has(> .cabinet:not([hidden])) > .caption { top: -23px; }
   #visor > .cabinet { bottom: -56px; }
   #visor > .readouts {
     position: absolute; z-index: 1; top: 100%; left: 0; right: 0; display: flex; gap: 10px;
     height: 22px; padding-top: 4px; overflow: hidden; pointer-events: none;
-    font: 18.667px/1 "Jersey 10", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--ivory-2);
+    font: 18.667px/1 "Jersey 10", monospace; letter-spacing: .04em; text-transform: uppercase; color: #CDB99B;
     background: #0B0807; border-top: 2px solid #2E2219;
   }
   #visor > .readouts > span { display: flex; align-items: center; gap: 4px; }
