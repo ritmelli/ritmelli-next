@@ -54,6 +54,10 @@ pt = "Interrompido por erro"
 en = "Track position"
 pt = "Posição na faixa"
 
+["deck.time_of"]
+en = "{elapsed} of {length}"
+pt = "{elapsed} de {length}"
+
 ["deck.play"]
 en = "Play"
 pt = "Tocar"
