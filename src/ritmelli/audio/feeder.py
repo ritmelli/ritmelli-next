@@ -145,13 +145,24 @@ class Measuring:
         self._feed = feed
         self._measures = measures
         self._key = feed.tag or feed.stream
-        lufs, whole = measures.get(self._key, (None, False))
-        self.lufs = lufs if feed.measure else None
-        self.on = feed.measure and not whole
+        _, whole = measures.get(self._key, (None, False))
+        self.on = feed.measure and not whole and feed.stream.startswith("http")
+        self._said: tuple[float, bool] | None = None
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
-        if self.lufs is not None:
-            deck.measured(feed.generation, self.lufs, gain_db(self.lufs), whole)
+
+    @property
+    def lufs(self) -> float | None:
+        kept = self._measures.get(self._key)
+        return None if kept is None else kept[0]
+
+    def aim(self) -> None:
+        match self._measures.get(self._key):
+            case (lufs, whole) if self._feed.measure and (lufs, whole) != self._said:
+                self._said = (lufs, whole)
+                self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
+            case _:
+                pass
 
     def hear(self, block: NDArray[np.float32]) -> None:
         if not self.on:
@@ -169,9 +180,7 @@ class Measuring:
         lufs = self._loudness.lufs()
         _, kept_whole = self._measures.get(self._key, (None, False))
         if lufs is not None and (whole or not kept_whole):
-            self.lufs = lufs
             self._measures[self._key] = (lufs, whole)
-            self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
 
 
 class Reading:
@@ -450,6 +459,7 @@ class Feeder:
         return self._deck.clear_end()
 
     def _serve(self, reading: Reading) -> None:
+        reading.measuring.aim()
         generation = reading.feed.generation
         if self._keeping != generation:
             reading.kept = None

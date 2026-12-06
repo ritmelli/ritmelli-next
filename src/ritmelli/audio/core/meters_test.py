@@ -48,6 +48,8 @@ def test_the_meter_is_frozen_so_a_reader_never_sees_half_of_one() -> None:
     meter = Meter(
         frame=0,
         seconds=0.0,
+        aired=0,
+        out_seconds=0.0,
         track=0.0,
         mic=0.0,
         out=0.0,

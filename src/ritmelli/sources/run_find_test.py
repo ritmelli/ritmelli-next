@@ -20,11 +20,10 @@ from ritmelli.sources.effects import (
     SongsFailed,
     SongsFound,
 )
-from ritmelli.sources.run_test import plant_source
+from ritmelli.sources.run_test import NOT_STARTED, plant_source
 
 HIT = Hit("planted:abcdefghijk", "Paper Moons", 186.0, "Lumen Vale", None)
 SENT = asdict(HIT)
-NOT_STARTED = "the planted source could not start"
 
 
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
