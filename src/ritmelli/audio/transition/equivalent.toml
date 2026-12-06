@@ -59,6 +59,12 @@ change = "lead <= CUT_LEAD_MAX_S -> lead < CUT_LEAD_MAX_S"
 why = "Only a next track that leads its first beat by exactly CUT_LEAD_MAX_S tells them apart, and that lead, a comb phase over the speed, does not land on that float."
 
 [[mutant]]
+file = "src/ritmelli/audio/transition/beat_plan.py"
+function = "first_beat"
+change = "0 -> 1"
+why = "The pad only shortens the return ramp: by one sample more, or by 479 fewer when the ramp ends a sample before a block. On the vinyl the tests stretch with, that moves the seconds the beat is placed on by under 60 samples, and only in the ramp, where the comb places the beat in steps of 128 samples over the held part too. With the Rubber Band, whose lag is found on the end of the ramp, they can move a few samples more. The stretch that plays has the pad of the handover, which only this beat gives."
+
+[[mutant]]
 file = "src/ritmelli/audio/transition/hit.py"
 function = "last_hit"
 change = "hit >= lowest -> hit > lowest"
