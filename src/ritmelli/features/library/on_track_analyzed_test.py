@@ -73,6 +73,11 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
         start.put(done), effects=(DeleteAudio("r1", in_use=False), find)
     )
+    idle = start.put(PlaybackState())
+    assert track_analyzed(idle, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
+        idle.put(replace(done, analyzing=None)),
+        effects=(DeleteAudio("r1", in_use=False),),
+    )
 
 
 def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
