@@ -32,6 +32,8 @@
 #queue .save svg { width: 22px; height: 22px; }
 @media (hover: hover) {
   #queue .play:hover, #queue .remove:hover, #queue .handle:hover { background: rgba(255, 240, 220, .06); color: var(--ivory); }
+  #queue .save:hover { background: rgba(255, 240, 220, .06); }
+  #queue .save:not(.saved, .retry):hover { color: var(--ivory); }
 }
 #queue .empty { color: var(--ivory-2); }
 #queue .autoplay { display: flex; align-items: center; gap: 10px; justify-self: start; padding: 6px; border: 0; background: none; }
