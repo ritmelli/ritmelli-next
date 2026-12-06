@@ -99,13 +99,14 @@ def stretch_head(
     ramp = ramp_frames(speed)
     mean = (1 + speed) / 2
     goal = speed * held + ramp * mean
-    from_block = start + round(goal / BLOCK)
+    target = round(goal / BLOCK) * BLOCK
+    ramp = max(int(RAMP_MIN_S * RATE), ramp + round((target - goal) / mean))
+    rest = -(pad + held + ramp) % BLOCK
+    from_block = start + round((target + rest) / BLOCK)
     if from_block >= len(blocks):
         return None
-    target = (from_block - start) * BLOCK
-    ramp += round((target - goal) / mean)
-    ramp -= (pad + held + ramp) % BLOCK
-    audio = stretch(np.concatenate(blocks[start:from_block]), speed, held, ramp, target)
-    return Stretched(
-        audio, _positions(_curve(speed, held, ramp, target)), from_block, ramp
-    )
+    x = np.concatenate(blocks[start:from_block])
+    end = len(x) - rest
+    curve = np.append(_curve(speed, held, ramp, end), np.ones(rest))
+    audio = np.concatenate([stretch(x, speed, held, ramp, end), x[end:]])
+    return Stretched(audio, _positions(curve), from_block, ramp)

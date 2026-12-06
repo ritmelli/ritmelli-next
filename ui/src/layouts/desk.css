@@ -109,7 +109,7 @@
    height set the decks, while that is 200 px or more, so the cabinet still fits under them. Under that, the lid reads
    the --rest of the desk, as before.
    That line shows the countdown to the transition, as on that desk, so the plate of the automatic on the mixer keeps
-   its lamp and its label, and its title keeps the time. */
+   its lamp and its label, and its title keeps the time. Each deck shows its side, A on the left and B on the right. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
   .desk {
     --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest) - 22px) * 1.25), 1100px);
@@ -124,6 +124,7 @@
   .desk #deck { grid-area: deck; }
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
+  .desk :is(#deck, #next_deck) .side { display: grid; }
   .desk #mix .countdown { display: none; }
   .desk :is(#deck, #next_deck)::before {
     max-width: max((100dvh - var(--rest) - 22px) * 1.25 - 56px, (256px - (100dvh - var(--rest) - 22px) * 1.25) * 1000);
