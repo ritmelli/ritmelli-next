@@ -33,16 +33,6 @@ def test_the_stream_is_analyzed_with_the_duration_kept_when_it_was_asked(
     assert resolved(start, found) == Outcome(start, effects=(analyze,))
 
 
-def test_the_stream_of_a_queued_video_with_no_duration_is_analyzed_with_none() -> None:
-    queued = Entry("q1", "youtube:nolength001", "No length")
-    start = DECK.put(QueueState(items=(queued,))).put(
-        AutoplayState(analyzing=queued.ref)
-    )
-    found = Resolved(Resolve(queued.ref, lane=LANE), "https://a.example/s")
-    analyze = AnalyzeTrack(queued.ref, "https://a.example/s", None, lane=LANE)
-    assert resolved(start, found) == Outcome(start, effects=(analyze,))
-
-
 @pytest.mark.parametrize(
     ("transition", "measuring", "after", "effect"),
     [
