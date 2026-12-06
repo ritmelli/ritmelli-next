@@ -20,7 +20,9 @@ DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
 ONE = Entry("q1", "youtube:similar0001", "One", 180.0, similar=True)
 TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
 BEFORE = (VideoTempo("youtube:deck0000001", Tempo(118.0, 120.0)),)
-MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref, settled=True)
+MEASURING = AutoplayState(
+    analyzed=BEFORE, analyzing=ONE.ref, analyzing_duration=ONE.duration, settled=True
+)
 ANALYZE = AnalyzeTrack(ONE.ref, "https://a.example/s", 180.0, lane=LANE)
 BOTH = State().put(DECK).put(QueueState(items=(ONE, TWO))).put(MEASURING)
 
