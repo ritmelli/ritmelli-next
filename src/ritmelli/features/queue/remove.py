@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.refuse import refuse
-from ritmelli.features.autoplay.state import SimilarAsked
+from ritmelli.features.autoplay.state import SimilarAsked, TempoAsked
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
@@ -30,5 +30,5 @@ class Remove(Command):
         order = tuple(qid for qid in queue.built_order if qid != self.qid)
         kept = state.put(replace(queue, items=items, built_order=order))
         left = order_by_tempo(refuse(kept, gone))
-        asked = (SimilarAsked(),) if gone[0].similar else ()
-        return Outcome(left, events=(*asked, *next_changed(state, left)))
+        asked = SimilarAsked() if gone[0].similar else TempoAsked()
+        return Outcome(left, events=(asked, *next_changed(state, left)))
