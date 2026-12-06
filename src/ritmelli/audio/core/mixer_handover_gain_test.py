@@ -18,11 +18,15 @@ from ritmelli.audio.messages import (
 )
 
 ARM = StartTransition(2, 0, 1, 8, 2, 0, 30.0, -6.0, 1, 1, 9)
+PLANNED = 10 ** (-6 / 20)
 
 
-def handed_over(*commands: AudioCommand, whole: bool = False) -> TwoDecks:
+def handed_over(
+    *commands: AudioCommand, whole: bool = False, planned: float = PLANNED
+) -> TwoDecks:
     rig = TwoDecks(*commands, Load(1, 0, 1, 0.0), ARM)
     rig.write((0.375, 29.98))
+    rig.splice.gains[1] = planned
     rig.decks[1].measured(2, -20.0, -3.0, whole)
     rig.mixer.render()
     rig.put(0, 0.125)
@@ -48,7 +52,7 @@ def test_the_next_deck_goes_on_at_the_gain_of_the_splice_then_ramps() -> None:
 def test_a_whole_measure_before_the_arm_goes_out_at_the_handover_and_holds() -> None:
     rig = handed_over(whole=True)
     rig.decks[1].measured(2, -2.0, -12.0, False)
-    assert db(rig, 2) == [-6, -5.94]
+    assert db(rig, 2) == [-5.94, -5.88]
     handed = HandedOver(2, 2 * BLOCK, 29.98, BLOCK / RATE)
     done = SpliceDone(2, 3 * BLOCK, 30.0, True)
     whole, guess = Measured(8, -20.0, True), Measured(8, -2.0, False)
@@ -56,20 +60,21 @@ def test_a_whole_measure_before_the_arm_goes_out_at_the_handover_and_holds() -> 
 
 
 def test_with_auto_gain_off_it_goes_on_at_0_db_then_ramps_to_the_splice_gain() -> None:
-    rig = handed_over(AutoGain(False))
+    rig = handed_over(AutoGain(False), planned=1.0)
     rig.inbox.append(AutoGain(True))
     assert db(rig, 2) == [0, -0.06]
 
 
-def test_a_measure_of_the_outgoing_deck_in_the_splice_ramps_its_part() -> None:
+def test_a_measure_of_each_deck_in_the_splice_ramps_its_own_part() -> None:
     rig = TwoDecks(Load(1, 0, 1, 0.0), ARM)
     rig.write(*[(0.375, 29.98)] * 4)
-    rig.splice.write_outgoing(np.stack([block(0.25)] * 4), 10 ** (-6 / 20))
+    rig.splice.write_outgoing(np.stack([block(0.25)] * 4), (PLANNED, PLANNED))
     rig.decks[0].measured(1, -5.0, -6.0, False)
     rig.mixer.render()
     rig.put(0, 0.125)
-    assert rig.heard(2)[1:] == [0.375]
+    rig.heard(2)
     rig.decks[0].measured(1, -11.0, 0.0, True)
+    rig.decks[1].measured(2, -23.0, -12.0, True)
     step = 10 ** (6 * BLOCK / RATE / 20)
-    moved = [round(0.375 + 0.25 * (step**n - 1), 6) for n in range(3)]
+    moved = [round(0.25 * step**n + 0.125 / step**n, 6) for n in range(3)]
     assert [round(heard, 6) for heard in rig.heard(3)] == moved

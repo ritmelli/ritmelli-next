@@ -106,7 +106,7 @@ def test_the_level_gain_of_a_and_of_b_comes_in_the_splice() -> None:
     assert audio[[0, 6000, 11999]].tolist() == pytest.approx(expected, abs=1e-5)
     outgoing = going(splice)[[0, 6000, 11999]].tolist()
     assert outgoing == pytest.approx([0.25059, 0.1772, 0.00003], abs=1e-5)
-    assert splice.out_gain == 10 ** (-6 / 20)
+    assert splice.gains.tolist() == [10 ** (-6 / 20), 10 ** (3 / 20)]
 
 
 @pytest.mark.parametrize(

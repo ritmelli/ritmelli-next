@@ -8,7 +8,7 @@ class Splice:
     def __init__(self, capacity: int) -> None:
         self.capacity = capacity
         self.seconds = 0.0
-        self.out_gain = 1.0
+        self.gains = np.ones(2)
         self._blocks = np.zeros((capacity, BLOCK, CHANNELS), np.float32)
         self._outgoing = np.zeros_like(self._blocks)
         self.outgoing = self._outgoing
@@ -22,9 +22,11 @@ class Splice:
         self._blocks[index, frames:] = 0.0
         self._seconds[index] = seconds
 
-    def write_outgoing(self, blocks: NDArray[np.float32], gain: float) -> None:
+    def write_outgoing(
+        self, blocks: NDArray[np.float32], gains: tuple[float, float]
+    ) -> None:
         self._outgoing[: len(blocks)] = blocks
-        self.out_gain = gain
+        self.gains[:] = gains
 
     def seal(self, generation: int, count: int) -> None:
         self._sealed = (generation, count)

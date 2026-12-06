@@ -37,12 +37,6 @@ why = "The only False of Deck.__init__ is the first value of _accepted, which an
 [[mutant]]
 file = "src/ritmelli/audio/core/splice.py"
 function = "Splice.__init__"
-change = "1.0 -> 2.0"
-why = "The only 1.0 of Splice.__init__ is the first out_gain. A splice that write_outgoing never wrote has an outgoing part of zeros, so the mixer adds zeros whatever gain it divides by; write_outgoing sets out_gain before any other splice plays."
-
-[[mutant]]
-file = "src/ritmelli/audio/core/splice.py"
-function = "Splice.__init__"
 change = "self.outgoing = self._outgoing -> pass"
 why = "The mixer reads outgoing only after a take that gave a block, and that take sets it. The line is there for reportUninitializedInstanceVariable of pyright."
 

@@ -121,7 +121,10 @@ class Mixer:
         self._auto_gain = True
         self._step = 10 ** (ramp_db_s * BLOCK / RATE / 20)
         self._steps = np.linspace(0.0, 1.0, BLOCK)[:, None]
-        self._ramp = np.ones_like(self._steps)
+        self._ramp, self._next_ramp = (
+            np.ones_like(self._steps),
+            np.ones_like(self._steps),
+        )
         self._limiter = Limiter(limit_ahead, limit_release_s)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)
         self._headphones = np.zeros((BLOCK, CHANNELS), np.float32)
@@ -377,10 +380,14 @@ class Mixer:
             seconds = self._decks[start.in_deck].seconds
             self._outbox.append(SpliceDone(start.token, self.frame, seconds, True))
         else:
-            np.add(self._music, block, out=self._music)
+            out_gain, in_gain = self.splice.gains
             self._measured(self._decks[start.out_deck], out)
-            self._ramp_to(out, self.splice.out_gain)
-            np.subtract(self._ramp, 1.0, out=self._ramp)
+            self._measured(self._decks[start.in_deck], into)
+            self._ramp_to(into, in_gain, self._next_ramp)
+            np.multiply(block, self._next_ramp, out=self._lifted)
+            np.add(self._music, self._lifted, out=self._music)
+            self._ramp_to(out, out_gain, self._ramp)
+            np.subtract(self._ramp, self._next_ramp, out=self._ramp)
             np.multiply(self.splice.outgoing, self._ramp, out=self._lifted)
             np.add(self._music, self._lifted, out=self._music)
 
@@ -477,14 +484,16 @@ class Mixer:
         return 10 ** ((db if self._auto_gain else 0.0) / 20)
 
     def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
-        self._ramp_to(loaded, 1.0)
+        self._ramp_to(loaded, 1.0, self._ramp)
         np.multiply(block, self._ramp, out=self._lifted)
         np.add(self._music, self._lifted, out=self._music)
         np.add(self._raw, block, out=self._raw)
 
-    def _ramp_to(self, loaded: Loaded, rendered: float) -> None:
+    def _ramp_to(
+        self, loaded: Loaded, rendered: float, ramp: NDArray[np.float64]
+    ) -> None:
         goal = self._gain_of(loaded.goal_db)
         gain = goal if loaded.gain is None else loaded.gain
         loaded.gain = min(max(goal, gain / self._step), gain * self._step)
-        np.power(loaded.gain / gain, self._steps, out=self._ramp)
-        np.multiply(self._ramp, gain / rendered, out=self._ramp)
+        np.power(loaded.gain / gain, self._steps, out=ramp)
+        np.multiply(ramp, gain / rendered, out=ramp)

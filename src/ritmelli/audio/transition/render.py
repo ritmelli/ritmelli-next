@@ -111,7 +111,7 @@ def render(
     flat[hold:frames] *= np.cos(fade)[:, None]
     if draft.echo is not None:
         flat[: len(draft.echo)] += draft.echo * gains[0]
-    splice.write_outgoing(mix, gains[0])
+    splice.write_outgoing(mix, gains)
     rise = np.minimum(after[begins:] / max(draft.rise, 1), 1.0)
     level = plan.in_level * np.sin(rise * (np.pi / 2))
     full = round(plan.full_at * RATE)
