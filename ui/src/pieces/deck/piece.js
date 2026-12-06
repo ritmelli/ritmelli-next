@@ -17,9 +17,9 @@ const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
 };
-const MARKUP = `<div class="head"><p class="status"></p></div>
+const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"></span></h2>
-<p class="channel"></p>
+<p class="channel"><span></span></p>
 <p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -73,7 +73,7 @@ export function mount(root, { send, mirror, t }) {
   const next = /** @type {HTMLButtonElement} */ (part("next"));
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
-  part("status").after(save);
+  part("channel").append(save);
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
   let named = "";
   let seen = "";
@@ -130,7 +130,8 @@ export function mount(root, { send, mirror, t }) {
       measure();
     }
     const hint = mirror.state.library?.shelf.length ? "deck.hint" : "deck.hint_empty";
-    part("channel").textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
+    const channel = /** @type {Element} */ (part("channel").firstElementChild);
+    channel.textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
     const length = deck?.track?.duration ?? 0;
     bar.max = String(length);
     bar.disabled = !length || Boolean(deck?.starting);

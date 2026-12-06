@@ -8,7 +8,7 @@ import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"><span></span></span></h2>
-<p class="channel"></p>
+<p class="channel"><span></span></p>
 <p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -111,7 +111,7 @@ export function mount(root, { send, mirror, t }) {
     write(/** @type {Element} */ (part("marquee").firstElementChild), track?.title ?? t("next_deck.none"));
     part("title").title = track?.title ?? "";
     const channel = track ? (track.channel || t("next_deck.no_channel")).replace(TOPIC, "") : t("next_deck.hint");
-    write(part("channel"), channel);
+    write(/** @type {Element} */ (part("channel").firstElementChild), channel);
     const [seconds, length] = [going?.seconds ?? 0, track?.duration ?? 0];
     bar.max = String(length);
     bar.value = String(seconds);
