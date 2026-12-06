@@ -10,9 +10,11 @@ from ritmelli.ports.clock.effects import Wait
 
 def measured(state: State, video: str, tempo: Tempo | None, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    analyzed = (*autoplay.analyzed, VideoTempo(video, tempo))
+    analyzing = autoplay.analyzing or video
+    kept = (analyzing,) if tempo is None else dict.fromkeys((analyzing, video))
+    analyzed = (*autoplay.analyzed, *(VideoTempo(each, tempo) for each in kept))
     asked = ask_tempo(state.put(replace(autoplay, analyzed=analyzed)))
     if tempo is not None:
         return asked
-    again = Wait(FAILED_AGAIN_AFTER, lane=f"autoplay.failed:{video}")
+    again = Wait(FAILED_AGAIN_AFTER, lane=f"autoplay.failed:{analyzing}")
     return replace(asked, effects=(*asked.effects, again))

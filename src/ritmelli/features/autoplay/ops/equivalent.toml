@@ -15,3 +15,9 @@ file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
 function = "_cost"
 change = "1.0 - rise <= REACH -> 1.0 - rise < REACH"
 why = "A rise is a whole number of 2**-50 under 1, so 1.0 less it is one too, and REACH is not one: no rise lands on it."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/measured.py"
+function = "measured"
+change = "autoplay.analyzing or video -> autoplay.analyzing"
+why = "A measure ends only in the answer to the newest effect of the lane autoplay.tempo, sent after ask_tempo set analyzing to the ref it measures, and nothing clears analyzing before that answer: look_again waits for it. The video only makes the type a str."

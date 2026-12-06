@@ -25,4 +25,7 @@ def _due(state: State, ref: str, measured: set[str], /) -> bool:
     record = played(state, ref)
     if record is not None:
         return analysis_due(state, record)
-    return VIDEO_KEY.fullmatch(ref) is not None and ref not in measured
+    deck = state[PlaybackState].track
+    on_deck = deck is not None and deck.ref == ref
+    video = VIDEO_KEY.fullmatch(ref) is not None
+    return (ref.startswith("youtube:") if on_deck else video) and ref not in measured

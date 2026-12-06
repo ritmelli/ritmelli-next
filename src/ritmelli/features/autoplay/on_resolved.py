@@ -1,5 +1,7 @@
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
+from ritmelli.features.autoplay.ops.measured import measured
 from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.library.ops.ref_by_id import ref_by_id
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.analysis.effects import AnalyzeTrack
@@ -11,6 +13,10 @@ def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
     autoplay, video = state[AutoplayState], event.of.ref
     if autoplay.analyzing != video or state[TransitionState].stage == "planning":
         return ask_tempo(state)
+    key = ref_by_id(event) or video
+    known = next((each.tempo for each in autoplay.analyzed if each.ref == key), None)
+    if known is not None:
+        return measured(state, video, known)
     duration = autoplay.analyzing_duration
-    analyze = AnalyzeTrack(video, event.stream, duration, lane="autoplay.tempo")
+    analyze = AnalyzeTrack(key, event.stream, duration, lane="autoplay.tempo")
     return Outcome(state, effects=(analyze,))
