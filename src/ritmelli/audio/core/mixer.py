@@ -70,6 +70,7 @@ class Loaded:
     measure: Measure | None = None
     gain: float | None = None
     goal_db: float = 0.0
+    whole: bool = False
     mark: NotifyAt | None = None
 
 
@@ -169,6 +170,8 @@ class Mixer:
                 self._measured(self._decks[index], loaded)
                 if not (loaded.paused or loaded.cued):
                     self._play(self._decks[index], loaded)
+                else:
+                    self._decks[index].weigh_offer()
         self._limiter.limit(self._music, self._raw)
         self._on_top = [on_top for on_top in self._on_top if self._plays(on_top)]
         ducking = self._ducking
@@ -356,6 +359,10 @@ class Mixer:
         self.splice.start(start.splice_generation)
         handed = HandedOver(start.token, self.frame, self.splice.seconds, deck.seconds)
         self._outbox.append(handed)
+        measure = into.measure
+        if measure is not None and measure.whole:
+            into.goal_db, into.whole = measure.gain_db, True
+            self._outbox.append(Measured(into.token, measure.lufs, True))
 
     def _play_splice(self) -> None:
         if self._splicing is None:
@@ -380,6 +387,7 @@ class Mixer:
         loaded = self._loaded[command.deck]
         if loaded is not None:
             loaded.goal_db = command.db
+            loaded.whole = True
 
     def _mark(self, command: NotifyAt) -> None:
         loaded = self._loaded[command.deck]
@@ -417,10 +425,11 @@ class Mixer:
             self._outbox.append(Moved(jump.token, self.frame, jump.seconds))
 
     def _measured(self, deck: Deck, loaded: Loaded) -> None:
-        measure = deck.measure
-        if measure is not None and measure is not loaded.measure:
+        measure, said = deck.measure, loaded.measure
+        if measure is not None and (said is None or said[1:] != measure[1:]):
             loaded.measure = measure
-            loaded.goal_db = measure.gain_db
+            if measure.whole or not loaded.whole:
+                loaded.goal_db, loaded.whole = measure.gain_db, measure.whole
             self._outbox.append(Measured(loaded.token, measure.lufs, measure.whole))
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:

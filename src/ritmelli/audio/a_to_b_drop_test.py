@@ -4,14 +4,26 @@ from typing import override
 
 import pytest
 
-from ritmelli.audio import messages
+from ritmelli.audio import messages, run
 from ritmelli.audio.a_to_b_test import Told, next_track, rigged, started
 from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
-from ritmelli.audio.effects import Plan
+from ritmelli.audio.effects import (
+    GainAimed,
+    LoadDeck,
+    LoudnessMeasured,
+    Plan,
+    PrepareTransition,
+)
 from ritmelli.audio.feeder import Claims, Kept
 from ritmelli.audio.feeder_test import Tape, music, opener
+from ritmelli.audio.lap_test import no_dll
+from ritmelli.audio.loudness.meter_test import tone
+from ritmelli.audio.loudness_level_test import Measures
 from ritmelli.audio.ring_test import text as text
+from ritmelli.audio.run_test import detached as detached
+from ritmelli.audio.sound import Sound
+from ritmelli.audio.sound_test import Realtime, drawer
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import hard
 
@@ -92,10 +104,11 @@ def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
         splice: Splice,
         gen: int,
         now: Callable[[], float],
+        bend: Callable[..., bool],
         downbeat: Downbeat | None,
     ) -> Planned | Plan:
         ends.append((out.first, len(out.blocks), now() >= 61.0))
-        return plan(out, out_db, into, in_db, splice, gen, now, downbeat)
+        return plan(out, out_db, into, in_db, splice, gen, now, bend, downbeat)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", kept_end)
     a = Tape(music(*[0.25] * 400), None)
@@ -181,3 +194,43 @@ def test_a_drop_as_the_planner_takes_the_next_deck_lets_go_of_c_and_not_of_b_aga
         sound.prepare(next_track(3, "c.webm"), (None, None), told)
         assert met.until("dropped")
     assert met.dropped == ["c.webm"]
+
+
+def test_a_record_read_whole_on_the_next_deck_starts_whole_on_the_deck_on_air(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    decks: list[Measures] = []
+
+    def deck(capacity: int) -> Measures:
+        decks.append(Measures(capacity))
+        return decks[-1]
+
+    monkeypatch.setattr("ritmelli.audio.sound.Deck", deck)
+    told, quiet = Told(), Tape(tone(1.0, 0.01), None)
+    tapes = opener(Tape(tone(1.0, 0.5), None), quiet)
+    sound = Sound(
+        lambda: None,
+        no_dll,
+        tapes,
+        drawer(),
+        12000,
+        Realtime(),
+        run.on_event,
+        None,
+        None,
+    )
+    run.attach(sound, told, lambda _stream, _done: lambda: None)
+    prepared = LoadDeck("https://n", 0.0, False, None, "youtube:n")
+    load = LoadDeck("https://n?again", 0.0, False, None, "youtube:n")
+    sound.start()
+    try:
+        run.prepare_transition(PrepareTransition(prepared), told)
+        assert decks[1].whole.wait(1)
+        run.load_deck(load, told)
+        assert told.wait(GainAimed) and quiet.closed.wait(1)
+    finally:
+        sound.stop()
+    [(_, lufs, gain, _)] = decks[1].measures
+    assert decks[0].measures == [(0, lufs, gain, True)]
+    aimed = [said for said in told if isinstance(said, LoudnessMeasured | GainAimed)]
+    assert aimed == [LoudnessMeasured(load, lufs), GainAimed(load, gain)]

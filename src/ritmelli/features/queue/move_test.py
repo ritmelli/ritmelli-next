@@ -1,16 +1,17 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.move import Move
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.testing import run, sent
 
-CHANGED = (NextChanged(),)
+CHANGED = (NextChanged(), TempoAsked())
 Q1 = Entry("q1", "mock:one", "One")
 Q2 = Entry("q2", "mock:two", "Two")
 S3 = Entry("q3", "mock:three", "Three", similar=True)
-QUEUE = QueueState(items=(Q1, Q2, S3), shuffle=True, built_order=("q3", "q1", "q2"))
+QUEUE = QueueState(items=(Q1, Q2, S3), shuffle=True, built_order=("q2", "q1", "q3"))
 
 
 def test_the_example_moves_its_entry_to_the_top_and_the_built_order_stays() -> None:

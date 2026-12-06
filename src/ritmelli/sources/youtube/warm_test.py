@@ -12,9 +12,10 @@ def test_the_warm_renews_the_youtube_dl_that_the_fast_stream_then_takes(
     monkeypatch.setattr(address, "breaker", address.breaker)
     plant_music(monkeypatch, FakeMusic("visitor-1", {}))
     watch = "https://www.youtube.com/watch?v=abcdefghijk"
-    made = plant_youtube_dl(monkeypatch, {watch: {"url": "https://media.example/a"}})
+    given = {"url": "https://media.example/a", "id": "abcdefghijk"}
+    made = plant_youtube_dl(monkeypatch, {watch: given})
     warm.warm()
-    assert address.resolve("abcdefghijk") == "https://media.example/a"
+    assert address.resolve("abcdefghijk")["stream"] == "https://media.example/a"
     assert [(fake.opened, fake.asked) for fake in made] == [(HEAD, [watch])]
 
 

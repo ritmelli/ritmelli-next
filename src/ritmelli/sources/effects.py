@@ -18,12 +18,28 @@ class Resolve(Effect):
 class Resolved(Event):
     of: Resolve
     stream: str
+    id: str | None = None
+    duration: float | None = None
+    title: str | None = None
+    channel: str | None = None
+    thumb: str | None = None
 
 
 @dataclass(frozen=True)
 class ResolveFailed(Event):
     of: Resolve
     reason: str
+
+
+@dataclass(frozen=True)
+class FindChannel(Effect):
+    ref: str
+
+
+@dataclass(frozen=True)
+class ChannelFound(Event):
+    of: FindChannel
+    channel: str | None
 
 
 @dataclass(frozen=True)
@@ -104,6 +120,7 @@ class SimilarFailed(Event):
 class FindAlbumTrack(Effect):
     hit: Hit
     kind: str | None
+    tag: str = ""
 
 
 @dataclass(frozen=True)

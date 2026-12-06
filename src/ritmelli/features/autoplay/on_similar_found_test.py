@@ -1,15 +1,14 @@
-import ritmelli.features
+from dataclasses import replace
+
 from ritmelli.features.autoplay.on_similar_found import similar_found
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.kernel.command import discover
 from ritmelli.sources.effects import (
     AlbumTrack,
-    AlbumTrackFailed,
-    AlbumTrackFound,
     FindAlbumTrack,
     FindSimilar,
     Hit,
@@ -33,8 +32,9 @@ def similar(video: str, kind: str | None = "song", /) -> Similar:
     return Similar(Hit(f"youtube:{video}", video, 200.0, "Channel", None), kind)
 
 
-def entry(qid: str, video: str, /) -> Entry:
-    return Entry(qid, f"youtube:{video}", video, 200.0, "Channel", similar=True)
+def entry(qid: str, video: str, kind: str | None = "song", /) -> Entry:
+    ref = f"youtube:{video}"
+    return Entry(qid, ref, video, 200.0, "Channel", similar=True, kind=kind)
 
 
 FOUND = SimilarFound(ASKED, tuple(map(similar, (*VIDEOS, "past0000003"))))
@@ -47,8 +47,9 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
     start = State().put(LibraryState(shelf=(RECORD,))).put(autoplay).put(queue)
     added = (entry("q5", "fits0000001"), entry("q6", "fits0000002"))
     filled = QueueState(items=(MINE, *TAIL, *added), played=played, next_qid=7)
-    assert similar_found(start, FOUND) == Outcome(start.put(filled))
-    deck = start.put(PlaybackState(Track("youtube:fits0000001", "One"), "loading"))
+    listed = start.put(AutoplayState(refused=autoplay.refused, found=FOUND.tracks))
+    assert similar_found(start, FOUND) == Outcome(listed.put(filled))
+    deck = listed.put(PlaybackState(Track("youtube:fits0000001", "One"), "loading"))
     later = (entry("q5", "fits0000002"), entry("q6", "past0000003"))
     after = QueueState(items=(MINE, *TAIL, *later), played=played, next_qid=7)
     assert similar_found(deck, FOUND) == Outcome(deck.put(after))
@@ -58,11 +59,12 @@ def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
     clip = similar("clip0000001", "video")
     tracks = (clip, similar("song0000001"), similar("past0000003", "video"))
     start = State().put(QueueState(items=TAIL, next_qid=5))
-    added = (entry("q5", "clip0000001"), entry("q6", "song0000001"))
-    filled = QueueState(items=(*TAIL, *added), next_qid=7)
+    added = (entry("q5", "clip0000001", "video"), entry("q6", "song0000001"))
+    filled = start.put(QueueState(items=(*TAIL, *added), next_qid=7))
     asked = (FindAlbumTrack(clip.hit, "video"),)
     found = SimilarFound(ASKED, tracks)
-    assert similar_found(start, found) == Outcome(start.put(filled), effects=asked)
+    listed = filled.put(AutoplayState(found=tracks))
+    assert similar_found(start, found) == Outcome(listed, effects=asked)
 
 
 def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> None:
@@ -70,28 +72,49 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
     looked_up = (
         VideoAlbumTrack("youtube:clip0000001", album),
         VideoAlbumTrack("youtube:clip0000002", None),
+        VideoAlbumTrack("youtube:clip0000004", album),
     )
-    clips = ("clip0000001", "clip0000002", "clip0000003")
+    clips = ("clip0000001", "clip0000002", "clip0000003", "clip0000004")
     tracks = tuple(similar(video, "video") for video in clips)
     start = (
         State()
         .put(QueueState(items=TAIL[:1], next_qid=5))
         .put(AutoplayState(looked_up=looked_up))
     )
-    swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True)
-    added = (swapped, entry("q6", clips[1]), entry("q7", clips[2]))
+    swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True, kind="song")
+    added = (swapped, entry("q6", clips[1], "video"), entry("q7", clips[2], "video"))
     filled = QueueState(items=(TAIL[0], *added), next_qid=8)
-    autoplay = AutoplayState(refused=("youtube:clip0000001",), looked_up=looked_up)
+    autoplay = AutoplayState(found=tracks, looked_up=looked_up)
     asked = (FindAlbumTrack(tracks[2].hit, "video"),)
     after = start.put(filled).put(autoplay)
     found = SimilarFound(ASKED, tracks)
     assert similar_found(start, found) == Outcome(after, effects=asked)
 
 
-def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
-    reactions = discover(ritmelli.features).reactions
-    answers = {event for feature, event in reactions if feature == "autoplay"}
-    assert (AlbumTrackFound in answers, AlbumTrackFailed in answers) == (True, False)
+def test_a_clip_whose_lookup_failed_goes_in_and_waits_to_be_asked_again() -> None:
+    clip = similar("clip0000001", "video")
+    queue = State().put(QueueState(items=TAIL, next_qid=5))
+    start = queue.put(AutoplayState(failed_lookups=(clip,)))
+    filled = QueueState(items=(*TAIL, entry("q5", "clip0000001", "video")), next_qid=6)
+    listed = AutoplayState(found=(clip,), failed_lookups=(clip,))
+    found = SimilarFound(ASKED, (clip,))
+    assert similar_found(start, found) == Outcome(start.put(filled).put(listed))
+
+
+def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
+    deck = PlaybackState(Track("youtube:seed0000000", "Deck"), "playing")
+    bpms = {"seed0000000": 100.0, "fits0000001": 140.0, "fits0000002": 101.0}
+    analyzed = tuple(
+        VideoTempo(f"youtube:{video}", Tempo(bpm, bpm)) for video, bpm in bpms.items()
+    )
+    start = State().put(deck).put(AutoplayState(analyzed=analyzed))
+    tracks = (similar("fits0000001"), similar("fits0000002"))
+    slow = replace(entry("q0", "fits0000002"), tempo=Tempo(101.0, 101.0))
+    fast = replace(entry("q1", "fits0000001"), tempo=Tempo(140.0, 140.0))
+    filled = start.put(QueueState(items=(slow, fast), next_qid=2))
+    listed = filled.put(AutoplayState(found=tracks, analyzed=analyzed))
+    found = SimilarFound(ASKED, tracks)
+    assert similar_found(start, found) == Outcome(listed, events=(NextChanged(),))
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:

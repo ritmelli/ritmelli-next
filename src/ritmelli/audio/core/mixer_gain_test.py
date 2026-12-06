@@ -17,20 +17,21 @@ from ritmelli.audio.messages import (
     AutoGain,
     DeckGain,
     Load,
+    Measured,
     MusicGain,
 )
 
 
 class Rig:
     def __init__(self, *commands: AudioCommand) -> None:
-        self.deck = Deck(2)
+        self.deck, self.outbox = Deck(2), deque[AudioEvent]()
         self.inbox = deque[AudioCommand]([MusicGain(1.0), *commands])
         self.mixer = Mixer(
             [self.deck],
             Splice(0),
             Levels(0.5),
             self.inbox,
-            deque[AudioEvent](),
+            self.outbox,
             {},
             *TUNING,
         )
@@ -80,6 +81,27 @@ def test_a_measure_of_the_feeder_moves_the_gain_to_its_own() -> None:
     rig.play(1, 0.25)
     rig.deck.measured(1, -8.0, -3.0, False)
     assert rig.db(51)[::50] == [0, -3]
+
+
+def test_a_guess_after_a_deck_gain_or_a_whole_measure_keeps_the_goal() -> None:
+    rig = Rig()
+    rig.load(1, DeckGain(0, -3.0))
+    rig.deck.measured(1, -40.0, 9.0, False)
+    kept = rig.db(2)
+    rig.deck.measured(1, -14.0, 3.0, True)
+    assert (kept, rig.db(2)) == ([-3, -3], [-3, -2.94])
+    rig.load(2)
+    rig.deck.measured(2, -8.0, -3.0, True)
+    rig.play(1, 0.25)
+    rig.deck.measured(2, -40.0, 9.0, False)
+    assert rig.db(2) == [-3, -3]
+    measured = [event for event in rig.outbox if isinstance(event, Measured)]
+    assert measured == [
+        Measured(1, -40.0, False),
+        Measured(1, -14.0, True),
+        Measured(2, -8.0, True),
+        Measured(2, -40.0, False),
+    ]
 
 
 def test_auto_gain_off_aims_at_0_db_and_on_aims_back_from_either_state() -> None:

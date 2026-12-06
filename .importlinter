@@ -102,10 +102,12 @@ forbidden_modules =
     ritmelli.storage.album_tracks
     ritmelli.storage.legacy
     ritmelli.storage.disk
+    ritmelli.storage.loudness
     ritmelli.storage.phones
     ritmelli.storage.settings
     ritmelli.storage.shelf
     ritmelli.storage.start
+    ritmelli.storage.tempos
     ritmelli.storage.window
     aiohttp
     sounddevice

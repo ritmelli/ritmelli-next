@@ -19,7 +19,7 @@ def test_a_prepare_keeps_its_blocks_and_holds_them_from_the_deck_past_an_older_c
 ) -> None:
     polls, deck = Polls(monkeypatch), Deck(8)
     deck.switch(2, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(10)), None)), 8, 8)
+    feeder = Feeder(deck, opener(Tape(music(*range(10)), None)), 8, 8, {})
     feeder.cue(1, 0)
     with feeding(feeder):
         feeder.prepare(Feed(2, "c.webm", 0.0, False, False), 4)
@@ -39,7 +39,7 @@ def test_a_cue_puts_the_deck_on_from_its_block_with_the_same_decoder(
         opened.append(stream)
         return tape
 
-    feeder = Feeder(deck, open_decoder, 200, 200)
+    feeder = Feeder(deck, open_decoder, 200, 200, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 300)
         assert polls.began.wait(1)
@@ -54,7 +54,7 @@ def test_a_short_track_read_whole_reaches_the_deck_at_its_pace_and_ends(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(3), list[float]()
-    feeder = Feeder(deck, opener(Tape(music(*range(8))[:-240], None)), 3, 3)
+    feeder = Feeder(deck, opener(Tape(music(*range(8))[:-240], None)), 3, 3, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 10)
         assert polls.until(partial(ended, feeder))
@@ -69,7 +69,7 @@ def test_a_cue_at_the_end_of_the_list_ends_the_track_with_no_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck = Polls(monkeypatch), Deck(4)
-    feeder = Feeder(deck, opener(Tape(music(1.0, 2.0, 3.0), None)), 4, 4)
+    feeder = Feeder(deck, opener(Tape(music(1.0, 2.0, 3.0), None)), 4, 4, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 4)
         assert polls.until(partial(ended, feeder))
@@ -84,7 +84,7 @@ def test_an_ask_of_another_generation_closes_the_prepared_decoder(
 ) -> None:
     polls, deck = Polls(monkeypatch), Deck(4)
     prepared, asked = Tape(music(*range(10)), None), Tape(music(7.0), None)
-    feeder = Feeder(deck, opener(prepared, asked), 4, 4)
+    feeder = Feeder(deck, opener(prepared, asked), 4, 4, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 4)
         assert polls.began.wait(1)
@@ -107,7 +107,7 @@ def test_repeat_after_the_cue_plays_the_track_again_from_its_first_block(
             third.set()
         return Tape(music(0.0, 1.0, 2.0, 3.0), None)
 
-    feeder = Feeder(deck, open_decoder, 6, 6)
+    feeder = Feeder(deck, open_decoder, 6, 6, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 8)
         assert polls.until(partial(ended, feeder))

@@ -153,7 +153,7 @@ After the first line, up to 15 lines say what changes for the person using the a
 
 | Kind | For | Paths |
 |---|---|---|
-| `catalog` | A name of a command or a field, new or changed, in the catalog | `catalog/**`, `src/ritmelli/features/*/**` |
+| `catalog` | A name of a command or a field, new or changed, in the catalog | `catalog/**`, `src/ritmelli/features/*/**`, `src/ritmelli/audio/effects.py` |
 | `command` | A command, new or changed, and its button | `src/ritmelli/features/*/**`, `ui/src/pieces/**` |
 | `io-command` | A command whose reply waits for I/O | `src/ritmelli/features/*/**` |
 | `shared-rule` | A rule that several commands use | `src/ritmelli/features/*/**` |
@@ -185,8 +185,9 @@ of `src/ritmelli/features/`, such as the catalog test and the conformance, are c
 - At most 400 changed lines, added plus removed. The paths in `.github/uncounted-paths.txt`, such as `uv.lock` and the
   fixtures, do not count. Bigger: split it.
 - At most 3 pushes after the PR opens. Past that, close it and start again with a smaller plan. A push that only merges
-  the base and changes no line of the PR does not count, keeps the proof and needs no review round; the required checks
-  and the final review still apply.
+  the base does not count, keeps the proof and needs no review round, also when it resolves a conflict; a change of the
+  merge outside its conflicts counts as a push. The required checks still apply, the merge queue tests the merged code,
+  and the final review sees the resolution.
 
 The Budget check counts both.
 
@@ -220,7 +221,7 @@ Someone who did not write the code runs it and reports PASS or FAIL in the PR, w
 That report is the proof card. The merge queue takes only PASS.
 The card sits under `## Proof` in the PR body and ends with the line `Verdict: PASS on <head>`. The Budget check reads
 that line on the current head, so a push after the proof asks for the proof again, unless that push only merged the
-base and changed no line of the PR: then the step names the head the proof ran on.
+base, also when it resolved a conflict: then the step names the head the proof ran on.
 
 The `Proof` step of the Check runs `tools/proof/prove.py`. It starts the app with `--mock`: every effect but those of
 `storage` in a script with `restart = true` (below) is answered from memory, and the app listens on three free ports

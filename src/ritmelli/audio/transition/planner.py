@@ -1,10 +1,11 @@
 import math
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
+from numpy.typing import NDArray
 
 from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
@@ -16,8 +17,8 @@ from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.handover import handover
 from ritmelli.audio.transition.levels import block_at, levels, second
-from ritmelli.audio.transition.render import Draft, render, unstretched
-from ritmelli.audio.transition.tuning import HEADROOM_S
+from ritmelli.audio.transition.render import Draft, as_played, render, unstretched
+from ritmelli.audio.transition.tuning import HEADROOM_S, RENDER_S
 
 VOLUME = Plan(
     False,
@@ -49,6 +50,10 @@ class Planned(NamedTuple):
     plan: Plan
 
 
+def refused(*_: object) -> bool:
+    return False
+
+
 def plan(
     out: Kept,
     out_db: float,
@@ -57,6 +62,9 @@ def plan(
     splice: Splice,
     generation: int,
     now: Callable[[], float] = lambda: -math.inf,
+    bend: Callable[
+        [int, Sequence[NDArray[np.float32]], Sequence[float]], bool
+    ] = refused,
     downbeat: Downbeat | None = None,
 ) -> Planned | Plan:
     end = ending(levels(out))
@@ -64,22 +72,28 @@ def plan(
         return replace(VOLUME, reason="no_end")
     chosen = choice(end)
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
-    start = beginning(levels(into))
+    file_end = second(out, len(out.blocks))
+    in_levels = levels(into)
+    start = beginning(in_levels)
     entry = block_at(into, start)
     overlap = round(chosen.overlap * RATE / BLOCK)
     if len(into.blocks) <= entry + overlap:
         return replace(VOLUME, reason="short_start")
     try:
         draft = (on_fade if chosen.fade else on_beat)(
-            out, into, end, start, starts, downbeat
+            out, into, end, start, starts, in_levels, downbeat
         )
     except Exception:
         traceback.print_exc()
         draft = "failed"
     gains = (10 ** (out_db / 20), 10 ** (in_db / 20))
+    headroom = round(HEADROOM_S * RATE / BLOCK)
     while True:
         if not isinstance(draft, Draft):
-            hand = handover(starts, second(out, len(out.blocks)), chosen.cross)
+            ready = now() + RENDER_S
+            if chosen.cross < ready + HEADROOM_S:
+                headroom = 0
+            hand = handover(starts, file_end, max(chosen.cross, min(ready, file_end)))
             fades = dict.fromkeys(("fade_out", "fade_in", "full_at"), chosen.overlap)
             volume = replace(VOLUME, start=start, reason=draft, **fades)
             coming = unstretched(into, entry, overlap, hand.silent_blocks * BLOCK)
@@ -90,8 +104,11 @@ def plan(
         at_block = render(out, cross, draft, gains, splice, generation)
         if at_block is None:
             return replace(VOLUME, reason="short_start")
-        latest = at_block - round(HEADROOM_S * RATE / BLOCK)
-        if not draft.plan.beat or now() < second(out, latest - out.first):
+        latest = at_block - headroom
+        on_time = now() < second(as_played(out, draft.bend), latest - out.first)
+        if not draft.plan.beat or (
+            on_time and (draft.bend is None or bend(*draft.bend))
+        ):
             break
         draft = None
     at = draft.plan.at if draft.plan.beat else cross

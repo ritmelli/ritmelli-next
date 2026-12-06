@@ -42,19 +42,27 @@ def stream_options(fast: bool) -> dict[str, Any]:
     return chosen
 
 
-def _stream(target: str, chosen: Mapping[str, Any]) -> str:
-    return _url(client.ydl(chosen).extract_info(target, download=False))
+def _stream(target: str, chosen: Mapping[str, Any]) -> dict[str, str | float | None]:
+    return _found(client.ydl(chosen).extract_info(target, download=False))
 
 
-def _url(info: Mapping[str, Any]) -> str:
+def _found(info: Mapping[str, Any]) -> dict[str, str | float | None]:
     if info.get("entries"):
         info = info["entries"][0]
     if not info.get("url"):
         raise RuntimeError("YouTube didn't give an audio address")
-    return info["url"]
+    video = info["id"]
+    return {
+        "stream": info["url"],
+        "id": video,
+        "duration": info.get("duration") or None,
+        "title": info.get("title"),
+        "channel": info.get("channel") or info.get("uploader"),
+        "thumb": ids.thumb(video) if ids.VIDEO_ID.match(video) else None,
+    }
 
 
-def _attempt(target: str, audio: str) -> str:
+def _attempt(target: str, audio: str) -> dict[str, str | float | None]:
     global breaker
     before = breaker
     fast = ""
@@ -75,7 +83,7 @@ def _attempt(target: str, audio: str) -> str:
         raise
 
 
-def resolve(text: str) -> str:
+def resolve(text: str) -> dict[str, str | float | None]:
     target = ids.target(text)
     failed: list[Exception] = []
     for audio in ATTEMPTS:

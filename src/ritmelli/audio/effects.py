@@ -18,12 +18,14 @@ class SetMusicGain(Effect):
 class LoadDeck(Effect):
     """The deck opens the stream and plays it from second `start`, repeat on or off.
     `lufs` is the loudness already measured for the track, or None. Each load brings
-    its own."""
+    its own. `tag` belongs to whoever asks, the ref the loudness of the track is kept
+    under: it comes back in `of`, and the feeder keeps its measures by it."""
 
     stream: str
     start: float
     repeat: bool
     lufs: float | None
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -130,7 +132,10 @@ class RepeatDeck(Effect):
 @dataclass(frozen=True)
 class AdoptDeck(Effect):
     """After a handover, the track that came on air takes the place of the load the
-    sound holds for the deck, and gives no DeckStarted or DeckFailed."""
+    sound holds for the deck, and gives no DeckStarted or DeckFailed. `tag` belongs
+    to whoever asks: it comes back in `of`, and the sound does not read it."""
+
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -139,7 +144,10 @@ class SwapStream(Effect):
     what the deck holds, with no DeckStarted, and a SeekDeck after it opens `stream`.
     Near the end of `duration`, once the stream before was read to its end, or when
     `stream` gives no audio there, the track plays on from the stream before. On an
-    empty deck, nothing changes."""
+    empty deck, nothing changes. When the sound measures the stream before but has
+    not measured it whole, and `stream` is a file, it also aims the deck at the
+    loudness of the whole file, as after a LoadDeck: a measure it already holds, or a
+    new one. It stops measuring the stream before once it plays from `stream`."""
 
     stream: str
     duration: float | None
@@ -268,8 +276,9 @@ class GainAimed(Event, feature="playback"):
     which the music takes while SetAutoLevel is on. It comes right after the
     DeckStarted when the load brought a loudness or the stream was measured before the
     start, or right after the DeckHandedOver that put it on air, at the gain of its
-    loudness or else of the plan, then at each new measure. After an AdoptDeck, `of`
-    is the AdoptDeck."""
+    loudness or else of the plan, then at each new measure but a guess of the stream
+    that comes once the deck has the loudness of the whole track. After an AdoptDeck,
+    `of` is the AdoptDeck."""
 
     of: LoadDeck | AdoptDeck
     db: float
@@ -383,10 +392,12 @@ class Plan:
     track falls on a beat of the one going out; without it, only the volumes cross, and
     `reason`, when set, says why the beat was not used. The next track starts at `at`
     of the one going out, from its own `start`, at `speed` for `held`, then back to 1
-    from 1 + `lift` on a half cosine of `ramp`. From `cross`, the one going out stays
+    from 1 + `lift` over `ramp`, on a half cosine plus a bump, zero at both ends, that
+    ends the splice on a block. From `cross`, the one going out stays
     full for `hold_out` and is silent at `fade_out`; the next one rises in `fade_in` to
     `in_level`, and is full at `full_at`. `bass` holds the start and the end of the
-    bass swap."""
+    bass swap. The one going out plays the overlap at `speed_out`: from its second
+    `ramp_out_at`, it goes from 1 to `speed_out` on a half cosine of `ramp_out`."""
 
     beat: bool
     at: float
@@ -417,6 +428,9 @@ class Plan:
         ]
         | None
     )
+    speed_out: float = 1.0
+    ramp_out: float = 0.0
+    ramp_out_at: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -447,10 +461,11 @@ class TransitionFailed(Event):
 @dataclass(frozen=True)
 class ArmTransition(Effect):
     """The planned transition plays, and DeckHandedOver, TransitionEnded or
-    TransitionMissed say how it went. `qid`, the entry that comes on air, comes back in
-    `of`."""
+    TransitionMissed say how it went. `qid`, the entry that comes on air, and `tag`,
+    which belongs to whoever asks, come back in `of`."""
 
     qid: str
+    tag: str | None = None
 
 
 @dataclass(frozen=True)

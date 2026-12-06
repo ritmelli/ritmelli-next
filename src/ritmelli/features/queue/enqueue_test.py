@@ -1,6 +1,7 @@
 from dataclasses import replace
 
-from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.library.state import DownloadAsked, LibraryState, Record, Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
 from ritmelli.features.queue.state import Entry, QueueState
@@ -9,9 +10,12 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run, sent
 
+BPM = Tempo(127.46, None)
 R0 = Record("r0", "Zero", None, None, None, None, "2026-01-01T00:00:00+00:00")
-R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added)
-SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover")
+R1 = Record(
+    "r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added, tempo=BPM
+)
+SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover", tempo=BPM)
 ALBUM = {"album_title": "Album", "album_artist": "Artist"}
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
@@ -43,6 +47,7 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
     entry = replace(SHELVED, qid="q5", **ALBUM)
     assert run(queued, Enqueue(id="r1")) == Outcome(
         queued.put(QueueState(items=(Q1, entry, S2), next_qid=6)),
+        events=(TempoAsked(),),
         result=Queued("q5", 2, playing=False),
     )
     asked = (
@@ -54,12 +59,13 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
         Enqueue(url=HTTP, duration=0.0),
         Enqueue(url=HTTPS, duration=86400.0),
     )
-    assert [run(start, each).state[QueueState].items for each in asked] == [
+    heard = start.put(AutoplayState(analyzed=(VideoTempo(VIDEO, BPM),)))
+    assert [run(heard, each).state[QueueState].items for each in asked] == [
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
-        (Entry("q0", VIDEO, WATCH, job=VIDEO),),
-        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO),),
+        (Entry("q0", VIDEO, WATCH, job=VIDEO, tempo=BPM),),
+        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO, tempo=BPM),),
         (Entry("q0", f"youtube:{HTTP}", HTTP, 0.0, job=f"youtube:{HTTP}"),),
         (Entry("q0", f"youtube:{HTTPS}", HTTPS, 86400.0, job=f"youtube:{HTTPS}"),),
     ]
@@ -68,17 +74,17 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
 def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -> None:
     queue = QueueState((Q1, S2), shuffle=True, built_order=("q1", "q2"), next_qid=3)
     video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
-    track = Track("youtube:abcdefghijk", "X", 200.0)
+    track = Track("youtube:abcdefghijk", "X", 200.0, video="abcdefghijk")
     loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(
         (Q1,), shuffle=True, built_order=("q1",), next_qid=4, seed=6912158355717386040
     )
     assert run(queue, video) == Outcome(
-        State().put(left).put(loading),
+        State().put(left).put(loading).put(AutoplayState()),
         effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
         events=(DownloadAsked(VIDEO, "X", False), DeckChanged(moved=True)),
         result=Queued("q3", 1, playing=True),
     )
     ended = State().put(queue).put(PlaybackState(ZERO, "ended"))
     after = State().put(replace(left, history=(ZERO,))).put(loading)
-    assert run(ended, video).state == after
+    assert run(ended, video).state == after.put(AutoplayState())

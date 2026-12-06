@@ -171,8 +171,10 @@ class Sound:
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._holding = Lock()
+        measures: dict[str, tuple[float, bool]] = {}
         self._feeders = [
-            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD)) for deck in decks
+            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures)
+            for deck in decks
         ]
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))
@@ -362,7 +364,7 @@ class Sound:
                 continue
             began = time.perf_counter()
             try:
-                planned = self._planned(prepare, *both)
+                planned = self._planned(prepare, self._feeders[out], *both)
             except Exception:
                 traceback.print_exc()
                 planned = replace(VOLUME, reason="failed")
@@ -373,8 +375,11 @@ class Sound:
             else:
                 self.halt(into)
             if self._journal is not None:
-                said = line(both[0], planned, took, self._mixer.seconds)
-                self._write_journal(self._journal, said)
+                try:
+                    said = line(both[0], planned, took, self._mixer.seconds)
+                    self._write_journal(self._journal, said)
+                except Exception:
+                    traceback.print_exc()
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
         self._mixer.planning = False
@@ -413,19 +418,30 @@ class Sound:
         soon = left < NEXT_SOON_S and len(into.blocks) >= NEXT_MIN
         return into.ended or len(into.blocks) >= NEXT_AHEAD or soon
 
-    def _planned(self, prepare: Prepare, out: Kept, into: Kept) -> Planned | Plan:
+    def _planned(
+        self, prepare: Prepare, feeder: Feeder, out: Kept, into: Kept
+    ) -> Planned | Plan:
         out_db, in_db = map(self._db, prepare[1], (out, into))
         splice, generation = self._mixer.splice, prepare[0].generation
-        return plan(
-            out,
-            out_db,
-            into,
-            in_db,
-            splice,
-            generation,
-            lambda: self._mixer.seconds,
-            self.downbeat,
+        now, bend = (
+            (lambda: self._mixer.seconds),
+            partial(self._bend, prepare, feeder, out.generation),
         )
+        return plan(
+            out, out_db, into, in_db, splice, generation, now, bend, self.downbeat
+        )
+
+    def _bend(
+        self,
+        prepare: Prepare,
+        feeder: Feeder,
+        generation: int,
+        first: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> bool:
+        wanted = self._wanted(prepare)
+        return wanted and feeder.bend(generation, first, blocks, seconds)
 
     def _db(self, lufs: float | None, kept: Kept) -> float:
         measured = kept.lufs if lufs is None else lufs

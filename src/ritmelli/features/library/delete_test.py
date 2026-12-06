@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
@@ -20,6 +21,7 @@ FIRST = Entry("q1", "shelf:r3", "Three")
 SECOND = Entry("q2", "shelf:r1", "One")
 QUEUE = QueueState(
     items=(FIRST, SECOND),
+    shuffle=True,
     built_order=("q2", "q1"),
     history=(Track("shelf:r1", "One"), Track("shelf:r3", "Three")),
 )
@@ -29,31 +31,38 @@ START = State().put(LIBRARY).put(DECK).put(QUEUE)
 def test_the_deck_holds_the_file_of_its_record_and_an_empty_deck_does_not() -> None:
     idle = START.put(PlaybackState())
     shelf = (TWO, THREE)
-    left = QueueState(
-        items=(FIRST,), built_order=("q1",), history=(Track("shelf:r3", "Three"),)
+    left = replace(
+        QUEUE,
+        items=(FIRST,),
+        built_order=("q1",),
+        history=(Track("shelf:r3", "Three"),),
     )
+    played = replace(left, played=("youtube:aaaaaaaaaaa",))
     assert run(START, Delete("r1")) == Outcome(
-        START.put(LibraryState(shelf=shelf)).put(left),
+        START.put(LibraryState(shelf=shelf)).put(played),
         effects=(SaveShelf(shelf), DeleteAudio("r1", in_use=True)),
+        events=(TempoAsked(),),
     )
     assert run(idle, Delete("r1")) == Outcome(
         idle.put(LibraryState(shelf=shelf)).put(left),
         effects=(SaveShelf(shelf), DeleteAudio("r1", in_use=False)),
+        events=(TempoAsked(),),
     )
 
 
 def test_a_record_on_top_waits_for_the_sound_and_one_off_both_goes_at_once() -> None:
-    left = QueueState(
-        items=(SECOND,), built_order=("q2",), history=(Track("shelf:r1", "One"),)
+    left = replace(
+        QUEUE, items=(SECOND,), built_order=("q2",), history=(Track("shelf:r1", "One"),)
     )
     assert run(START, Delete("r2")) == Outcome(
         START.put(LibraryState(shelf=(ONE, THREE))),
         effects=(SaveShelf((ONE, THREE)), DeleteAudio("r2", in_use=True)),
+        events=(TempoAsked(),),
     )
     assert run(START, Delete("r3")) == Outcome(
         START.put(LibraryState(shelf=(ONE, TWO))).put(left),
         effects=(SaveShelf((ONE, TWO)), DeleteAudio("r3", in_use=False)),
-        events=(NextChanged(),),
+        events=(NextChanged(), TempoAsked()),
     )
 
 

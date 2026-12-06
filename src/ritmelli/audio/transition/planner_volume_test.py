@@ -8,6 +8,7 @@ from ritmelli.audio.transition.fade_plan_test import INTRO, OUT
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, HARD, B, hard
 from ritmelli.audio.transition.render import render
+from ritmelli.audio.transition.tuning import HEADROOM_S, RENDER_S
 
 
 def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
@@ -22,9 +23,17 @@ def test_a_beat_plan_that_raises_crosses_by_volume_and_says_it_failed(
     assert "ArithmeticError: the beat plan fell" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("rendered_at", [32.96, 40.16])
+@pytest.mark.parametrize(
+    ("rendered_at", "at_block", "latest"),
+    [
+        (32.97, 4046, 4016),
+        (40.46 - RENDER_S - HEADROOM_S, 4046, 4016),
+        (40.2, 4046, 4046),
+        (47.9, 4800, 4800),
+    ],
+)
 def test_a_beat_plan_whose_headroom_ends_in_its_render_is_answered_by_volume(
-    monkeypatch: pytest.MonkeyPatch, rendered_at: float
+    monkeypatch: pytest.MonkeyPatch, rendered_at: float, at_block: int, latest: int
 ) -> None:
     clock = [32.9]
 
@@ -37,4 +46,6 @@ def test_a_beat_plan_whose_headroom_ends_in_its_render_is_answered_by_volume(
     planned = plan(out, 0.0, INTRO, 0.0, Splice(3600), GENERATION, lambda: clock[0])
     assert isinstance(planned, Planned)
     p = planned.plan
-    assert (planned.at_block, p.beat, p.at, p.reason) == (4046, False, 40.46, None)
+    at = at_block / 100
+    assert (planned.at_block, p.beat, p.at, p.reason) == (at_block, False, at, None)
+    assert planned.latest_block == latest

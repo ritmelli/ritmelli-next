@@ -14,13 +14,17 @@ PLAYED = Constant(2000, "videos", why="As many videos played as v0.7.0 keeps.")
 VIDEO_KEY = re.compile(r"youtube:[A-Za-z0-9_-]{11}")
 
 
+def played_with(played: tuple[str, ...], video: str, /) -> tuple[str, ...]:
+    if VIDEO_KEY.fullmatch(video) and played[-1:] != (video,):
+        return (*played, video)[-int(PLAYED) :]
+    return played
+
+
 def retire(state: State, /) -> tuple[State, tuple[ReadPosition, ...]]:
     queue, track = state[QueueState], state[PlaybackState].track
     if track is None or deleted(state, track.ref):
         return state, ()
     history = (*queue.history, track)[-int(HISTORY) :]
-    video, played = video_of(state, track.ref), queue.played
-    if VIDEO_KEY.fullmatch(video) and played[-1:] != (video,):
-        played = (*played, video)[-int(PLAYED) :]
+    played = played_with(queue.played, video_of(state, track.ref))
     read = (ReadPosition(f"save:{track.ref}"),) if positioned(state) else ()
     return state.put(replace(queue, history=history, played=played)), read

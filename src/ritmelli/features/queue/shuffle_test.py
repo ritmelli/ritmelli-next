@@ -1,3 +1,4 @@
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.shuffle import Shuffle
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
@@ -20,11 +21,11 @@ def test_the_example_shuffles_the_entries_of_a_person_and_the_seed_moves() -> No
             QueueState(
                 items=(Q2, Q3, Q1, S5, S6),
                 shuffle=True,
-                built_order=("q1", "q5", "q2", "q3", "q6"),
+                built_order=("q1", "q2", "q3", "q5", "q6"),
                 seed=6083784362008662038,
             )
         ),
-        events=(NextChanged(),),
+        events=(NextChanged(), TempoAsked()),
     )
 
 
@@ -33,7 +34,8 @@ def test_off_puts_the_built_order_back_without_the_gone_and_then_the_rest() -> N
         items=(Q4, Q3, Q1, S5), shuffle=True, built_order=("q1", "q2", "q3"), seed=7
     )
     assert run(start, Shuffle(on=False)) == Outcome(
-        State().put(QueueState(items=(Q1, Q3, Q4, S5), seed=7)), events=(NextChanged(),)
+        State().put(QueueState(items=(Q1, Q3, Q4, S5), seed=7)),
+        events=(NextChanged(), TempoAsked()),
     )
 
 

@@ -1,16 +1,20 @@
 from dataclasses import replace
 
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
+from ritmelli.features.library.ops.analysis_if_due import (
+    analysis_if_due,
+    ask_or_wait,
+    deck_analysis_if_due,
+)
 from ritmelli.features.library.ops.played import played
-from ritmelli.features.library.state import LibraryState, Record
-from ritmelli.features.library.tuning import COVER_STEP, RETRY
+from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.tuning import COVER_STEP
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.transition.state import TransitionState
-from ritmelli.kernel import Effect, Outcome, Result, State, on
+from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.sources.effects import FindAlbumTrack, Hit
-from ritmelli.storage.effects import FindAudio, SaveShelf
+from ritmelli.storage.effects import SaveShelf
 
 
 @on(Waited)
@@ -18,6 +22,12 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     if event.of.lane == "library.covers":
         return _next_cover(state)
     library, deck = state[LibraryState], state[PlaybackState]
+    kept = tuple(
+        each for each in library.analyzed if event.of.lane != f"library.failed:{each}"
+    )
+    if kept != library.analyzed:
+        freed = deck_analysis_if_due(state.put(replace(library, analyzed=kept)), ())
+        return replace(freed, events=(TempoAsked(),))
     if event.of.lane == "library.analyze" and library.analyzing is not None:
         return _look_again(state, library.analyzing)
     match deck:
@@ -37,37 +47,17 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     lap = record.duration
     if not lap:
         counted = replace(library, shelf=shelf, listen_from=point, listen_left=0.0)
-        return _analysis_if_due(state.put(counted), record, (SaveShelf(shelf),))
+        return analysis_if_due(state.put(counted), record, (SaveShelf(shelf),))
     again = replace(library, shelf=shelf, listen_from=point % lap, listen_left=lap)
     wait = Wait(lap, lane="library.listen")
-    return _analysis_if_due(state.put(again), record, (SaveShelf(shelf), wait))
-
-
-def _analysis_if_due(
-    state: State, record: Record, effects: tuple[Effect, ...], /
-) -> Outcome[Result]:
-    library = state[LibraryState]
-    unmeasured = record.tempo is None and record.id not in library.analyzed
-    if not (unmeasured and library.analyzing is None):
-        return Outcome(state, effects=effects)
-    asked = state.put(replace(library, analyzing=record.id))
-    return Outcome(asked, effects=(*effects, _ask_or_wait(asked, record.id)))
+    return analysis_if_due(state.put(again), record, (SaveShelf(shelf), wait))
 
 
 def _look_again(state: State, record: str, /) -> Outcome[Result]:
-    if played(state, f"shelf:{record}") is None:
+    found = played(state, f"shelf:{record}")
+    if found is None or found.tempo is not None:
         return analysis_ended(state, record)
-    return Outcome(state, effects=(_ask_or_wait(state, record),))
-
-
-def _ask_or_wait(state: State, record: str, /) -> Effect:
-    busy = (
-        state[AutoplayState].analyzing is not None
-        or state[TransitionState].stage == "planning"
-    )
-    if busy:
-        return Wait(RETRY, lane="library.analyze")
-    return FindAudio(record, lane="library.analyze")
+    return Outcome(state, effects=(ask_or_wait(state, record),))
 
 
 def _next_cover(state: State, /) -> Outcome[Result]:
@@ -83,4 +73,4 @@ def _next_cover(state: State, /) -> Outcome[Result]:
         return Outcome(state, effects=(Wait(COVER_STEP, lane="library.covers"),))
     ref = f"youtube:{record.youtube_id}"
     hit = Hit(ref, record.title, record.duration, record.channel, record.thumb)
-    return Outcome(state, effects=(FindAlbumTrack(hit, None),))
+    return Outcome(state, effects=(FindAlbumTrack(hit, None, tag="cover"),))

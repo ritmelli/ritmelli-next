@@ -1,7 +1,11 @@
+from dataclasses import replace
+
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.library.state import LibraryState, Tempo
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.request.on_tracks_found import Requested
-from ritmelli.features.request.on_tracks_found_test import NEW, ZERO, found
+from ritmelli.features.request.on_tracks_found_test import NEW, ONE, R1, ZERO, found
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 
@@ -14,6 +18,19 @@ def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
     queued = QueueState(items=(entry, similar), next_qid=6)
     assert found(start, (NEW,), "queue") == Outcome(
         start.put(queued),
-        events=(NextChanged(),),
+        events=(NextChanged(), TempoAsked()),
         result=Requested("queued", "New", 1),
     )
+
+
+def test_a_request_queued_before_the_similar_entries_orders_them_from_its_end() -> None:
+    near = Entry("q1", "youtube:near0000001", "Near", 200.0, similar=True)
+    fast = Entry("q2", "youtube:fast0000001", "Fast", 200.0, similar=True)
+    tempos = (VideoTempo(fast.ref, Tempo(140.0, 140.0)),)
+    late = LibraryState(shelf=(replace(R1, tempo=Tempo(139.0, 139.0)),))
+    start = State().put(QueueState(items=(near, fast), next_qid=5)).put(late)
+    start = start.put(PlaybackState(ZERO, "playing")).put(
+        AutoplayState(analyzed=tempos)
+    )
+    items = found(start, (ONE,), "queue").state[QueueState].items
+    assert [each.qid for each in items] == ["q5", "q2", "q1"]

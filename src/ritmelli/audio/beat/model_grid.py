@@ -3,7 +3,7 @@ from numpy.typing import NDArray
 
 from ritmelli.audio.beat.downbeat import Downbeat, Times
 from ritmelli.audio.beat.grid import BeatGrid, decides
-from ritmelli.audio.beat.onsets import onsets
+from ritmelli.audio.beat.onsets import onsets, spectrum
 from ritmelli.audio.beat.period import scores, slow_octave, smooth
 from ritmelli.audio.beat.tuning import HOP, KICK_HZ, MODEL_LEAD, MODEL_STEADY
 
@@ -32,7 +32,7 @@ def model_grid(
     phase = (on_line - MODEL_LEAD) % period
     sides = np.array([phase, (phase + period / 2) % period])
     onset_rate = rate / HOP
-    kick_onsets = smooth(onsets(mono, rate, KICK_HZ))
+    kick_onsets = smooth(onsets(spectrum(mono), rate, KICK_HZ))
     hits = scores(kick_onsets, period * onset_rate, sides * onset_rate)
     if decides(hits):
         phase = float(sides[int(np.argmax(hits))])

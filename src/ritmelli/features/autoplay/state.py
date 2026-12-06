@@ -22,13 +22,23 @@ class VideoAlbumTrack:
 class AutoplayState:
     on: bool = shown(True, to={Role.PHONE})
     refused: tuple[str, ...] = ()
+    left_out_songs: tuple[str, ...] = ()
     found: tuple[Similar, ...] = ()
-    analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
+    analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
+    analyzing_duration: float | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
     failed_lookups: tuple[Similar, ...] = ()
     settled: bool = False
+    counted: str | None = None
 
 
 @dataclass(frozen=True)
-class SimilarAsked(Event, feature="autoplay"): ...
+class SimilarAsked(Event, feature="autoplay"):
+    new_track: bool = False
+    track: str | None = None
+    video: str | None = None
+
+
+@dataclass(frozen=True)
+class TempoAsked(Event, feature="autoplay"): ...

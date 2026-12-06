@@ -19,7 +19,7 @@ why = "Only a snare margin of exactly SNARE_MARGIN tells them apart: a ratio of 
 [[mutant]]
 file = "src/ritmelli/audio/beat/grid.py"
 function = "_snare_doubt"
-change = "snare(mono, rate, lag)[1] > SNARE_MARGIN -> snare(mono, rate, lag)[1] >= SNARE_MARGIN"
+change = "snare(whole, rate, lag)[1] > SNARE_MARGIN -> snare(whole, rate, lag)[1] >= SNARE_MARGIN"
 why = "Only a snare margin of exactly SNARE_MARGIN tells them apart: a ratio of two sums of an autocorrelation, which only an input built for it lands on."
 
 [[mutant]]

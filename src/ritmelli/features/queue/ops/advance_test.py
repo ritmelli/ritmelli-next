@@ -1,9 +1,11 @@
 from ritmelli.audio.effects import ReadPosition
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import Resolve
+from ritmelli.sources.effects import Hit, Resolve, Similar
 
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
@@ -29,11 +31,12 @@ def test_with_no_track_on_the_deck_the_history_stays() -> None:
 
 
 def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> None:
-    q1 = Entry("q1", "mock:one", "One", 200.0, "Channel", "mock:cover")
+    tempo = Tempo(127.46, None)
+    q1 = Entry("q1", "mock:one", "One", 200.0, "Channel", "mock:cover", tempo=tempo)
     q2 = Entry("q2", "mock:two", "Two")
     shuffled = QueueState(items=(q1, q2), shuffle=True, built_order=("q2", "q1"))
     left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
-    one = Track("mock:one", "One", 200.0, "Channel", "mock:cover")
+    one = Track("mock:one", "One", 200.0, "Channel", "mock:cover", tempo)
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)
 
@@ -42,7 +45,10 @@ def test_a_chosen_video_takes_the_similar_out_and_a_similar_or_a_link_not() -> N
     two = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
     three = Entry("q3", "mock:three", "Three", similar=True)
     video = Entry("q1", "youtube:aaaaaaaaaaa", "One")
+    found = (Similar(Hit(two.ref, "Two", None, None, None), "song"),)
+    start = State().put(AutoplayState(found=found))
     queues = ((video, two), (two, Q1, three), (Q1, two))
-    taken = [advance(State().put(QueueState(items=each))) for each in queues]
+    taken = [advance(start.put(QueueState(items=each))) for each in queues]
     left = [each and each[0][QueueState].items for each in taken]
-    assert left == [(), (Q1, three), (two,)]
+    lists = [each and len(each[0][AutoplayState].found) for each in taken]
+    assert (left, lists) == ([(), (Q1, three), (two,)], [0, 1, 1])

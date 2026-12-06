@@ -10,7 +10,7 @@ from ritmelli.audio.waveform_test import noise
 
 def read(reads: list[tuple[str, float, Tape]], blocks: int) -> Feeder:
     deck = Deck(blocks)
-    feeder = Feeder(deck, opener(*[tape for _, _, tape in reads]), blocks, blocks)
+    feeder = Feeder(deck, opener(*[tape for _, _, tape in reads]), blocks, blocks, {})
     with feeding(feeder):
         for generation, (stream, seconds, tape) in enumerate(reads, 1):
             deck.switch(generation, seconds)
@@ -52,7 +52,9 @@ def test_a_pass_from_0_writes_its_columns_from_column_0() -> None:
     last = Tape(first[:0], None)
     deck = Deck(20)
     deck.switch(1, 10.0)
-    feeder = Feeder(deck, opener(Tape(later, None), Tape(first, None), last), 20, 20)
+    feeder = Feeder(
+        deck, opener(Tape(later, None), Tape(first, None), last), 20, 20, {}
+    )
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 10.0, False, True))
         assert last.closed.wait(1)

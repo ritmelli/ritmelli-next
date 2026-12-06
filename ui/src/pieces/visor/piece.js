@@ -1,6 +1,8 @@
 import { notice } from "../../notice.js";
-import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
+import { CELL, dot, paint, rgb, scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
+import { untilCross } from "../deck/air.js";
+import { bpmText, tempoOf } from "../tempo.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -25,6 +27,12 @@ const LEVELS = 8;
 const PITCHED_PCT = 0.05;
 const SLOWEST = 0.9;
 const HALVINGS = 40;
+const STILL_S = 0.015;
+const LEAP_S = 0.25;
+const LEAP_WAIT_MS = 250;
+const HANDOVER_S = 1;
+const NUDGE = 0.1;
+const NUDGE_S = 1;
 /** @type {Color} */
 const DARK = [11, 8, 7];
 const BACKGROUND = rgb(...DARK);
@@ -116,15 +124,16 @@ function reach(plan, u) {
 }
 
 /**
- * @param {EffectsPlan} plan
- * @param {number} seconds
+ * Where `curve`, which only grows, reaches `value` between `low` and `high`.
+ * @param {(u: number) => number} curve
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
  */
-function behind(plan, seconds) {
-  if (seconds <= 0) return seconds;
-  let [low, high] = [0, seconds / SLOWEST + 1];
+function inverse(curve, value, low, high) {
   for (let i = 0; i < HALVINGS; i++) {
     const middle = (low + high) / 2;
-    if (reach(plan, middle) < seconds) low = middle;
+    if (curve(middle) < value) low = middle;
     else high = middle;
   }
   return (low + high) / 2;
@@ -132,10 +141,55 @@ function behind(plan, seconds) {
 
 /**
  * @param {EffectsPlan} plan
+ * @param {number} seconds
+ */
+function behind(plan, seconds) {
+  return seconds <= 0 ? seconds : inverse((u) => reach(plan, u), seconds, 0, seconds / SLOWEST + 1);
+}
+
+/**
+ * The seconds of output after `at` when the outgoing ramp starts: it ends before `at`, and from its end the outgoing
+ * track plays at `speed_out`.
+ * @param {EffectsPlan} plan
+ */
+function rampFrom(plan) {
+  const { at, speed_out: speed, ramp_out: ramp, ramp_out_at: from } = plan;
+  return (from + (ramp * (1 + speed)) / 2 - at) / speed - ramp;
+}
+
+/**
+ * The second of the outgoing track `u` seconds of output after `at`: at 1 until `ramp_out_at`, from 1 to `speed_out`
+ * on a half cosine of `ramp_out`, and at `speed_out` from there.
+ * @param {EffectsPlan} plan
+ * @param {number} u
+ */
+function outgoing(plan, u) {
+  const { at, speed_out: speed, ramp_out: ramp, ramp_out_at: from } = plan;
+  const r = u - rampFrom(plan);
+  if (r <= 0) return from + r;
+  if (r >= ramp) return at + speed * u;
+  return from + r + (speed - 1) * (r / 2 - (ramp / (2 * Math.PI)) * Math.sin((Math.PI * r) / ramp));
+}
+
+/**
+ * The seconds of output after `at` when the outgoing track is at `second`.
+ * @param {EffectsPlan} plan
+ * @param {number} second
+ */
+function outputAt(plan, second) {
+  const { at, speed_out: speed, ramp_out: ramp, ramp_out_at: from } = plan;
+  const first = rampFrom(plan);
+  if (second <= from) return first + second - from;
+  if (second >= from + (ramp * (1 + speed)) / 2) return (second - at) / speed;
+  return inverse((u) => outgoing(plan, u), second, first, first + ramp);
+}
+
+/**
+ * @param {EffectsPlan} plan
  * @param {number} u
  */
 function gains(plan, u) {
-  const cross = plan.cross - plan.at;
+  const cross = untilCross(plan);
   const fall = part((u - cross - plan.hold_out) / Math.max(1e-3, plan.fade_out - plan.hold_out));
   const rise = part((u - cross) / Math.max(1e-3, plan.fade_in));
   const climb = part((u - cross - plan.fade_in) / Math.max(1e-3, plan.full_at - plan.fade_in));
@@ -155,9 +209,11 @@ function write(node, text) {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  root.setAttribute("aria-hidden", "true");
-  root.innerHTML = '<span class="elapsed"></span><span class="left"></span><span class="badge" hidden></span>';
-  const [elapsed, left, badge] = /** @type {HTMLElement[]} */ ([...root.children]);
+  root.innerHTML =
+    '<p class="caption"></p><span class="elapsed" aria-hidden="true"></span><span class="left" aria-hidden="true"></span>' +
+    '<span class="badge" aria-hidden="true" hidden></span><p class="readouts"></p>';
+  const [caption, elapsed, left, badge, line] = /** @type {HTMLElement[]} */ ([...root.children]);
+  root.setAttribute("aria-label", t("visor.label"));
   const percent = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -184,22 +240,39 @@ export function mount(root, { send, mirror, t }) {
   let looping = false;
   /** @type {[number, number] | null} */
   let jumped = null;
+  /** @type {EffectsPlan | null} */
+  let bentBy = null;
+  let toggled = false;
+  let reread = false;
+  let nudge = 0;
+  /** @type {number | null} */
+  let farSince = null;
+  let read = mirror.meter;
+  let heardAt = 0;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
   let painted = "";
+  let markup = "";
   let drawing = 0;
 
   const length = () => mirror.state.playback?.track?.duration ?? 0;
   /** @param {number} seconds */
   const within = (seconds) => Math.min(Math.max(seconds, 0), length());
 
-  function position() {
+  function position(moment = performance.now()) {
     const [from, at] = jumped ?? [base, since];
-    const run = running ? (performance.now() - at) / 1000 : 0;
+    const elapsed = running ? (moment - at) / 1000 : 0;
+    const run = elapsed + nudge * Math.min(elapsed, NUDGE_S);
     const done = mirror.state.transition?.done;
     const u = done ? behind(done, from - done.start) : 0;
-    const seconds = from + (done ? reach(done, u + run) - reach(done, u) : run);
+    let seconds = from + (done ? reach(done, u + run) - reach(done, u) : run);
+    if (bentBy && seconds > bentBy.ramp_out_at) {
+      const start = Math.max(from, bentBy.ramp_out_at);
+      const spent = done ? behind(done, start - done.start) - u : start - from;
+      const v = outputAt(bentBy, start);
+      seconds = start + (outgoing(bentBy, v + run - spent) - outgoing(bentBy, v));
+    }
     return looping && length() ? seconds % length() : Math.min(seconds, length() || Infinity);
   }
 
@@ -215,15 +288,15 @@ export function mount(root, { send, mirror, t }) {
     const done = mirror.state.transition?.done;
     if (done) {
       const now = behind(done, seconds - done.start);
-      const ends = done.cross - done.at + done.fade_out;
+      const ends = untilCross(done) + done.fade_out;
       if (now - span / 2 < Math.max(done.held + done.ramp, ends + TURN_S)) {
         const secondOf = (/** @type {number} */ u) => (u < 0 ? 0 : done.start + reach(done, u));
         return { plan: done, now, out: gone, into: wave, handed: true, secondOf };
       }
     }
-    if (coming && seconds - coming.at > -span) {
-      const now = seconds - coming.at;
-      return { plan: coming, now, out: wave, into: next, handed: false, secondOf: (u) => coming.at + u };
+    if (coming && outputAt(coming, seconds) > -span) {
+      const now = outputAt(coming, seconds);
+      return { plan: coming, now, out: wave, into: next, handed: false, secondOf: (u) => outgoing(coming, u) };
     }
     return { plan: null, now: seconds, out: wave, into: wave, handed: false, secondOf: (u) => u };
   }
@@ -249,6 +322,58 @@ export function mount(root, { send, mirror, t }) {
     if (root.title !== hint) root.title = hint;
   }
 
+  /**
+   * The line of readouts under the screen: the time of each deck, A on the left and B on the right, the transition, and
+   * the tempo of both decks, when one of them has one. And the caption on top of the screen: the kind of the transition
+   * while the outgoing track still sounds or a plan is on, else the state of the deck on air.
+   * @param {number} seconds
+   */
+  function readouts(seconds) {
+    const { playback, queue, transition } = mirror.state;
+    const track = playback?.track;
+    const next = queue?.items[0];
+    const { coming, done } = transition ?? {};
+    const u = done ? behind(done, seconds - done.start) : 0;
+    const gone = done && track && u <= untilCross(done) + done.fade_out ? queue?.history?.at(-1) : undefined;
+    const air = {
+      name: "air",
+      time: track ? clock(seconds) : "-:--",
+      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(track),
+    };
+    const cued =
+      gone && done
+        ? {
+            name: "next",
+            time: clock(outgoing(done, Math.max(0, u))),
+            bpm: done.grid_out?.bpm ?? tempoOf(gone),
+          }
+        : {
+            name: "next",
+            time: next ? "0:00" : "-:--",
+            bpm: coming?.grid_in?.bpm ?? tempoOf(next),
+          };
+    const [a, b] = root.parentElement?.querySelector("#next_deck[data-left]") ? [cued, air] : [air, cued];
+    const passage = coming
+      ? t("mix.transition_in", { time: clock(coming.at - seconds) })
+      : gone
+        ? t("visor.crossing")
+        : track && next && !playback?.repeat
+          ? t("visor.ends_in", { time: clock(length() - seconds) })
+          : track && playback?.repeat
+            ? t("visor.repeating")
+            : track
+              ? t("visor.no_next")
+              : "";
+    const html =
+      `<span class="${a.name}"><b>A</b>${a.time}</span><span class="${b.name}"><b>B</b>${b.time}</span>` +
+      (passage && `<span>${passage}</span>`) +
+      (a.bpm || b.bpm ? `<span>${t("visor.bpm", { a: bpmText(a.bpm), b: bpmText(b.bpm) })}</span>` : "");
+    if (html !== markup) line.innerHTML = markup = html;
+    const plan = gone ? done : coming;
+    const status = playback?.error && playback.status !== "playing" ? "error" : playback?.status;
+    write(caption, plan ? t(plan.beat ? "visor.beat" : "visor.by_volume") : t(`deck.status.${status}`));
+  }
+
   /** @param {Brush} brush */
   function draw(brush) {
     const { cells, width, height } = brush;
@@ -259,7 +384,7 @@ export function mount(root, { send, mirror, t }) {
     if (!reducedMotion.matches) page = at - Math.floor(width / 2);
     else if (at < page + width * 0.05 || at > page + width * 0.9) page = at - Math.floor(width * 0.15);
     const edge = page * STEP_S;
-    const ends = plan ? plan.cross - plan.at + plan.fade_out : 0;
+    const ends = plan ? untilCross(plan) + plan.fade_out : 0;
     const turned = handed ? part((edge - ends) / TURN_S) : 0;
     const tint = reducedMotion.matches ? Math.ceil(turned) : Math.round(turned * TURNS) / TURNS;
     const entering = AMBER.map((color, band) => blend(CYAN[band], color, tint));
@@ -276,7 +401,7 @@ export function mount(root, { send, mirror, t }) {
         return [whole, whole];
       }
       const [outGain, inGain] = gains(plan, u);
-      const going = { shape: out, seconds: plan.at + u, gain: outGain, base: AMBER };
+      const going = { shape: out, seconds: outgoing(plan, u), gain: outGain, base: AMBER };
       const coming = { shape: into, seconds: plan.start + reach(plan, u), gain: inGain, base: entering };
       return u < 0 ? [going, going] : u > ends ? [coming, coming] : [going, coming];
     };
@@ -330,7 +455,7 @@ export function mount(root, { send, mirror, t }) {
     if (plan?.beat) {
       const inBeat = blend(BEAT_IN, BEAT, tint);
       const back = (/** @type {number} */ second) => behind(plan, second - plan.start);
-      beats(plan.grid_out, (second) => second - plan.at, (u) => (u < 0 ? all : u <= ends ? top : null), BEAT);
+      beats(plan.grid_out, (second) => outputAt(plan, second), (u) => (u < 0 ? all : u <= ends ? top : null), BEAT);
       beats(plan.grid_in, back, (u) => (u < 0 ? null : u <= ends ? bottom : all), inBeat);
     } else if (!plan) {
       if (slice?.done?.beat) beats(slice.done.grid_in, (second) => second, () => all, BEAT);
@@ -347,6 +472,7 @@ export function mount(root, { send, mirror, t }) {
     const total = length();
     write(elapsed, clock(seconds));
     write(left, total ? `-${clock(Math.ceil(total - seconds))}` : clock(0));
+    readouts(seconds);
     view = scene(seconds, Math.floor(root.clientWidth / CELL) * STEP_S);
     const key = `${Math.floor(view.now / STEP_S)} ${mirror.rev} ${wave?.count} ${next?.count}`;
     if (key === painted) return;
@@ -356,6 +482,10 @@ export function mount(root, { send, mirror, t }) {
 
   function tick() {
     drawing = 0;
+    if (mirror.meter !== read || farSince !== null) {
+      read = mirror.meter;
+      followMeter();
+    }
     render();
     if (running && stalled && wave && wave.count * STEP_S - position() < NEAR_S) {
       stalled = false;
@@ -407,7 +537,7 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {number} seconds */
   function jump(seconds) {
-    jumped = [seconds, performance.now()];
+    [jumped, nudge, farSince] = [[seconds, performance.now()], 0, null];
     wake();
     send("seek", { seconds }).then((reply) => {
       if (reply.ok) return;
@@ -423,9 +553,19 @@ export function mount(root, { send, mirror, t }) {
     const anchored = `${deck?.starting} ${deck?.anchor?.frame} ${deck?.anchor?.seconds}`;
     const go = deck?.status === "playing" && !deck.starting;
     const repeat = Boolean(deck?.repeat);
-    if (anchored !== mark) [mark, base, since, jumped] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null];
-    else if (go !== running || repeat !== looping) [base, since, jumped] = [position(), performance.now(), null];
+    const turned = toggled || go !== running;
+    if (anchored !== mark) {
+      if (mark && !turned) [bentBy, reread] = [null, true];
+      [mark, base, since, jumped, toggled] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null, false];
+      [nudge, farSince] = [0, null];
+    } else if (go !== running || repeat !== looping) {
+      [base, since, jumped, toggled, nudge] = [position(), performance.now(), null, turned, 0];
+    }
     [running, looping] = [go, repeat];
+    if (ref !== onDeck || repeat || !(go || deck?.status === "paused")) bentBy = null;
+    const coming = mirror.state.transition?.coming;
+    if (!coming) reread = false;
+    if (coming && coming.speed_out !== 1 && !reread) bentBy = coming;
     const overlap = mirror.state.transition?.stage === "overlap";
     if (overlap && !overlapping) gone = wave;
     overlapping = overlap;
@@ -447,13 +587,30 @@ export function mount(root, { send, mirror, t }) {
     wake();
   }
 
+  function followMeter() {
+    const heard = mirror.meter;
+    if (!running || jumped || !heard || heard.frame < (mirror.state.playback?.anchor?.frame ?? 0)) return;
+    const now = position(heardAt);
+    const gap = heard.seconds - now;
+    const near = Math.abs(gap) < LEAP_S;
+    const coming = mirror.state.transition?.coming;
+    const atHandover =
+      coming &&
+      now > Math.min(coming.at, length() || Infinity) - HANDOVER_S &&
+      Math.abs(heard.seconds - coming.start) < HANDOVER_S;
+    farSince = near || !atHandover ? null : (farSince ?? performance.now());
+    if (farSince !== null && performance.now() - farSince < LEAP_WAIT_MS) return;
+    const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
+    [base, since, nudge] = [near ? now : heard.seconds, heardAt, pull];
+  }
+
   /** @param {PointerEvent} event */
   function drop(event) {
     if (drag?.id !== event.pointerId) return;
     const { to } = drag;
     drag = null;
     root.classList.remove("dragging");
-    const column = Math.floor((event.clientX - root.getBoundingClientRect().left) / CELL);
+    const column = Math.floor((event.clientX - root.getBoundingClientRect().left) / scale.factor / CELL);
     if (event.type === "pointerup") jump(to ?? within(view.secondOf((page + column) * STEP_S)));
     else wake();
   }
@@ -469,12 +626,15 @@ export function mount(root, { send, mirror, t }) {
     if (drag?.id !== event.pointerId) return;
     const moved = event.clientX - drag.x;
     if (drag.to === null && Math.abs(moved) <= DRAG_PX) return;
-    drag.to = within(drag.from - (moved / CELL) * STEP_S);
+    drag.to = within(drag.from - (moved / scale.factor / CELL) * STEP_S);
     render();
   });
   root.addEventListener("pointerup", drop);
   root.addEventListener("pointercancel", drop);
   mirror.subscribe(sync);
+  mirror.hear(() => {
+    heardAt = performance.now();
+  });
   sync();
   dress(root, mirror);
 }

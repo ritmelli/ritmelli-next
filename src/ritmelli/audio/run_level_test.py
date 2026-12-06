@@ -23,6 +23,7 @@ from ritmelli.audio.messages import (
     Load,
     Loop,
     Measured,
+    Started,
 )
 from ritmelli.audio.run_deck_cases_test import Bench
 from ritmelli.audio.run_test import attached
@@ -30,7 +31,7 @@ from ritmelli.audio.run_test import detached as detached
 
 QUIET = LoadDeck("https://quiet", 0.0, False, -20.0)
 LOUD = LoadDeck("https://loud", 0.0, False, -5.0)
-NEW = LoadDeck("https://new", 0.0, False, None)
+NEW = LoadDeck("https://new", 0.0, False, None, "youtube:1234567890")
 
 
 def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> None:
@@ -49,7 +50,12 @@ def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> 
         Loop(on=False),
         DeckGain(deck=0, db=9.0),
         Feed(
-            generation=2, stream="https://new", seconds=0.0, measure=True, repeat=False
+            generation=2,
+            stream="https://new",
+            seconds=0.0,
+            measure=True,
+            repeat=False,
+            tag=NEW.tag,
         ),
         Load(token=2, deck=0, generation=2, seconds=0.0),
         Loop(on=False),
@@ -141,6 +147,8 @@ def test_a_seek_measures_as_its_load_did_until_the_load_is_measured_whole() -> N
     run.seek_deck(SeekDeck(60.0), posted.append)
     run.on_event(Measured(token=1, lufs=-13.0, whole=False))
     run.on_event(Measured(token=1, lufs=-14.0, whole=True))
+    run.on_event(Measured(token=1, lufs=-40.0, whole=False))
+    run.on_event(Started(token=1, frame=0, seconds=0.0))
     run.seek_deck(SeekDeck(80.0), posted.append)
     run.load_deck(NEW, posted.append)
     run.seek_deck(SeekDeck(100.0), posted.append)
@@ -148,4 +156,8 @@ def test_a_seek_measures_as_its_load_did_until_the_load_is_measured_whole() -> N
         (feed.seconds, feed.measure) for feed in sound.calls if isinstance(feed, Feed)
     ]
     assert fed == [(0.0, True), (60.0, True), (80.0, False), (0.0, True), (100.0, True)]
-    assert posted == [LoudnessMeasured(NEW, -14.0)]
+    assert posted == [
+        LoudnessMeasured(NEW, -14.0),
+        DeckStarted(NEW, 0, 0.0),
+        GainAimed(NEW, 3.0),
+    ]

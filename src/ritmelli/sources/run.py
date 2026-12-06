@@ -1,3 +1,6 @@
+import math
+import sys
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -12,11 +15,13 @@ from ritmelli.sources.effects import (
     AlbumTrack,
     AlbumTrackFailed,
     AlbumTrackFound,
+    ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
     FindAlbumTrack,
+    FindChannel,
     FindSimilar,
     FindSongs,
     Resolve,
@@ -36,6 +41,10 @@ from ritmelli.sources.effects import (
 RESOLVE_TIMEOUT = Constant(
     15, "s", why="A skip waits 20 s, and shows why it failed only if this ends first."
 )
+RESOLVE_TRIES = Constant(
+    3, "tries", why="As many as v0.7.0 made for a stream whose process failed."
+)
+RESOLVE_PAUSE = Constant(1, "s", why="v0.7.0 waited this long before the next try.")
 SEARCH_TIMEOUT = Constant(
     25, "s", why="A search waits 30 s, and shows why it failed only if this ends first."
 )
@@ -45,17 +54,42 @@ SONGS_TIMEOUT = Constant(
 FIND_TIMEOUT = Constant(
     30, "s", why="Nobody waits on similar tracks or an album track: they come later."
 )
+CHANNEL_TIMEOUT = Constant(
+    10, "s", why="The channel only shows on the screen: nobody waits on it."
+)
 
 
 @runs(Resolve, rail="sources")
 def resolve(effect: Resolve, emit: Emit, /) -> None:
+    end = children.clock() + RESOLVE_TIMEOUT
+    tries = range(1, int(RESOLVE_TRIES) + 1)
+    for attempt in tries:
+        try:
+            name, target = children.split(effect.ref)
+            request = {"op": "resolve", "target": target}
+            found = children.ask(name, request, math.ceil(end - children.clock()))
+        except Exception as error:
+            tried = f"attempt {attempt} of {len(tries)}"
+            print(f"stream: {tried} failed for {effect.ref}: {error}", file=sys.stderr)
+            late = end - children.clock() <= RESOLVE_PAUSE
+            if isinstance(error, SourceFailed) or attempt == len(tries) or late:
+                emit(ResolveFailed(effect, str(error)))
+                return
+            time.sleep(RESOLVE_PAUSE)
+        else:
+            emit(Resolved(effect, **found))
+            return
+
+
+@runs(FindChannel, rail="sources")
+def find_channel(effect: FindChannel, emit: Emit, /) -> None:
     try:
         name, target = children.split(effect.ref)
-        found = children.ask(name, {"op": "resolve", "target": target}, RESOLVE_TIMEOUT)
-    except SourceFailed as error:
-        emit(ResolveFailed(effect, str(error)))
+        found = children.ask(name, {"op": "channel", "target": target}, CHANNEL_TIMEOUT)
+    except Exception as error:
+        print(f"channel: couldn't look up {effect.ref}: {error}", file=sys.stderr)
     else:
-        emit(Resolved(effect, found["stream"]))
+        emit(ChannelFound(effect, found))
 
 
 @runs(SearchTracks, rail="sources")
@@ -68,7 +102,7 @@ def search_tracks(effect: SearchTracks, emit: Emit, /) -> None:
     }
     try:
         found = children.ask("youtube", asked, SEARCH_TIMEOUT)
-    except SourceFailed as error:
+    except Exception as error:
         emit(SearchFailed(effect, str(error)))
     else:
         emit(TracksFound(effect, tuple(map(children.hit, found))))
@@ -92,7 +126,7 @@ def find_songs(effect: FindSongs, emit: Emit, /) -> None:
     request = {"op": "songs", "text": effect.text, "count": effect.count}
     try:
         found = children.ask("youtube", request, SONGS_TIMEOUT)
-    except SourceFailed as error:
+    except Exception as error:
         emit(SongsFailed(effect, str(error)))
     else:
         emit(SongsFound(effect, tuple(map(children.hit, found))))
@@ -113,10 +147,9 @@ def _once(
 
     try:
         name, target = children.split(ref)
-    except SourceFailed as error:
-        ended(error)
-    else:
         children.once(name, request(target), timeout, progress, ended)
+    except Exception as error:
+        emit(failed(str(error)))
 
 
 @runs(FindSimilar, rail="sources")
@@ -134,19 +167,41 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
             "longest": effect.longest,
         }
 
-    failed = partial(SimilarFailed, effect)
+    def failed(reason: str) -> Event:
+        print(
+            f"auto: couldn't find similar tracks for {effect.ref!r}: {reason}",
+            file=sys.stderr,
+        )
+        return SimilarFailed(effect, reason)
+
     _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
+
+
+def _answered(cover: bool, track: AlbumTrack | None) -> str:
+    if track is None:
+        return "keeping the video one" if cover else "only the video"
+    if cover:
+        return f"the album one ({track.artist} - {track.title})"
+    return f"the audio version {track.ref.partition(':')[2]} ({track.duration} s)"
 
 
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
-    def found(track: Mapping[str, Any] | None) -> Event:
-        return AlbumTrackFound(effect, None if track is None else AlbumTrack(**track))
+    title, cover = effect.hit.title, effect.tag == "cover"
+    prefix = "cover" if cover else "audio"
+
+    def found(answer: Mapping[str, Any] | None) -> Event:
+        track = None if answer is None else AlbumTrack(**answer)
+        print(f"{prefix}: {title!r}: {_answered(cover, track)}", file=sys.stderr)
+        return AlbumTrackFound(effect, track)
+
+    def failed(reason: str) -> Event:
+        print(f"{prefix}: couldn't look up {title!r}: {reason}", file=sys.stderr)
+        return AlbumTrackFailed(effect, reason)
 
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    failed = partial(AlbumTrackFailed, effect)
     _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 

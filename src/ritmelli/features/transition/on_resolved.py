@@ -5,4 +5,4 @@ from ritmelli.sources.effects import Resolved
 
 @on(Resolved)
 def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
-    return prepare(state, event.of.ref, event.stream)
+    return prepare(state, event.of.ref, event)

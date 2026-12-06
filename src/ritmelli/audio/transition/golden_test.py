@@ -6,6 +6,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 from numpy.typing import NDArray
 
+from ritmelli.audio.messages import RATE
 from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.choice import Choice, choice
 from ritmelli.audio.transition.ending import BlockLevels, Ending, beginning, ending
@@ -16,10 +17,10 @@ GOLDEN = Path(__file__).with_name("golden.npz")
 LAST_BITS_OF_A_LEVEL = 8 * np.spacing(21.0)
 PORTED = (
     "ending beginning choice handover ratio low_intro dj_entry level body last_beat"
-    " on_grid bass_swap"
+    " on_grid bass_swap velocity_out ramp_out phase_excerpt_start"
 ).split()
 PENDING: list[str] = []
-LEFT_OUT = "velocity_out ramp_out phase_excerpt_start".split()
+LEFT_OUT: list[str] = []
 
 
 def given(golden: Any, value: NDArray[Any]) -> object:
@@ -37,11 +38,11 @@ def replayed(functions: Mapping[str, Callable[..., object]]) -> dict[str, int]:
             case = 0
             while (prefix := f"{name}/{case}/") + "returned" in golden.files:
                 case += 1
-                if prefix + "sr" in golden.files:
-                    continue
                 called: list[object] = []
                 while (slot := f"{prefix}{len(called)}") in golden.files:
                     called.append(given(golden, golden[slot]))
+                if (sr := f"{prefix}sr") in golden.files:
+                    called.append(golden[sr].item())
                 returned = np.array(function(*called), dtype=np.float64)
                 expected = golden[f"{prefix}returned"]
                 assert_allclose(
@@ -61,6 +62,12 @@ def chosen(end: float, drop: float, low: float, _: float) -> Choice:
 
 def level_of_another_cpu(levels: BlockLevels, start: float, end: float) -> float:
     return level(levels, start, end) + np.spacing(21.0)
+
+
+def swapped(
+    beat: float, period: float, swap: float, start: float, pad: int, sr: float = RATE
+) -> tuple[float, int, int]:
+    return bass_swap(beat, period, swap, start, pad, sr)
 
 
 def test_ending_and_beginning_give_what_v0_7_0_gave() -> None:
@@ -84,16 +91,16 @@ def test_the_entry_of_the_next_track_gives_what_v0_7_0_gave() -> None:
     replayed({"level": level_of_another_cpu})
 
 
-def test_ratio_and_the_beats_give_what_v0_7_0_gave_at_the_rate_of_the_sound() -> None:
+def test_ratio_and_the_beats_give_what_v0_7_0_gave() -> None:
     counted = replayed(
         {
             "ratio": ratio,
             "last_beat": last_beat,
             "on_grid": on_grid,
-            "bass_swap": bass_swap,
+            "bass_swap": swapped,
         }
     )
-    assert counted == {"ratio": 8, "last_beat": 1, "on_grid": 6, "bass_swap": 3}
+    assert counted == {"ratio": 8, "last_beat": 1, "on_grid": 6, "bass_swap": 6}
 
 
 def test_the_golden_file_holds_each_function_of_the_transition_math() -> None:

@@ -12,13 +12,16 @@
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
 
-/* From 900 px the page never scrolls. The height of the screen sets the width of the turntable; what is left goes to
-   the wall, which scrolls inside. */
+/* From 900 px the page never scrolls. On the one-deck desk the height of the screen sets the width of the turntable;
+   what is left goes to the wall, which scrolls inside. */
 @media (min-width: 900px) {
   .desk {
     /* the turntable column is as wide as the lid of its art can be in the height that the top, the strip under the
-       lid and the gaps leave */
-    --rest: calc(360px + 6.75dvh);
+       lid and the gaps leave; the strip holds the glass of the title, 88 px for its three lines. That width holds the
+       side padding of the deck, so the lid of each deck takes it off the same height, as --lid-side: at the floor of
+       344 px the lid then leaves the visor the room for its cabinet */
+    --rest: calc(405px + var(--desk-height, 100dvh) * .0675);
+    --lid-side: 56px;
     --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
     height: 100dvh; position: relative;
     grid-template-columns: var(--deck-w) minmax(0, 1fr);
@@ -80,19 +83,63 @@
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
 }
 
+/* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the
+   one-deck desk tighten, as the one-deck desk of v0.7.0 did under 700 px, and further than its 12 and 14 px, as its
+   two-deck desk scaled the whole stage down there, and the turntable column keeps no room for the cabinet. There
+   --rest is the height of the top, of the strip under the lid, of the visor and of the gaps, and about 10 px to
+   spare, so the turntable keeps its art down to 553 px. The two-deck desk keeps its size and scales (below). */
+@media (min-width: 900px) and (max-height: 699.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk { --rest: 408px; --lid-side: 0px; padding-block: 8px; row-gap: 10px; }
+}
+/* A low window, at least 900 px wide and under 500 px high: the receiver and the wall of the one-deck desk share the
+   height, and each scrolls inside. */
+@media (min-width: 900px) and (max-height: 499.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+}
+
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk
    of v0.7.0: the turntable column takes two decks and the visor runs under both. The deck on air moves to the other
    side at each handover, while the next deck has data-left. Elsewhere the next deck is hidden.
+   That desk is laid out at 1920 x 1026 px in any window, and layouts/desk.js scales it to the window, as v0.7.0 laid
+   its DJ desk out on a stage of that size: the drawing is the same in every window, and the turntables never leave.
+   The sizes that came from the window, its height and the size of the letters, come from the desk there, and the
+   rules for a low window above do not apply.
    The receiver keeps a half of the effect board on each side of the mixer, as the row "pedA mix mix pads pedB" of
-   that desk: its column is never narrower than the 23rem of the mixer, 6rem for each half, where the longest group
-   title fits, and their two gaps. The decks give up the width it lacks, with the 12 px gap of that desk between the
-   columns. */
+   that desk, each half with its stompboxes three in a row (ui/src/pieces/effects/piece.css): its column is the 23rem
+   of the mixer, two halves of three columns of 92 px with their gaps of 6 px, and the two gaps around the mixer, and
+   two rows of stompboxes as high as those of v0.7.0, 222 px, fit beside the mixer. With the voice changer pedal,
+   60 px wider than a stompbox, the second half takes 60 px more. The decks take the width left, with the 12 px gap
+   of that desk between the columns, and the height of 1026 px leaves each lid the whole width of its deck.
+   The mixer clips its art, as a stompbox clips its canvas: in a window that changes, the canvas of the mixer keeps its
+   old height until it is painted again, and that would make the receiver scroll and keep it scrolled.
+   The line of readouts under the visor shows the countdown to the transition, as on that desk, so the plate of the
+   automatic on the mixer keeps its lamp and its label, and its title keeps the time. Each deck shows its side, A on
+   the left and B on the right. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
-  .desk {
-    --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest)) * 1.25), 1100px);
-    grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(35rem + 24px), 1fr);
-    column-gap: 12px;
+  :root {
+    --desk-width: 1920px; --desk-height: 1026px;
+    font-size: calc(var(--desk-height) * .016);
   }
+  .desk {
+    position: fixed; width: var(--desk-width); height: var(--desk-height);
+    transform: translate(var(--desk-left, 0px), var(--desk-top, 0px)) scale(var(--desk-scale, 1)); transform-origin: 0 0;
+    grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 24px);
+    column-gap: 12px; padding-inline: 44px;
+  }
+  /* The wood of the table of v0.7.0 lies under the pieces. Its image holds a cell in each px, drawn at the 2 px of a
+     cell and scaled with the desk, so a cell of the wood takes the screen px that a cell of the pieces takes. It runs
+     1746 px past each side of the desk and 1028 px past its top and its bottom, so the bands around the scaled desk are
+     wood too, up to a window about 5.2 times as wide as high. The lower half of the image is its upper half mirrored,
+     so the rows meet with no seam. The page takes the mean color of the wood, as in v0.7.0: it shows while the image
+     loads, and past the wood in a wider window. The line of that color and of the image turns the wood on: without it
+     the desk lies on the page. */
+  .desk::before {
+    content: ""; position: absolute; inset: -1028px -1746px; z-index: -1; pointer-events: none; image-rendering: pixelated;
+  }
+  body { background: #80380D; } .desk::before { background: url(desk-wood.png) 840px 1028px / 1746px 2056px; }
+  .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
+  .desk #mix { overflow: clip; }
+  .desk #queue ol { max-height: calc(var(--desk-height) / 2); }
   .desk > .turntable {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
     gap: 0 20px; align-content: start;
@@ -101,23 +148,8 @@
   .desk #deck { grid-area: deck; }
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
-}
-/* From 1852 px wide and 740 px high on that desk, the effect board shows its stompboxes (ui/src/pieces/effects/
-   piece.css), three in a row in each half: the receiver column is at least the mixer, two halves of three columns of
-   92 px with their gaps of 6 px, and the two gaps around the mixer. There two rows of stompboxes as high as those of
-   v0.7.0, 222 px, fit beside the mixer, and each deck keeps its floor of 344 px. With the voice changer pedal, 60 px
-   wider there than a stompbox, the second half takes 60 px more: 1852 px is the narrowest window where the decks keep
-   that floor at every height. Below about 730 px high the receiver would scroll inside.
-   The mixer clips its art, as a stompbox clips its canvas: in a lower window the canvas of the mixer keeps its old
-   height until it is painted again, and that would make the receiver scroll and keep it scrolled. */
-@media (min-width: 1852px) and (min-height: 740px) and (min-aspect-ratio: 20/19) {
-  .desk {
-    grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(23rem + 2 * (3 * 92px + 2 * 6px) + 24px), 1fr);
-  }
-  .desk:has(#effects .pedal) {
-    grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px), 1fr);
-  }
-  .desk #mix { overflow: clip; }
+  .desk :is(#deck, #next_deck) .side { display: grid; }
+  .desk #mix .countdown { display: none; }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #next_deck { display: none; }
@@ -126,10 +158,4 @@
 /* Under 900 px the desk is one column, with no art. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
-}
-
-/* A low window, at least 900 px wide and under 500 px high: the receiver and the wall share the height, and each scrolls
-   inside. */
-@media (min-width: 900px) and (max-height: 499.98px) {
-  .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
 }

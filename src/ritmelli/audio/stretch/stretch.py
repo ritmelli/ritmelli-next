@@ -7,7 +7,14 @@ from pedalboard import time_stretch
 from scipy import signal
 
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.stretch.tuning import JOIN_S, LAG_WINDOW_S, RAMP_MIN_S, RAMP_RATE
+from ritmelli.audio.stretch.tuning import (
+    JOIN_S,
+    LAG_WINDOW_S,
+    RAMP_MIN_S,
+    RAMP_RATE,
+    WARM_JOIN_S,
+    WARM_S,
+)
 
 
 class Stretched(NamedTuple):
@@ -22,13 +29,12 @@ def _positions(speed: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 def _curve(speed: float, held: int, ramp: int, target: int) -> NDArray[np.float64]:
-    fall = 1 + np.cos(np.linspace(0.0, np.pi, ramp))
+    fall = 1 + np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False))
     half_lift = (target - speed * held - ramp) / fall.sum()
     return np.concatenate([np.full(held, speed), 1 + half_lift * fall])
 
 
-def vinyl(x: NDArray[np.float32], speed: NDArray[np.float64]) -> NDArray[np.float32]:
-    at = _positions(speed)
+def vinyl(x: NDArray[np.float32], at: NDArray[np.float64]) -> NDArray[np.float32]:
     y = np.empty((len(at), x.shape[1]), np.float32)
     last = len(x) - 1
     for start in range(0, len(at), RATE):
@@ -51,9 +57,10 @@ def pitch_back(
 
 def stretch(
     x: NDArray[np.float32], speed: float, held: int, ramp: int, target: int
-) -> NDArray[np.float32]:
+) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
     curve = _curve(speed, held, ramp, target)
-    y = vinyl(x, curve)
+    at = _positions(curve)
+    y = vinyl(x, at)
     z = pitch_back(y, curve)
     m, window = len(y), int(LAG_WINDOW_S * RATE)
     fit = signal.correlate(z[m - window :, 0], y[m - window :, 0], "valid")
@@ -62,22 +69,43 @@ def stretch(
     join = int(JOIN_S * RATE)
     rise = np.linspace(0.0, 1.0, join)[:, None]
     z[-join:] = z[-join:] * (1 - rise) + y[-join:] * rise
-    return z
+    return z, at
+
+
+def ramp_frames(speed: float) -> int:
+    return int(max(abs(speed - 1) / RAMP_RATE, RAMP_MIN_S) * RATE)
+
+
+def stretch_out(
+    x: NDArray[np.float32], speed: float, ramp: int
+) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
+    lift = 0.5 * (1 - np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False)))
+    rest = len(x) - 2 - (ramp + (speed - 1) * lift.sum())
+    curve = np.concatenate([1 + (speed - 1) * lift, np.full(int(rest / speed), speed)])
+    at = _positions(curve)
+    y = vinyl(x, at)
+    m, join = len(y), int(WARM_JOIN_S * RATE)
+    z = pitch_back(y, curve)[:m]
+    warm = min(m, int(WARM_S * RATE))
+    joined = min(m, warm + join)
+    rise = np.linspace(0.0, 1.0, join, dtype=np.float32)[: joined - warm, None]
+    z[:warm] = y[:warm]
+    z[warm:joined] = y[warm:joined] * (1 - rise) + z[warm:joined] * rise
+    return z, at
 
 
 def stretch_head(
-    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int, pad: int
+    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int
 ) -> Stretched | None:
-    ramp = int(max(abs(speed - 1) / RAMP_RATE, RAMP_MIN_S) * RATE)
+    ramp = ramp_frames(speed)
     mean = (1 + speed) / 2
     goal = speed * held + ramp * mean
-    from_block = start + round(goal / BLOCK)
-    if from_block >= len(blocks):
+    target = round(goal / BLOCK) * BLOCK
+    ramp = max(int(RAMP_MIN_S * RATE), ramp + round((target - goal) / mean))
+    from_block = start + target // BLOCK
+    read = from_block + 1
+    if read > len(blocks):
         return None
-    target = (from_block - start) * BLOCK
-    ramp += round((target - goal) / mean)
-    ramp -= (pad + held + ramp) % BLOCK
-    audio = stretch(np.concatenate(blocks[start:from_block]), speed, held, ramp, target)
-    return Stretched(
-        audio, _positions(_curve(speed, held, ramp, target)), from_block, ramp
-    )
+    x = np.concatenate(blocks[start:read])
+    audio, at = stretch(x, speed, held, ramp, target)
+    return Stretched(audio, at, from_block, ramp)

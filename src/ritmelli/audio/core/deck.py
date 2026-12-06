@@ -1,3 +1,5 @@
+import math
+from collections.abc import Sequence
 from typing import NamedTuple
 
 import numpy as np
@@ -13,12 +15,25 @@ class Measure(NamedTuple):
     whole: bool
 
 
+class Offer(NamedTuple):
+    first: int
+    blocks: NDArray[np.float32]
+    seconds: NDArray[np.float64]
+
+
+def _wrapped[T: np.generic](ring: NDArray[T], start: int, values: NDArray[T]) -> None:
+    split = len(ring) - start
+    ring[start : start + len(values)] = values[:split]
+    ring[: max(len(values) - split, 0)] = values[split:]
+
+
 class Deck:
     def __init__(self, capacity: int) -> None:
         self._capacity = capacity
         self._blocks = np.zeros((capacity + 1, BLOCK, CHANNELS), np.float32)
         self._tags = np.zeros(len(self._blocks), np.int64)
         self._from_zero = np.zeros(len(self._blocks), np.bool_)
+        self._at = np.full(len(self._blocks), math.nan)
         self._head = 0
         self._tail = 0
         self._played = 0
@@ -28,12 +43,17 @@ class Deck:
         self._rewind: tuple[int, int] | None = None
         self._again: int | None = None
         self._measure: Measure | None = None
+        self._offer: Offer | None = None
+        self._answered: Offer | None = None
+        self._accepted = False
         self.generation = 0
 
     def space(self) -> int:
         return self._capacity - (self._head - self._tail)
 
-    def put(self, generation: int, block: NDArray[np.float32]) -> bool:
+    def put(
+        self, generation: int, block: NDArray[np.float32], at: float = math.nan
+    ) -> bool:
         if generation != self.generation or self.space() == 0:
             return False
         slot = self._head % len(self._tags)
@@ -42,6 +62,7 @@ class Deck:
         self._blocks[slot, frames:] = 0.0
         self._tags[slot] = generation
         self._from_zero[slot] = self._again == generation
+        self._at[slot] = at
         self._again = None
         self._head += 1
         return True
@@ -56,7 +77,7 @@ class Deck:
         self._again = generation
 
     def clear_end(self) -> bool:
-        if self._end is not self._rewind:
+        if self._end is None or self._end is not self._rewind:
             return False
         self._end = None
         return True
@@ -83,6 +104,25 @@ class Deck:
     def rewind(self) -> None:
         self._rewind = self._end
 
+    def offer(
+        self,
+        on_deck: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> Offer:
+        padded = np.zeros((len(blocks), BLOCK, CHANNELS), np.float32)
+        for index, bent in enumerate(blocks):
+            padded[index, : len(bent)] = bent
+        first = self._head - on_deck
+        offer = self._offer = Offer(first, padded, np.array(seconds))
+        return offer
+
+    def answer(self, offer: Offer) -> bool | None:
+        return self._accepted if self._answered is offer else None
+
+    def withdraw(self) -> None:
+        self._offer = None
+
     def take(self) -> NDArray[np.float32] | None:
         slots = len(self._tags)
         if (
@@ -90,15 +130,35 @@ class Deck:
             and self._tags[self._tail % slots] != self.generation
         ):
             self._tail += 1
+        self.weigh_offer()
         if self._tail == self._head:
             return None
         slot = self._tail % slots
         if self._from_zero[slot]:
             self._start = 0.0
             self._played = 0
+        at = float(self._at[slot])
+        if not math.isnan(at):
+            self._start = at - self._played / RATE
         self._tail += 1
         self._played += BLOCK
         return self._blocks[slot]
+
+    def weigh_offer(self) -> None:
+        offer = self._offer
+        if offer is not self._answered:
+            self._accepted = offer is not None and self._swap(offer)
+            self._answered = offer
+
+    def _swap(self, offer: Offer) -> bool:
+        if self._tail > offer.first:
+            return False
+        start = offer.first % len(self._tags)
+        _wrapped(self._blocks, start, offer.blocks)
+        _wrapped(self._at, start, offer.seconds)
+        self._head = offer.first + len(offer.blocks)
+        self._end = None
+        return True
 
     @property
     def seconds(self) -> float:

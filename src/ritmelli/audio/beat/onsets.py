@@ -4,8 +4,10 @@ from scipy import ndimage, signal
 
 from ritmelli.audio.beat.tuning import FFT_SIZE, HOP, KICK_HZ
 
+Spectrum = NDArray[np.complex64]
 
-def _spectrum(x: NDArray[np.float32]) -> NDArray[np.complex64]:
+
+def spectrum(x: NDArray[np.float32]) -> Spectrum:
     return signal.stft(
         x,
         nperseg=int(FFT_SIZE),
@@ -21,15 +23,15 @@ def _rise(magnitude: NDArray[np.float32] | NDArray[np.float64]) -> NDArray[np.fl
 
 
 def onsets(
-    x: NDArray[np.float32], rate: int, high_hz: float = 8000.0, low_hz: float = 0.0
+    z: Spectrum, rate: int, high_hz: float = 8000.0, low_hz: float = 0.0
 ) -> NDArray[np.float64]:
     low, high = int(low_hz * FFT_SIZE / rate), int(high_hz * FFT_SIZE / rate) + 1
-    return _rise(np.abs(_spectrum(x)[low:high]))
+    return _rise(np.abs(z[low:high]))
 
 
-def percussive_bass(x: NDArray[np.float32], rate: int) -> NDArray[np.float64]:
+def percussive_bass(z: Spectrum, rate: int) -> NDArray[np.float64]:
     top = int(KICK_HZ * FFT_SIZE / rate) + 1
-    magnitude = np.abs(_spectrum(x)[: top + 8])
+    magnitude = np.abs(z[: top + 8])
     kept = np.empty((top, magnitude.shape[1]))
     for a in range(0, magnitude.shape[1], 100):
         start = max(0, a - 8)

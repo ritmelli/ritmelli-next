@@ -1,11 +1,15 @@
-"""Shuffle: on keeps the built order and shuffles the entries a person put in the queue;
-the similar entries of autoplay stay at the end, in their order. Off puts the built
-order back, without the entries that left, and after it the entries that were not in it.
-It is not saved. See `server.py:1298-1314` of `v0.7.0`.
+"""Shuffle: on keeps the order of the queue as the built order and shuffles the
+entries a person put in it; the similar entries of autoplay go to the end. Off puts
+the built order back, without the entries that left, and after it the entries that
+were not in it. Either way, autoplay then orders the similar entries at the end by
+their tempo, from the last entry before them, in the queue and, with shuffle on, in
+the built order. It is not saved. See `server.py:1298-1314` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.ops.draw import draw
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
@@ -43,5 +47,6 @@ class Shuffle(Command):
         queue = state[QueueState]
         if self.on == queue.shuffle:
             return Outcome(state)
-        left = state.put(_shuffled(queue) if self.on else _built(queue))
-        return Outcome(left, events=next_changed(state, left))
+        turned = state.put(_shuffled(queue) if self.on else _built(queue))
+        left = order_by_tempo(turned)
+        return Outcome(left, events=(*next_changed(state, left), TempoAsked()))

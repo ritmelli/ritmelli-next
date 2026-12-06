@@ -43,7 +43,7 @@ def values(blocks: Sequence[NDArray[np.float32]]) -> list[float]:
 
 def plain(kept: Kept | None) -> tuple[object, ...]:
     assert kept is not None
-    return (*kept[:3], values(kept.blocks), *kept[4:])
+    return (*kept[:3], values(kept.blocks), kept.ended, kept.lufs)
 
 
 def ended(feeder: Feeder) -> bool:
@@ -62,7 +62,7 @@ def read_to_its_end() -> Generator[tuple[Deck, Feeder]]:
     deck = Deck(4)
     deck.switch(1, 0.0)
     tape = Tape(music(1.0, 2.0, 3.0), None)
-    feeder = Feeder(deck, opener(tape), 4, 4)
+    feeder = Feeder(deck, opener(tape), 4, 4, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert tape.closed.wait(1)
@@ -75,7 +75,7 @@ def test_a_keep_reads_to_the_end_ahead_of_the_deck_which_gets_the_same_blocks(
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     deck.switch(1, 3.0)
     tape = Tape(music(*range(12)), None)
-    feeder = Feeder(deck, opener(tape), 2, 2)
+    feeder = Feeder(deck, opener(tape), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 3.0, False, False))
         assert polls.began.wait(1)
@@ -94,7 +94,7 @@ def test_the_list_starts_at_the_next_block_the_deck_plays_with_30_s_of_a_stream(
     polls, deck = Polls(monkeypatch), Deck(int(STREAM_AHEAD))
     deck.switch(1, 0.0)
     stalls = Stalls(music(*range(3010)))
-    feeder = Feeder(deck, opener(stalls), int(AHEAD), int(STREAM_AHEAD))
+    feeder = Feeder(deck, opener(stalls), int(AHEAD), int(STREAM_AHEAD), {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
         assert polls.began.wait(1)
@@ -160,7 +160,7 @@ def test_an_error_in_a_keep_ends_the_list_with_what_it_read_and_its_lufs(
     polls, deck = Polls(monkeypatch), Deck(25)
     deck.switch(1, 0.0)
     audio = tone(1.0, 0.5)
-    feeder = Feeder(deck, opener(Tape(audio, RuntimeError("exit code 1"))), 25, 25)
+    feeder = Feeder(deck, opener(Tape(audio, RuntimeError("exit code 1"))), 25, 25, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, True, False))
         feeder.keep(1)

@@ -1,7 +1,12 @@
+from dataclasses import replace
+
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import DownloadAsked
+from ritmelli.features.playback.ops.record_track import record_track
 from ritmelli.features.playback.state import Track
 from ritmelli.features.queue.ops.shelved import shelved
+from ritmelli.features.queue.ops.track_video import track_video
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Event, State
 
@@ -9,10 +14,11 @@ from ritmelli.kernel import Event, State
 def play_video(state: State, video: Track, /) -> tuple[Event, ...]:
     record = shelved(state, video.ref.removeprefix("youtube:"))
     if record is not None:
-        ref, title = f"shelf:{record.id}", record.title
-        kept = Track(ref, title, record.duration, record.channel, record.thumb)
-        return (DeckAsked(kept, 0.0, False),)
-    asked = DeckAsked(video, 0.0, False)
+        return (DeckAsked(record_track(state, record), 0.0, False),)
+    track = replace(
+        video, tempo=tempo_of(state, video.ref), video=track_video(state, video.ref)
+    )
+    asked = DeckAsked(track, 0.0, False)
     if read_only(state):
         return (asked,)
     return asked, DownloadAsked(video.ref, video.title, True)

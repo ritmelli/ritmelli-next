@@ -21,7 +21,10 @@ LOW_DB = Constant(
     why="This far under the usual level a fade is over for the ear: its tail is cut.",
 )
 HEADROOM_S = Constant(
-    0.3, "s", why="A plan comes in only while its handover is still this far ahead."
+    0.3,
+    "s",
+    why="A plan comes in only while its handover is still this far ahead; a late"
+    " volume transition, while it is ahead at all.",
 )
 DJ_BEATS = Constant(
     16,
@@ -93,6 +96,19 @@ LEVELS_MAX = Constant(
 GRID_S = Constant(20.0, "s", why="Each track's beat grid is measured on this much.")
 GRID_MIN_S = Constant(12.0, "s", why="With less kept of a track, the beat is not used.")
 PHASE_S = Constant(8.0, "s", why="A long grid drifts: its beat is placed on this much.")
+PHASE_IN_S = Constant(
+    6.0,
+    "s",
+    why="Where the next track comes in as a hard ending stops, its first beat is"
+    " placed on this much of it as it plays, stretched: a long grid drifts.",
+)
+PHASE_RAMP_S = Constant(
+    1.0,
+    "s",
+    why="Where the next track comes in before the bass swap, its first beat is placed"
+    " on what it plays at the tempo of the outgoing one and this much of its"
+    " return ramp.",
+)
 COMB_MIN = Constant(3.0, "times", why="A comb under this over its mean finds no beat.")
 EARLY_BEAT_S = Constant(0.06, "s", why="A phase this short of a period is the start.")
 TEMPO_MAX = Constant(0.05, "ratio", why="6.4% sounded unlike the track; 4.9% did not.")
@@ -104,6 +120,25 @@ PHASE_BEFORE_S = Constant(
     "s",
     why="Where the next one comes in before the bass swap, the beat of the outgoing"
     " one is placed from this long before it comes in.",
+)
+PHASE_MIN_S = Constant(
+    4.0,
+    "s",
+    why="A beat placed on audio that changed speed gets at least this much of it: the"
+    " outgoing track's up to the bass swap, the next track's where it comes in"
+    " before the bass swap.",
+)
+OUT_SPEED_MAX = Constant(
+    0.02,
+    "ratio",
+    why="Past TEMPO_MAX the outgoing track plays the rest, up to this: 2% on it and"
+    " 3.9% on the next went unheard; 4.9% on the outgoing one was heard.",
+)
+RAMP_CLEAR_S = Constant(
+    0.5,
+    "s",
+    why="The ramp of the outgoing track ends this long before its beat is placed:"
+    " there its speed is already steady.",
 )
 BASS_HZ = Constant(180.0, "Hz", why="Below it, one track at a time: the basses swap.")
 DJ_OUT_BEATS = Constant(
@@ -140,6 +175,14 @@ ECHO_LEVEL = Constant(0.6, "ratio", why="The first echo stays under the next tra
 ECHO_FALL = Constant(0.5, "ratio", why="Each echo this much of the one before it.")
 ECHO_HEARD_S = Constant(
     30.0, "s", why="The model hears the beat of the echo on this: 12 s was unsteady."
+)
+RENDER_S = Constant(
+    0.15,
+    "s",
+    why="A volume transition whose handover comes sooner than this past"
+    " HEADROOM_S from the clock is late. It keeps no headroom and hands over about"
+    " this after the clock at the soonest, or at the end of its file if that comes"
+    " first: time to render its splice and arm it.",
 )
 JOURNAL_DAYS = Constant(
     7,

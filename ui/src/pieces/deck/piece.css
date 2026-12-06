@@ -3,23 +3,89 @@
 #deck .status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--aluminium-dark); }
 #deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
 #deck[data-status="error"] .status::before { background: var(--signal); }
-#deck .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 #deck .save {
-  display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0; border: 0;
-  border-radius: 50%; background: none;
+  display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0;
+  border: 0; border-radius: 50%; background: none;
 }
 #deck .save svg { width: 22px; height: 22px; }
-#deck .tempo {
-  display: flex; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl); color: var(--ivory-2);
-  font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+/* The channel and the tempo under the title, on the deck and on the next deck. The channel has the color and the
+   shadow of v0.7.0, and the save of the deck on air at its end, as there. */
+:is(#deck, #next_deck) .channel {
+  display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--cream); font-size: .9375rem;
+  text-shadow: 0 2px 0 #000;
 }
-#deck .tempo b { font-weight: 600; color: var(--amber); }
-#deck .tempo .speed { color: #7FE3F5; }
-#deck .tempo .speed:empty { display: none; }
+:is(#deck, #next_deck) .channel > span { overflow-wrap: anywhere; }
+:is(#deck, #next_deck) .tempo {
+  display: flex; place-self: start; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl);
+  color: var(--ivory-2); font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+:is(#deck, #next_deck) .tempo b { font-weight: 600; color: var(--amber); }
+:is(#deck, #next_deck) .tempo .speed { color: #7FE3F5; }
+:is(#deck, #next_deck) .tempo .speed:empty { display: none; }
 #deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #deck .marquee { display: inline-flex; gap: 3rem; }
+/* On the phone, where no sheet draws, the title and the channel sit on the dark glass of v0.7.0, the ::before of the deck
+   over their two rows, 7 px inside its wooden frame, the ::after, which its order paints first, under the glass. The
+   molds of the skin of v0.7.0 draw the edge of the frame, with its shadow, and the dark outline 3 px outside the glass.
+   The time follows 14 px under the frame, past its shadow. Both lines keep their rows, so the glass does not push them
+   down. The title takes the letter of v0.7.0, the channel is 4 px under it, and the drawing of the save, or the ring of
+   its download, ends 11 px inside the glass, where the text does. A title that scrolls fades at both ends of the glass;
+   one that does not ends in an ellipsis, which cannot cut inside the inline-flex of the marquee.
+   The status line hides in every state, so nothing on the stage moves when the status changes; an error still shows
+   under the buttons. The time takes the letter of v0.7.0. */
+#deck:not(.desk *)::before {
+  content: ""; grid-area: 1 / 1 / 3; margin: 7px; background: #16110E;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='6' y='0' width='14' height='3'/%3E%3Crect x='6' y='23' width='14' height='3'/%3E%3Crect x='3' y='3' width='6' height='3'/%3E%3Crect x='3' y='20' width='6' height='3'/%3E%3Crect x='17' y='3' width='6' height='3'/%3E%3Crect x='17' y='20' width='6' height='3'/%3E%3Crect x='0' y='6' width='6' height='3'/%3E%3Crect x='0' y='17' width='6' height='3'/%3E%3Crect x='20' y='6' width='6' height='3'/%3E%3Crect x='20' y='17' width='6' height='3'/%3E%3Crect x='0' y='9' width='3' height='8'/%3E%3Crect x='23' y='9' width='3' height='8'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.55'%3E%3Crect x='9' y='3' width='8' height='3'/%3E%3Crect x='6' y='6' width='6' height='1'/%3E%3Crect x='14' y='6' width='6' height='1'/%3E%3Crect x='7' y='7' width='5' height='1'/%3E%3Crect x='14' y='7' width='5' height='1'/%3E%3Crect x='8' y='8' width='4' height='1'/%3E%3Crect x='14' y='8' width='4' height='1'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.4'%3E%3Crect x='6' y='7' width='1' height='1'/%3E%3Crect x='6' y='19' width='1' height='1'/%3E%3Crect x='6' y='8' width='2' height='1'/%3E%3Crect x='6' y='18' width='2' height='1'/%3E%3Crect x='3' y='9' width='6' height='3'/%3E%3Crect x='3' y='14' width='6' height='3'/%3E%3Crect x='3' y='12' width='3' height='2'/%3E%3Crect x='6' y='17' width='3' height='1'/%3E%3C/g%3E%3C/svg%3E") 12 / 12px / 3px;
+}
+#deck:not(.desk *)::after {
+  content: ""; order: -1; grid-area: 1 / 1 / 3; background: var(--grain, none), #74391A;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32' viewBox='0 0 28 32' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='6' y='0' width='16' height='3'/%3E%3Crect x='6' y='25' width='16' height='3'/%3E%3Crect x='3' y='3' width='6' height='3'/%3E%3Crect x='3' y='22' width='6' height='3'/%3E%3Crect x='19' y='3' width='6' height='3'/%3E%3Crect x='19' y='22' width='6' height='3'/%3E%3Crect x='0' y='6' width='6' height='3'/%3E%3Crect x='0' y='19' width='6' height='3'/%3E%3Crect x='22' y='6' width='6' height='3'/%3E%3Crect x='22' y='19' width='6' height='3'/%3E%3Crect x='0' y='9' width='3' height='10'/%3E%3Crect x='25' y='9' width='3' height='10'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.62'%3E%3Crect x='9' y='3' width='10' height='2'/%3E%3Crect x='9' y='5' width='2' height='1'/%3E%3Crect x='17' y='5' width='2' height='1'/%3E%3Crect x='6' y='6' width='5' height='2'/%3E%3Crect x='17' y='6' width='5' height='1'/%3E%3Crect x='17' y='7' width='4' height='1'/%3E%3Crect x='6' y='8' width='2' height='1'/%3E%3Crect x='6' y='19' width='2' height='2'/%3E%3Crect x='3' y='9' width='5' height='2'/%3E%3Crect x='3' y='17' width='5' height='2'/%3E%3Crect x='3' y='11' width='2' height='6'/%3E%3Crect x='6' y='21' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.3'%3E%3Crect x='21' y='7' width='1' height='1'/%3E%3Crect x='20' y='8' width='2' height='1'/%3E%3Crect x='20' y='19' width='2' height='1'/%3E%3Crect x='20' y='9' width='5' height='2'/%3E%3Crect x='20' y='17' width='5' height='2'/%3E%3Crect x='23' y='11' width='2' height='6'/%3E%3Crect x='8' y='20' width='3' height='1'/%3E%3Crect x='17' y='20' width='5' height='2'/%3E%3Crect x='7' y='21' width='4' height='1'/%3E%3Crect x='9' y='22' width='2' height='1'/%3E%3Crect x='17' y='22' width='2' height='1'/%3E%3Crect x='9' y='23' width='10' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.2'%3E%3Crect x='19' y='9' width='1' height='1'/%3E%3Crect x='19' y='18' width='1' height='1'/%3E%3Crect x='18' y='10' width='2' height='1'/%3E%3Crect x='18' y='17' width='2' height='1'/%3E%3Crect x='18' y='11' width='5' height='2'/%3E%3Crect x='18' y='15' width='5' height='2'/%3E%3Crect x='21' y='13' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.24'%3E%3Crect x='10' y='18' width='3' height='1'/%3E%3Crect x='15' y='18' width='4' height='1'/%3E%3Crect x='9' y='19' width='4' height='1'/%3E%3Crect x='15' y='19' width='5' height='1'/%3E%3Crect x='11' y='20' width='2' height='1'/%3E%3Crect x='15' y='20' width='2' height='1'/%3E%3Crect x='11' y='21' width='6' height='2'/%3E%3C/g%3E%3Cg fill='%23140802' fill-opacity='0.62'%3E%3Crect x='0' y='22' width='3' height='3'/%3E%3Crect x='25' y='22' width='3' height='3'/%3E%3Crect x='0' y='25' width='6' height='1'/%3E%3Crect x='22' y='25' width='6' height='1'/%3E%3Crect x='3' y='26' width='3' height='2'/%3E%3Crect x='22' y='26' width='3' height='2'/%3E%3Crect x='3' y='28' width='22' height='1'/%3E%3Crect x='6' y='29' width='16' height='3'/%3E%3C/g%3E%3C/svg%3E") 13 13 17 13 / 13px 13px 17px 13px / 3px 3px 7px 3px;
+}
+#deck:not(.desk *) > .status { display: none; }
+#deck:not(.desk *) > :is(.title, .channel) { margin-inline: 7px; padding-inline: 11px; }
+#deck:not(.desk *) > .title {
+  grid-area: 1 / 1; margin-top: 7px; padding-top: 7px; font-size: 1.375rem; font-weight: 600; font-stretch: 92%;
+  line-height: 1.18; letter-spacing: -.005em; color: #FBEFD9; text-shadow: 0 2px 0 #000; text-overflow: ellipsis;
+}
+#deck:not(.desk *) > .channel { grid-area: 2 / 1; margin-top: calc(4px - .5rem); margin-bottom: 7px; padding-bottom: 8px; }
+#deck:not(.desk *) > .time { margin-top: calc(14px - .5rem); gap: 14px; }
+#deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 #1A0B04; }
+#deck:not(.desk *) .length { text-align: right; color: var(--ivory-2); }
+#deck:not(.desk *) .save { margin-right: -13px; }
+#deck:not(.desk *) .save.downloading { margin-right: -11px; }
+#deck:not(.desk *) .marquee:not(:has(> :nth-child(2))) { display: inline; }
+#deck:not(.desk *) > .title:has(> .marquee > :nth-child(2)) {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent);
+}
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
 #deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); }
+/* On the phone, the bar is 44 px tall on every engine, the touch target of v0.7.0, with its cursors, the hand and the
+   arrow on a disabled bar, and its focus ring 2 px off, as there. */
+#deck:not(.desk *) .bar { height: 44px; cursor: pointer; }
+#deck:not(.desk *) .bar:disabled { cursor: default; }
+#deck:not(.desk *) .bar:focus-visible { outline-offset: 2px; }
+/* On the phone, the bar of the time is the slide switch of v0.7.0: the sunken rail of its mold, the unlit and the amber
+   in bands of one cell, the amber up to the middle of the cream pin, at the share of the time that piece.js writes in
+   --f, and the pin as the thumb, as wide as --thumb-width, which the touch guard of piece.js reads. With no time to
+   seek, the bar fades and the pin hides. A browser that reads no -webkit- part, such as Firefox, keeps the bar of the
+   browser. */
+@supports selector(::-webkit-slider-thumb) {
+  #deck:not(.desk *) .bar { --thumb-width: 24px; appearance: none; background: none; }
+  #deck:not(.desk *) .bar::-webkit-slider-runnable-track {
+    box-sizing: content-box; height: 8px; border: calc(8px / 3) solid transparent; border-bottom-width: 4px;
+    border-image: var(--mold-rail);
+    background: var(--rail-lit) 0 0 / calc(var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--f, 0)) 100% no-repeat,
+      var(--rail-unlit);
+    background-clip: padding-box;
+  }
+  #deck:not(.desk *) .bar::-webkit-slider-thumb {
+    appearance: none; width: var(--thumb-width); height: calc(92px / 3); margin-top: calc(-25px / 3);
+    background: var(--rail-pin) 0 0 / 100% 100% no-repeat;
+  }
+  #deck:not(.desk *) .bar:disabled { opacity: .5; }
+  #deck:not(.desk *) .bar:disabled::-webkit-slider-thumb { opacity: 0; }
+}
 #deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
 #deck .buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: var(--rosewood-2); }
 #deck .buttons svg { width: 24px; height: 24px; }
@@ -30,25 +96,42 @@
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
-   5 by 4, as wide as the column, or as the height that --rest of the desk leaves, and none when that is under 200 px.
-   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its end.
+   5 by 4, as wide as the column, or as the height that --rest leaves in the window, or in the --desk-height of the
+   two-deck desk (ui/src/layouts/desk.css), less --lid-side, and none when that is under 181 px, one cell above the 72
+   cells of the smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
+   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its
+   end, but on the two-deck desk, whose height always leaves a lid.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
-  --lid: min(100%, (100dvh - var(--rest, 0px) - var(--error-room, 0px)) * 1.25);
+  --lid: min(100%, (var(--desk-height, 100dvh) - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
   position: relative; gap: 4px; padding: 26px 30px 28px 26px; background: none;
 }
 #deck:has(> canvas[data-drawn])::before {
   content: ""; justify-self: center; aspect-ratio: 5 / 4; margin-bottom: 8px;
-  width: min(var(--lid), max(0px, (var(--lid) - 199px) * 1000));
+  width: min(var(--lid), max(0px, (var(--lid) - 181px) * 1000));
 }
 #deck:has(> canvas[data-drawn]) > :not(canvas) { position: relative; z-index: 1; }
-#deck:has(> canvas[data-drawn]) :is(.status, .title, .elapsed, .length, .buttons button) { color: transparent; background: none; }
+#deck:has(> canvas[data-drawn]) :is(.status, .title, .channel, .tempo, .tempo *, .elapsed, .length, .buttons button, .save) { color: transparent; background: none; text-shadow: none; }
 #deck:has(> canvas[data-drawn]) .status::before { visibility: hidden; }
-#deck:has(> canvas[data-drawn]) .title { padding: 4px 0; }
+/* The glass of the title, on both decks: its three lines, the title, the channel and the tempo, take 88 px with their
+   gaps, the 44 cells of the glass of v0.7.0. */
+:is(#deck, #next_deck):has(> canvas[data-drawn]) .title { line-height: 40px; }
+:is(#deck, #next_deck):has(> canvas[data-drawn]) :is(.channel, .tempo) { line-height: 20px; }
+:is(#deck, #next_deck):has(> canvas[data-drawn]) .channel > span { overflow: hidden; white-space: nowrap; }
 #deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
 #deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
-#deck:has(> canvas[data-drawn]) .save:not(.retry) { color: var(--ink-2); }
-#deck:has(> canvas[data-drawn]) .save .ring { background: conic-gradient(var(--amber) var(--p), color-mix(in srgb, var(--ink) 25%, transparent) 0); }
-@media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
+#deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
+#deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
+@media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
+/* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the
+   status, in the pixel mold of its tags, and where the sheet draws its plaque (data-plaque, on a deck with a lid), out
+   of the flow and see through, under it. */
+:is(#deck, #next_deck) .side {
+  display: none; order: -1; place-items: center; width: 34px; height: 34px; padding-top: 1px;
+  font: 37.333px/1 "Jersey 10", "Archivo", sans-serif; color: var(--ink); background: #EFE6D5;
+  border-image: var(--mold-tag); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+}
+:is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; border-image: none; box-shadow: none; }

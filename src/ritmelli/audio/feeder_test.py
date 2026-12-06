@@ -98,7 +98,7 @@ def test_the_blocks_reach_the_deck_in_order_and_then_the_end() -> None:
     deck = Deck(4)
     deck.switch(1, 0.0)
     tape = Tape(music(1.0, 2.0, 3.0), None)
-    feeder = Feeder(deck, opener(tape), 4, 4)
+    feeder = Feeder(deck, opener(tape), 4, 4, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert tape.closed.wait(1)
@@ -117,7 +117,7 @@ def test_a_new_ask_plays_the_new_track_whole(monkeypatch: pytest.MonkeyPatch) ->
             assert (new if item.generation == 2 else old).reading.wait(1)
 
     monkeypatch.setattr("ritmelli.audio.feeder.SimpleQueue", Late)
-    feeder = Feeder(deck, opener(old, new), 2, 2)
+    feeder = Feeder(deck, opener(old, new), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.ask(Feed(2, "b.webm", 0.0, False, False))
@@ -129,7 +129,7 @@ def test_a_new_ask_plays_the_new_track_whole(monkeypatch: pytest.MonkeyPatch) ->
 def test_a_decoder_with_no_audio_fails_its_generation_and_says_why() -> None:
     deck = Deck(2)
     empty, broken = Tape(music(), None), Tape(music(), RuntimeError("exit code 1"))
-    feeder = Feeder(deck, opener(empty, broken), 2, 2)
+    feeder = Feeder(deck, opener(empty, broken), 2, 2, {})
     with feeding(feeder):
         deck.switch(1, 0.0)
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
@@ -145,7 +145,7 @@ def test_an_error_after_some_audio_ends_the_track_where_it_stopped() -> None:
     deck = Deck(4)
     deck.switch(1, 0.0)
     tape = Tape(music(1.0, 1.0)[:720], RuntimeError("exit code 1"))
-    feeder = Feeder(deck, opener(tape), 4, 4)
+    feeder = Feeder(deck, opener(tape), 4, 4, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert tape.closed.wait(1)
@@ -157,7 +157,7 @@ def test_a_file_waits_with_200_blocks_kept(monkeypatch: pytest.MonkeyPatch) -> N
     deck = Deck(250)
     deck.switch(1, 0.0)
     waits = Waits(monkeypatch)
-    feeder = Feeder(deck, opener(Tape(music(*range(201)), None)), int(AHEAD), 3000)
+    feeder = Feeder(deck, opener(Tape(music(*range(201)), None)), int(AHEAD), 3000, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert waits.began.wait(1)
@@ -168,7 +168,7 @@ def test_a_new_ask_frees_a_read_stuck_on_a_frozen_stream() -> None:
     deck = Deck(int(STREAM_AHEAD))
     deck.switch(1, 0.0)
     frozen, after = Frozen(), Tape(music(4.0), None)
-    feeder = Feeder(deck, opener(frozen, after), int(AHEAD), int(STREAM_AHEAD))
+    feeder = Feeder(deck, opener(frozen, after), int(AHEAD), int(STREAM_AHEAD), {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
         assert frozen.reading.wait(1)

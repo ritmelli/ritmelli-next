@@ -17,8 +17,8 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - arquivado = archived (a finding whose issue is closed other than as completed, as the owner's triage closes it as not planned: it stays closed when it comes back)
 - arquivo antigo = old file (a data file that v0.3.0 to v0.7.0 wrote; the new line may read it and never writes it, except `janela.json`, which it writes in the shape of v0.7.0)
 - arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
-- automático = autoplay (while it is on, similar tracks sit at the end of the queue: those of the last YouTube video a person chose, and those of each similar track that starts after it)
-- biblioteca = library (the feature that holds the shelf, the downloads and the search)
+- automático = autoplay (while it is on, similar tracks sit at the end of the queue: those of the last YouTube video a person chose, until none of them is left to add, then those of the last similar track that started playing, and so on)
+- biblioteca = library (the feature that holds the shelf, the downloads, the search, and the loudness measured for each video off the shelf)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox
 - cartão de prova = proof card (the verifier's report under `## Proof`, ending with the Verdict line)
@@ -102,7 +102,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - pedido do dono = owner's request (the line after `Kind: core`: Type 1 to Type 4)
 - pista da voz = voice track (the part of the ring where the voice changer writes the converted voice; the filter puts it in place of the voice of the microphone)
 - placa de vídeo = graphics card (a DXGI adapter that is neither the software one nor one of Microsoft's own)
-- planejador = planner (the thread that measures both tracks, stretches the next and renders the splice; it never feeds a deck)
+- planejador = planner (the thread that measures both tracks, stretches the next and renders the splice; through the feeder of the track on air, it offers that deck the blocks it changes)
 - porta do aparelho = device port (where the sound meets a device: WASAPI, memory or none)
 - portão do som = sound gate (the bench that compares the laps of the sound thread with v0.7.0 on the owner's PC)
 - prateleira = shelf
@@ -115,6 +115,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - pulso = heartbeat (the time the app writes in the ring; without it the filter gives the voice back within 1 s)
 - pulso da pista = voice track heartbeat (the time the voice changer writes in the ring at each turn; without it for 1 s the filter gives the raw voice back)
 - raia = lane (an effect label: an event older than the newest effect of its lane is dropped)
+- rampa da que sai = outgoing ramp (the slow way of the track on air from its own speed to the one it plays the overlap at, at most 2%, before the next one comes in)
 - rampa de volta = return ramp (the slow way back of the next track to its own tempo)
 - reação = reaction
 - rede do compasso = downbeat model (the model that finds the beats and the downbeats; without it the transition goes on without them)

@@ -9,14 +9,7 @@ from ritmelli.audio.beat.downbeat_test import Echo
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
-from ritmelli.audio.transition.beat_plan_test import (
-    CLICKS,
-    NEXT,
-    SECO,
-    decoded,
-    music,
-    tone,
-)
+from ritmelli.audio.transition.beat_plan_test import NEXT, SECO, decoded, tone
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.fade_plan_test import faded
 from ritmelli.audio.transition.planner import Planned, plan
@@ -66,7 +59,7 @@ def test_under_a_fade_out_the_model_hears_the_12_s_or_more_before_the_drop(
     blocks: int, reason: str | None
 ) -> None:
     out = kept(0.0, DROP - blocks, FADED.blocks[DROP - blocks :])
-    into = decoded(music(40.0, 76.0, 0.1, 0.1, CLICKS))
+    into = decoded(tone(40.0, 0.1))
     planned = plan(
         out, 0.0, into, 0.0, Splice(3600), GENERATION, downbeat=Beats(0.8, 0.5)
     )

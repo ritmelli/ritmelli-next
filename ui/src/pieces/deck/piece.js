@@ -1,8 +1,9 @@
-import { notice, noticeDone } from "../../notice.js";
+import { notice } from "../../notice.js";
+import { scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
-import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
-import { tempoOf } from "../tempo.js";
+import { paintSave, pressSave, saveButton, showsSave, videoOf, videoOn } from "../save/button.js";
+import { bpmText, speedText, tempoOf } from "../tempo.js";
 import { clock, position, since, speedAt } from "./air.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -13,14 +14,14 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
-const SAME_SPEED = 0.0005;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
 };
-const MARKUP = `<div class="head"><p class="status"></p>
-<p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p></div>
+const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"></span></h2>
+<p class="channel"><span></span></p>
+<p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
 <input class="bar" type="range" min="0" max="0" step="any" value="0">
@@ -33,6 +34,7 @@ const MARKUP = `<div class="head"><p class="status"></p>
 <button class="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5 6.3v11.4a.9.9 0 0 0 1.4.73l8-5.7a.9.9 0 0 0 0-1.46l-8-5.7A.9.9 0 0 0 5 6.3z" fill="currentColor"/></svg></button>
 <button class="repeat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12V9.8A3.3 3.3 0 0 1 7.3 6.5H19.5"/><path d="M17 4l2.5 2.5L17 9"/><path d="M20 12v2.2a3.3 3.3 0 0 1-3.3 3.3H4.5"/><path d="M7 20l-2.5-2.5L7 15"/></svg></button>
 </div>
+<span class="side" aria-hidden="true"></span>
 <p class="error" role="alert" hidden></p>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -51,11 +53,9 @@ export function elsewhere(target) {
 
 /**
  * @param {Reply} reply
- * @param {string} [done]
  */
-function told(reply, done = "") {
+function told(reply) {
   if (!reply.ok) notice(reply.error);
-  else if (done) noticeDone(done);
 }
 
 /**
@@ -73,13 +73,10 @@ export function mount(root, { send, mirror, t }) {
   const next = /** @type {HTMLButtonElement} */ (part("next"));
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
-  part("status").after(save);
+  part("channel").append(save);
+  /** @type {Map<string, string>} */
+  const videos = new Map();
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
-  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const noBpm = decimal.format(10).replace(/\d/g, "-");
   let named = "";
   let seen = "";
   let settle = 0;
@@ -104,13 +101,19 @@ export function mount(root, { send, mirror, t }) {
   function pace() {
     const deck = mirror.state.playback;
     const { coming, done } = mirror.state.transition ?? {};
-    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, deck?.track?.ref ?? "");
-    const shift = done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0;
-    const sign = shift > 0 ? "+" : "-";
-    const speed = Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`;
-    const shown = bpm ? decimal.format(bpm) : noBpm;
+    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(deck?.track);
+    const speed = speedText(done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0);
+    const shown = bpmText(bpm);
     if (bpmPart.textContent !== shown) bpmPart.textContent = shown;
     if (speedPart.textContent !== speed) speedPart.textContent = speed;
+  }
+
+  function share() {
+    return Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
+  }
+
+  function fill() {
+    bar.style.setProperty("--f", share().toFixed(4));
   }
 
   function tick() {
@@ -120,6 +123,7 @@ export function mount(root, { send, mirror, t }) {
     const text = clock(seconds);
     if (elapsed.textContent !== text) elapsed.textContent = text;
     if (bar.valueAsNumber !== seconds) bar.value = String(seconds);
+    fill();
   }
 
   function draw() {
@@ -136,6 +140,9 @@ export function mount(root, { send, mirror, t }) {
       heading.title = deck?.track ? title : "";
       measure();
     }
+    const hint = mirror.state.library?.shelf.length ? "deck.hint" : "deck.hint_empty";
+    const channel = /** @type {Element} */ (part("channel").firstElementChild);
+    channel.textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
     const length = deck?.track?.duration ?? 0;
     bar.max = String(length);
     bar.disabled = !length || Boolean(deck?.starting);
@@ -146,9 +153,12 @@ export function mount(root, { send, mirror, t }) {
     next.disabled = !mirror.state.queue?.items.length;
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
-    const video = videoOf(deck?.track?.ref ?? "");
+    const ref = deck?.track?.ref ?? "";
+    const found = videoOn(mirror.state, ref);
+    if (found) videos.set(ref, found);
+    const video = videos.get(ref) ?? "";
     Object.assign(save.dataset, { video, title });
-    save.hidden = !video || saveLook(mirror.state, video).look === "saved";
+    save.hidden = !showsSave(mirror.state, video, Boolean(videoOf(ref)));
     if (!save.hidden) paintSave(save, mirror.state, t);
     const text = deck?.error ? said(deck.error) : "";
     if (error.textContent !== text) error.textContent = text;
@@ -163,8 +173,13 @@ export function mount(root, { send, mirror, t }) {
   /** @param {number} x */
   function near(x) {
     const box = bar.getBoundingClientRect();
-    const share = Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
-    return Math.abs(x - box.left - THUMB_PX / 2 - share * (box.width - THUMB_PX)) <= FINGER_PX;
+    const thumb = (parseFloat(getComputedStyle(bar).getPropertyValue("--thumb-width")) || THUMB_PX) * scale.factor;
+    return Math.abs(x - box.left - thumb / 2 - share() * (box.width - thumb)) <= FINGER_PX;
+  }
+
+  /** The side of the deck on the two-deck desk, as the visor reads it: B while the next deck is on the left, else A. */
+  function readSide() {
+    part("side").textContent = root.parentElement?.querySelector("#next_deck[data-left]") ? "B" : "A";
   }
 
   for (const name of ["previous", "next", "shuffle", "repeat"]) part(name).title = t(`deck.${name}`);
@@ -176,7 +191,7 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
-  save.addEventListener("click", () => send("save", saveArgs(save)).then((reply) => told(reply, t("save.started"))));
+  save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });
@@ -186,8 +201,10 @@ export function mount(root, { send, mirror, t }) {
   bar.addEventListener("input", () => {
     clearTimeout(settle);
     dragging = grabbed;
-    if (grabbed) elapsed.textContent = clock(bar.valueAsNumber);
-    else tick();
+    if (grabbed) {
+      elapsed.textContent = clock(bar.valueAsNumber);
+      fill();
+    } else tick();
   });
   bar.addEventListener("change", () => {
     if (!grabbed) return;
@@ -212,6 +229,8 @@ export function mount(root, { send, mirror, t }) {
   new ResizeObserver(() => requestAnimationFrame(measure)).observe(heading);
   reducedMotion.addEventListener("change", measure);
   document.fonts.ready.then(measure);
+  new MutationObserver(readSide).observe(document, { subtree: true, attributeFilter: ["data-left"] });
+  readSide();
   mirror.subscribe(draw);
   mirror.hear(tick);
   draw();

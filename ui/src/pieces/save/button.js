@@ -3,10 +3,16 @@
  * says it is on the shelf, and the ⊕ comes back when its download failed.
  * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
  * shelf is found by the record_id of its download.
- * The piece places the button, sends save on a click, and paints it again on each change of the mirror.
+ * The piece places the button and paints it again on each change of the mirror. A click on the ⊕ sends save, and a click
+ * on the ✓ sends delete, with Undo in the notice. A click while it downloads says that it is already downloading.
+ * The deck and the queue show the button off the shelf. On the shelf, the queue shows it for a similar entry, the deck
+ * for a track it plays from YouTube, and both for a video the page showed off it. The page keeps one memory of the
+ * videos it showed off the shelf, filled by both.
  */
 
-/** @import { State } from "../../contract.js" */
+import { notice, noticeDone } from "../../notice.js";
+
+/** @import { LibraryRecord, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const SAVE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
@@ -19,6 +25,9 @@ const ICONS = {
 <path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#2A1812" stroke-width="2.2" stroke-linecap="round"/></svg>`,
 };
 
+/** @type {Set<string>} */
+const offShelf = new Set();
+
 document.head.append(
   Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("button.css", import.meta.url).href }),
 );
@@ -26,6 +35,17 @@ document.head.append(
 /** @param {string} ref */
 export function videoOf(ref) {
   return ref.startsWith("youtube:") ? ref.slice("youtube:".length) : "";
+}
+
+/**
+ * The video of a track, also of a record of the shelf: the video of the download that brought it, else its youtube_id.
+ * @param {State} state
+ * @param {string} ref
+ */
+export function videoOn(state, ref) {
+  const fetched = state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
+  const record = state.library?.shelf.find((each) => `shelf:${each.id}` === ref);
+  return videoOf(fetched ? fetched.id : ref) || (record?.youtube_id ?? "");
 }
 
 /**
@@ -39,7 +59,7 @@ export function saveButton(video, title) {
 }
 
 /** @param {HTMLButtonElement} button */
-export function saveArgs(button) {
+function saveArgs(button) {
   const { video, title } = button.dataset;
   return video?.includes("://") ? { url: video, title } : { youtube_id: video, title };
 }
@@ -47,13 +67,47 @@ export function saveArgs(button) {
 /**
  * @param {State} state
  * @param {string | undefined} video
- * @returns {{look: keyof typeof ICONS, percent: number}}
+ * @returns {{look: keyof typeof ICONS, percent: number, kept: LibraryRecord | undefined}}
  */
 export function saveLook(state, video) {
   const download = state.library?.downloads.find((each) => each.id === `youtube:${video}`);
-  const kept = state.library?.shelf.some((record) => record.youtube_id === video || record.id === download?.record_id);
+  const kept = state.library?.shelf.find((record) => record.youtube_id === video || record.id === download?.record_id);
   const look = kept ? "saved" : download?.status === "running" ? "downloading" : download?.status === "error" ? "retry" : "save";
-  return { look, percent: look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0 };
+  return { look, percent: look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0, kept };
+}
+
+/**
+ * @param {State} state
+ * @param {string} video
+ * @param {boolean} alwaysShown
+ */
+export function showsSave(state, video, alwaysShown) {
+  if (!video) return false;
+  if (saveLook(state, video).look !== "saved") offShelf.add(video);
+  return alwaysShown || offShelf.has(video);
+}
+
+/**
+ * @param {HTMLButtonElement} button
+ * @param {Tools} tools
+ */
+export function pressSave(button, { send, mirror, t }) {
+  const args = saveArgs(button);
+  const keep = () =>
+    send("save", args).then((reply) => (reply.ok ? noticeDone(t("save.started")) : notice(reply.error)));
+  const { look, kept } = saveLook(mirror.state, button.dataset.video);
+  if (look === "downloading") {
+    noticeDone(t("save.already_downloading"));
+    return;
+  }
+  if (!kept) {
+    keep();
+    return;
+  }
+  send("delete", { id: kept.id }).then((reply) => {
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(t("save.removed"), { label: t("save.undo"), run: keep });
+  });
 }
 
 /**
@@ -67,7 +121,6 @@ export function paintSave(button, state, t) {
   if (drawn === `${look} ${percent} ${title}`) return;
   if (!drawn.startsWith(`${look} `)) {
     button.className = `save ${look}`;
-    button.disabled = look === "saved" || look === "downloading";
     button.innerHTML = ICONS[look];
   }
   button.dataset.drawn = `${look} ${percent} ${title}`;
