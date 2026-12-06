@@ -3,7 +3,8 @@ from ritmelli.features.autoplay.on_similar_found_test import ASKED, MINE, entry,
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import QueueState
+from ritmelli.features.queue.state import QueueState, SimilarOrderedAfterEnd
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar, SimilarFound
 
@@ -55,3 +56,12 @@ def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> No
     answer = SimilarFound(ASKED, (similar("new00000000"),))
     video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
     assert similar_found(video, answer).state[QueueState].items == ()
+
+
+def test_an_answer_after_the_deck_end_tells_the_queue() -> None:
+    found = SimilarFound(ASKED, (similar("fits0000001"),))
+    deck = PlaybackState(Track("youtube:seed0000000", "Seed"), "ended")
+    queue = QueueState(items=(entry("q0", "fits0000001"),), next_qid=1)
+    after = State().put(AutoplayState(found=found.tracks)).put(queue).put(deck)
+    told = (NextChanged(), SimilarOrderedAfterEnd())
+    assert similar_found(State().put(deck), found) == Outcome(after, events=told)
