@@ -2,5 +2,5 @@
   "caught": [
     {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-06T00:14:25+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "6eb47f9c7d39e9454fab95d290704540ff855edfc21a81aac9a8db986709aeb9"
+  "fingerprint": "af188e4d2519a11568b440f3f137c16f3c6afaea574a3082d6a8f9d0096a0d62"
 }

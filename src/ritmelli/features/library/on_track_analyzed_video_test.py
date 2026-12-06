@@ -14,7 +14,7 @@ from ritmelli.storage.effects import FindAudio, SaveShelf, SaveTempos
 def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -> None:
     seen = replace(ONE, youtube_id="video000001")
     library = LibraryState(shelf=(TWO, seen), analyzing="r1", listen_ref="shelf:r2")
-    start = ON_AIR.put(replace(library, listen_left=180.0)).put(AutoplayState())
+    start = ON_AIR.put(replace(library, listen_left=180.0))
     asked = AnalyzeTrack("r1", "memory:shelf:r1", lane="library.analyze")
     done = track_analyzed(start, TrackAnalyzed(asked, -9.5, 98.0, 100.0))
     shelf = (TWO, replace(seen, lufs=-9.5, tempo=ROW.tempo))
