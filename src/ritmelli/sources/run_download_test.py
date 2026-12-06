@@ -76,14 +76,14 @@ def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_lo
     plant_source(monkeypatch)
     videos = ("abcdefghijk", "bcdefghijkl", "cdefghijklm")
     first, during, later = (FindChannel(f"planted:{video}") for video in videos)
-    events, handed = list[Event](), list[int]()
+    events, handed = list[Event](), list[FindChannel]()
     gone = ChildProcessError("the planted source quit")
     asked = plant_ask(monkeypatch, gone, "Tide Band", "Lumen Vale")
     planted = children.ask
 
     def asking(*request: Any) -> Any:
         if not handed:
-            handed.append(len(asked))
+            handed.append(during)
             run.find_channel(during, events.append)
         return planted(*request)
 
