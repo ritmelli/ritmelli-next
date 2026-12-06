@@ -1,4 +1,5 @@
 import { said } from "../../texts.js";
+import { bolded } from "../bold.js";
 
 /** @import { Commands } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -23,8 +24,8 @@ const MARKUP = `
 <h2 id="devices-title" data-text="devices.button"></h2>
 <label><span data-text="devices.mic"></span><select class="mic"></select><small></small></label>
 <label><span data-text="devices.headphones"></span><select class="headphones"></select><small></small></label>
-<p class="tips"><span data-text="devices.same_mic"></span> <span data-text="devices.discord_hint"></span>
-<span data-text="welcome.game.push_to_talk"></span></p>
+<p class="tips"><span class="lamp" aria-hidden="true"></span><span><span data-text="devices.same_mic"></span>
+<span data-text="devices.discord_hint"></span> <span data-text="welcome.game.push_to_talk"></span></span></p>
 <div class="usage"><h3 data-text="usage.title"></h3><small></small><button type="button"></button></div>
 <p class="said" role="status"></p>
 <button class="close" data-text="devices.close"></button>
@@ -55,7 +56,7 @@ export function mount(root, { send, mirror, t }) {
   document.head.append(Object.assign(document.createElement("link"), sheet));
   root.innerHTML = MARKUP;
   for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
-    each.prepend(t(/** @type {string} */ (each.dataset.text)));
+    each.prepend(...bolded(t(/** @type {string} */ (each.dataset.text))));
   }
   const open = /** @type {HTMLButtonElement} */ (root.querySelector(".open"));
   const dialog = /** @type {HTMLDialogElement} */ (root.querySelector("dialog"));
