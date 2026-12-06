@@ -75,6 +75,10 @@ export function mount(root, { send, mirror, t }) {
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
   part("channel").append(save);
+  /** @type {Set<string>} */
+  const offShelf = new Set();
+  /** @type {Map<string, string>} */
+  const videos = new Map();
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
   let named = "";
   let seen = "";
@@ -143,10 +147,15 @@ export function mount(root, { send, mirror, t }) {
     next.disabled = !mirror.state.queue?.items.length;
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
-    const video = videoOf(deck?.track?.ref ?? "");
+    const ref = deck?.track?.ref ?? "";
+    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
+    if (fetched) videos.set(ref, videoOf(fetched.id));
+    const video = videoOf(ref) || (videos.get(ref) ?? "");
+    const { look } = saveLook(mirror.state, video);
+    if (look !== "saved") offShelf.add(video);
     Object.assign(save.dataset, { video, title });
-    save.hidden = !video || saveLook(mirror.state, video).look === "saved";
-    if (!save.hidden) paintSave(save, mirror.state, t);
+    save.hidden = !video || (!videoOf(ref) && !offShelf.has(video));
+    if (!save.hidden) paintSave(save, mirror.state, t, true);
     const text = deck?.error ? said(deck.error) : "";
     if (error.textContent !== text) error.textContent = text;
     error.hidden = !text;
@@ -178,7 +187,19 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
-  save.addEventListener("click", () => send("save", saveArgs(save)).then((reply) => told(reply, t("save.started"))));
+  save.addEventListener("click", () => {
+    const args = saveArgs(save);
+    const keep = () => send("save", args).then((reply) => told(reply, t("save.started")));
+    const { kept } = saveLook(mirror.state, save.dataset.video);
+    if (!kept) {
+      keep();
+      return;
+    }
+    send("delete", { id: kept.id }).then((reply) => {
+      if (!reply.ok) notice(reply.error);
+      else noticeDone(t("deck.removed"), { label: t("deck.undo"), run: keep });
+    });
+  });
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });

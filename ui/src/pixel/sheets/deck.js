@@ -59,8 +59,13 @@ const SAVE_RING = [
   "...###...", ".##...##.", ".#.....#.", "#.......#", "#.......#", "#.......#", ".#.....#.", ".##...##.", "...###...",
 ];
 const SAVE_PLUS = [[4, 2], [4, 3], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [4, 5], [4, 6]];
+const SAVE_CHECK = [[2, 4], [3, 5], [4, 6], [5, 5], [6, 4], [7, 3]];
 const SAVE_ROUND = SAVE_RING.flatMap((row, y) => [...row].flatMap((bit, x) => (bit === "#" ? [[x, y]] : [])))
   .sort((a, b) => fromNoon(a) - fromNoon(b));
+const SAVE_INSIDE = SAVE_RING.flatMap((row, y) => {
+  const [first, last] = [row.indexOf("#"), row.lastIndexOf("#")];
+  return [...row].flatMap((_, x) => (x > first && x < last ? [[x, y]] : []));
+}).filter(([, y]) => y > 0 && y < 8);
 const SHORT = new Map([
   [t("deck.no_record"), t("deck.screen.no_record")],
   [t("deck.hint"), t("deck.screen.hint")],
@@ -1011,18 +1016,23 @@ function fromNoon([x, y]) {
 /**
  * The save of the deck on air at the end of the channel line, as v0.7.0 drew it on the glass: the ⊕ of the button in 9
  * cells, with the shadow of the letters. While the record downloads, the ring lights in amber clockwise and the plus
- * dims; once its download failed, the plus is red. The button stays over it, see through, with the click.
+ * dims; once its download failed, the plus is red; once the record is on the shelf, an amber disc with a dark check.
+ * The button stays over it, see through, with the click.
  * @param {Brush} brush
  * @param {HTMLElement} save
  * @param {number} x0
  * @param {number} y0
  */
 function saveOnGlass(brush, save, x0, y0) {
+  const saved = save.classList.contains("saved");
   const downloading = save.classList.contains("downloading");
   const lit = Math.round((SAVE_ROUND.length * parseFloat(save.style.getPropertyValue("--p"))) / 100);
   const plus = downloading ? rgb(110, 98, 84) : save.classList.contains("retry") ? rgb(242, 115, 94) : rgb(251, 239, 217);
-  const ring = SAVE_ROUND.map(([x, y], i) => [x, y, i < lit ? AMBER[1] : CHANNEL_TONE]);
-  const cells = [...ring, ...SAVE_PLUS.map(([x, y]) => [x, y, plus])];
+  const ring = SAVE_ROUND.map(([x, y], i) => [x, y, saved ? AMBER[2] : i < lit ? AMBER[1] : CHANNEL_TONE]);
+  const face = saved
+    ? [...SAVE_INSIDE.map(([x, y]) => [x, y, AMBER[1]]), ...SAVE_CHECK.map(([x, y]) => [x, y, INK])]
+    : SAVE_PLUS.map(([x, y]) => [x, y, plus]);
+  const cells = [...ring, ...face];
   for (const [x, y] of cells) dot(brush, x0 + x, y0 + y + 1, OUTLINE);
   for (const [x, y, tone] of cells) dot(brush, x0 + x, y0 + y, tone);
 }
