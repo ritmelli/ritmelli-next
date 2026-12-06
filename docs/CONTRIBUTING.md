@@ -153,7 +153,7 @@ After the first line, up to 15 lines say what changes for the person using the a
 
 | Kind | For | Paths |
 |---|---|---|
-| `catalog` | A name of a command or a field, new or changed, in the catalog | `catalog/**`, `src/ritmelli/features/*/**` |
+| `catalog` | A name of a command or a field, new or changed, in the catalog | `catalog/**`, `src/ritmelli/features/*/**`, `src/ritmelli/audio/effects.py` |
 | `command` | A command, new or changed, and its button | `src/ritmelli/features/*/**`, `ui/src/pieces/**` |
 | `io-command` | A command whose reply waits for I/O | `src/ritmelli/features/*/**` |
 | `shared-rule` | A rule that several commands use | `src/ritmelli/features/*/**` |

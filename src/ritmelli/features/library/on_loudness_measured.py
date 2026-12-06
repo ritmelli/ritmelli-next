@@ -1,17 +1,24 @@
 from dataclasses import replace
 
 from ritmelli.audio.effects import LoudnessMeasured
-from ritmelli.features.library.ops.loaded import loaded
-from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.ops.played import played
+from ritmelli.features.library.state import LibraryState, VideoLoudness
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Outcome, Result, State, on
-from ritmelli.storage.effects import SaveShelf
+from ritmelli.storage.effects import SaveLoudness, SaveShelf
 
 
 @on(LoudnessMeasured)
 def loudness_measured(state: State, event: LoudnessMeasured, /) -> Outcome[Result]:
-    record, library = loaded(state), state[LibraryState]
-    if record is None:
+    track, library = state[PlaybackState].track, state[LibraryState]
+    if track is None:
         return Outcome(state)
+    record = played(state, track.ref)
+    if record is None:
+        others = (each for each in library.loudness if each.ref != track.ref)
+        loudness = (*others, VideoLoudness(track.ref, round(event.lufs, 1)))
+        kept = state.put(replace(library, loudness=loudness))
+        return Outcome(kept, effects=(SaveLoudness(loudness),))
     shelf = tuple(
         replace(each, lufs=event.lufs) if each is record else each
         for each in library.shelf
