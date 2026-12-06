@@ -42,3 +42,26 @@ def test_a_video_off_the_shelf_keeps_its_rounded_measure_in_place_of_the_old() -
 def test_an_empty_deck_keeps_no_measure() -> None:
     start = _start(PlaybackState())
     assert loudness_measured(start, MEASURED) == Outcome(start)
+
+
+def test_a_measure_after_its_record_was_deleted_goes_to_its_video() -> None:
+    start = _start(PlaybackState(Track("shelf:aaaaaaaaaaa", "Other"), "playing"))
+    loudness = (KEPT[1], VideoLoudness("youtube:aaaaaaaaaaa", -14.3))
+    kept = start.put(LibraryState(shelf=(ONE, TWO), loudness=loudness))
+    assert loudness_measured(start, MEASURED) == Outcome(
+        kept, effects=(SaveLoudness(loudness),)
+    )
+
+
+def test_a_measure_after_a_deleted_record_with_no_video_keeps_no_row() -> None:
+    start = _start(PlaybackState(Track("shelf:r3", "Three"), "playing"))
+    assert loudness_measured(start, MEASURED) == Outcome(start)
+
+
+def test_a_stream_of_another_source_keeps_its_measure_under_its_ref() -> None:
+    start = _start(PlaybackState(Track("mock:three", "Three"), "playing"))
+    loudness = (*KEPT, VideoLoudness("mock:three", -14.3))
+    kept = start.put(LibraryState(shelf=(ONE, TWO), loudness=loudness))
+    assert loudness_measured(start, MEASURED) == Outcome(
+        kept, effects=(SaveLoudness(loudness),)
+    )
