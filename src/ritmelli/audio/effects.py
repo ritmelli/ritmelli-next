@@ -386,7 +386,8 @@ class Plan:
     from 1 + `lift` on a half cosine of `ramp`. From `cross`, the one going out stays
     full for `hold_out` and is silent at `fade_out`; the next one rises in `fade_in` to
     `in_level`, and is full at `full_at`. `bass` holds the start and the end of the
-    bass swap."""
+    bass swap. The one going out plays the overlap at `speed_out`: from its second
+    `ramp_out_at`, it goes from 1 to `speed_out` on a half cosine of `ramp_out`."""
 
     beat: bool
     at: float
@@ -417,6 +418,9 @@ class Plan:
         ]
         | None
     )
+    speed_out: float = 1.0
+    ramp_out: float = 0.0
+    ramp_out_at: float = 0.0
 
 
 @dataclass(frozen=True)
