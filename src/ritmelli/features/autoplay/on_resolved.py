@@ -14,6 +14,6 @@ def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
         return ask_tempo(state)
     if state[TransitionState].stage == "planning":
         return measure_after_planning(state, video)
-    duration = autoplay.analyzing_duration
+    duration = autoplay.analyzing_duration or event.duration
     analyze = AnalyzeTrack(video, event.stream, duration, lane="autoplay.tempo")
     return Outcome(state, effects=(analyze,))

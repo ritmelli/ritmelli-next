@@ -75,6 +75,7 @@ FADE = Plan(
     grid_in=None,
     reason=None,
 )
+BEAT = replace(FADE, beat=True, grid_out=GRID, grid_in=GRID)
 
 
 @runs(SetMusicGain, rail="sound")
@@ -205,8 +206,9 @@ def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
     if effect.load.stream.endswith(":broken"):
         emit(TransitionFailed(effect, "mock stream broken"))
     elif effect.load.stream.endswith(":beat"):
-        beat = replace(FADE, beat=True, grid_out=GRID, grid_in=GRID)
-        emit(TransitionPlanned(effect, beat))
+        emit(TransitionPlanned(effect, BEAT))
+    elif effect.load.stream.endswith(":both"):
+        emit(TransitionPlanned(effect, replace(BEAT, speed_out=0.98)))
     else:
         emit(TransitionPlanned(effect, FADE))
 

@@ -21,14 +21,23 @@ ASKED = AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
 
 
 @pytest.mark.parametrize(
-    ("items", "duration"), [((), 200.0), ((FIRST, LATER), 200.0), ((), None)]
+    ("items", "kept", "given", "duration"),
+    [
+        ((), 200.0, 213.0, 200.0),
+        ((FIRST, LATER), 200.0, None, 200.0),
+        ((), None, 213.0, 213.0),
+        ((), None, None, None),
+    ],
 )
-def test_the_stream_is_analyzed_with_the_duration_kept_when_it_was_asked(
-    items: tuple[Entry, ...], duration: float | None
+def test_the_stream_is_analyzed_with_the_duration_kept_or_else_the_one_resolved(
+    items: tuple[Entry, ...],
+    kept: float | None,
+    given: float | None,
+    duration: float | None,
 ) -> None:
-    measuring = AutoplayState(analyzing=FIRST.ref, analyzing_duration=duration)
+    measuring = AutoplayState(analyzing=FIRST.ref, analyzing_duration=kept)
     start = DECK.put(QueueState(items=items)).put(measuring)
-    found = Resolved(Resolve(FIRST.ref, lane=LANE), STREAM)
+    found = Resolved(Resolve(FIRST.ref, lane=LANE), STREAM, duration=given)
     analyze = AnalyzeTrack(FIRST.ref, STREAM, duration, lane=LANE)
     assert resolved(start, found) == Outcome(start, effects=(analyze,))
 
