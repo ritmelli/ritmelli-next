@@ -80,7 +80,11 @@ def test_the_first_album_track_tells_the_transition_and_is_measured() -> None:
     looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
     after = start.put(QueueState(items=(album, OTHER))).put(
         AutoplayState(
-            refused=(CLIP,), analyzing=ALBUM, looked_up=looked_up, settled=True
+            refused=(CLIP,),
+            analyzing=ALBUM,
+            analyzing_duration=238.0,
+            looked_up=looked_up,
+            settled=True,
         )
     )
     events = (NextChanged(swapped=True),)

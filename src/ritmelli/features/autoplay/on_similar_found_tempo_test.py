@@ -15,7 +15,9 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     added = entry("q5", "fits0000001")
     filled = start.put(QueueState(items=(MINE, added), next_qid=6))
     found = SimilarFound(ASKED, (similar("fits0000001"),))
-    measuring = AutoplayState(found=found.tracks, analyzing=added.ref, settled=True)
+    measuring = AutoplayState(
+        found=found.tracks, analyzing=added.ref, analyzing_duration=200.0, settled=True
+    )
     after = filled.put(measuring)
     resolve = Resolve(added.ref, lane="autoplay.tempo")
     assert similar_found(start, found) == Outcome(after, effects=(resolve,))
