@@ -5,7 +5,7 @@ from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, VideoT
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
-from ritmelli.features.transition.state import NextChanged
+from ritmelli.features.transition.state import NextChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.clock.effects import Wait
 
@@ -13,13 +13,17 @@ LINK = "youtube:https://soundcloud.com/artist/track"
 SITE = "youtube:1234567890"
 TEMPO = Tempo(124.0, 126.0)
 SAVED = Record("1234567890", "Track", 240.0, "1234567890", None, None, "", tempo=TEMPO)
-SLOW = Entry("q1", "youtube:slowslow001", "Slow", 200.0, similar=True)
-NEAR = Entry("q2", "youtube:nearnear001", "Near", 200.0, similar=True)
-MEASURED = (
-    VideoTempo(SLOW.ref, Tempo(100.0, 100.0)),
-    VideoTempo(NEAR.ref, Tempo(125.0, 125.0)),
+SLOW_TEMPO = Tempo(100.0, 100.0)
+NEAR_TEMPO = Tempo(125.0, 125.0)
+SLOW = Entry("q1", "youtube:slowslow001", "Slow", 200.0, similar=True, tempo=SLOW_TEMPO)
+NEAR = Entry("q2", "youtube:nearnear001", "Near", 200.0, similar=True, tempo=NEAR_TEMPO)
+MEASURED = (VideoTempo(SLOW.ref, SLOW_TEMPO), VideoTempo(NEAR.ref, NEAR_TEMPO))
+DECK = (
+    State()
+    .put(PlaybackState(Track(LINK, "Link", 240.0), "playing"))
+    .put(TransitionState())
 )
-DECK = State().put(PlaybackState(Track(LINK, "Link", 240.0), "playing"))
+SHOWN = PlaybackState(Track(LINK, "Link", 240.0, tempo=TEMPO), "playing")
 STARTED = SimilarAsked(new_track=True, video=SITE)
 
 
@@ -36,7 +40,7 @@ def test_a_link_takes_the_tempo_of_its_video_once_it_starts_and_the_queue_follow
     start = DECK.put(library).put(QueueState(items=(SLOW, NEAR)))
     taken = (*analyzed, VideoTempo(LINK, TEMPO))
     after = AutoplayState(on=on, analyzed=taken, counted=LINK)
-    ordered = start.put(QueueState(items=(NEAR, SLOW))).put(after)
+    ordered = start.put(QueueState(items=(NEAR, SLOW))).put(after).put(SHOWN)
     asked = similar_asked(start.put(AutoplayState(on=on, analyzed=analyzed)), STARTED)
     wait = Wait(31.0, lane="autoplay.settle")
     assert asked == Outcome(ordered, effects=(wait,), events=(NextChanged(),))
