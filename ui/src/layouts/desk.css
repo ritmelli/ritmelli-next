@@ -89,9 +89,9 @@
    title fits, and their two gaps. The decks give up the width it lacks, with the 12 px gap of that desk between the
    columns. Where the height sets their width, they also give up the 22 px of height that the line of readouts under
    the visor takes here (ui/src/pieces/visor/piece.css), so the cabinet of the visor still fits under them and each
-   lid still fills its deck. Where the floor of 344 px keeps them wider, the lid of each deck gives up that height
-   alone: it takes the width it would have if the height set the decks, while that is 200 px or more, the narrowest lid
-   a deck draws. Under that, the lid reads the --rest of the desk, as before.
+   lid still fills its deck. Where the floor of 344 px keeps them wider, each lid gives up at least that height in their
+   place, up to 67 px of it at 656 px high: it takes the width it would have if the height set the decks, while that is
+   200 px or more, the narrowest lid a deck draws. Under that, the lid reads the --rest of the desk, as before.
    That line shows the countdown to the transition, as on that desk, so the plate of the automatic on the mixer keeps
    its lamp and its label, and its title keeps the time. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {

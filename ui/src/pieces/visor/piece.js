@@ -1,7 +1,7 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
-import { tempoOf } from "../tempo.js";
+import { bpmText, tempoOf } from "../tempo.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -160,11 +160,10 @@ export function mount(root, { send, mirror, t }) {
     '<span class="elapsed" aria-hidden="true"></span><span class="left" aria-hidden="true"></span>' +
     '<span class="badge" aria-hidden="true" hidden></span><p class="readouts"></p>';
   const [elapsed, left, badge, line] = /** @type {HTMLElement[]} */ ([...root.children]);
-  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
+  const percent = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
-  const noBpm = decimal.format(10).replace(/\d/g, "-");
   /** @type {Wave | null} */
   let wave = null;
   /** @type {Wave | null} */
@@ -239,7 +238,7 @@ export function mount(root, { send, mirror, t }) {
     let [text, hint] = ["", ""];
     if (plan?.beat) {
       const pct = (plan.speed - 1) * 100;
-      const pitch = `${pct > 0 ? "+" : "-"}${decimal.format(Math.abs(pct))}`;
+      const pitch = `${pct > 0 ? "+" : "-"}${percent.format(Math.abs(pct))}`;
       const pitched = Math.abs(pct) >= PITCHED_PCT;
       const [out, into] = [plan.grid_out, plan.grid_in].map((grid) => (grid ? Math.round(grid.bpm) : 0));
       text = t("visor.sync") + (pitched ? ` ${pitch}%` : "");
@@ -252,9 +251,6 @@ export function mount(root, { send, mirror, t }) {
     badge.classList.toggle("fade", !plan?.beat);
     if (root.title !== hint) root.title = hint;
   }
-
-  /** @param {number | null} bpm */
-  const tempo = (bpm) => (bpm ? decimal.format(bpm) : noBpm);
 
   /**
    * The line of readouts under the screen: the time of each deck, A on the left and B on the right, the transition, and
@@ -300,7 +296,7 @@ export function mount(root, { send, mirror, t }) {
     const html =
       `<span class="${a.name}"><b>A</b>${a.time}</span><span class="${b.name}"><b>B</b>${b.time}</span>` +
       (passage && `<span>${passage}</span>`) +
-      (a.bpm || b.bpm ? `<span>${t("visor.bpm", { a: tempo(a.bpm), b: tempo(b.bpm) })}</span>` : "");
+      (a.bpm || b.bpm ? `<span>${t("visor.bpm", { a: bpmText(a.bpm), b: bpmText(b.bpm) })}</span>` : "");
     if (html !== markup) line.innerHTML = markup = html;
   }
 
