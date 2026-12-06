@@ -108,6 +108,14 @@ export function mount(root, { send, mirror, t }) {
     if (speedPart.textContent !== speed) speedPart.textContent = speed;
   }
 
+  function share() {
+    return Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
+  }
+
+  function fill() {
+    bar.style.setProperty("--f", share().toFixed(4));
+  }
+
   function tick() {
     if (!tempo.hidden) pace();
     if (dragging) return;
@@ -115,6 +123,7 @@ export function mount(root, { send, mirror, t }) {
     const text = clock(seconds);
     if (elapsed.textContent !== text) elapsed.textContent = text;
     if (bar.valueAsNumber !== seconds) bar.value = String(seconds);
+    fill();
   }
 
   function draw() {
@@ -163,9 +172,9 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {number} x */
   function near(x) {
-    const box = bar.getBoundingClientRect(), thumb = THUMB_PX * scale.factor;
-    const share = Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
-    return Math.abs(x - box.left - thumb / 2 - share * (box.width - thumb)) <= FINGER_PX;
+    const box = bar.getBoundingClientRect();
+    const thumb = (parseFloat(getComputedStyle(bar).getPropertyValue("--thumb-width")) || THUMB_PX) * scale.factor;
+    return Math.abs(x - box.left - thumb / 2 - share() * (box.width - thumb)) <= FINGER_PX;
   }
 
   /** The side of the deck on the two-deck desk, as the visor reads it: B while the next deck is on the left, else A. */
@@ -192,8 +201,10 @@ export function mount(root, { send, mirror, t }) {
   bar.addEventListener("input", () => {
     clearTimeout(settle);
     dragging = grabbed;
-    if (grabbed) elapsed.textContent = clock(bar.valueAsNumber);
-    else tick();
+    if (grabbed) {
+      elapsed.textContent = clock(bar.valueAsNumber);
+      fill();
+    } else tick();
   });
   bar.addEventListener("change", () => {
     if (!grabbed) return;
