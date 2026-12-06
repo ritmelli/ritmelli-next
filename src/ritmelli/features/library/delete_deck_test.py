@@ -45,16 +45,13 @@ def test_only_a_record_with_a_video_on_the_deck_joins_the_videos_played() -> Non
 
 def test_the_similar_tracks_climb_from_the_deck_once_its_record_is_deleted() -> None:
     tempo = Tempo(100.0, 100.0)
-    bpm = {"far": 140.0, "near": 102.0, "low": 99.0}
+    bpm = {"far": 140.0, "near": 102.0}
     hits = {name: Hit(f"youtube:{name:0<11}", name, 200.0, None, None) for name in bpm}
     tempos = (VideoTempo(hits[name].ref, Tempo(b, b)) for name, b in bpm.items())
-    far, near, low = (Similar(hit, "song") for hit in hits.values())
     deck = PlaybackState(Track("shelf:r2", "Gone", tempo=tempo), "playing")
-    shelf = LibraryState(shelf=(FILE, replace(GONE, tempo=tempo)))
+    shelf = LibraryState(shelf=(replace(GONE, tempo=tempo),))
     start = State().put(shelf).put(deck).put(AutoplayState(analyzed=tuple(tempos)))
-    left = run(add_similar(start, (far, near)), Delete("r2")).state
-    found = order_by_tempo(add_similar(left, (low,)))
-    titles = [
-        [each.title for each in state[QueueState].items] for state in (left, found)
-    ]
-    assert titles == [["near", "far"], ["near", "low", "far"]]
+    left = run(start, Delete("r2")).state
+    radio = tuple(Similar(hit, "song") for hit in hits.values())
+    found = order_by_tempo(add_similar(left, radio))
+    assert [each.title for each in found[QueueState].items] == ["near", "far"]

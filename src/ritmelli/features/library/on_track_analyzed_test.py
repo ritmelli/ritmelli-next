@@ -73,6 +73,11 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
         start.put(done), effects=(DeleteAudio("r1", in_use=False), find)
     )
+    idle = start.put(PlaybackState())
+    assert track_analyzed(idle, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
+        idle.put(replace(done, analyzing=None)),
+        effects=(DeleteAudio("r1", in_use=False),),
+    )
 
 
 def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
@@ -87,8 +92,16 @@ def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> Non
     deck = PlaybackState(Track("shelf:r2", "Two", tempo=measured[1].tempo), "playing")
     items = (replace(near, tempo=tempos[0].tempo), fast)
     asked = AnalyzeTrack("r2", "memory:shelf:r2", lane="library.analyze")
-    assert track_analyzed(start, TrackAnalyzed(asked, None, 118.0, 120.0)) == Outcome(
+    answer = TrackAnalyzed(asked, None, 118.0, 120.0)
+    assert track_analyzed(start, answer) == Outcome(
         start.put(done).put(QueueState(items=items)).put(deck),
         effects=(SaveShelf(measured),),
+        events=(NextChanged(),),
+    )
+    gone = start.put(replace(analyzing, shelf=(ONE,)))
+    left = gone.put(LibraryState(shelf=(ONE,), analyzed=("r2",)))
+    assert track_analyzed(gone, answer) == Outcome(
+        left.put(QueueState(items=(near, fast))).put(deck),
+        effects=(DeleteAudio("r2", in_use=True),),
         events=(NextChanged(),),
     )
