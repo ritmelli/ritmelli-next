@@ -168,7 +168,7 @@ class Sound:
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._holding = Lock()
-        measures: dict[str, tuple[float, bool]] = {}
+        measures = self._measures = dict[str, tuple[float, bool]]()
         self._feeders = [
             Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures)
             for deck in decks
@@ -292,6 +292,9 @@ class Sound:
             self.send(CancelTransition(armed.token))
         elif self._next is not None:
             self.halt(self._next)
+
+    def remember(self, key: str, lufs: float) -> None:
+        self._measures[key] = (lufs, True)
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
