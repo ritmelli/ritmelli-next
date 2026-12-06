@@ -23,7 +23,7 @@ jobs:
       - name: The mutants of src/ritmelli/sources/run.py, against the merge base 8d10292
         shell: bash
         run: |
-          base=8d10292c21b0b07d0b2cc69e47b3a3d02ac3fcb5
+          base=8d10292c1012f02923227ea85b57909e2a37dc6b
           git log --oneline -3
           git diff --stat "$base" HEAD
           for i in 1 2 3; do
