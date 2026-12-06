@@ -9,6 +9,7 @@ import { noticeQueued } from "../queue/queued.js";
 /** @import { Tools } from "../../main.js" */
 
 const QUICK_SECONDS = 15;
+const QUICK_MOST_SECONDS = 120;
 const RESUME_PAST_SECONDS = 5;
 const RESUME_BEFORE_END_SECONDS = 10;
 const RESUME_CARDS = 12;
@@ -206,7 +207,9 @@ export function mount(root, { send, mirror, t }) {
     const button = Object.assign(made("button", "sound"), { value: each.id });
     button.setAttribute("aria-label", t("shelf.play_over", { title: each.title }));
     button.addEventListener("click", () => ask("play", { id: each.id, on_top: true }));
-    button.append(made("span", "lamp"), made("span", "title", each.title));
+    const time = each.duration ? clock(Math.min(each.duration, QUICK_MOST_SECONDS)) : "";
+    if (time && root.closest(".desk")) button.title = `${each.title} (${time})`;
+    button.append(made("span", "lamp"), made("span", "title", each.title), made("span", "time", time));
     return button;
   }
 
