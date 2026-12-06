@@ -33,10 +33,11 @@ class Autoplay(Command):
 
     def apply(self, state: State, /) -> Outcome[Result]:
         switched = state.put(replace(state[AutoplayState], on=self.on))
-        filled = order_with_next_hour(switched if self.on else drop_similar(switched))
+        kept = switched if self.on else drop_similar(switched)
+        filled = order_with_next_hour(kept)
         left = filled.state
         saved = SaveSettings("autoplay.on", self.on)
-        changed = next_changed(state, left)
         looked = look_again(left)
         effects = (saved, *ask_similar(left), *filled.effects, *looked.effects)
-        return Outcome(looked.state, effects=effects, events=changed)
+        events = (*next_changed(state, kept), *filled.events)
+        return Outcome(looked.state, effects=effects, events=events)

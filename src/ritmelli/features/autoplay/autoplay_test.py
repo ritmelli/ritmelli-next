@@ -1,7 +1,7 @@
 from ritmelli.features.autoplay.autoplay import Autoplay
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import FindAlbumTrack, FindSimilar, Hit, Resolve, Similar
@@ -40,8 +40,8 @@ def test_on_keeps_the_queue_saves_it_on_and_measures_a_track_past_its_wait() -> 
     )
 
 
-def test_on_fills_the_room_from_the_list_then_asks_once_it_has_none_left() -> None:
-    deck = PlaybackState(Track(VIDEO, "Video"), "playing")
+def test_on_fills_from_the_list_tells_an_ended_deck_and_asks_with_none_left() -> None:
+    deck = PlaybackState(Track(VIDEO, "Video"), "ended")
     left = Similar(Hit("youtube:left0000001", "Left", 200.0, "Left", None), "video")
     start = State().put(QUEUE).put(deck).put(AutoplayState(found=(left,)))
     added = Entry("q0", left.hit.ref, "Left", 200.0, "Left", similar=True, kind="video")
@@ -49,4 +49,5 @@ def test_on_fills_the_room_from_the_list_then_asks_once_it_has_none_left() -> No
     assert run(start, Autoplay(on=True)) == Outcome(
         start.put(QueueState(items=(*QUEUE.items, added), next_qid=1)),
         effects=(SaveSettings("autoplay.on", True), ASKED, lookup),
+        events=(SimilarOrderedAfterEnd(),),
     )

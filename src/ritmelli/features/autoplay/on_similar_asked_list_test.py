@@ -3,7 +3,7 @@ import pytest
 from ritmelli.features.autoplay.on_similar_asked import similar_asked
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.kernel import Effect, State
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import FindAlbumTrack, FindSimilar, Hit, Similar
@@ -32,3 +32,14 @@ def test_a_similar_track_that_starts_fills_from_the_list_then_asks_with_room_lef
     refs = tuple(each.ref for each in done.state[QueueState].items)
     queued = tuple(each.ref for each in TAIL[:tail])
     assert (refs, done.effects) == ((*queued, NEXT.hit.ref), effects)
+
+
+def test_a_fill_after_the_deck_ended_tells_the_queue() -> None:
+    deck = PlaybackState(Track(DECK, "Similar", 200.0), "ended")
+    queue = QueueState(items=TAIL, next_qid=4)
+    start = State().put(deck).put(queue).put(AutoplayState(found=(NEXT,)))
+    done = similar_asked(start, SimilarAsked())
+    refs = tuple(each.ref for each in done.state[QueueState].items)
+    queued = tuple(each.ref for each in TAIL)
+    told = (SimilarOrderedAfterEnd(),)
+    assert (refs, done.events) == ((*queued, NEXT.hit.ref), told)

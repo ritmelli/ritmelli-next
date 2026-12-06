@@ -37,14 +37,18 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
 
 
 @pytest.mark.parametrize(
-    ("record", "events"),
-    [("r2", (TempoAsked(), SimilarAsked())), ("r1", (NextChanged(), TempoAsked()))],
+    ("record", "events", "refused"),
+    [
+        ("r2", (TempoAsked(), SimilarAsked()), (VIDEO,)),
+        ("r1", (NextChanged(), TempoAsked()), ()),
+    ],
 )
-def test_a_similar_entry_that_leaves_with_its_record_asks_to_fill_its_place(
-    record: str, events: tuple[Event, ...]
+def test_a_similar_entry_that_leaves_with_its_record_stays_out_and_asks_to_fill_its_place(
+    record: str, events: tuple[Event, ...], refused: tuple[str, ...]
 ) -> None:
     mine = Entry("q0", "shelf:r1", "File")
     gone = Entry("q1", VIDEO, "Gone", 200.0, similar=True)
     stays = Entry("q2", "youtube:stay0000001", "Stays", 200.0, similar=True)
     queue = QueueState(items=(mine, gone, stays))
-    assert run(SHELF.put(queue), Delete(record)).events == events
+    done = run(SHELF.put(queue), Delete(record))
+    assert (done.events, done.state[AutoplayState].refused) == (events, refused)
