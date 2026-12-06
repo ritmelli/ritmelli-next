@@ -37,7 +37,8 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
     made = plant_youtube_dl(
         monkeypatch, {linked: by_list, listed: {"entries": [video, other]}}
     )
-    assert [address.resolve(linked), address.resolve(listed)] == [STREAM, STREAM]
+    resolved = [address.resolve(linked), address.resolve(listed)]
+    assert resolved == [{"stream": STREAM, "id": VIDEO}] * 2
     youtube = {
         "player_client": ["visionos"],
         "player_skip": ["webpage", "configs", "initial_data", "js"],
@@ -67,7 +68,7 @@ def test_the_usual_stream_answers_a_failed_fast_one_and_two_in_a_row_turn_it_off
         zip(links, [fast_fails, gives, fast_fails, fast_fails, gives], strict=True)
     )
     made = plant_youtube_dl(monkeypatch, infos)
-    assert [address.resolve(video) for video in videos] == [STREAM] * 5
+    assert [address.resolve(video)["stream"] for video in videos] == [STREAM] * 5
     assert [fake.asked for fake in made] == [links[:4], [links[0], *links[2:]]]
 
 
@@ -82,7 +83,7 @@ def test_not_a_bot_turns_the_fast_stream_off_at_once(
     made = plant_youtube_dl(monkeypatch, {WATCH: not_a_bot, other: {"url": STREAM}})
     with pytest.raises(RuntimeError, match="Video unavailable"):
         address.resolve(VIDEO)
-    assert address.resolve(OTHER) == STREAM
+    assert address.resolve(OTHER)["stream"] == STREAM
     assert [fake.asked for fake in made] == [[WATCH], [WATCH, other]]
 
 
@@ -95,7 +96,7 @@ def test_a_video_error_on_both_streams_stops_and_keeps_the_fast_one_on(
     for _ in range(2):
         with pytest.raises(RuntimeError, match="confirm your age"):
             address.resolve(VIDEO)
-    assert address.resolve(OTHER) == STREAM
+    assert address.resolve(OTHER)["stream"] == STREAM
     assert [fake.asked for fake in made] == [[WATCH, WATCH, other], [WATCH, WATCH]]
     assert slept == []
 

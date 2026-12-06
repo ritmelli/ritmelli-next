@@ -5,12 +5,15 @@ args.on = {type = "bool"}
 [slice]
 on = {type = "bool", default = "True", shown = ["phone"]}
 refused = {type = "tuple[str, ...]", default = "()"}
+left_songs = {type = "tuple[str, ...]", default = "()"}
 found = {type = "tuple[Similar, ...]", default = "()"}
 analyzed = {type = "tuple[VideoTempo, ...]", default = "()", shown = ["phone"]}
 analyzing = {type = "str | None", default = "None"}
+analyzing_duration = {type = "float | None", default = "None"}
 looked_up = {type = "tuple[VideoAlbumTrack, ...]", default = "()"}
 failed_lookups = {type = "tuple[Similar, ...]", default = "()"}
 settled = {type = "bool", default = "False"}
+counted = {type = "str | None", default = "None"}
 
 [type.VideoAlbumTrack]
 ref = {type = "str"}

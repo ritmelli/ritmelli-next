@@ -18,6 +18,7 @@ class Resolve(Effect):
 class Resolved(Event):
     of: Resolve
     stream: str
+    id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,7 @@ class SimilarFailed(Event):
 class FindAlbumTrack(Effect):
     hit: Hit
     kind: str | None
+    tag: str = ""
 
 
 @dataclass(frozen=True)

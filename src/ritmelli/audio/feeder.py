@@ -125,6 +125,15 @@ class Kept(NamedTuple):
     blocks: Sequence[NDArray[np.float32]]
     ended: bool
     lufs: float | None
+    bent: tuple[int, Sequence[float]] | None = None
+
+
+def relabel(
+    bent: tuple[int, Sequence[float]] | None, first: int, seconds: Sequence[float]
+) -> tuple[int, list[float]]:
+    start = first if bent is None else min(bent[0], first)
+    earlier = () if bent is None else bent[1][: first - start]
+    return start, [*earlier, *seconds]
 
 
 class Measuring:
@@ -221,7 +230,8 @@ class Feeder:
             return None
         first, blocks = kept
         feed, lufs = reading.feed, reading.measuring.lufs
-        return Kept(feed.generation, feed.seconds, first, [*blocks], ended, lufs)
+        bent = reading.bent
+        return Kept(feed.generation, feed.seconds, first, [*blocks], ended, lufs, bent)
 
     def forget(self) -> None:
         self._keeping = None
@@ -249,18 +259,15 @@ class Feeder:
             reading = self._reading
             if reading is None or reading.feed.generation != generation:
                 return False
-            waiting = reading.waiting
+            ended, waiting = reading.ended, reading.waiting
             stays = first - (reading.count - len(waiting))
-            if not reading.ended or stays < 0:
+            if not ended or stays < 0:
                 return False
             while len(waiting) > stays:
                 waiting.pop()
             waiting.extend(blocks)
-            bent = reading.bent
-            start = first if bent is None else min(bent[0], first)
-            earlier = () if bent is None else bent[1][: first - start]
             reading.count = first + len(blocks)
-            reading.bent = (start, [*earlier, *seconds])
+            reading.bent = relabel(reading.bent, first, seconds)
             if reading.kept is not None:
                 reading.kept[1][first - reading.kept[0] :] = blocks
             return True

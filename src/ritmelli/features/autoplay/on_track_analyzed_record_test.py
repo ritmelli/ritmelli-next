@@ -17,8 +17,9 @@ def test_after_the_deck_the_last_chosen_record_goes_to_the_library() -> None:
     queue = QueueState(items=(Entry("q0", "shelf:r1", "Mine", 200.0), SIMILAR))
     deck = PlaybackState(Track(VIDEO, "Deck", 240.0), "playing")
     shelf = State().put(deck).put(queue).put(LibraryState(shelf=(MINE,)))
-    start = shelf.put(AutoplayState(analyzing=VIDEO))
-    after = shelf.put(AutoplayState(analyzed=(VideoTempo(VIDEO, Tempo(118.0, 120.0)),)))
+    measured = (VideoTempo(VIDEO, Tempo(118.0, 120.0)),)
+    start = shelf.put(AutoplayState(analyzing=VIDEO, settled=True))
+    after = shelf.put(AutoplayState(analyzed=measured, settled=True))
     analyze = AnalyzeTrack(VIDEO, "https://a.example/d", 240.0, lane=LANE)
     answer = TrackAnalyzed(analyze, None, 118.0, 120.0)
     assert track_analyzed(start, answer) == Outcome(

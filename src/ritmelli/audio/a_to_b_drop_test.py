@@ -91,9 +91,10 @@ def test_a_prepare_asked_again_after_a_drop_plans_on_the_same_kept_end_of_a(
         splice: Splice,
         gen: int,
         now: Callable[[], float],
+        bend: Callable[..., bool],
     ) -> Planned | Plan:
         ends.append((out.first, len(out.blocks), now() >= 61.0))
-        return plan(out, out_db, into, in_db, splice, gen, now)
+        return plan(out, out_db, into, in_db, splice, gen, now, bend)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", kept_end)
     a = Tape(music(*[0.25] * 400), None)

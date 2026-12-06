@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import pytest
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.on_analysis_failed import analysis_failed
 from ritmelli.features.library.on_waited import waited
 from ritmelli.features.library.state import LibraryState, Record
@@ -78,4 +79,4 @@ def test_each_failure_comes_back_ten_minutes_after_it_and_is_asked_on_the_deck(
     later = second.state.put(PlaybackState(Track(deck, "One"), "playing")).put(library)
     back = waited(later, Waited(AGAIN, "2026-01-01T00:10:00+00:00"))
     freed = replace(library, analyzed=("r2",), analyzing=analyzing)
-    assert back == Outcome(later.put(freed), effects=asked)
+    assert back == Outcome(later.put(freed), effects=asked, events=(TempoAsked(),))

@@ -17,9 +17,11 @@
 @media (min-width: 900px) {
   .desk {
     /* the turntable column is as wide as the lid of its art can be in the height that the top, the strip under the
-       lid and the gaps leave; the strip holds the line of the tempo under the title, 4 px under it and as high as its
-       text, .875rem at the line height of 1.45 */
-    --rest: calc(364px + 6.75dvh + .875rem * 1.45);
+       lid and the gaps leave; the strip holds the glass of the title, 88 px for its three lines. That width holds the
+       side padding of the deck, so the lid of each deck takes it off the same height, as --lid-side: at the floor of
+       344 px the lid then leaves the visor the room for its cabinet */
+    --rest: calc(405px + 6.75dvh);
+    --lid-side: 56px;
     --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
     height: 100dvh; position: relative;
     grid-template-columns: var(--deck-w) minmax(0, 1fr);
@@ -81,6 +83,20 @@
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
 }
 
+/* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the desk
+   tighten, as the one-deck desk of v0.7.0 did under 700 px, and further than its 12 and 14 px, as its two-deck desk
+   scaled the whole stage down there, and the turntable column keeps no room for the cabinet. There --rest is the
+   height of the top, of the strip under the lid, of the visor and of the gaps, and about 10 px to spare, so each
+   turntable keeps its art down to 553 px. On the two-deck desk the line of readouts hangs 22 px under the visor, into
+   that spare and the padding: there --rest is 14 px more, so the line keeps about 10 px to spare and the turntables
+   keep their art down to 567 px. */
+@media (min-width: 900px) and (max-height: 699.98px) {
+  .desk { --rest: 408px; --lid-side: 0px; padding-block: 8px; row-gap: 10px; }
+}
+@media (min-width: 1400px) and (min-aspect-ratio: 20/19) and (max-height: 699.98px) {
+  .desk { --rest: 422px; }
+}
+
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk
    of v0.7.0: the turntable column takes two decks and the visor runs under both. The deck on air moves to the other
    side at each handover, while the next deck has data-left. Elsewhere the next deck is hidden.
@@ -89,11 +105,11 @@
    title fits, and their two gaps. The decks give up the width it lacks, with the 12 px gap of that desk between the
    columns. Where the height sets their width, they also give up the 22 px of height that the line of readouts under
    the visor takes here (ui/src/pieces/visor/piece.css), so the cabinet of the visor still fits under them and each
-   lid still fills its deck. Where the floor of 344 px keeps them wider, each lid gives up at least that height in their
-   place, up to 67 px of it at 656 px high: it takes the width it would have if the height set the decks, while that is
-   200 px or more, the narrowest lid a deck draws. Under that, the lid reads the --rest of the desk, as before.
+   lid still fills its deck. Where the floor of 344 px keeps them wider, each lid takes the width it would have if the
+   height set the decks, while that is 200 px or more, so the cabinet still fits under them. Under that, the lid reads
+   the --rest of the desk, as before.
    That line shows the countdown to the transition, as on that desk, so the plate of the automatic on the mixer keeps
-   its lamp and its label, and its title keeps the time. */
+   its lamp and its label, and its title keeps the time. Each deck shows its side, A on the left and B on the right. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
   .desk {
     --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest) - 22px) * 1.25), 1100px);
@@ -108,6 +124,7 @@
   .desk #deck { grid-area: deck; }
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
+  .desk :is(#deck, #next_deck) .side { display: grid; }
   .desk #mix .countdown { display: none; }
   .desk :is(#deck, #next_deck)::before {
     max-width: max((100dvh - var(--rest) - 22px) * 1.25 - 56px, (256px - (100dvh - var(--rest) - 22px) * 1.25) * 1000);
