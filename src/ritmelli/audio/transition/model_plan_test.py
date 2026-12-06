@@ -7,8 +7,9 @@ from numpy.typing import NDArray
 from ritmelli.audio.beat.downbeat import Downbeat, Times
 from ritmelli.audio.beat.downbeat_test import Echo
 from ritmelli.audio.core.splice import Splice
+from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
-from ritmelli.audio.transition.beat_plan_test import NEXT, decoded, tone
+from ritmelli.audio.transition.beat_plan_test import NEXT, SECO, decoded, tone
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.fade_plan_test import faded
 from ritmelli.audio.transition.planner import Planned, plan
@@ -32,16 +33,25 @@ FADED = decoded(faded(tone(48.0, 0.1), 30.5, 1.5))
 DROP = 3048
 
 
-def test_the_model_gives_the_grid_and_the_beat_where_the_onsets_give_none() -> None:
+@pytest.mark.parametrize(
+    ("out", "into", "grids"),
+    [
+        (HUM, NEXT, (100, 0.342, 103, 0.064)),
+        (SECO, decoded(tone(40.0, 0.1)), (100, 0.46, 100, 0.062)),
+    ],
+)
+def test_the_model_gives_the_grid_and_the_beat_where_the_onsets_give_none(
+    out: Kept, into: Kept, grids: tuple[float, ...]
+) -> None:
     planned = plan(
-        HUM, 0.0, NEXT, 0.0, Splice(3600), GENERATION, downbeat=Beats(0.6, 0.1)
+        out, 0.0, into, 0.0, Splice(3600), GENERATION, downbeat=Beats(0.6, 0.1)
     )
     assert isinstance(planned, Planned)
     p = planned.plan
     assert p.grid_out and p.grid_in
     going, coming = p.grid_out, p.grid_in
     found = (going.bpm, going.phase % going.period, coming.bpm, coming.phase)
-    assert found == pytest.approx((100, 0.342, 103, 0.064), abs=0.01)
+    assert found == pytest.approx(grids, abs=0.01)
 
 
 @pytest.mark.parametrize(("blocks", "reason"), [(1200, None), (1199, "unsteady_end")])
