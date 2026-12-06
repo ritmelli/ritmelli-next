@@ -2,7 +2,7 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
-from ritmelli.features.autoplay.ops.next_hour import next_hour
+from ritmelli.features.autoplay.ops.next_hour import next_hour, places
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
@@ -10,6 +10,7 @@ from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
+from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
@@ -88,14 +89,15 @@ def _ordered(state: State, hour: bool, /) -> State:
     return filled.put(replace(left, built_order=order))
 
 
-def order_by_tempo(state: State, /) -> State:
-    return _ordered(state, False)
-
-
-def order_with_next_hour(state: State, /) -> Outcome[Result]:
-    autoplay = state[AutoplayState]
+def order_by_tempo(state: State, /) -> Outcome[Result]:
+    autoplay, items = state[AutoplayState], state[QueueState].items
+    place = places(state)
+    mine = {place.get(video_of(state, each.ref)) for each in items if not each.similar}
+    found = tuple(each for at, each in enumerate(autoplay.found) if at not in mine)
+    if found != autoplay.found:
+        state = state.put(replace(autoplay, found=found))
     ordered = _ordered(state, autoplay.on)
-    queued = {each.ref for each in state[QueueState].items}
+    queued = {each.ref for each in items}
     came = {each.ref for each in ordered[QueueState].items} - queued
     known = {each.ref for each in autoplay.looked_up}
     failed = {each.hit.ref for each in autoplay.failed_lookups}

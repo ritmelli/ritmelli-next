@@ -33,3 +33,9 @@ file = "src/ritmelli/features/autoplay/ops/next_hour.py"
 function = "next_hour"
 change = "1 -> 2"
 why = "It is the -1 that puts an entry with no place in the list before every place, which starts at 0: -2 does the same."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
+function = "order_by_tempo"
+change = "found != autoplay.found -> True"
+why = "The Keeper starts from the default of every slice, so the state of the app always holds the autoplay slice, and a list equal to the one there puts an equal slice: the state does not change. Only a test state built with no autoplay slice sees the put; those tests sit in the queue, the library, the request and the transition, and 22 of them fail with it."
