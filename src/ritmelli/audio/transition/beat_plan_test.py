@@ -91,7 +91,8 @@ def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() 
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
     assert shape == (True, 1.0, 0.0, 0.0, 0.0, 601 / RATE, None)
     audio, _ = played(splice)
-    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0]) / RATE
+    own = np.flatnonzero(np.concatenate(into.blocks)[:, 0])[0]
+    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0] - own) / RATE
     assert begins == pytest.approx(p.at, abs=1 / RATE)
     assert p.at == pytest.approx(35.9, abs=0.05)
 
