@@ -49,7 +49,7 @@
 }
 #deck:not(.desk *) > .channel { grid-area: 2 / 1; margin-top: calc(4px - .5rem); margin-bottom: 7px; padding-bottom: 8px; }
 #deck:not(.desk *) > .time { margin-top: calc(14px - .5rem); gap: 14px; }
-#deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 #1A0B04; }
+#deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 var(--outline); }
 #deck:not(.desk *) .length { text-align: right; color: var(--ivory-2); }
 #deck:not(.desk *) .save { margin-right: -13px; }
 #deck:not(.desk *) .save.downloading { margin-right: -11px; }
