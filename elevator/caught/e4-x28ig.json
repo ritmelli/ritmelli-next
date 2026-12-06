@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "src/ritmelli/audio/a_to_b_drop_test.py", "rule": "uv run pytest", "time": "2026-12-06T22:42:37+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "6fd91ee93584f16183c59d76c243a7611c8a26998458b334e65095854e7daabf"
+  "fingerprint": "5bae339dc15f5d8193430077654c261363d4c0cdff6e703271f53af1570fe308"
 }

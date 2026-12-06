@@ -16,6 +16,7 @@
 #confirm .choices { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
 #confirm button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 7px; font-weight: 600; }
 #confirm .yes { color: #fff; background: #97301F; }
+@media (hover: hover) { #confirm .yes:hover { background: #A93A27; } }
 /* The app is off: the card of v0.7.0 over the whole page, as the offline piece shows it once the connection drops.
    It is a popover: fixed over the whole window in the top layer, out of the flow, so it never makes the page taller
    than the screen, and the scale of the two-deck desk (ui/src/layouts/desk.css) does not reach it, as v0.7.0 kept it
