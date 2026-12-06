@@ -1,11 +1,12 @@
 import re
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from ritmelli.kernel import Event
-from ritmelli.sources import run
+from ritmelli.sources import children, run
 from ritmelli.sources.effects import (
     ChannelFound,
     DownloadAudio,
@@ -69,17 +70,31 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     assert events == [DownloadFailed(effect, NOT_STARTED)]
 
 
-def test_the_channel_is_asked_of_the_child_for_10_s_and_a_failure_only_logged(
+def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_logged(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     plant_source(monkeypatch)
-    effect, events = FindChannel("planted:abcdefghijk"), list[Event]()
-    asked = plant_ask(monkeypatch, "Lumen Vale")
-    run.find_channel(effect, events.append)
-    plant_ask(monkeypatch, ChildProcessError("the planted source quit"))
-    run.find_channel(effect, events.append)
-    assert events == [ChannelFound(effect, "Lumen Vale")]
-    assert asked == [("planted", {"op": "channel", "target": "abcdefghijk"}, 10.0)]
+    videos = ("abcdefghijk", "bcdefghijkl", "cdefghijklm")
+    first, during, later = (FindChannel(f"planted:{video}") for video in videos)
+    events, handed = list[Event](), list[FindChannel]()
+    gone = ChildProcessError("the planted source quit")
+    asked = plant_ask(monkeypatch, gone, "Tide Band", "Lumen Vale")
+    planted = children.ask
+
+    def asking(*request: Any) -> Any:
+        if not handed:
+            handed.append(during)
+            run.find_channel(during, events.append)
+        return planted(*request)
+
+    monkeypatch.setattr(children, "ask", asking)
+    run.find_channel(first, events.append)
+    run.find_channel(later, events.append)
+    assert events == [
+        ChannelFound(during, "Tide Band"),
+        ChannelFound(later, "Lumen Vale"),
+    ]
+    assert asked == [("planted", {"op": "channel", "target": v}, 10.0) for v in videos]
     assert capsys.readouterr().err == (
         "channel: couldn't look up planted:abcdefghijk: the planted source quit\n"
     )
