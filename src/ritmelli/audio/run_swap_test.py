@@ -130,7 +130,9 @@ def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -
 
 def test_a_swap_from_a_stream_aims_the_deck_at_the_file_over_a_later_guess() -> None:
     sound, posted = attached()
-    run.load_deck(load := LoadDeck("https://a", 0.0, False, None), posted.append)
+    run.load_deck(
+        load := LoadDeck("https://a", 0.0, False, None, "youtube:a"), posted.append
+    )
     run.on_event(Started(1, 0, 0.0))
     run.swap_stream(SwapStream("a.webm", None), posted.append)
     sound.asked[0][1](-14.0)
@@ -143,6 +145,7 @@ def test_a_swap_from_a_stream_aims_the_deck_at_the_file_over_a_later_guess() -> 
     aimed = [c for c in sound.calls if isinstance(c, DeckGain)]
     assert ([s for s, _ in sound.asked], aimed) == (["a.webm"], [DeckGain(0, 3.0)] * 2)
     assert posted == [*played, GainAimed(load, 3.0)] * 2
+    assert sound.remembered == {"youtube:a": -14.0}
 
 
 def test_a_swap_measures_no_record_with_a_loudness() -> None:

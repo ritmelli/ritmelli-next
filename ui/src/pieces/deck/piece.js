@@ -14,6 +14,7 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
+const PRESS_MS = 90;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
@@ -71,6 +72,7 @@ export function mount(root, { send, mirror, t }) {
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const toggler = part("toggle");
   const next = /** @type {HTMLButtonElement} */ (part("next"));
+  const keys = part("buttons");
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
   part("channel").append(save);
@@ -82,6 +84,8 @@ export function mount(root, { send, mirror, t }) {
   let settle = 0;
   let grabbed = true;
   let dragging = false;
+  let downAt = 0;
+  let lifting = 0;
 
   function measure() {
     for (const running of line.getAnimations()) running.cancel();
@@ -114,6 +118,8 @@ export function mount(root, { send, mirror, t }) {
 
   function fill() {
     bar.style.setProperty("--f", share().toFixed(4));
+    const spoken = t("deck.time_of", { elapsed: clock(bar.valueAsNumber), length: clock(Number(bar.max)) });
+    if (bar.getAttribute("aria-valuetext") !== spoken) bar.setAttribute("aria-valuetext", spoken);
   }
 
   function tick() {
@@ -170,6 +176,14 @@ export function mount(root, { send, mirror, t }) {
     send(mirror.state.playback?.on_top.length ? "pause" : "toggle", {}).then(told);
   }
 
+  /** @param {boolean} now */
+  function lift(now) {
+    clearTimeout(lifting);
+    const up = () => keys.querySelector(".down")?.classList.remove("down");
+    if (now) up();
+    else lifting = setTimeout(up, PRESS_MS - (performance.now() - downAt));
+  }
+
   /** @param {number} x */
   function near(x) {
     const box = bar.getBoundingClientRect();
@@ -191,6 +205,19 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
+  keys.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    lift(true);
+    const key = event.target instanceof Element ? event.target.closest("button:not(.toggle)") : null;
+    key?.classList.add("down");
+    downAt = performance.now();
+  });
+  keys.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") lift(false);
+  });
+  keys.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "touch") lift(true);
+  });
   save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);

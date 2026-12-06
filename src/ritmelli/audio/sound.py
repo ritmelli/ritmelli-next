@@ -171,7 +171,7 @@ class Sound:
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._holding = Lock()
-        measures: dict[str, tuple[float, bool]] = {}
+        measures = self._measures = dict[str, tuple[float, bool]]()
         self._feeders = [
             Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures)
             for deck in decks
@@ -295,6 +295,9 @@ class Sound:
             self.send(CancelTransition(armed.token))
         elif self._next is not None:
             self.halt(self._next)
+
+    def remember(self, key: str, lufs: float) -> None:
+        self._measures[key] = (lufs, True)
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
@@ -472,9 +475,9 @@ class Sound:
         now, lap, headroom = self._levels.now, self._lap, self._headroom
         heard = (now["track"], now["mic"], now["out"])
         ring = (lap.ring, lap.readers, headroom.min_ms, headroom.dry_outs)
-        self._meter = Meter(
-            self._mixer.frame, self._mixer.seconds, *heard, *ring, self.laps.max_ms
-        )
+        mixer = self._mixer
+        timed = (mixer.frame, mixer.seconds, mixer.aired, mixer.out_seconds)
+        self._meter = Meter(*timed, *heard, *ring, self.laps.max_ms)
 
     def _pump(self) -> None:
         while not self._stopped.wait(1 / PUMP_HZ):
