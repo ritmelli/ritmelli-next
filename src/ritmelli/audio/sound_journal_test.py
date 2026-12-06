@@ -51,6 +51,8 @@ def test_after_a_plan_its_line_reaches_the_file_of_the_day(
         "file_end": 64.0,
         "portrait": [-12.0] * 40,
         "ahead": answer.plan.at - held.seconds,
+        "volume_at": pytest.approx(63.75),
+        "volume_ahead": pytest.approx(63.75 - held.seconds),
     }
 
 

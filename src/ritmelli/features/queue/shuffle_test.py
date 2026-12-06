@@ -20,7 +20,7 @@ def test_the_example_shuffles_the_entries_of_a_person_and_the_seed_moves() -> No
             QueueState(
                 items=(Q2, Q3, Q1, S5, S6),
                 shuffle=True,
-                built_order=("q1", "q5", "q2", "q3", "q6"),
+                built_order=("q1", "q2", "q3", "q5", "q6"),
                 seed=6083784362008662038,
             )
         ),

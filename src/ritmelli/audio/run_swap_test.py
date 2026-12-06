@@ -18,7 +18,9 @@ from ritmelli.audio.effects import (
     DeckStarted,
     GainAimed,
     LoadDeck,
+    LoudnessMeasured,
     SeekDeck,
+    StopDeck,
     SwapStream,
 )
 from ritmelli.audio.feeder import Feed, Feeder
@@ -26,7 +28,16 @@ from ritmelli.audio.feeder_keep_test import Polls
 from ritmelli.audio.feeder_swap_test import Clicks, full
 from ritmelli.audio.feeder_test import Tape, feeding, music
 from ritmelli.audio.lap_test import no_dll
-from ritmelli.audio.messages import AudioCommand, AudioEvent, Jump, Load, Released
+from ritmelli.audio.messages import (
+    AudioCommand,
+    AudioEvent,
+    DeckGain,
+    Jump,
+    Load,
+    Measured,
+    Released,
+    Started,
+)
 from ritmelli.audio.run_test import Recorded, attached
 from ritmelli.audio.run_test import detached as detached
 from ritmelli.audio.sound import Sound
@@ -109,12 +120,37 @@ def test_a_swap_names_its_last_second_and_the_next_seek_opens_the_new_stream() -
     run.swap_stream(SwapStream("b.webm", None), posted.append)
     run.seek_deck(SeekDeck(30.0), posted.append)
     assert sound.calls[3:] == [
-        (Feed(1, "a.webm", 0.0, True, False), 98.0),
-        (Feed(1, "b.webm", 0.0, True, False), math.inf),
-        Feed(2, "b.webm", 30.0, True, False),
+        (Feed(1, "a.webm", 0.0, False, False), 98.0),
+        (Feed(1, "b.webm", 0.0, False, False), math.inf),
+        Feed(2, "b.webm", 30.0, False, False),
         Jump(token=2, deck=0, generation=2, seconds=30.0),
     ]
     assert (sound.decks, posted) == ([0, 0, 0, 0], [])
+
+
+def test_a_swap_from_a_stream_aims_the_deck_at_the_file_over_a_later_guess() -> None:
+    sound, posted = attached()
+    run.load_deck(load := LoadDeck("https://a", 0.0, False, None), posted.append)
+    run.on_event(Started(1, 0, 0.0))
+    run.swap_stream(SwapStream("a.webm", None), posted.append)
+    sound.asked[0][1](-14.0)
+    run.stop_deck(StopDeck(), posted.append)
+    run.load_deck(load, posted.append)
+    run.on_event(Started(3, 0, 0.0))
+    run.swap_stream(SwapStream("a.webm", None), posted.append)
+    run.on_event(Measured(3, -40.0, False))
+    played = [DeckStarted(load, 0, 0.0), LoudnessMeasured(load, -14.0)]
+    aimed = [c for c in sound.calls if isinstance(c, DeckGain)]
+    assert ([s for s, _ in sound.asked], aimed) == (["a.webm"], [DeckGain(0, 3.0)] * 3)
+    assert posted == [*played, GainAimed(load, 3.0)] * 2
+
+
+def test_a_swap_measures_no_record_with_a_loudness() -> None:
+    sound, posted = attached()
+    run.load_deck(LoadDeck("https://a", 0.0, False, -12.0), posted.append)
+    run.swap_stream(SwapStream("a.webm", None), posted.append)
+    assert sound.calls[-1] == (Feed(1, "a.webm", 0.0, False, False), math.inf)
+    assert (sound.asked, posted) == ([], [])
 
 
 def test_after_a_swap_the_deck_lets_go_of_the_stream_and_holds_the_file() -> None:

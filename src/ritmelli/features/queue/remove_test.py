@@ -7,12 +7,12 @@ from ritmelli.testing import run
 
 ONE = Entry("q1", "mock:one", "One")
 TWO = Entry("q2", "mock:two", "Two", similar=True)
-QUEUE = QueueState(items=(ONE, TWO), built_order=("q1", "q2"))
+QUEUE = QueueState(items=(ONE, TWO), shuffle=True, built_order=("q1", "q2"))
 START = State().put(QUEUE).put(AutoplayState())
 
 
 def test_a_similar_entry_leaves_the_queue_and_the_built_order_and_stays_out() -> None:
-    left = QueueState(items=(ONE,), built_order=("q1",))
+    left = QueueState(items=(ONE,), shuffle=True, built_order=("q1",))
     refused = AutoplayState(refused=("mock:two",))
     assert run(START, Remove("q2")) == Outcome(
         START.put(left).put(refused), events=(SimilarAsked(),)
@@ -20,7 +20,7 @@ def test_a_similar_entry_leaves_the_queue_and_the_built_order_and_stays_out() ->
 
 
 def test_a_common_entry_leaves_and_is_not_refused() -> None:
-    left = QueueState(items=(TWO,), built_order=("q2",))
+    left = QueueState(items=(TWO,), shuffle=True, built_order=("q2",))
     assert run(START, Remove("q1")) == Outcome(START.put(left), events=(NextChanged(),))
 
 
