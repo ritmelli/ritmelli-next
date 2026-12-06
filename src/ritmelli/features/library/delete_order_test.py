@@ -1,9 +1,10 @@
-from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.add_similar import add_similar
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Hit, Similar
@@ -41,11 +42,11 @@ def test_a_deleted_record_before_the_similar_entries_orders_them_again() -> None
 
 def test_the_radio_brings_the_video_of_a_deleted_record_with_its_tempo() -> None:
     deck = VideoTempo(DECK.ref, Tempo(100.0, 100.0))
+    start = SHELF.put(AutoplayState(analyzed=(deck, BELOW)))
     radio = tuple(
         Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in (BELOW.ref, VIDEO)
     )
-    start = SHELF.put(AutoplayState(found=radio, analyzed=(deck, BELOW)))
-    found = order_with_next_hour(run(start, Delete("r2")).state).state
+    found = order_by_tempo(add_similar(run(start, Delete("r2")).state, radio))
     assert [each.ref for each in found[QueueState].items] == [VIDEO, BELOW.ref]
     assert unmeasured(found) == {}
 
