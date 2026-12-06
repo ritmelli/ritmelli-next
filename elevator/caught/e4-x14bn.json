@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "", "rule": "uv run python tools/proof/prove.py", "time": "2026-12-06T01:43:19+00:00", "tool": "python tools/proof/prove.py"},
+    {"file": "src/ritmelli/features/library/delete_list_test.py", "rule": "reportPrivateUsage", "time": "2026-12-06T12:18:38+00:00", "tool": "pyright"}
+  ],
+  "fingerprint": "1da8526e9ecf0be0eeed391a7ff16a54511735101c42060c9f8d1d06a9bf5797"
+}

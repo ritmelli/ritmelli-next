@@ -77,7 +77,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - manifesto das vozes = voice manifest (the releases of ritmelli-voices this version uses, with the name, size and sha256 of each file)
 - marca = mark (a second of the track on air; the sound tells the feature that asked when the deck passes it)
 - medida do tom = pitch measure (the first run of the voice changer: the voice track stays silent while it hears 8 s of speech and finds the speaker pitch)
-- medidor = meter (the levels and the health of the ring, as a last value that is not state)
+- medidor = meter (the frame of the sound, the second of the deck at that frame, the frame its track came on air at, the second the outgoing track was at in the last handover, the levels and the health of the ring, as a last value that is not state)
 - mesa = desk (the layout of the pc)
 - modo real = run mode (the --run: the app as it opens on the PC of a person, on port 8799 and the home network, with its window)
 - montagem de teste = test build (a setup built from main for the crossing, never published)

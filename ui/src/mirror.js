@@ -11,7 +11,10 @@
  * - mirror.online: false once the app has been out of reach for 2.5 s with the page in view.
  * - mirror.subscribe(fn): fn runs after each change of any of these.
  * - mirror.meter: the last meter of the sound, or null before the first one and with no sound, as in --mock. It is not
- *   state: frame is the frame of the sound it was read at, and seconds the second of the deck at that frame.
+ *   state: frame is the frame of the sound it was read at, and seconds the second of the deck at that frame. aired is
+ *   the frame its track came on air at, the frame of the anchor of a start or a handover: past the frame of the anchor
+ *   in the state, the meter reads a track the state does not show yet. out_seconds is the second the outgoing track
+ *   was at in the last handover.
  * - mirror.hear(fn): fn runs after each new meter, and subscribe does not.
  *
  * Draw once in mount, then again in fn. Read the mirror and never write it: each field is frozen, so a write throws,
@@ -29,7 +32,10 @@
 
 /** @import { Commands, State } from "./contract.js" */
 /** @typedef {"pc" | "phone" | "public"} Role */
-/** @typedef {{frame: number, seconds: number, track: number, mic: number, out: number, readers: number}} Meter */
+/**
+ * @typedef {{frame: number, seconds: number, aired: number, out_seconds: number, track: number, mic: number,
+ *   out: number, readers: number}} Meter
+ */
 
 const RETRY_MS = [1000, 2000, 4000, 8000];
 const OFFLINE_AFTER_MS = 2500;

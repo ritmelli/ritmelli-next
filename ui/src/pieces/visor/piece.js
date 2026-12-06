@@ -1,7 +1,7 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb, scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
-import { untilCross } from "../deck/air.js";
+import { deckSecond, untilCross } from "../deck/air.js";
 import { bpmText, tempoOf } from "../tempo.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
@@ -29,7 +29,7 @@ const SLOWEST = 0.9;
 const HALVINGS = 40;
 const STILL_S = 0.015;
 const LEAP_S = 0.25;
-const LEAP_WAIT_MS = 250;
+const OTHER_WAIT_MS = 250;
 const NUDGE = 0.1;
 const NUDGE_S = 1;
 /** @type {Color} */
@@ -245,7 +245,10 @@ export function mount(root, { send, mirror, t }) {
   let reread = false;
   let nudge = 0;
   /** @type {number | null} */
-  let farSince = null;
+  let otherSince = null;
+  let read = mirror.meter;
+  let heardAt = 0;
+  let lastAired = -1;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
@@ -257,9 +260,9 @@ export function mount(root, { send, mirror, t }) {
   /** @param {number} seconds */
   const within = (seconds) => Math.min(Math.max(seconds, 0), length());
 
-  function position() {
+  function position(moment = performance.now()) {
     const [from, at] = jumped ?? [base, since];
-    const elapsed = running ? (performance.now() - at) / 1000 : 0;
+    const elapsed = running ? (moment - at) / 1000 : 0;
     const run = elapsed + nudge * Math.min(elapsed, NUDGE_S);
     const done = mirror.state.transition?.done;
     const u = done ? behind(done, from - done.start) : 0;
@@ -479,6 +482,10 @@ export function mount(root, { send, mirror, t }) {
 
   function tick() {
     drawing = 0;
+    if (mirror.meter !== read || otherSince !== null) {
+      read = mirror.meter;
+      followMeter();
+    }
     render();
     if (running && stalled && wave && wave.count * STEP_S - position() < NEAR_S) {
       stalled = false;
@@ -530,7 +537,7 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {number} seconds */
   function jump(seconds) {
-    [jumped, nudge, farSince] = [[seconds, performance.now()], 0, null];
+    [jumped, nudge, otherSince] = [[seconds, performance.now()], 0, null];
     wake();
     send("seek", { seconds }).then((reply) => {
       if (reply.ok) return;
@@ -550,7 +557,7 @@ export function mount(root, { send, mirror, t }) {
     if (anchored !== mark) {
       if (mark && !turned) [bentBy, reread] = [null, true];
       [mark, base, since, jumped, toggled] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null, false];
-      [nudge, farSince] = [0, null];
+      [nudge, otherSince] = [0, null];
     } else if (go !== running || repeat !== looping) {
       [base, since, jumped, toggled, nudge] = [position(), performance.now(), null, turned, 0];
     }
@@ -582,14 +589,17 @@ export function mount(root, { send, mirror, t }) {
 
   function followMeter() {
     const heard = mirror.meter;
-    if (!running || jumped || !heard || heard.frame < (mirror.state.playback?.anchor?.frame ?? 0)) return;
-    const now = position();
+    const frame = mirror.state.playback?.anchor?.frame ?? 0;
+    if (!running || jumped || !heard || heard.frame < frame) return;
+    if (heard.aired > frame && otherSince === null) {
+      [otherSince, base, since, nudge] = [performance.now(), deckSecond(mirror), heardAt, 0];
+    }
+    if (otherSince !== null && performance.now() - otherSince < OTHER_WAIT_MS) return;
+    const now = position(heardAt);
     const gap = heard.seconds - now;
-    const near = Math.abs(gap) < LEAP_S;
-    farSince = near ? null : (farSince ?? performance.now());
-    if (farSince !== null && performance.now() - farSince < LEAP_WAIT_MS) return;
+    const near = Math.abs(gap) < LEAP_S && heard.aired === lastAired;
     const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
-    [base, since, nudge] = [near ? now : heard.seconds, performance.now(), pull];
+    [base, since, nudge, lastAired] = [near ? now : heard.seconds, heardAt, pull, heard.aired];
   }
 
   /** @param {PointerEvent} event */
@@ -620,7 +630,9 @@ export function mount(root, { send, mirror, t }) {
   root.addEventListener("pointerup", drop);
   root.addEventListener("pointercancel", drop);
   mirror.subscribe(sync);
-  mirror.hear(followMeter);
+  mirror.hear(() => {
+    heardAt = performance.now();
+  });
   sync();
   dress(root, mirror);
 }

@@ -15,3 +15,21 @@ file = "src/ritmelli/features/autoplay/ops/order_by_tempo.py"
 function = "_cost"
 change = "1.0 - rise <= REACH -> 1.0 - rise < REACH"
 why = "A rise is a whole number of 2**-50 under 1, so 1.0 less it is one too, and REACH is not one: no rise lands on it."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/measured.py"
+function = "measured"
+change = "autoplay.analyzing or video -> autoplay.analyzing"
+why = "A measure ends only in the answer to the newest effect of the lane autoplay.tempo, sent after ask_tempo set analyzing to the ref it measures, and nothing clears analyzing before that answer: look_again waits for it. The video only makes the type a str."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/measured_and_ordered.py"
+function = "measured_and_ordered"
+change = "state[AutoplayState].analyzing or video -> state[AutoplayState].analyzing"
+why = "Its callers run only while analyzing holds the ref in flight: resolved checks it is the ref it resolved, and a TrackAnalyzed answers the newest effect of the lane autoplay.tempo, as for measured above. The video only makes the type a str."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/next_hour.py"
+function = "next_hour"
+change = "1 -> 2"
+why = "It is the -1 that puts an entry with no place in the list before every place, which starts at 0: -2 does the same."

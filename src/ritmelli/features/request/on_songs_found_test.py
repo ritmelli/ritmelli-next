@@ -16,7 +16,8 @@ def sung(start: State, hits: tuple[Hit, ...], tag: str) -> Outcome[Requested]:
 
 
 def plays(start: State, hit: Hit) -> Outcome[Requested]:
-    track = Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
+    video = hit.ref.removeprefix("youtube:")
+    track = Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, video=video)
     played = Requested("playing_now", hit.title, None)
     return Outcome(start, events=(DeckAsked(track, 0.0, False),), result=played)
 

@@ -14,6 +14,7 @@ from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
 from ritmelli.features.queue.ops.take import take
 from ritmelli.features.queue.ops.too_long import too_long
+from ritmelli.features.queue.ops.track_video import track_video
 from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import DeckAsked, Entry, QueueState
 from ritmelli.kernel import Constant, Outcome, Rejected, Result, State, on
@@ -77,8 +78,10 @@ def _chosen(
 def _picked(state: State, hit: Hit, /) -> Track:
     record = shelved(state, hit.ref.removeprefix("youtube:"))
     if record is None:
-        tempo = tempo_of(state, hit.ref)
-        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, tempo)
+        tempo, video = tempo_of(state, hit.ref), track_video(state, hit.ref)
+        return Track(
+            hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, tempo, video
+        )
     return record_track(state, record)
 
 

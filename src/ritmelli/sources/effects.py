@@ -12,6 +12,8 @@ from ritmelli.kernel import Effect, Event
 @dataclass(frozen=True)
 class Resolve(Effect):
     ref: str
+    attempt: int = 1
+    until: float | None = None
 
 
 @dataclass(frozen=True)
@@ -20,12 +22,27 @@ class Resolved(Event):
     stream: str
     id: str | None = None
     duration: float | None = None
+    title: str | None = None
+    channel: str | None = None
+    thumb: str | None = None
 
 
 @dataclass(frozen=True)
 class ResolveFailed(Event):
     of: Resolve
     reason: str
+    again: Resolve | None = None
+
+
+@dataclass(frozen=True)
+class FindChannel(Effect):
+    ref: str
+
+
+@dataclass(frozen=True)
+class ChannelFound(Event):
+    of: FindChannel
+    channel: str | None
 
 
 @dataclass(frozen=True)

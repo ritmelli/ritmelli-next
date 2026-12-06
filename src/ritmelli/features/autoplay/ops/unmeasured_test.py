@@ -1,11 +1,14 @@
 from dataclasses import replace
 
+import pytest
+
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
+from ritmelli.sources.effects import Hit, Similar
 
 RECORD = Record("r1", "One", 200.0, "onshelf0001", None, None, "2026-01-01")
 
@@ -66,3 +69,30 @@ def test_the_deck_record_then_the_last_chosen_record_then_a_similar_one() -> Non
     state = State().put(library).put(deck).put(queue)
     found = ["shelf:r1", "shelf:r2", "youtube:onshelf0003"]
     assert list(unmeasured(state)) == found
+
+
+@pytest.mark.parametrize(
+    ("ref", "found"),
+    [
+        ("youtube:https://a.example/deck", ["youtube:https://a.example/deck"]),
+        ("shelf:gone", []),
+    ],
+)
+def test_a_link_on_the_deck_is_measured_and_one_in_the_queue_is_not(
+    ref: str, found: list[str]
+) -> None:
+    deck = PlaybackState(Track(ref, "Deck", 240.0), "playing")
+    queue = QueueState(
+        items=(Entry("q1", "youtube:https://a.example/b", "One", 150.0),)
+    )
+    assert list(unmeasured(State().put(deck).put(queue))) == found
+
+
+def test_the_next_hour_of_the_list_and_at_least_five_none_past_them() -> None:
+    found = tuple(
+        Similar(Hit(f"youtube:{n:0>11}", str(n), 1200.0, None, None), "song")
+        for n in range(8)
+    )
+    items = (similar("q0", found[0].hit.ref, 1200.0),)
+    state = State().put(QueueState(items=items)).put(AutoplayState(found=found))
+    assert list(unmeasured(state)) == [each.hit.ref for each in found[:5]]

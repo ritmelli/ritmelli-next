@@ -1,0 +1,57 @@
+import re
+import unicodedata
+from collections.abc import Iterable
+from dataclasses import replace
+
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.kernel import State
+
+CREDITS_FROM = frozenset({"ft", "feat", "featuring", "prod"})
+NOT_THE_SONG = frozenset(
+    (
+        "official oficial video videoclipe music musica audio lyrics lyric letra clipe clip"
+        " hd 4k visualizer mv x e y and"
+    ).split()
+)
+
+
+def _bare(text: str, /) -> str:
+    folded = unicodedata.normalize("NFKD", text.lower())
+    return "".join(each for each in folded if not unicodedata.combining(each))
+
+
+def song(title: str, /) -> str:
+    text = re.sub(r"[(\[\u3010][^)\]\u3011]*[)\]\u3011]", " ", _bare(title))
+    words = set[str]()
+    for part in re.split(r"\s[-\u2012\u2013\u2014]\s|\|", text):
+        for word in re.findall(r"\w+", part):
+            if word in CREDITS_FROM:
+                break
+            if word not in NOT_THE_SONG:
+                words.add(word)
+    return " ".join(sorted(words)) if len(words) >= 2 else ""
+
+
+def songs(item: Entry | Track, /) -> tuple[str, ...]:
+    titles = (
+        (item.title, f"{item.channel} - {item.title}")
+        if item.channel
+        else (item.title,)
+    )
+    return tuple(key for key in map(song, titles) if key)
+
+
+def held_songs(state: State, /) -> set[str]:
+    track = state[PlaybackState].track
+    items = (*state[QueueState].items, *((track,) if track else ()))
+    heard = (key for each in items for key in songs(each))
+    return {*state[AutoplayState].left_out_songs, *heard}
+
+
+def leave_out_songs(state: State, items: Iterable[Entry | Track], /) -> State:
+    autoplay = state[AutoplayState]
+    heard = (key for each in items for key in songs(each))
+    left = tuple(dict.fromkeys((*autoplay.left_out_songs, *heard)))
+    return state.put(replace(autoplay, left_out_songs=left))
