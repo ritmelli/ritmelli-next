@@ -69,10 +69,7 @@ def _climb(
     return chosen
 
 
-def order_by_tempo(state: State, /) -> Outcome[Result]:
-    autoplay = state[AutoplayState]
-    if not autoplay.on:
-        return Outcome(state)
+def _ordered(state: State, hour: bool, /) -> State:
     queue, track = state[QueueState], state[PlaybackState].track
     items, start = queue.items, len(queue.items)
     first = items[0].qid if items else None
@@ -81,17 +78,28 @@ def order_by_tempo(state: State, /) -> Outcome[Result]:
         start -= 1
     deck = [track] if track is not None else []
     room = int(AT_END) - sum(each.similar for each in items[:start])
-    hour = next_hour(state, items[start:], room)
+    pool = next_hour(state, items[start:], room) if hour else [*items[start:]]
+    before = [*reversed(items[:start]), *deck]
     filled, chosen = state, list[Entry]()
-    for each in _climb(state, hour, [*reversed(items[:start]), *deck], room):
+    for each in _climb(state, pool, before, room if hour else len(pool)):
         filled, entry = (filled, each) if each.qid else numbered(filled, each)
         chosen.append(entry)
     moved = {each.qid for each in items[start:]}
     kept = tuple(qid for qid in queue.built_order if qid not in moved)
     order = (*kept, *(each.qid for each in chosen)) if queue.shuffle else ()
     left = replace(filled[QueueState], items=(*items[:start], *chosen))
-    ordered = filled.put(replace(left, built_order=order))
-    came = {each.ref for each in chosen} - {each.ref for each in items}
+    return filled.put(replace(left, built_order=order))
+
+
+def order_by_tempo(state: State, /) -> State:
+    return _ordered(state, False)
+
+
+def order_with_next_hour(state: State, /) -> Outcome[Result]:
+    autoplay = state[AutoplayState]
+    ordered = _ordered(state, autoplay.on)
+    queued = {each.ref for each in state[QueueState].items}
+    came = {each.ref for each in ordered[QueueState].items} - queued
     known = {each.ref for each in autoplay.looked_up}
     failed = {each.hit.ref for each in autoplay.failed_lookups}
     asked = tuple(

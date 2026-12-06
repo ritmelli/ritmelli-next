@@ -31,4 +31,4 @@ class Remove(Command):
         kept = state.put(replace(queue, items=items, built_order=order))
         left = order_by_tempo(refuse(kept, gone))
         asked = (SimilarAsked(),) if gone[0].similar else ()
-        return replace(left, events=(*asked, *next_changed(state, left.state)))
+        return Outcome(left, events=(*asked, *next_changed(state, left)))

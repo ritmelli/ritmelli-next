@@ -67,20 +67,18 @@ class Enqueue(Command):
         before = state
         state, entry = numbered(state, found)
         state, at = place(state, entry, self.next)
-        ordered = order_by_tempo(state)
-        state = ordered.state
+        state = order_by_tempo(state)
         asked = (DownloadAsked(entry.ref, entry.title, False),) if entry.job else ()
         idle = state[PlaybackState].status in ("idle", "ended")
         played = advance(state, qid=entry.qid) if idle else None
         if played is None:
             queued = Queued(entry.qid, at + 1, playing=False)
             events = (*asked, *next_changed(before, state))
-            return Outcome(state, ordered.effects, events, result=queued)
+            return Outcome(state, events=events, result=queued)
         state, _, resolve = played
         queued = Queued(entry.qid, at + 1, playing=True)
         events = (*asked, DeckChanged(moved=True))
-        effects = (resolve, *ordered.effects)
-        return Outcome(state, effects=effects, events=events, result=queued)
+        return Outcome(state, effects=(resolve,), events=events, result=queued)
 
     def _entry(self, state: State, /) -> Entry | Rejected:
         if self.id is not None:

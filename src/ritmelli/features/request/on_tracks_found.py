@@ -97,8 +97,7 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     placed, at = place(counted, entry, False)
     ordered = order_by_tempo(placed)
     said = Requested("queued", track.title, at + 1)
-    changed = next_changed(state, ordered.state)
-    return Outcome(ordered.state, ordered.effects, changed, result=said)
+    return Outcome(ordered, events=next_changed(state, ordered), result=said)
 
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:

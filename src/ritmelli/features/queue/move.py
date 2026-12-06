@@ -32,4 +32,4 @@ class Move(Command):
         items = [item for item in queue.items if item.qid != self.qid]
         items.insert(max(0, min(self.to, len(items))), entry)
         moved = order_by_tempo(state.put(replace(queue, items=tuple(items))))
-        return replace(moved, events=next_changed(state, moved.state))
+        return Outcome(moved, events=next_changed(state, moved))

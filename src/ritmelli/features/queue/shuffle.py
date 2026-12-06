@@ -48,4 +48,4 @@ class Shuffle(Command):
             return Outcome(state)
         turned = state.put(_shuffled(queue) if self.on else _built(queue))
         left = order_by_tempo(turned)
-        return replace(left, events=next_changed(state, left.state))
+        return Outcome(left, events=next_changed(state, left))

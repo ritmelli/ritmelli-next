@@ -12,12 +12,6 @@ played = ["mock:three"]
 
 [seed.autoplay]
 refused = ["mock:two"]
-found = [
-    {kind = "song", hit = {ref = "mock:one", title = "One", duration = 180.0, channel = "Mock", thumb = ""}},
-    {kind = "song", hit = {ref = "mock:six", title = "Six", duration = 180.0, channel = "Mock", thumb = ""}},
-    {kind = "song", hit = {ref = "mock:seven", title = "Seven", duration = 180.0, channel = "Mock", thumb = ""}},
-    {kind = "song", hit = {ref = "mock:eight", title = "Eight", duration = 180.0, channel = "Mock", thumb = ""}},
-]
 
 [[step]]
 role = "pc"

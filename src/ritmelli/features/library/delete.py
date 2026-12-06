@@ -35,8 +35,7 @@ class Delete(Command):
         if shelf == library.shelf:
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
-        ordered = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
-        left = ordered.state
+        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
@@ -46,5 +45,4 @@ class Delete(Command):
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        changed = next_changed(state, left)
-        return Outcome(left, effects=(*effects, *ordered.effects), events=changed)
+        return Outcome(left, effects=effects, events=next_changed(state, left))

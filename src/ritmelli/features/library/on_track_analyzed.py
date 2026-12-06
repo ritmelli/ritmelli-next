@@ -25,6 +25,6 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
         return ended
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
     ordered = order_by_tempo(kept)
-    changed = next_changed(state, ordered.state)
-    effects = (SaveShelf(measured), *ended.effects, *ordered.effects)
-    return replace(ordered, effects=effects, events=changed)
+    changed = next_changed(state, ordered)
+    effects = (SaveShelf(measured), *ended.effects)
+    return Outcome(ordered, effects=effects, events=changed)

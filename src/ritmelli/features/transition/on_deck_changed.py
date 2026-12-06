@@ -24,10 +24,9 @@ def deck_changed(state: State, event: DeckChanged, /) -> Outcome[Result]:
     off_air = transition.stage == "armed" and on_air is None
     left = TransitionState(done=done, armed=None if off_air else transition.armed)
     ordered = order_by_tempo(state.put(left))
-    effects = (*drop, *ordered.effects)
     mark = possible(state)
     if mark is None:
-        return Outcome(ordered.state, effects=effects)
+        return Outcome(ordered, effects=drop)
     waiting = replace(left, stage="waiting")
     marking = MarkDeck(mark, lane="transition.mark")
-    return Outcome(ordered.state.put(waiting), effects=(*effects, marking))
+    return Outcome(ordered.put(waiting), effects=(*drop, marking))

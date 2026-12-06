@@ -17,5 +17,5 @@ def similar_asked(state: State, _event: SimilarAsked, /) -> Outcome[Result]:
     stop = (StopAnalysis(lane="autoplay.tempo"),) if measuring else ()
     wait = (Wait(MEASURE_AFTER, lane="autoplay.tempo"),) if autoplay.on else ()
     left = order_by_tempo(state.put(replace(autoplay, analyzing=None)))
-    effects = (*ask_similar(state), *stop, *wait, *left.effects)
-    return replace(left, effects=effects, events=next_changed(state, left.state))
+    effects = (*ask_similar(state), *stop, *wait)
+    return Outcome(left, effects=effects, events=next_changed(state, left))

@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.left_out import left_out
+from ritmelli.features.autoplay.ops.refuse import refuse
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import AlbumTrack
@@ -16,7 +17,7 @@ def swap(state: State, video: str, track: AlbumTrack | None, /) -> State:
     items = tuple(
         swapped(each, track) if each is entry else each for each in queue.items
     )
-    return state.put(replace(queue, items=items))
+    return refuse(state.put(replace(queue, items=items)), (entry,))
 
 
 def swapped(entry: Entry, track: AlbumTrack | None, /) -> Entry:
