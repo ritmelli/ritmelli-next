@@ -67,8 +67,8 @@ en = "Connect to Ritmelli"
 pt = "Conectar ao Ritmelli"
 
 ["pairing.how_to"]
-en = "On the computer, open Ritmelli and click <b>Phone</b>. Scan the QR code shown there, or enter the 6-digit code below."
-pt = "No computador, abra o Ritmelli e clique em <b>Celular</b>. Escaneie o QR code exibido ou informe abaixo o código de 6 dígitos."
+en = "On the computer, open Ritmelli and click <b>Phone</b> at the top of the screen. Scan the QR code shown there, or enter the 6-digit code below."
+pt = "No computador, abra o Ritmelli e clique em <b>Celular</b>, no topo da tela. Escaneie o QR code exibido ou informe abaixo o código de 6 dígitos."
 
 ["pairing.code_label"]
 en = "Connection code"
