@@ -5,7 +5,6 @@ from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.queue.ops.next_changed import next_changed
-from ritmelli.features.queue.ops.retire import VIDEO_KEY
 from ritmelli.features.queue.ops.spread_tempo import spread_tempo
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.analysis.effects import TrackAnalyzed
@@ -26,8 +25,6 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     )
     if measured == shelf:
         video = f"youtube:{event.of.record}"
-        if not VIDEO_KEY.fullmatch(video):
-            return ended
         left = keep_tempo(ended.state, video, Tempo(event.start_bpm, event.end_bpm))
         effects = (*ended.effects, *left.effects)
         return Outcome(spread_tempo(left.state), effects=effects)
