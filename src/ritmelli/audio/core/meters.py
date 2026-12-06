@@ -49,6 +49,7 @@ class Headroom:
 class Meter:
     frame: int
     seconds: float
+    aired: int
     track: float
     mic: float
     out: float

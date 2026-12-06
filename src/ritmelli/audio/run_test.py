@@ -28,7 +28,7 @@ from ritmelli.audio.transition.planner import Planned
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
-NOW = Meter(480, 1.5, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
+NOW = Meter(480, 1.5, 0, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
 A = LoadDeck("a.webm", 1.5, True, None)
 B = LoadDeck("b.webm", 0.0, False, None)
 
