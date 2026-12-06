@@ -69,7 +69,7 @@ def test_the_channel_is_the_author_youtube_music_gives_or_none_if_it_gives_none(
         "cdefghijklm": ConnectionError("Failed to resolve 'music.youtube.com'"),
     }
     plant_music(monkeypatch, FakeMusic("visitor-1", {"song": songs}))
-    targets = [f"https://youtu.be/{VIDEO}", "bcdefghijkl", "cdefghijklm"]
+    targets = [VIDEO, "bcdefghijkl", "cdefghijklm"]
     channels = [asked("channel", {"target": target}) for target in targets]
     assert channels == ["Lumen Vale", None, None]
 

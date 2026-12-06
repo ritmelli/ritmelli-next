@@ -1,5 +1,7 @@
 {
   "caught": [
+    {"file": "src/ritmelli/sources/youtube/address.py", "rule": "reportArgumentType", "time": "2026-12-06T13:05:46+00:00", "tool": "pyright"},
+    {"file": "src/ritmelli/sources/youtube/address.py", "rule": "reportCallIssue", "time": "2026-12-06T13:05:46+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "2dd72aefb95f4ec4f4122ba7c2f668affe4e636bb73430ae72ac9fcbe50ac397"
+  "fingerprint": "1d3527301de6b39fa2886d64a57a4c2f8394ce6b077a6fc6c01d025fcba50544"
 }

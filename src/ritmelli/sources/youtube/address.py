@@ -51,14 +51,14 @@ def _found(info: Mapping[str, Any]) -> dict[str, str | float | None]:
         info = info["entries"][0]
     if not info.get("url"):
         raise RuntimeError("YouTube didn't give an audio address")
-    video = info.get("id")
+    video = info["id"]
     return {
         "stream": info["url"],
         "id": video,
         "duration": info.get("duration") or None,
         "title": info.get("title"),
         "channel": info.get("channel") or info.get("uploader"),
-        "thumb": ids.thumb(video) if video and ids.VIDEO_ID.match(video) else None,
+        "thumb": ids.thumb(video) if ids.VIDEO_ID.match(video) else None,
     }
 
 

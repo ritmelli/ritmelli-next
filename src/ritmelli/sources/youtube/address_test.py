@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ VIDEO = "abcdefghijk"
 OTHER = "kjihgfedcba"
 WATCH = f"https://www.youtube.com/watch?v={VIDEO}"
 STREAM = f"https://media.example/{VIDEO}"
+INFO = {"url": STREAM, "id": VIDEO}
 AUDIO = "bestaudio[protocol^=http]/bestaudio/best"
 FORBIDDEN = RuntimeError("HTTP Error 403: Forbidden")
 UNAVAILABLE = RuntimeError(f"ERROR: [youtube] {VIDEO}: Video unavailable")
@@ -60,11 +62,14 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
 def test_a_duration_of_0_is_none_and_the_uploader_names_a_missing_channel(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    def usual(info: dict[str, Any]) -> Callable[[dict[str, Any]], object]:
+        return lambda options: INFO if "extractor_args" in options else info
+
     monkeypatch.setattr(address, "breaker", int(address.TRIP))
     given = {"url": STREAM, "id": "1234567890", "duration": 0, "uploader": "Vale"}
     named = given | {"channel": "Lumen Vale"}
     other = f"https://www.youtube.com/watch?v={OTHER}"
-    plant_youtube_dl(monkeypatch, {WATCH: given, other: named})
+    plant_youtube_dl(monkeypatch, {WATCH: usual(given), other: usual(named)})
     found = {"stream": STREAM, "id": "1234567890", "duration": None, "title": None}
     assert [address.resolve(video) for video in (VIDEO, OTHER)] == [
         found | {"channel": "Vale", "thumb": None},
@@ -76,13 +81,12 @@ def test_the_usual_stream_answers_a_failed_fast_one_and_two_in_a_row_turn_it_off
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def fast_fails(options: dict[str, Any]) -> object:
-        return FORBIDDEN if "extractor_args" in options else {"url": STREAM}
+        return FORBIDDEN if "extractor_args" in options else INFO
 
     videos = [f"abcdefghij{n}" for n in range(5)]
     links = [f"https://www.youtube.com/watch?v={video}" for video in videos]
-    gives = {"url": STREAM}
     infos = dict(
-        zip(links, [fast_fails, gives, fast_fails, fast_fails, gives], strict=True)
+        zip(links, [fast_fails, INFO, fast_fails, fast_fails, INFO], strict=True)
     )
     made = plant_youtube_dl(monkeypatch, infos)
     assert [address.resolve(video)["stream"] for video in videos] == [STREAM] * 5
@@ -97,7 +101,7 @@ def test_not_a_bot_turns_the_fast_stream_off_at_once(
         return bot if "extractor_args" in options else UNAVAILABLE
 
     other = f"https://www.youtube.com/watch?v={OTHER}"
-    made = plant_youtube_dl(monkeypatch, {WATCH: not_a_bot, other: {"url": STREAM}})
+    made = plant_youtube_dl(monkeypatch, {WATCH: not_a_bot, other: INFO})
     with pytest.raises(RuntimeError, match="Video unavailable"):
         address.resolve(VIDEO)
     assert address.resolve(OTHER)["stream"] == STREAM
@@ -109,7 +113,7 @@ def test_a_video_error_on_both_streams_stops_and_keeps_the_fast_one_on(
 ) -> None:
     aged = RuntimeError("Sign in to confirm your age")
     other = f"https://www.youtube.com/watch?v={OTHER}"
-    made = plant_youtube_dl(monkeypatch, {WATCH: aged, other: {"url": STREAM}})
+    made = plant_youtube_dl(monkeypatch, {WATCH: aged, other: INFO})
     for _ in range(2):
         with pytest.raises(RuntimeError, match="confirm your age"):
             address.resolve(VIDEO)

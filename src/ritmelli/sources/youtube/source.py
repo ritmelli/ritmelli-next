@@ -20,11 +20,10 @@ def _resolve(request: Mapping[str, Any], _: Progress) -> object:
 
 
 def _channel(request: Mapping[str, Any], _: Progress) -> object:
-    video = ids.video_id(request["target"])
     from ritmelli.sources.youtube import client
 
     try:
-        song = client.music().get_song(video)
+        song = client.music().get_song(request["target"])
     except Exception:
         return None
     details: dict[str, Any] = song.get("videoDetails") or {}
