@@ -267,19 +267,19 @@ export function mount(root, { send, mirror, t }) {
     const air = {
       name: "air",
       time: track ? clock(seconds) : "-:--",
-      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, track?.ref ?? ""),
+      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(track),
     };
     const cued =
       gone && done
         ? {
             name: "next",
             time: clock(done.at + Math.max(0, u)),
-            bpm: done.grid_out?.bpm ?? tempoOf(mirror.state, gone.ref),
+            bpm: done.grid_out?.bpm ?? tempoOf(gone),
           }
         : {
             name: "next",
             time: next ? "0:00" : "-:--",
-            bpm: coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? ""),
+            bpm: coming?.grid_in?.bpm ?? tempoOf(next),
           };
     const [a, b] = root.parentElement?.querySelector("#next_deck[data-left]") ? [cued, air] : [air, cued];
     const passage = coming

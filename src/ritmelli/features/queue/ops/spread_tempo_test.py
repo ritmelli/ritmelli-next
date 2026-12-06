@@ -45,3 +45,8 @@ def test_a_measured_tempo_reaches_each_copy_of_its_video(
     spread: QueueState | PlaybackState | TransitionState,
 ) -> None:
     assert spread_tempo(KNOWN.put(copy)) == KNOWN.put(spread)
+
+
+def test_the_deck_keeps_its_tempo_once_its_record_is_deleted() -> None:
+    deck = PlaybackState(Track("shelf:r2", "Gone", tempo=Tempo(101.0, 102.0)))
+    assert spread_tempo(KNOWN.put(deck)) == KNOWN.put(deck)
