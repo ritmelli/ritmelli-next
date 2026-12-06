@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, QuickSound, Track
@@ -39,10 +40,12 @@ def test_the_deck_holds_the_file_of_its_record_and_an_empty_deck_does_not() -> N
     assert run(START, Delete("r1")) == Outcome(
         START.put(LibraryState(shelf=shelf)).put(left),
         effects=(SaveShelf(shelf), DeleteAudio("r1", in_use=True)),
+        events=(TempoAsked(),),
     )
     assert run(idle, Delete("r1")) == Outcome(
         idle.put(LibraryState(shelf=shelf)).put(left),
         effects=(SaveShelf(shelf), DeleteAudio("r1", in_use=False)),
+        events=(TempoAsked(),),
     )
 
 
@@ -53,11 +56,12 @@ def test_a_record_on_top_waits_for_the_sound_and_one_off_both_goes_at_once() -> 
     assert run(START, Delete("r2")) == Outcome(
         START.put(LibraryState(shelf=(ONE, THREE))),
         effects=(SaveShelf((ONE, THREE)), DeleteAudio("r2", in_use=True)),
+        events=(TempoAsked(),),
     )
     assert run(START, Delete("r3")) == Outcome(
         START.put(LibraryState(shelf=(ONE, TWO))).put(left),
         effects=(SaveShelf((ONE, TWO)), DeleteAudio("r3", in_use=False)),
-        events=(NextChanged(),),
+        events=(NextChanged(), TempoAsked()),
     )
 
 

@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
@@ -43,6 +44,7 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
     entry = replace(SHELVED, qid="q5", **ALBUM)
     assert run(queued, Enqueue(id="r1")) == Outcome(
         queued.put(QueueState(items=(Q1, entry, S2), next_qid=6)),
+        events=(TempoAsked(),),
         result=Queued("q5", 2, playing=False),
     )
     asked = (

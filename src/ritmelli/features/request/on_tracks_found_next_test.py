@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.state import LibraryState, Tempo
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import Entry, QueueState
@@ -18,7 +18,7 @@ def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
     queued = QueueState(items=(entry, similar), next_qid=6)
     assert found(start, (NEW,), "queue") == Outcome(
         start.put(queued),
-        events=(NextChanged(),),
+        events=(NextChanged(), TempoAsked()),
         result=Requested("queued", "New", 1),
     )
 
