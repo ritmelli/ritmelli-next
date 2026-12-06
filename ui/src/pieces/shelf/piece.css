@@ -14,7 +14,7 @@
 }
 #shelf .sound .time {
   grid-column: 2; font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--cream);
-  text-shadow: 0 1.5px 0 #1A0B04;
+  text-shadow: 0 1.5px 0 var(--outline);
 }
 #shelf .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
 #shelf [data-playing] .lamp { background: var(--amber-light); box-shadow: 0 0 6px var(--amber); }
