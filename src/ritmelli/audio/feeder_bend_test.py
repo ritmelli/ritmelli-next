@@ -38,7 +38,7 @@ class Raced(Deck):
 @contextmanager
 def read_to_its_end(polls: Polls, deck: Deck) -> Generator[Feeder]:
     deck.switch(1, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(8)), None)), 2, 2)
+    feeder = Feeder(deck, opener(Tape(music(*range(8)), None)), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.keep(1)
@@ -101,7 +101,7 @@ def test_a_bend_with_no_track_read_or_of_another_generation_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
-    idle = Feeder(Deck(2), opener(), 2, 2).bend(1, 0, CURVE, SECONDS)
+    idle = Feeder(Deck(2), opener(), 2, 2, {}).bend(1, 0, CURVE, SECONDS)
     with read_to_its_end(polls, deck) as feeder:
         other = feeder.bend(2, 2, CURVE, SECONDS)
         assert polls.until(partial(drained, deck, played))
@@ -112,7 +112,7 @@ def test_a_bend_before_the_read_of_the_track_ends_is_refused() -> None:
     deck = Deck(2)
     deck.switch(1, 0.0)
     stalls = Stalls(music(*range(8)))
-    feeder = Feeder(deck, opener(stalls), 2, 2)
+    feeder = Feeder(deck, opener(stalls), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.keep(1)

@@ -8,6 +8,7 @@ from ritmelli.features.queue.ops.add_similar import add_similar
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Hit, Similar
+from ritmelli.storage.effects import DeleteAudio, SaveShelf, SaveTempos
 from ritmelli.testing import run
 
 ADDED = "2000-01-01T00:00:00"
@@ -56,5 +57,8 @@ def test_the_tempo_of_the_record_takes_the_place_of_the_measure_of_its_video() -
     start = SHELF.put(AutoplayState(analyzed=(stream, BELOW)))
     no_video = run(start, Delete("r1")).state
     assert no_video[AutoplayState] == start[AutoplayState]
-    left = run(start, Delete("r2")).state
-    assert left[AutoplayState].analyzed == (BELOW, VideoTempo(VIDEO, GONE.tempo))
+    left = run(start, Delete("r2"))
+    rows = (BELOW, VideoTempo(VIDEO, GONE.tempo))
+    assert left.state[AutoplayState].analyzed == rows
+    saved = (SaveShelf((FILE,)), SaveTempos(rows), DeleteAudio("r2", in_use=False))
+    assert left.effects == saved

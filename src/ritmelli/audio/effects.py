@@ -19,7 +19,7 @@ class LoadDeck(Effect):
     """The deck opens the stream and plays it from second `start`, repeat on or off.
     `lufs` is the loudness already measured for the track, or None. Each load brings
     its own. `tag` belongs to whoever asks, the ref the loudness of the track is kept
-    under: it comes back in `of`, and the sound does not read it."""
+    under: it comes back in `of`, and the feeder keeps its measures by it."""
 
     stream: str
     start: float
