@@ -1,10 +1,11 @@
 from ritmelli.audio.effects import SilenceQuickSounds, StopDeck
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.ops.stopped import stopped
 from ritmelli.features.playback.state import Anchor, PlaybackState, QuickSound, Track
 from ritmelli.kernel import Message, State
 
 
-def test_stopped_empties_every_field_of_the_deck_and_silences_quick_sounds() -> None:
+def test_stopped_empties_the_deck_and_its_count_and_silences_quick_sounds() -> None:
     full = PlaybackState(
         track=Track("mock:one", "One"),
         status="playing",
@@ -15,7 +16,8 @@ def test_stopped_empties_every_field_of_the_deck_and_silences_quick_sounds() -> 
         gain_db=-3.0,
         starting=True,
     )
-    assert stopped(State().put(full)) == (
-        State().put(PlaybackState()),
+    counted = AutoplayState(settled=True, counted="mock:one")
+    assert stopped(State().put(full).put(counted)) == (
+        State().put(PlaybackState()).put(AutoplayState(settled=True)),
         (StopDeck(lane="deck.load"), SilenceQuickSounds(lane="quick.find")),
     )

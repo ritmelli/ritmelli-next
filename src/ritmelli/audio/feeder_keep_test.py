@@ -43,7 +43,7 @@ def values(blocks: Sequence[NDArray[np.float32]]) -> list[float]:
 
 def plain(kept: Kept | None) -> tuple[object, ...]:
     assert kept is not None
-    return (*kept[:3], values(kept.blocks), *kept[4:])
+    return (*kept[:3], values(kept.blocks), kept.ended, kept.lufs)
 
 
 def ended(feeder: Feeder) -> bool:

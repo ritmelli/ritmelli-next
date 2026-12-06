@@ -30,7 +30,7 @@ export function mount(root, { send, mirror, t }) {
   const dialog = Object.assign(document.createElement("dialog"), { id: "confirm" });
   dialog.setAttribute("aria-labelledby", title.id);
   dialog.append(form);
-  const closing = Object.assign(document.createElement("div"), { className: "closing", hidden: true });
+  const closing = Object.assign(document.createElement("div"), { className: "closing", hidden: true, popover: "manual" });
   closing.setAttribute("role", "status");
   const card = Object.assign(document.createElement("div"), { className: "card" });
   card.append(
@@ -52,6 +52,7 @@ export function mount(root, { send, mirror, t }) {
 
   function draw() {
     closing.hidden = !mirror.state.window?.closing || !mirror.online;
+    closing.togglePopover(!closing.hidden);
   }
   mirror.subscribe(draw);
   draw();

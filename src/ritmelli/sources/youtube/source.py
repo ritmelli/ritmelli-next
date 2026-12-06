@@ -16,7 +16,7 @@ def _resolve(request: Mapping[str, Any], _: Progress) -> object:
     url = ids.target(request["target"])
     from ritmelli.sources.youtube import address
 
-    return {"stream": address.resolve(url)}
+    return address.resolve(url)
 
 
 def _search(request: Mapping[str, Any], _: Progress) -> object:

@@ -1,5 +1,6 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
+import { since } from "../deck/air.js";
 import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -8,6 +9,7 @@ import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"><span></span></span></h2>
+<p class="channel"><span></span></p>
 <p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -19,7 +21,9 @@ const MARKUP = `<p class="status"></p>
 <button class="toggle" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
 <button class="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5 6.3v11.4a.9.9 0 0 0 1.4.73l8-5.7a.9.9 0 0 0 0-1.46l-8-5.7A.9.9 0 0 0 5 6.3z" fill="currentColor"/></svg></button>
 </div>
+<span class="side" aria-hidden="true"></span>
 <p class="error" hidden></p>`;
+const TOPIC = / - Topic$/;
 
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
 sheet.href = new URL("piece.css", import.meta.url).href;
@@ -60,15 +64,15 @@ function outgoing(mirror) {
   const status = playback?.status ?? "idle";
   if (status !== "playing" && status !== "paused") return null;
   const now = status === "playing" && heard !== null && heard.frame >= frame ? heard.seconds : seconds;
-  const since = (now - plan.start) / plan.speed;
-  if (since > plan.cross - plan.at + plan.fade_out) return null;
-  return { track, status, seconds: Math.min(plan.at + Math.max(0, since), track.duration ?? Infinity) };
+  const out = since(plan, now);
+  if (out > plan.cross - plan.at + plan.fade_out) return null;
+  return { track, status, seconds: Math.min(plan.at + Math.max(0, out), track.duration ?? Infinity) };
 }
 
 /**
  * The next deck: the first of the queue on a turntable that stands, or the track going out while it still sounds.
- * It moves to the other side of the deck at each handover, the new plan in done: data-left says it is on the left.
- * A page that opens while a track goes out starts with the sides swapped.
+ * It moves to the other side of the deck at each handover, the new plan in done: data-left says it is on the left,
+ * and its side shows A there, else B. A page that opens while a track goes out starts with the sides swapped.
  * Its tempo: while a track goes out, the grid of that track in the plan done, else its tempo; else the grid of the next
  * one in the plan coming, with the speed it starts at, else its tempo.
  * @param {HTMLElement} root
@@ -99,6 +103,7 @@ export function mount(root, { send, mirror, t }) {
       seen = plan;
     }
     root.toggleAttribute("data-left", left);
+    write(part("side"), left ? "A" : "B");
     const next = queue?.items[0] ?? null;
     const track = going?.track ?? next;
     const drawn = JSON.stringify(shown);
@@ -108,6 +113,8 @@ export function mount(root, { send, mirror, t }) {
     write(part("status"), t(`next_deck.status.${going ? "outgoing" : next ? "next" : "empty"}`));
     write(/** @type {Element} */ (part("marquee").firstElementChild), track?.title ?? t("next_deck.none"));
     part("title").title = track?.title ?? "";
+    const channel = track ? (track.channel || t("next_deck.no_channel")).replace(TOPIC, "") : t("next_deck.hint");
+    write(/** @type {Element} */ (part("channel").firstElementChild), channel);
     const [seconds, length] = [going?.seconds ?? 0, track?.duration ?? 0];
     bar.max = String(length);
     bar.value = String(seconds);

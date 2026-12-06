@@ -82,7 +82,7 @@ def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
     assert p.beat and p.grid_out and p.grid_in and p.fade_in == p.hold_out
     assert p.bass == (p.hold_out, p.full_at)
     shape = (p.speed, p.held, p.ramp, p.fade_out, p.hold_out, p.in_level, p.full_at)
-    assert shape == pytest.approx((0.9756, 2.4, 24.2, 2.41, 0.0, 0.5, 0.3), abs=0.01)
+    assert shape == pytest.approx((0.9756, 2.4, 24.21, 2.41, 0.0, 0.5, 0.3), abs=0.01)
     assert astuple(p.grid_out) == pytest.approx(
         (100, 0.6, 26.86, 12.83, 32.83), abs=0.05
     )

@@ -16,8 +16,13 @@ from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.levels import levels
 from ritmelli.audio.transition.tuning import GRID_S
-from ritmelli.ports.analysis.tuning import DURATION_SLACK_S, END_READ_S, START_READ_S
-from ritmelli.ports.ffmpeg.run import decoder
+from ritmelli.ports.analysis.tuning import (
+    ANALYZE_S,
+    DURATION_SLACK_S,
+    END_READ_S,
+    START_READ_S,
+)
+from ritmelli.ports.ffmpeg.run import decoder, duration_of, over_http
 
 
 def decoded(source: Decoder) -> Iterator[NDArray[np.float32]]:
@@ -89,14 +94,24 @@ def analyzed_ends(
     }
 
 
+def stream_duration(ffmpeg: Path, stream: str) -> float:
+    if not (found := duration_of(ffmpeg, stream, ANALYZE_S)):
+        raise ValueError("ffmpeg did not open the stream or found no duration in it")
+    return found
+
+
 def main(_args: Sequence[str]) -> int:
     try:
         asked = json.loads(sys.stdin.readline())
-        open_decoder = decoder(Path(asked["ffmpeg"]))
-        if (duration := asked.get("duration")) is None:
-            answer = analyzed(open_decoder, asked["stream"])
+        ffmpeg, stream = Path(asked["ffmpeg"]), asked["stream"]
+        open_decoder = decoder(ffmpeg)
+        duration = asked.get("duration") or None
+        if duration is None and over_http(stream):
+            duration = stream_duration(ffmpeg, stream)
+        if duration is None:
+            answer = analyzed(open_decoder, stream)
         else:
-            answer = analyzed_ends(open_decoder, asked["stream"], duration)
+            answer = analyzed_ends(open_decoder, stream, duration)
     except Exception as error:
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(json.dumps(answer))

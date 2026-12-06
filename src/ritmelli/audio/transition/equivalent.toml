@@ -31,7 +31,7 @@ why = "Only an intro that begins exactly 1e-6 s before the start of the next tra
 [[mutant]]
 file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "on_beat"
-change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
+change = "abs(speed - 1) <= TEMPO_MAX -> abs(speed - 1) < TEMPO_MAX"
 why = "A speed near 1 less 1 is a whole number of 2**-53, and no such number is the float TEMPO_MAX: no speed lands on the limit."
 
 [[mutant]]
@@ -54,7 +54,7 @@ why = "A speed near 1 less 1 is a whole number of 2**-53, and OUT_SPEED_MAX is n
 
 [[mutant]]
 file = "src/ritmelli/audio/transition/beat_plan.py"
-function = "on_beat"
+function = "landed"
 change = "lead <= CUT_LEAD_MAX_S -> lead < CUT_LEAD_MAX_S"
 why = "Only a next track that leads its first beat by exactly CUT_LEAD_MAX_S tells them apart, and that lead, a comb phase over the speed, does not land on that float."
 
@@ -69,3 +69,27 @@ file = "src/ritmelli/audio/transition/hit.py"
 function = "last_hit"
 change = "level >= floor -> level > floor"
 why = "Only a peak exactly HIT_DB under the 75th percentile of the usual ones tells them apart, and a dB of a mean power less a percentile does not land on that float."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/levels.py"
+function = "second"
+change = "read < bent[0] -> read <= bent[0]"
+why = "A bend starts at a block of the track, and its first label is the second that block had: at that block both branches give the same second."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/levels.py"
+function = "block_at"
+change = "seconds < bent[1][0] -> seconds <= bent[1][0]"
+why = "The first label of a bend is the second its first block had, so at that label both branches give that block."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/levels.py"
+function = "block_at"
+change = "0 -> 1"
+why = "Between the first and the second label of a bend both branches give the same block, as each turns half a block past the first label; the 0 of bent[0] dies on its own."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/planner.py"
+function = "refused"
+change = "return False -> pass"
+why = "With no return, refused gives None, which the planner reads as it reads False: the bend is refused either way."

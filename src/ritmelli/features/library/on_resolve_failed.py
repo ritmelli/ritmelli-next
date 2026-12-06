@@ -1,0 +1,15 @@
+from ritmelli.features.library.ops.analysis_ended import failed_analysis_ended
+from ritmelli.features.library.ops.played import played
+from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.tuning import RETRY
+from ritmelli.kernel import Outcome, Result, State, on
+from ritmelli.ports.clock.effects import Wait
+from ritmelli.sources.effects import ResolveFailed
+
+
+@on(ResolveFailed)
+def resolve_failed(state: State, _event: ResolveFailed, /) -> Outcome[Result]:
+    record = played(state, f"shelf:{state[LibraryState].analyzing}")
+    if record is None:
+        return Outcome(state, effects=(Wait(RETRY, lane="library.analyze"),))
+    return failed_analysis_ended(state, record.id)
