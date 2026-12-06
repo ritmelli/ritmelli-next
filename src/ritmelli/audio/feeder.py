@@ -129,12 +129,13 @@ class Measuring:
     def __init__(self, deck: Deck, feed: Feed) -> None:
         self._deck = deck
         self._feed = feed
+        self.on = feed.measure
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
         self.lufs: float | None = None
 
     def hear(self, block: NDArray[np.float32]) -> None:
-        if not self._feed.measure:
+        if not self.on:
             return
         self._loudness.hear(block)
         if self._guesses and self._loudness.seconds >= self._guesses[0]:
@@ -142,7 +143,7 @@ class Measuring:
             self._report(False)
 
     def stop(self, whole: bool) -> None:
-        if whole or self._guesses:
+        if self.on and (whole or self._guesses):
             self._report(whole)
 
     def _report(self, whole: bool) -> None:
@@ -313,6 +314,7 @@ class Feeder:
             try:
                 decoder.swap(self._open(swap[0], opened), seconds - opened)
                 reading.feed = feed._replace(stream=swap[0])
+                reading.measuring.on = False
             except Exception as error:
                 print(f"the deck keeps its stream: {error}", file=sys.stderr)
         return decoder.read(BLOCK)
