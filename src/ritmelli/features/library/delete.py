@@ -25,7 +25,7 @@ def _tempo_to_video(state: State, record: Record, /) -> State:
         return state
     video = f"youtube:{record.youtube_id}"
     autoplay = state[AutoplayState]
-    others = tuple(each for each in autoplay.analyzed if each.ref != video)
+    others = (each for each in autoplay.analyzed if each.ref != video)
     analyzed = (*others, VideoTempo(video, record.tempo))
     return state.put(replace(autoplay, analyzed=analyzed))
 
