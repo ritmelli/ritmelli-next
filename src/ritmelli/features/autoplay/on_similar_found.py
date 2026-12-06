@@ -4,6 +4,8 @@ from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
 from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.queue.state import SimilarFoundAfterEnd
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.sources.effects import SimilarFound
 
@@ -19,4 +21,7 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
         Outcome(ordered.state) if ordered.effects else look_again(ordered.state)
     )
     effects = (*ordered.effects, *looked.effects)
-    return replace(ordered, state=looked.state, effects=effects)
+    ended = state[PlaybackState].status == "ended"
+    after_end = (SimilarFoundAfterEnd(),) if ended else ()
+    events = (*ordered.events, *after_end)
+    return replace(ordered, state=looked.state, effects=effects, events=events)

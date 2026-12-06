@@ -48,3 +48,7 @@ class DeckAsked(Event, feature="queue"):
 class DownloadLost(Event, feature="queue"):
     ref: str
     reason: str
+
+
+@dataclass(frozen=True)
+class SimilarFoundAfterEnd(Event, feature="queue"): ...
