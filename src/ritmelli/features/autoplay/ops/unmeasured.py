@@ -7,7 +7,7 @@ from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 
 
-def unmeasured(state: State, /) -> dict[str, float]:
+def unmeasured(state: State, /) -> dict[str, float | None]:
     items, track = state[QueueState].items, state[PlaybackState].track
     tail = len(items)
     while tail and items[tail - 1].similar:
@@ -17,7 +17,7 @@ def unmeasured(state: State, /) -> dict[str, float]:
     return {
         each.ref: each.duration
         for each in (*on_deck, *items[tail - 1 : tail], *items[tail:])
-        if each.duration and _due(state, each.ref, measured)
+        if _due(state, each.ref, measured)
     }
 
 

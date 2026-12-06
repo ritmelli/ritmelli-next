@@ -11,7 +11,7 @@
 /* The channel and the tempo under the title, on the deck and on the next deck. The channel has the color and the
    shadow of v0.7.0, and the save of the deck on air at its end, as there. */
 :is(#deck, #next_deck) .channel {
-  display: flex; align-items: center; gap: 10px; min-width: 0; color: #CDB99B; font-size: .9375rem;
+  display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--cream); font-size: .9375rem;
   text-shadow: 0 2px 0 #000;
 }
 :is(#deck, #next_deck) .channel > span { overflow-wrap: anywhere; }

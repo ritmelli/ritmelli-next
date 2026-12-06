@@ -31,7 +31,7 @@ def test_the_deck_then_the_last_chosen_entry_then_the_similar_ones() -> None:
     ]
 
 
-def test_no_measured_video_or_record_no_link_and_no_unknown_length() -> None:
+def test_no_measured_video_or_record_and_no_link_but_an_unknown_length() -> None:
     shelf = (
         replace(RECORD, tempo=Tempo(120.0, 120.0)),
         replace(RECORD, id="r2", youtube_id="onshelf0002"),
@@ -47,7 +47,10 @@ def test_no_measured_video_or_record_no_link_and_no_unknown_length() -> None:
     measured = AutoplayState(analyzed=(VideoTempo("youtube:measured001", None),))
     library = LibraryState(shelf=shelf, analyzed=("r2",))
     state = State().put(library).put(measured).put(QueueState(items=items))
-    assert unmeasured(state) == {"youtube:similar0001": 200.0}
+    assert unmeasured(state) == {
+        "youtube:nolength001": None,
+        "youtube:similar0001": 200.0,
+    }
 
 
 def test_the_deck_record_then_the_last_chosen_record_then_a_similar_one() -> None:
