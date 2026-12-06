@@ -6,6 +6,7 @@ from ritmelli.features.autoplay.tuning import RETRY
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import AnalysisAsked, LibraryState
 from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.queue.state import QueueState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.clock.effects import Wait
@@ -14,7 +15,14 @@ from ritmelli.sources.effects import Resolve
 
 def ask_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    ref = next(iter(unmeasured(state)), None)
+    answered = {each.ref for each in autoplay.looked_up}
+    answered |= {each.hit.ref for each in autoplay.failed_lookups}
+    unanswered = {
+        each.ref
+        for each in state[QueueState].items
+        if each.similar and each.kind != "song" and each.ref not in answered
+    }
+    ref = next((each for each in unmeasured(state) if each not in unanswered), None)
     idle = state.put(replace(autoplay, analyzing=None))
     deck = state[PlaybackState]
     if not (autoplay.on and autoplay.settled and ref and deck.track) or deck.starting:
