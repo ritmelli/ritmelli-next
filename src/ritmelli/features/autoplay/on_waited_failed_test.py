@@ -12,7 +12,7 @@ from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar
 
 DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
-FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True)
+FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True, kind="song")
 FLAT = Entry("q2", "youtube:similar0002", "Flat", 200.0, similar=True)
 NEXT = Entry("q3", "youtube:similar0003", "Next", 220.0, similar=True)
 KEPT = (
