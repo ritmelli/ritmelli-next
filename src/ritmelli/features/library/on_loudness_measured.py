@@ -16,7 +16,9 @@ def loudness_measured(state: State, event: LoudnessMeasured, /) -> Outcome[Resul
         return Outcome(state)
     record = played(state, track.ref)
     if record is None:
-        loudness = loudness_for(library, track.ref, event.lufs)
+        source, _, key = track.ref.partition(":")
+        video = f"youtube:{key}" if source == "shelf" else track.ref
+        loudness = loudness_for(library, video, event.lufs)
         kept = state.put(replace(library, loudness=loudness))
         return Outcome(kept, effects=(SaveLoudness(loudness),))
     shelf = tuple(
