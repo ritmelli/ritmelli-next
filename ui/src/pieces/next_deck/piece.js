@@ -9,6 +9,7 @@ import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"><span></span></span></h2>
+<p class="channel"><span></span></p>
 <p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -21,6 +22,7 @@ const MARKUP = `<p class="status"></p>
 <button class="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5 6.3v11.4a.9.9 0 0 0 1.4.73l8-5.7a.9.9 0 0 0 0-1.46l-8-5.7A.9.9 0 0 0 5 6.3z" fill="currentColor"/></svg></button>
 </div>
 <p class="error" hidden></p>`;
+const TOPIC = / - Topic$/;
 
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
 sheet.href = new URL("piece.css", import.meta.url).href;
@@ -109,6 +111,8 @@ export function mount(root, { send, mirror, t }) {
     write(part("status"), t(`next_deck.status.${going ? "outgoing" : next ? "next" : "empty"}`));
     write(/** @type {Element} */ (part("marquee").firstElementChild), track?.title ?? t("next_deck.none"));
     part("title").title = track?.title ?? "";
+    const channel = track ? (track.channel || t("next_deck.no_channel")).replace(TOPIC, "") : t("next_deck.hint");
+    write(/** @type {Element} */ (part("channel").firstElementChild), channel);
     const [seconds, length] = [going?.seconds ?? 0, track?.duration ?? 0];
     bar.max = String(length);
     bar.value = String(seconds);
