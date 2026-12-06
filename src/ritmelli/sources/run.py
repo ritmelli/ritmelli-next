@@ -1,4 +1,6 @@
+import math
 import sys
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -37,6 +39,10 @@ from ritmelli.sources.effects import (
 RESOLVE_TIMEOUT = Constant(
     15, "s", why="A skip waits 20 s, and shows why it failed only if this ends first."
 )
+RESOLVE_TRIES = Constant(
+    3, "tries", why="As many as v0.7.0 made for a stream whose process failed."
+)
+RESOLVE_PAUSE = Constant(1, "s", why="v0.7.0 waited this long before the next try.")
 SEARCH_TIMEOUT = Constant(
     25, "s", why="A search waits 30 s, and shows why it failed only if this ends first."
 )
@@ -50,14 +56,24 @@ FIND_TIMEOUT = Constant(
 
 @runs(Resolve, rail="sources")
 def resolve(effect: Resolve, emit: Emit, /) -> None:
-    try:
-        name, target = children.split(effect.ref)
-        found = children.ask(name, {"op": "resolve", "target": target}, RESOLVE_TIMEOUT)
-    except Exception as error:
-        print(f"stream: couldn't resolve {effect.ref}: {error}", file=sys.stderr)
-        emit(ResolveFailed(effect, str(error)))
-    else:
-        emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
+    end = children.clock() + RESOLVE_TIMEOUT
+    tries = range(1, int(RESOLVE_TRIES) + 1)
+    for attempt in tries:
+        try:
+            name, target = children.split(effect.ref)
+            request = {"op": "resolve", "target": target}
+            found = children.ask(name, request, math.ceil(end - children.clock()))
+        except Exception as error:
+            tried = f"attempt {attempt} of {len(tries)}"
+            print(f"stream: {tried} failed for {effect.ref}: {error}", file=sys.stderr)
+            late = end - children.clock() <= RESOLVE_PAUSE
+            if isinstance(error, SourceFailed) or attempt == len(tries) or late:
+                emit(ResolveFailed(effect, str(error)))
+                return
+            time.sleep(RESOLVE_PAUSE)
+        else:
+            emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
+            return
 
 
 @runs(SearchTracks, rail="sources")
