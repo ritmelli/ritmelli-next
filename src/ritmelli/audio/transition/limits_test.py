@@ -1,10 +1,16 @@
 import numpy as np
 
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.transition.beats import phase_excerpt_start, ramp_out
 from ritmelli.audio.transition.choice import Choice, choice
 from ritmelli.audio.transition.ending import Ending, beginning, ending
 from ritmelli.audio.transition.handover import Handover, handover
-from ritmelli.audio.transition.tuning import SILENCE
+from ritmelli.audio.transition.tuning import (
+    OUT_SPEED_MAX,
+    PHASE_BEFORE_S,
+    PHASE_MIN_S,
+    SILENCE,
+)
 
 STARTS = np.arange(100) * BLOCK / RATE
 QUIET = 10 ** (-48.5 / 20)
@@ -40,3 +46,15 @@ def test_a_track_begins_at_its_first_block_above_minus_48_dbfs() -> None:
     levels = [(0.0, 480, QUIET), (0.01, 480, SILENCE), (0.02, 480, HEARD)]
     assert beginning(levels) == 0.02
     assert beginning([(5.0, 480, QUIET)]) == 0.0
+
+
+def test_the_outgoing_beat_is_placed_after_the_ramp_on_4_s_at_least() -> None:
+    turn = 100.0
+    for speed in (1 + OUT_SPEED_MAX, 1 - OUT_SPEED_MAX):
+        frames, start = ramp_out(speed, turn)
+        ends = start + BLOCK / RATE + frames * (1 + speed) / 2 / RATE
+        swap = frames + round((turn - ends) * RATE / speed)
+        before = frames + round((turn - PHASE_BEFORE_S - ends) * RATE / speed)
+        begins = phase_excerpt_start(before, swap)
+        assert begins >= frames
+        assert swap - begins >= PHASE_MIN_S * RATE
