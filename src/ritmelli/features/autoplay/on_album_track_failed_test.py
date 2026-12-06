@@ -40,7 +40,10 @@ def test_a_failed_lookup_once_the_measures_ended_measures_the_clip() -> None:
     start = start.put(AutoplayState(settled=True))
     failed = AlbumTrackFailed(FindAlbumTrack(CLIP, "video"), "no answer")
     after = AutoplayState(
-        analyzing=clip.ref, failed_lookups=(Similar(CLIP, "video"),), settled=True
+        analyzing=clip.ref,
+        analyzing_duration=275.0,
+        failed_lookups=(Similar(CLIP, "video"),),
+        settled=True,
     )
     resolve = Resolve(clip.ref, lane="autoplay.tempo")
     assert album_lookup_failed(start, failed) == Outcome(

@@ -38,14 +38,21 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
 ) -> None:
     start = BOTH.put(deck).put(QueueState(items=items))
     analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(120.47, None)))
-    after = replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref if asked else None)
+    after = replace(
+        MEASURING,
+        analyzed=analyzed,
+        analyzing=TWO.ref if asked else None,
+        analyzing_duration=TWO.duration if asked else None,
+    )
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
     assert track_analyzed(start, answer) == Outcome(start.put(after), effects=asked)
 
 
 def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
     analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(140.0, None)))
-    measuring = replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref)
+    measuring = replace(
+        MEASURING, analyzed=analyzed, analyzing=TWO.ref, analyzing_duration=TWO.duration
+    )
     after = BOTH.put(QueueState(items=(TWO, ONE))).put(measuring)
     answer = TrackAnalyzed(ANALYZE, None, 140.0, None)
     asked, changed = (Resolve(TWO.ref, lane=LANE),), (NextChanged(),)
@@ -54,7 +61,10 @@ def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
 
 def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
     analyzed = (*BEFORE, VideoTempo(ONE.ref, None))
-    after = BOTH.put(replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref))
+    measuring = replace(
+        MEASURING, analyzed=analyzed, analyzing=TWO.ref, analyzing_duration=TWO.duration
+    )
+    after = BOTH.put(measuring)
     asked = (Resolve(TWO.ref, lane=LANE), Wait(600.0, lane="autoplay.failed"))
     failed = AnalysisFailed(ANALYZE, "RuntimeError: ffmpeg did not exit with code 0: 1")
     assert analysis_failed(BOTH, failed) == Outcome(after, effects=asked)
