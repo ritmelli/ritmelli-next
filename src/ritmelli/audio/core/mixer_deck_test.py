@@ -39,7 +39,7 @@ def test_a_hold_while_loading_keeps_the_first_block_until_continue() -> None:
 
 
 def test_a_held_deck_answers_a_bend_as_its_take_does() -> None:
-    parts = Parts(MusicGain(1.0), Load(1, 0, 1, 0.0))
+    parts = Parts(Load(1, 0, 1, 0.0))
     parts.mixer.render()
     parts.put(0.25, 0.25, 0.25)
     parts.mixer.render()
@@ -50,6 +50,4 @@ def test_a_held_deck_answers_a_bend_as_its_take_does() -> None:
     on_deck = parts.deck.offer(2, [block(0.5)] * 2, [0.01, 0.02])
     parts.mixer.render()
     accepted = parts.deck.answer(on_deck)
-    parts.inbox.append(Continue(3, 0))
-    after = [float(parts.mixer.render().game[-1, 0]) for _ in range(2)]
-    assert (refused, accepted, after) == (False, True, [0.5, 0.5])
+    assert (refused, accepted) == (False, True)

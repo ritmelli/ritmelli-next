@@ -102,7 +102,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - pedido do dono = owner's request (the line after `Kind: core`: Type 1 to Type 4)
 - pista da voz = voice track (the part of the ring where the voice changer writes the converted voice; the filter puts it in place of the voice of the microphone)
 - placa de vídeo = graphics card (a DXGI adapter that is neither the software one nor one of Microsoft's own)
-- planejador = planner (the thread that measures both tracks, stretches the next and renders the splice; it puts no block on a deck: it hands the blocks of the track on air that it changes for the outgoing ramp to the feeder of that deck, which offers the ones already on the deck to the sound thread, to copy in or refuse, and gives the deck its new end when the changed track ends there)
+- planejador = planner (the thread that measures both tracks, stretches the next and renders the splice; through the feeder of the track on air, it offers that deck the blocks it changes)
 - porta do aparelho = device port (where the sound meets a device: WASAPI, memory or none)
 - portão do som = sound gate (the bench that compares the laps of the sound thread with v0.7.0 on the owner's PC)
 - prateleira = shelf
