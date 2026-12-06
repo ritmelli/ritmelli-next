@@ -19,9 +19,9 @@ def add_similar(state: State, tracks: tuple[Similar, ...], /) -> State:
             hit.thumb,
             similar=True,
             kind=each.kind,
+            tempo=tempo_of(state, hit.ref),
         )
-        tempo = tempo_of(state, hit.ref)
-        state, entry = numbered(state, replace(found, tempo=tempo))
+        state, entry = numbered(state, found)
         queue = state[QueueState]
         order = (*queue.built_order, entry.qid) if queue.shuffle else ()
         left = replace(queue, items=(*queue.items, entry), built_order=order)
