@@ -6,7 +6,7 @@ import pytest
 import ritmelli.features
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.devices.state import DevicesState
-from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.library.state import LibraryState, Record, Tempo, VideoLoudness
 from ritmelli.features.mix.state import MixState
 from ritmelli.features.pairing.state import PairingState, Phone
 from ritmelli.features.telemetry.state import TelemetryState
@@ -35,6 +35,11 @@ LOOKED_UP = (
         "youtube:fixture0013",
         AlbumTrack("youtube:fixture0014", "Faixa inventada treze", None, None, None),
     ),
+)
+MEASURED = (
+    VideoLoudness("youtube:fixture0008", -10.4),
+    VideoLoudness("youtube:fixture0010", -7.9),
+    VideoLoudness("youtube:fixture0013", -12.0),
 )
 ANALYZED = (
     VideoTempo("youtube:fixture0008", Tempo(98.0, None)),
@@ -144,6 +149,7 @@ def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_h
             tempo=Tempo(98.0, None),
         ),
     )
+    assert state[LibraryState].loudness == MEASURED
     assert (state[MixState], state[VoiceState], state[DevicesState]) == (
         MixState(volume=0.6, monitor_volume=0.5, monitor=True, auto_level=True),
         VoiceState(monitor_volume=0.8, pedal_voice="high", speaker_hz=112.4),
@@ -179,6 +185,8 @@ def test_a_cut_old_shelf_gives_its_note_between_the_others_and_the_rest_opens(
     old.with_name("settings.json").write_bytes(
         b'{"version": 1, "values": {"mix.gone": 1}}'
     )
+    old.with_name("sonoridades.json").write_bytes(b"[]")
+    old.with_name("andamentos.json").write_bytes(b"[]")
     before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
 
     state, notes = load(REGISTRY.slices, tmp_path / "Ritmelli")
@@ -194,6 +202,14 @@ def test_a_cut_old_shelf_gives_its_note_between_the_others_and_the_rest_opens(
             " and it is kept as it is"
         ),
         "library/celulares.json: left out 1 of 2 items, which are not phones",
+        (
+            "library/sonoridades.json does not open (it is not a JSON object): none"
+            " of its loudness measures come in this run, and it is kept as it is"
+        ),
+        (
+            "library/andamentos.json does not open (it is not a JSON object): none"
+            " of its tempos come in this run, and it is kept as it is"
+        ),
     )
     assert state[LibraryState].shelf == ()
     assert state[TelemetryState] == TelemetryState(choice="on", text_version="2")

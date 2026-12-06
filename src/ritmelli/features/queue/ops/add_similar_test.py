@@ -1,16 +1,23 @@
 from ritmelli.features.queue.ops.add_similar import add_similar
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import Hit
+from ritmelli.sources.effects import Hit, Similar
 
 MINE = Entry("q1", "mock:one", "One")
-HITS = (
-    Hit("youtube:aaaaaaaaaaa", "A", 200.0, "Channel A", "https://a"),
-    Hit("youtube:bbbbbbbbbbb", "B", 300.0, "Channel B", "https://b"),
+TRACKS = (
+    Similar(Hit("youtube:aaaaaaaaaaa", "A", 200.0, "Channel A", "https://a"), "upload"),
+    Similar(Hit("youtube:bbbbbbbbbbb", "B", 300.0, "Channel B", "https://b"), None),
 )
 ADDED = (
     Entry(
-        "q4", "youtube:aaaaaaaaaaa", "A", 200.0, "Channel A", "https://a", similar=True
+        "q4",
+        "youtube:aaaaaaaaaaa",
+        "A",
+        200.0,
+        "Channel A",
+        "https://a",
+        similar=True,
+        kind="upload",
     ),
     Entry(
         "q5", "youtube:bbbbbbbbbbb", "B", 300.0, "Channel B", "https://b", similar=True
@@ -18,10 +25,10 @@ ADDED = (
 )
 
 
-def test_each_hit_goes_to_the_end_of_the_queue_as_a_similar_entry() -> None:
+def test_each_similar_track_goes_to_the_end_of_the_queue_with_its_kind() -> None:
     start = State().put(QueueState(items=(MINE,), next_qid=4))
     after = QueueState(items=(MINE, *ADDED), next_qid=6)
-    assert add_similar(start, HITS) == State().put(after)
+    assert add_similar(start, TRACKS) == State().put(after)
 
 
 def test_with_shuffle_on_each_also_goes_to_the_end_of_the_built_order() -> None:
@@ -29,4 +36,4 @@ def test_with_shuffle_on_each_also_goes_to_the_end_of_the_built_order() -> None:
     after = QueueState(
         items=(MINE, *ADDED), shuffle=True, built_order=("q1", "q4", "q5"), next_qid=6
     )
-    assert add_similar(State().put(queue), HITS) == State().put(after)
+    assert add_similar(State().put(queue), TRACKS) == State().put(after)

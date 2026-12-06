@@ -6,7 +6,7 @@ import pytest
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.kernel import Event, State
-from ritmelli.storage.album_tracks.run_test import BAD_JSON, written
+from ritmelli.storage.album_tracks.run_test import written
 from ritmelli.storage.effects import SaveTempos
 from ritmelli.storage.tempos import run
 
@@ -46,15 +46,16 @@ def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tem
 def test_tempo_files_that_do_not_open_give_notes_and_block_every_save_of_tempos(
     tmp_path: Path,
 ) -> None:
-    written(tmp_path, {"andamentos.json": "[]", "tempos.json": "{"})
+    new = '{"version": 2, "analyzed": []}'
+    written(tmp_path, {"andamentos.json": "[]", "tempos.json": new})
     state, notes = run.opened(tmp_path, State())
     old = (
         "library/andamentos.json does not open (it is not a JSON object): none of"
         " its tempos come in this run, and it is kept as it is"
     )
     blocked = (
-        f"library/tempos.json does not open ({BAD_JSON}): none of its tempos come"
-        " in this run, it is kept as it is, and none is saved"
+        "library/tempos.json does not open (its version 2 is newer than 1): none of"
+        " its tempos come in this run, it is kept as it is, and none is saved"
     )
     assert (state[AutoplayState], notes) == (AutoplayState(), (old, blocked))
     with pytest.raises(RuntimeError) as refused:

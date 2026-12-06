@@ -1,7 +1,11 @@
 from dataclasses import replace
 
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
-from ritmelli.features.library.ops.analysis_if_due import analysis_if_due, ask_or_wait
+from ritmelli.features.library.ops.analysis_if_due import (
+    analysis_if_due,
+    ask_or_wait,
+    deck_analysis_if_due,
+)
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState
 from ritmelli.features.library.tuning import COVER_STEP
@@ -17,6 +21,11 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     if event.of.lane == "library.covers":
         return _next_cover(state)
     library, deck = state[LibraryState], state[PlaybackState]
+    kept = tuple(
+        each for each in library.analyzed if event.of.lane != f"library.failed:{each}"
+    )
+    if kept != library.analyzed:
+        return deck_analysis_if_due(state.put(replace(library, analyzed=kept)), ())
     if event.of.lane == "library.analyze" and library.analyzing is not None:
         return _look_again(state, library.analyzing)
     match deck:

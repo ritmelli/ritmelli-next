@@ -2,7 +2,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from ritmelli.features.autoplay.state import AutoplayState
-from ritmelli.kernel import Emit, State, message, runs
+from ritmelli.kernel import Emit, Rejected, State, message, runs
 from ritmelli.kernel.codec import Json, decode
 from ritmelli.storage import disk
 from ritmelli.storage.effects import SaveAlbumTracks
@@ -12,7 +12,7 @@ from ritmelli.storage.legacy.folder import LIBRARY
 NAME = "album_tracks.json"
 VERSION = 1
 
-memory: list[tuple[Path, str | None]] = []
+memory: dict[str, tuple[Path, str | None]] = {}
 
 
 def read_old(path: Path, what: str, notes: list[str], /) -> dict[str, Json]:
@@ -32,43 +32,44 @@ def read_old(path: Path, what: str, notes: list[str], /) -> dict[str, Json]:
     return {}
 
 
-def read_new(
-    path: Path, field: str, what: str, notes: list[str], /
-) -> tuple[AutoplayState, str | None]:
+def read_new[T](
+    path: Path, version: int, kind: type[T], field: str, what: str, notes: list[str], /
+) -> tuple[T, str | None]:
     data = disk.read(path)
     if data is None:
-        return AutoplayState(), None
+        return kind(), None
     if not isinstance(data, disk.Unreadable):
-        data = disk.versioned(data, VERSION, {})
+        data = disk.versioned(data, version, {})
     if isinstance(data, dict):
-        match decode(AutoplayState, {field: data.get(field)}):
-            case AutoplayState() as found:
-                return found, None
-            case refused:
-                said = message("ritmelli.kernel", refused.key, **refused.params)
-                data = disk.Unreadable(said.text)
+        found = decode(kind, {field: data.get(field)})
+        if not isinstance(found, Rejected):
+            return found, None
+        said = message("ritmelli.kernel", found.key, **found.params)
+        data = disk.Unreadable(said.text)
     blocked = (
         f"library/{path.name} does not open ({data.reason}): none of its {what}"
         " come in this run, it is kept as it is, and none is saved"
     )
     notes.append(blocked)
-    return AutoplayState(), blocked
+    return kind(), blocked
 
 
 def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     here = folder / LIBRARY
     notes: list[str] = []
     old = legacy.looked_up(read_old(here / legacy.NAME, "album tracks", notes))
-    new, blocked = read_new(here / NAME, "looked_up", "album tracks", notes)
+    new, blocked = read_new(
+        here / NAME, VERSION, AutoplayState, "looked_up", "album tracks", notes
+    )
     found = {each.ref: each for each in (*old, *new.looked_up)}
-    memory[:] = [(here / NAME, blocked)]
+    memory[NAME] = (here / NAME, blocked)
     autoplay = replace(state[AutoplayState], looked_up=tuple(found.values()))
     return state.put(autoplay), tuple(notes)
 
 
 @runs(SaveAlbumTracks, rail="storage")
 def save_album_tracks(effect: SaveAlbumTracks, _emit: Emit, /) -> None:
-    [(path, blocked)] = memory
+    path, blocked = memory[NAME]
     if blocked:
         raise RuntimeError(blocked)
     rows: list[Json] = [asdict(each) for each in effect.looked_up]
