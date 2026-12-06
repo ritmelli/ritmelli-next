@@ -130,10 +130,7 @@ class Deck:
             and self._tags[self._tail % slots] != self.generation
         ):
             self._tail += 1
-        offer = self._offer
-        if offer is not self._answered:
-            self._accepted = offer is not None and self._swap(offer)
-            self._answered = offer
+        self.weigh_offer()
         if self._tail == self._head:
             return None
         slot = self._tail % slots
@@ -146,6 +143,12 @@ class Deck:
         self._tail += 1
         self._played += BLOCK
         return self._blocks[slot]
+
+    def weigh_offer(self) -> None:
+        offer = self._offer
+        if offer is not self._answered:
+            self._accepted = offer is not None and self._swap(offer)
+            self._answered = offer
 
     def _swap(self, offer: Offer) -> bool:
         if self._tail > offer.first:

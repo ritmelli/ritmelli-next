@@ -25,7 +25,8 @@
 }
 #shutdown .card {
   width: min(560px, 100%); padding: 20px 22px; display: grid; gap: 12px;
-  color: var(--ink); background: #EFE4CB;
-  border: 8px solid #74391A; border-radius: 4px; box-shadow: inset 0 0 0 2px #1A0B04;
+  color: var(--ink);
+  background: linear-gradient(#EFE4CB, #EFE4CB) padding-box, var(--grain, none) border-box, #74391A;
+  border: 8px solid transparent; border-radius: 4px; box-shadow: inset 0 0 0 2px #1A0B04;
 }
 #shutdown .card p { font-size: .9375rem; color: #3f2f24; }

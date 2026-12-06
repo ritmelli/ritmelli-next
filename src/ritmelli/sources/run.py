@@ -56,7 +56,7 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     except SourceFailed as error:
         emit(ResolveFailed(effect, str(error)))
     else:
-        emit(Resolved(effect, found["stream"], found["id"]))
+        emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
 
 
 @runs(SearchTracks, rail="sources")
@@ -114,10 +114,9 @@ def _once(
 
     try:
         name, target = children.split(ref)
-    except SourceFailed as error:
-        ended(error)
-    else:
         children.once(name, request(target), timeout, progress, ended)
+    except Exception as error:
+        emit(failed(str(error)))
 
 
 @runs(FindSimilar, rail="sources")
@@ -135,7 +134,13 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
             "longest": effect.longest,
         }
 
-    failed = partial(SimilarFailed, effect)
+    def failed(reason: str) -> Event:
+        print(
+            f"auto: couldn't find similar tracks for {effect.ref!r}: {reason}",
+            file=sys.stderr,
+        )
+        return SimilarFailed(effect, reason)
+
     _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 

@@ -107,6 +107,7 @@ forbidden_modules =
     ritmelli.storage.settings
     ritmelli.storage.shelf
     ritmelli.storage.start
+    ritmelli.storage.tempos
     ritmelli.storage.window
     aiohttp
     sounddevice

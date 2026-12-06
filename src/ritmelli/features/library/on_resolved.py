@@ -23,6 +23,6 @@ def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
     record = played(state, f"shelf:{state[LibraryState].analyzing}")
     if record is None or state[TransitionState].stage == "planning":
         return Outcome(state, effects=(Wait(RETRY, lane="library.analyze"),))
-    duration = _duration(state, record)
+    duration = _duration(state, record) or event.duration
     analyze = AnalyzeTrack(record.id, event.stream, duration, lane="library.analyze")
     return Outcome(state, effects=(analyze,))
