@@ -1,3 +1,4 @@
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState
@@ -15,9 +16,11 @@ def listen_after(duration: float | None, /) -> float:
 
 def listened(state: State, /) -> Record | None:
     library, track = state[LibraryState], state[PlaybackState].track
-    if track is None or track.ref != library.listen_ref:
+    if track is None:
         return None
-    record = played(state, track.ref)
-    if record is None or 0.0 < library.listen_left <= listen_after(record.duration):
-        return None
-    return record
+    record, autoplay = played(state, track.ref), state[AutoplayState]
+    settled = autoplay.settled and played(state, autoplay.counted) is record
+    if record is None or settled:
+        return record
+    counting = 0.0 < library.listen_left <= listen_after(record.duration)
+    return None if counting or track.ref != library.listen_ref else record

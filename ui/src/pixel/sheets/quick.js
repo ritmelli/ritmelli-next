@@ -12,7 +12,7 @@
  * The canvas holds no cell past the section, so the box leaves its last cells, right and below, to its shadow.
  */
 
-import { CELL, OUTLINE, OUTLINE_SOFT, SHADOW, SHADOW_SOFT, dot, rgb } from "../engine.js";
+import { CELL, OUTLINE, OUTLINE_SOFT, SHADOW, SHADOW_SOFT, boxOf, dot, rgb } from "../engine.js";
 import { advance, covers, write } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
@@ -469,13 +469,13 @@ function plate(brush, { x0, y0, x1, y1 }, colors) {
  */
 export function woodenBox(section) {
   return (brush) => {
-    const origin = section.getBoundingClientRect();
+    const origin = boxOf(section);
     /**
      * @param {Element} element
      * @returns {Box}
      */
     const cells = (element) => {
-      const box = element.getBoundingClientRect();
+      const box = boxOf(element);
       return {
         x0: Math.round((box.left - origin.left) / CELL),
         y0: Math.round((box.top - origin.top) / CELL),
@@ -489,7 +489,7 @@ export function woodenBox(section) {
      */
     const part = (parent, selector) => /** @type {HTMLElement} */ (parent.querySelector(selector));
     const buttons = [...section.querySelectorAll(".sound")];
-    const tall = Math.round(part(buttons[0], ".title").getBoundingClientRect().height / CELL);
+    const tall = Math.round(boxOf(part(buttons[0], ".title")).height / CELL);
     const pads = buttons.map((button, i) => {
       const { x0, y0, x1 } = cells(part(button, ".lamp"));
       const tone = tones(PAD_COLORS[i % PAD_COLORS.length], button.hasAttribute("data-playing"));

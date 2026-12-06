@@ -22,7 +22,7 @@ def deck_handed_over(state: State, event: DeckHandedOver, /) -> Outcome[Result]:
         case _:
             return Outcome(state)
     armed_track = Track(
-        entry.ref, entry.title, entry.duration, entry.channel, entry.thumb
+        entry.ref, entry.title, entry.duration, entry.channel, entry.thumb, entry.tempo
     )
     state, track = take(state, entry.qid) or (state, armed_track)
     state, _ = retire(state)

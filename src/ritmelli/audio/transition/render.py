@@ -59,7 +59,7 @@ def eased(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
     off = (begins + BLOCK // 2) % BLOCK - BLOCK // 2
     held, made = blocks * BLOCK, (took - entry) * BLOCK - off
     moved = np.interp(np.arange(made + 1), (0, held, made), (0, held, made + off))
-    audio = vinyl(np.concatenate(into.blocks[entry:took]), np.diff(moved))
+    audio = vinyl(np.concatenate(into.blocks[entry:took]), moved[:-1])
     return begins, audio, second(into, entry) + moved / RATE, took
 
 

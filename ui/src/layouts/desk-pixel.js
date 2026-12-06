@@ -1,4 +1,4 @@
-import { CELL, paint } from "../pixel/engine.js";
+import { CELL, boxOf, paint } from "../pixel/engine.js";
 import { BOLD, covers } from "../pixel/letters.js";
 import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
@@ -25,7 +25,7 @@ function dressed(place, selector, covered, sheet) {
  * @param {Element} part
  */
 function cellsIn(host, part) {
-  const from = host.getBoundingClientRect(), box = part.getBoundingClientRect();
+  const from = boxOf(host), box = boxOf(part);
   const cells = (/** @type {number} */ px) => Math.round(px / CELL);
   return { x: cells(box.left - from.left), y: cells(box.top - from.top), width: cells(box.width), height: cells(box.height) };
 }
@@ -62,8 +62,8 @@ export function dress(desk, places) {
   const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
   const fit = () => {
     form.style.flex = "";
-    const { left, width } = form.getBoundingClientRect();
-    const target = places.shelf.getBoundingClientRect().left - left;
+    const { left, width } = boxOf(form);
+    const target = boxOf(places.shelf).left - left;
     if (target < width) form.style.flex = `0 0 ${target}px`;
   };
   new ResizeObserver(fit).observe(desk);

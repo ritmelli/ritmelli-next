@@ -3,7 +3,7 @@ import pytest
 from ritmelli.features.autoplay.ops.measured import measured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import Tempo
-from ritmelli.kernel import Outcome, State
+from ritmelli.kernel import State
 from ritmelli.ports.clock.effects import Wait
 
 LINK = "youtube:https://soundcloud.com/artist/track"
@@ -25,6 +25,6 @@ TEMPO = Tempo(124.0, 126.0)
 def test_a_link_keeps_its_tempo_under_the_id_of_its_site_too_and_a_failure_alone(
     tempo: Tempo | None, kept: tuple[VideoTempo, ...], again: tuple[Wait, ...]
 ) -> None:
-    start = State().put(AutoplayState(analyzing=LINK))
+    done = measured(State().put(AutoplayState(analyzing=LINK)), SITE, tempo)
     after = AutoplayState(analyzed=kept)
-    assert measured(start, SITE, tempo) == Outcome(start.put(after), effects=again)
+    assert (done.state[AutoplayState], done.effects) == (after, again)

@@ -23,7 +23,7 @@
 
 import { needle } from "../../pieces/deck/tonearm.js";
 import { t } from "../../texts.js";
-import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
+import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, boxOf, dot, paint, rgb } from "../engine.js";
 
 /** @import { Shown } from "../../pieces/deck/tonearm.js" */
 /** @import { Brush } from "../engine.js" */
@@ -941,7 +941,7 @@ function frameOf({ big, size, radius }, palette, step) {
  * @returns {Box}
  */
 export function rel(element, D) {
-  const r = element.getBoundingClientRect();
+  const r = boxOf(element);
   return { x0: Math.round((r.left - D.left) / 2), y0: Math.round((r.top - D.top) / 2), x1: Math.round((r.right - D.left) / 2), y1: Math.round((r.bottom - D.top) / 2) };
 }
 
@@ -1447,7 +1447,7 @@ export function dress(root, shown) {
   }
 
   function snap() {
-    const r = root.getBoundingClientRect(), x = r.left + scrollX - shiftX, y = r.top + scrollY - shiftY;
+    const r = boxOf(root), x = r.left + scrollX - shiftX, y = r.top + scrollY - shiftY;
     const nx = Math.round(x / 2) * 2 - x, ny = Math.round(y / 2) * 2 - y;
     if (Math.abs(nx - shiftX) < 0.01 && Math.abs(ny - shiftY) < 0.01) return;
     [shiftX, shiftY] = [nx, ny];
@@ -1459,7 +1459,7 @@ export function dress(root, shown) {
     snap();
     const errorHeight = /** @type {HTMLElement} */ (root.querySelector(".error")).offsetHeight;
     root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
-    const D = root.getBoundingClientRect(), W = brush.width, H = brush.height;
+    const D = boxOf(root), W = brush.width, H = brush.height;
     const deck = shown(), status = root.dataset.status ?? "idle";
     const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, lidY1 = rel(parts.status, D).y0 - LID_GAP;
     const lidH = lidY1 - LID_TOP, lidW = lidH * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);

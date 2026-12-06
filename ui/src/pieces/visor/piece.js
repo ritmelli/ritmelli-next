@@ -1,5 +1,5 @@
 import { notice } from "../../notice.js";
-import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
+import { CELL, dot, paint, rgb, scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
 import { bpmText, tempoOf } from "../tempo.js";
 
@@ -269,19 +269,19 @@ export function mount(root, { send, mirror, t }) {
     const air = {
       name: "air",
       time: track ? clock(seconds) : "-:--",
-      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, track?.ref ?? ""),
+      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(track),
     };
     const cued =
       gone && done
         ? {
             name: "next",
             time: clock(done.at + Math.max(0, u)),
-            bpm: done.grid_out?.bpm ?? tempoOf(mirror.state, gone.ref),
+            bpm: done.grid_out?.bpm ?? tempoOf(gone),
           }
         : {
             name: "next",
             time: next ? "0:00" : "-:--",
-            bpm: coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? ""),
+            bpm: coming?.grid_in?.bpm ?? tempoOf(next),
           };
     const [a, b] = root.parentElement?.querySelector("#next_deck[data-left]") ? [cued, air] : [air, cued];
     const passage = coming
@@ -510,7 +510,7 @@ export function mount(root, { send, mirror, t }) {
     const { to } = drag;
     drag = null;
     root.classList.remove("dragging");
-    const column = Math.floor((event.clientX - root.getBoundingClientRect().left) / CELL);
+    const column = Math.floor((event.clientX - root.getBoundingClientRect().left) / scale.factor / CELL);
     if (event.type === "pointerup") jump(to ?? within(view.secondOf((page + column) * STEP_S)));
     else wake();
   }
@@ -526,7 +526,7 @@ export function mount(root, { send, mirror, t }) {
     if (drag?.id !== event.pointerId) return;
     const moved = event.clientX - drag.x;
     if (drag.to === null && Math.abs(moved) <= DRAG_PX) return;
-    drag.to = within(drag.from - (moved / CELL) * STEP_S);
+    drag.to = within(drag.from - (moved / scale.factor / CELL) * STEP_S);
     render();
   });
   root.addEventListener("pointerup", drop);

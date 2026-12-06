@@ -123,8 +123,8 @@ export function mount(root, { send, mirror, t }) {
     play.disabled = remove.disabled = !next || Boolean(going);
     const { coming, done } = transition ?? {};
     const bpm = going
-      ? done?.grid_out?.bpm ?? tempoOf(mirror.state, going.track.ref)
-      : coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? "");
+      ? done?.grid_out?.bpm ?? tempoOf(going.track)
+      : coming?.grid_in?.bpm ?? tempoOf(next);
     write(bpmPart, bpmText(bpm));
     write(part("speed"), speedText(!going && coming ? coming.speed - 1 : 0));
     if (JSON.stringify(shown) !== drawn) repaint();
