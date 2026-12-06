@@ -87,16 +87,20 @@
   #deck:not(.desk *) .bar:disabled::-webkit-slider-thumb { opacity: 0; }
 }
 #deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
+/* On the phone, the row of v0.7.0: shuffle and repeat against the edges of the frame, the play in the middle, and the
+   row 14 px under the time, as the time is under the frame. */
+#deck:not(.desk *) .buttons { justify-content: space-between; gap: 0; margin-top: calc(14px - .5rem); }
 #deck .buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: var(--rosewood-2); }
 #deck .buttons svg { width: 24px; height: 24px; }
 #deck .buttons .toggle { width: 56px; height: 56px; border-radius: 50%; background: var(--amber); color: var(--ink); }
 #deck .buttons [aria-pressed="true"] { color: var(--amber); }
 #deck .buttons button:disabled svg { opacity: .32; }
 /* On the phone, the four small buttons are the square keys of plain wood of v0.7.0, in its pixel mold, with a bigger
-   icon of a thicker stroke. A key sinks 3 px while pressed, into the pressed mold; under a finger it is down from the
-   touch, by the class the piece puts, since a phone gives :active late. Under a mouse a key takes the wood of the
-   frame. A key that can't be used fades only its icon. Shuffle or repeat, when on, keeps its cream icon and lights the
-   pilot lamp of v0.7.0 under it. */
+   icon of a thicker stroke. A key sinks 3 px while pressed, into the pressed mold, and keeps an empty layer over the
+   3 px it leaves, so a press on its top edge still clicks it; under a finger it is down from the touch, by the class the
+   piece puts, since a phone gives :active late. Under a mouse a key takes the wood of the frame. A key that can't be
+   used fades only its icon. Shuffle or repeat, when on, keeps its cream icon and lights the pilot lamp of v0.7.0 under
+   it. */
 #deck:not(.desk *) .buttons button:not(.toggle) {
   position: relative; width: clamp(44px, 12.5vw, 50px); height: auto; aspect-ratio: 1; color: #F7EBD6;
   background: var(--grain, none), #66301A; border-image: var(--mold-object);
@@ -110,6 +114,9 @@
 #deck:not(.desk *) .buttons button:is(.previous, .next) svg { width: 31px; height: 31px; }
 #deck:not(.desk *) .buttons button:not(.toggle):is(:active, .down):not(:disabled) {
   transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .3); border-image: var(--mold-object-pressed);
+}
+#deck:not(.desk *) .buttons button:not(.toggle):is(:active, .down):not(:disabled)::before {
+  content: ""; position: absolute; inset: -3px 0 0;
 }
 @media (hover: hover) {
   #deck:not(.desk *) .buttons button:not(.toggle):hover:not(:disabled) { background: var(--grain, none), #74391A; }
