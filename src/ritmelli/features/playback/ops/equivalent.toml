@@ -1,0 +1,23 @@
+[[mutant]]
+file = "src/ritmelli/features/playback/ops/filled.py"
+function = "filled"
+change = "(Entry, Track) -> (Track,)"
+why = "Only pyright reads the types T takes: filled runs the same on an Entry and on a Track."
+
+[[mutant]]
+file = "src/ritmelli/features/playback/ops/filled.py"
+function = "filled"
+change = "(Entry, Track) -> (Entry,)"
+why = "Only pyright reads the types T takes: filled runs the same on an Entry and on a Track."
+
+[[mutant]]
+file = "src/ritmelli/features/playback/ops/filled.py"
+function = "<module>"
+change = "from ritmelli.features.playback.state import Track -> pass"
+why = "Only pyright reads it, as one of the types T of filled takes, and Python does not evaluate those at run time."
+
+[[mutant]]
+file = "src/ritmelli/features/playback/ops/filled.py"
+function = "<module>"
+change = "from ritmelli.features.queue.state import Entry -> pass"
+why = "Only pyright reads it, as one of the types T of filled takes, and Python does not evaluate those at run time."

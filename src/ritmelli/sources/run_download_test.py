@@ -1,24 +1,27 @@
 import re
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from ritmelli.kernel import Event
-from ritmelli.sources import run
+from ritmelli.sources import children, run
 from ritmelli.sources.effects import (
+    ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
+    FindChannel,
 )
 from ritmelli.sources.run_find_test import (
     HIT,
-    NOT_STARTED,
     SENT,
     plant_child_that_cannot_start,
     plant_once,
 )
+from ritmelli.sources.run_test import NOT_STARTED, plant_ask, plant_source
 
 
 def test_a_download_sends_progress_then_its_file_and_when_it_came(
@@ -65,3 +68,33 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     events: list[Event] = []
     run.download_audio(effect, events.append)
     assert events == [DownloadFailed(effect, NOT_STARTED)]
+
+
+def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_logged(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant_source(monkeypatch)
+    videos = ("abcdefghijk", "bcdefghijkl", "cdefghijklm")
+    first, during, later = (FindChannel(f"planted:{video}") for video in videos)
+    events, handed = list[Event](), list[FindChannel]()
+    gone = ChildProcessError("the planted source quit")
+    asked = plant_ask(monkeypatch, gone, "Tide Band", "Lumen Vale")
+    planted = children.ask
+
+    def asking(*request: Any) -> Any:
+        if not handed:
+            handed.append(during)
+            run.find_channel(during, events.append)
+        return planted(*request)
+
+    monkeypatch.setattr(children, "ask", asking)
+    run.find_channel(first, events.append)
+    run.find_channel(later, events.append)
+    assert events == [
+        ChannelFound(during, "Tide Band"),
+        ChannelFound(later, "Lumen Vale"),
+    ]
+    assert asked == [("planted", {"op": "channel", "target": v}, 10.0) for v in videos]
+    assert capsys.readouterr().err == (
+        "channel: couldn't look up planted:abcdefghijk: the planted source quit\n"
+    )

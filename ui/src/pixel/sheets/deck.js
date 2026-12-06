@@ -13,14 +13,20 @@
  * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
  * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
  * loads, and stands when the deck does neither and with reduced motion; it is not painted while the page is hidden.
+ * On the phone, a track with no picture, or whose picture fails, has the first letter of its title on the color of its
+ * cover in place of the picture, as v0.7.0 did.
  * The real elements of the piece stay over the canvas, with the click, the focus, the state and the text: the
  * piece.css makes them transparent once the canvas has data-drawn, and leaves room for the lid. The sheet reads their
  * place and their text, the record, its cover and the state from what shown() gives, and where the arm sits from
  * tonearm.js of the deck piece.
- * dress(root, shown) draws it on the desk only, and again when the piece changes or when the function it returns
- * runs. shown() gives the track and the status the turntable shows: the playback of the mirror on the deck piece.
+ * dress(root, shown) draws it on the desk, and again when the piece changes or when the function it returns runs. On
+ * the phone it draws the turntable alone, in its case, on a lid of its own above the title, as the stage of v0.7.0
+ * drew it, and only while the lid is in view and the page shows: a lid that changes size out of sight stays blank
+ * until it comes into sight. There the record comes in and leaves, and the arm slides, as on the stage of v0.7.0.
+ * shown() gives the track and the status the turntable shows: the playback of the mirror on the deck piece.
  */
 
+import { coverColors } from "../../pieces/cover.js";
 import { needle } from "../../pieces/deck/tonearm.js";
 import { t } from "../../texts.js";
 import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, boxOf, dot, paint, rgb } from "../engine.js";
@@ -96,6 +102,15 @@ const PALETTE = 10;
 const PALETTE_PASSES = 8;
 const RIM_LIGHT = [198, 186, 166];
 const LABEL_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
+const LETTERED = 96;
+const LETTER = 0.4;
+const SWING_MS = 1000;
+const SWING = [0.35, 0.7, 0.25, 1];
+const CLEAR_MS = 350;
+const CLEAR = [0.25, 0.1, 0.25, 1];
+const GROW_MS = 500;
+const GROW = [0.2, 0.8, 0.2, 1];
+const GROWN_FROM = 0.94;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
@@ -812,6 +827,46 @@ function still(W, H, g, zoom, corners, hole, letter) {
 }
 
 /**
+ * The color a cell takes at `k` of the way from the color a to the color b; toward a clear cell, only its alpha goes.
+ * @param {number} a
+ * @param {number} b
+ * @param {number} k
+ */
+function mixed(a, b, k) {
+  const to = b >>> 24 ? b : a & 0xffffff;
+  /** @param {number} shift */
+  const at = (shift) => Math.round(((a >>> shift) & 255) * (1 - k) + ((to >>> shift) & 255) * k);
+  return rgb(at(0), at(8), at(16), at(24));
+}
+
+/**
+ * The record of g on its way in or out, as the stage of v0.7.0 showed it: what does not move without the record, and
+ * over it at `opacity` the turntable with the record, its record at `size` of its size around the spindle.
+ * @param {Brush} brush
+ * @param {Uint32Array} bare the still cells with no record
+ * @param {Uint32Array} full the still cells with the record
+ * @param {Turntable} g
+ * @param {number} opacity
+ * @param {number} size
+ */
+function arriving(brush, bare, full, g, opacity, size) {
+  const { cells, width, height } = brush, reach = Math.ceil(g.Rp) + 6;
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
+  const onRecord = (x, y) => Math.hypot(x + 0.5 - g.cx, y + 0.5 - g.cy) <= g.Rr + 1;
+  cells.set(bare);
+  for (let y = Math.max(0, Math.floor(g.cy - reach)); y < Math.min(height, g.cy + reach); y++) {
+    for (let x = Math.max(0, Math.floor(g.cx - reach)); x < Math.min(width, g.cx + reach); x++) {
+      const sx = Math.floor(g.cx + (x + 0.5 - g.cx) / size), sy = Math.floor(g.cy + (y + 0.5 - g.cy) / size), at = y * width + x;
+      const over = onRecord(sx, sy) ? full[sy * width + sx] : onRecord(x, y) ? bare[at] : full[at];
+      cells[at] = mixed(bare[at], over, opacity);
+    }
+  }
+}
+
+/**
  * @param {number} size
  */
 const square = (size) => Object.assign(document.createElement("canvas"), { width: size, height: size });
@@ -822,6 +877,24 @@ const square = (size) => Object.assign(document.createElement("canvas"), { width
  */
 const context = (canvas, reads = false) =>
   /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d", { willReadFrequently: reads }));
+
+/**
+ * The cover v0.7.0 drew on the label of the stage for a track with no picture, as a picture: the first letter of the
+ * title, bold and narrow, 0.4 of the label high once the label crops the picture, on the color of its cover.
+ * @param {string} ref
+ * @param {string} title
+ */
+function lettered(ref, title) {
+  const canvas = square(LETTERED), pen = context(canvas), [back, front] = coverColors(ref).colors;
+  pen.fillStyle = back;
+  pen.fillRect(0, 0, LETTERED, LETTERED);
+  pen.font = `800 extra-condensed ${Math.round(LETTERED * COVER_CROP * LETTER)}px Archivo`;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.fillStyle = front;
+  pen.fillText(title.trim().charAt(0).toUpperCase(), LETTERED / 2, LETTERED / 2);
+  return canvas.toDataURL();
+}
 
 /**
  * The color of the palette nearest to the pixel at `at`, by a distance that weighs green most and blue least.
@@ -1345,12 +1418,34 @@ function angleFor(g, rho) {
 }
 
 /**
+ * A timing curve of CSS, cubic-bezier(x1, y1, x2, y2), at the share t of its time.
+ * @param {number[]} curve
+ * @param {number} t
+ */
+function eased([x1, y1, x2, y2], t) {
+  /**
+   * @param {number} a
+   * @param {number} b
+   * @param {number} s
+   */
+  const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < t) lo = mid;
+    else hi = mid;
+  }
+  return at(y1, y2, (lo + hi) / 2);
+}
+
+/**
  * @param {HTMLElement} root
  * @param {() => Shown | undefined} shown
  * @returns {() => void}
  */
 export function dress(root, shown) {
-  if (!root.closest(".desk")) return () => {};
+  const desk = Boolean(root.closest(".desk"));
+  const host = desk ? root : Object.assign(document.createElement("div"), { className: "lid" });
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
@@ -1365,6 +1460,8 @@ export function dress(root, shown) {
   let cached = "";
   /** @type {Uint32Array<ArrayBuffer>} */
   let base = new Uint32Array(0);
+  /** @type {Uint32Array<ArrayBuffer>} */
+  let bare = new Uint32Array(0);
   let named = "";
   let since = 0;
   let ticker = 0;
@@ -1373,6 +1470,13 @@ export function dress(root, shown) {
   let turnStart = -1;
   let step = -1;
   let spinning = 0;
+  let seen = desk;
+  let settle = true;
+  let framed = 0;
+  let arrival = { since: -Infinity, coming: false };
+  let swing = { from: 0, to: 0, since: -Infinity };
+  let spared = ["", ""];
+  const inSight = () => seen && (desk || !document.hidden);
   /** @type {Cover} */
   let cover = { src: "", image: null, readable: false };
   /** @type {Label | null} */
@@ -1383,23 +1487,40 @@ export function dress(root, shown) {
   labelCanvas.style.cssText = LABEL_CANVAS;
 
   /**
-   * Loads the cover as a picture whose pixels can be read, and as a plain picture when that fails.
+   * Loads the cover as a picture whose pixels can be read, then as a plain picture, then as `spare`, each when the one
+   * before fails.
    * @param {string} src
+   * @param {string} spare
    */
-  function load(src) {
+  function load(src, spare) {
     cover = { src, image: null, readable: false };
-    /** @param {boolean} readable */
-    const take = (readable) => {
+    /** @param {[string, boolean][]} tries */
+    const take = ([[url, readable], ...rest]) => {
       const image = Object.assign(new Image(), { crossOrigin: readable ? "anonymous" : null, referrerPolicy: "no-referrer" });
       image.addEventListener("load", () => {
         if (cover.src !== src) return;
         cover = { src, image, readable };
         redraw();
       });
-      if (readable) image.addEventListener("error", () => { if (cover.src === src) take(false); });
-      image.src = src;
+      image.addEventListener("error", () => { if (cover.src === src && rest.length) take(rest); });
+      image.src = url;
     };
-    if (src) take(true);
+    /** @type {[string, boolean][]} */
+    const tries = [[src, true], [src, false]];
+    if (spare && src !== spare) tries.push([spare, true]);
+    if (src) take(tries);
+  }
+
+  /**
+   * On the stage, the picture of the cover of a track with no picture of its own, or whose picture fails, as v0.7.0
+   * drew it; on the desk, none, and the label stays plain wine, as the desk of v0.7.0 left it.
+   * @param {Shown["track"] | undefined} track
+   */
+  function spareOf(track) {
+    if (desk || !track) return "";
+    const { ref = "", title = "" } = track, key = `${ref}\n${title}`;
+    if (spared[0] !== key) spared = [key, lettered(ref, title)];
+    return spared[1];
   }
 
   /** @param {number} now */
@@ -1422,7 +1543,7 @@ export function dress(root, shown) {
    * @param {boolean} again
    */
   function show(now, again) {
-    if (!label || document.hidden) return;
+    if (!label || document.hidden || !seen) return;
     const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
     if (at === step && !again) return;
     step = at;
@@ -1442,8 +1563,61 @@ export function dress(root, shown) {
 
   function spin() {
     const now = performance.now();
-    spinning = turnStart >= 0 && label ? requestAnimationFrame(spin) : 0;
+    spinning = turnStart >= 0 && label && seen ? requestAnimationFrame(spin) : 0;
     show(now, false);
+  }
+
+  /**
+   * The cover on its canvas over the label of the record of g, and its turn; the cells of g are `zoom` cells of the
+   * canvas of the engine.
+   * @param {Turntable | null} g
+   * @param {number} zoom
+   * @returns {Box | null} the canvas of the cover, in cells of the turntable
+   */
+  function turnLabel(g, zoom) {
+    const track = shown()?.track, spare = spareOf(track), src = track?.thumb || spare;
+    if (src !== cover.src) load(src, spare);
+    /** @type {Box | null} */
+    let hole = null;
+    if (g?.record && cover.image) {
+      if (label?.image !== cover.image || label.radius !== g.Ri) label = labelOf(cover.image, cover.readable, g.Ri);
+      const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
+      [hole, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
+      if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
+      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
+    } else label = null;
+    labelCanvas.hidden = !label;
+    const now = performance.now();
+    steer(now);
+    show(now, true);
+    if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
+    return hole;
+  }
+
+  /**
+   * The angle of the arm of g from its rest, where its needle sits for the time of the bar.
+   * @param {Turntable} g
+   */
+  function aim(g) {
+    const reach = needle(shown(), parts.bar.valueAsNumber);
+    return reach === null ? 0 : angleFor(g, reach * (g.Rr - 3));
+  }
+
+  /**
+   * The angle the arm of the stage shows at `now`: on its way to the last angle it took, in 1 s, as the arm of v0.7.0
+   * slid. A step of less than a cell at the needle, as the time of a playing track, moves only the end of the slide, as
+   * v0.7.0 started its slide again only on a step of 0.1 degree; once the slide is over, it draws at once.
+   * @param {Turntable} g
+   * @param {number} now
+   */
+  function swung(g, now) {
+    /** @param {number} t */
+    const at = (t) => t >= 1 ? swing.to : swing.from + (swing.to - swing.from) * eased(SWING, t);
+    const to = aim(g), was = at((now - swing.since) / SWING_MS);
+    if (settle || reducedMotion.matches) swing = { from: to, to, since: -Infinity };
+    else if (Math.abs(to - swing.to) * g.L >= 1) swing = { from: was, to, since: now };
+    else swing = { ...swing, to };
+    return at((now - swing.since) / SWING_MS);
   }
 
   function snap() {
@@ -1467,22 +1641,7 @@ export function dress(root, shown) {
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
-    const thumb = deck?.track?.thumb || "";
-    if (thumb !== cover.src) load(thumb);
-    /** @type {Box | null} */
-    let box = null;
-    if (g?.record && cover.image) {
-      if (label?.image !== cover.image || label.radius !== g.Ri) label = labelOf(cover.image, cover.readable, g.Ri);
-      const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
-      [box, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
-      if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
-      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
-    } else label = null;
-    labelCanvas.hidden = !label;
-    const now = performance.now();
-    steer(now);
-    show(now, true);
-    if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
+    const box = turnLabel(g, zoom);
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
@@ -1510,21 +1669,67 @@ export function dress(root, shown) {
       if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
       else woodKey(brush, R, down, key);
     }
-    const reach = needle(deck, parts.bar.valueAsNumber);
-    if (g) zoomed(brush, zoom, (big) => arm(big, g, reach === null ? 0 : angleFor(g, reach * (g.Rr - 3))));
+    if (g) zoomed(brush, zoom, (big) => arm(big, g, aim(g)));
     const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
     if (every === pace) return;
     clearInterval(ticker);
     [pace, ticker] = [every, every && setInterval(redraw, every)];
   }
 
+  /**
+   * The turntable alone, on the lid of the phone, while the lid is in sight: the case fills the lid, and the turntable
+   * fills its plate but for 4 cells above and under it. The record comes in and leaves from clear and from .94 of its
+   * size, and the arm slides, as on the stage of v0.7.0; both stand at once with reduced motion, and on the first paint
+   * after the lid comes into sight.
+   * @param {Brush} brush
+   */
+  function turntable(brush) {
+    if (!inSight()) return;
+    const W = brush.width, H = brush.height, lidY1 = H - CASE_SHADOW - LID_TOP, now = performance.now();
+    const lidW = (lidY1 - LID_TOP) * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
+    const lid = { x0: lidX0, y0: LID_TOP, x1: lidX0 + lidW, y1: lidY1 };
+    const g = turntableOf(lid, Boolean(shown()?.track));
+    const hole = turnLabel(g, 1), layout = [W, H, Boolean(hole)].join();
+    if (layout !== cached) {
+      cached = layout;
+      [bare, base] = [still(W, H, turntableOf(lid, false), 1, true, null, ""), still(W, H, turntableOf(lid, true), 1, true, hole, "")];
+    }
+    if (settle || reducedMotion.matches) arrival = { since: -Infinity, coming: g.record };
+    else if (g.record !== arrival.coming) arrival = { since: now, coming: g.record };
+    const t = now - arrival.since, clear = eased(CLEAR, Math.min(1, t / CLEAR_MS)), grown = eased(GROW, Math.min(1, t / GROW_MS));
+    if (t >= GROW_MS) brush.cells.set(arrival.coming ? base : bare);
+    else if (arrival.coming) arriving(brush, bare, base, g, clear, GROWN_FROM + (1 - GROWN_FROM) * grown);
+    else arriving(brush, bare, base, g, 1 - clear, 1 - (1 - GROWN_FROM) * grown);
+    arm(brush, g, swung(g, now));
+    settle = false;
+    if (framed || (t >= GROW_MS && now - swing.since >= SWING_MS)) return;
+    framed = requestAnimationFrame(() => {
+      framed = 0;
+      redraw();
+    });
+  }
+
   function redraw() {
-    paint(root, sheet);
+    if (inSight()) paint(host, desk ? sheet : turntable);
   }
 
   const watcher = new MutationObserver(redraw);
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
-  root.prepend(labelCanvas);
+  host.prepend(labelCanvas);
+  if (!desk) {
+    host.setAttribute("aria-hidden", "true");
+    root.prepend(host);
+    const again = () => {
+      settle = true;
+      redraw();
+    };
+    new IntersectionObserver((entries) => {
+      seen = entries[entries.length - 1].isIntersecting;
+      again();
+    }).observe(host);
+    document.addEventListener("visibilitychange", again);
+    return redraw;
+  }
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   document.fonts.load(GRID.font).then(() => {

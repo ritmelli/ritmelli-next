@@ -83,10 +83,10 @@ def first_beat(into: Kept, start: float, at: float, beats: BeatGrid) -> float | 
 def lead_in(
     into: Kept,
     start: float,
-    shape: tuple[float, int, float],
+    asked: tuple[float, int, float],
     coming: tuple[float, BeatGrid],
 ) -> tuple[float, Stretched] | str:
-    speed, held, seconds = shape
+    speed, held, seconds = asked
     stretched = stretch_head(into.blocks, block_at(into, start), speed, held)
     if stretched is None:
         return "short_start"
@@ -220,7 +220,8 @@ def dj(
         return "far_tempos"
     near = in_at + in_grid.phase
     beats, begins, _ = dj_entry(in_levels, start, period, in_grid.period, speed, near)
-    begins = second(into, block_at(into, begins))
+    entry = ceil((begins - into.seconds - 1e-9) * RATE / BLOCK) - into.first
+    begins = second(into, entry)
     turn = end.drop - beats * period
     if block_at(out, turn - PHASE_BEFORE_S) < 0:
         return "short_end"
@@ -230,10 +231,10 @@ def dj(
     fading = DJ_OUT_BEATS * period * RATE
     held = int(beats * period * RATE + fading)
     seconds = max(PHASE_MIN_S, held / RATE + PHASE_RAMP_S)
-    first = lead_in(into, begins, (speed, held, seconds), (in_at, in_grid))
-    if isinstance(first, str):
-        return first
-    lead, stretch = first
+    taken = lead_in(into, begins, (speed, held, seconds), (in_at, in_grid))
+    if isinstance(taken, str):
+        return taken
+    lead, stretch = taken
     at = on_grid(beat, period, turn, lead)
     hand = handover(starts, second(out, len(out.blocks)), at)
     _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames, RATE)

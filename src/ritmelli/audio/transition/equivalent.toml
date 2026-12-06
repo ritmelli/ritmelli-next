@@ -56,7 +56,7 @@ why = "A speed near 1 less 1 is a whole number of 2**-53, and OUT_SPEED_MAX is n
 file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "landed"
 change = "lead <= CUT_LEAD_MAX_S -> lead < CUT_LEAD_MAX_S"
-why = "Only a next track that leads its first beat by exactly CUT_LEAD_MAX_S tells them apart, and that lead, a comb phase over the speed, does not land on that float."
+why = "Only a next track that leads its first beat by exactly CUT_LEAD_MAX_S tells them apart, and that lead, a phase the comb finds, does not land on that float."
 
 [[mutant]]
 file = "src/ritmelli/audio/transition/hit.py"

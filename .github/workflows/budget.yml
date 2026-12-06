@@ -101,7 +101,7 @@ jobs:
           [[ $HEAD != "$proved"* ]] || exit 0
           ids=$(python3 tools/own_change.py "$BASE" <<< "$proved $HEAD")
           [ "$(sort -u <<< "$ids" | grep -c .)" = 1 ] || { echo "::error::the proof ran on $proved, not on the head $HEAD: run it again on the head"; exit 1; }
-          echo "::notice::the proof ran on $proved, and the head $HEAD only merged the base: no line of the PR changed"
+          echo "::notice::the proof ran on $proved, and the head $HEAD only merged the base, with or without a conflict"
       - name: Body
         if: ${{ !cancelled() }}
         env:
