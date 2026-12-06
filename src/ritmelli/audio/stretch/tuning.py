@@ -13,10 +13,20 @@ JOIN_S = Constant(
 RAMP_RATE = Constant(
     0.001,
     "per s",
-    why="The next track eases back to its own tempo by 0.1% a second on average: 3.5% back in a few seconds sounded like braking.",
+    why="A track changes tempo by 0.1% a second on average, the next one on its way back and the outgoing one before the overlap: 3.5% back in a few seconds sounded like braking.",
 )
 RAMP_MIN_S = Constant(
     8.0,
     "s",
-    why="The return ramp takes at least this long, less the few ms it moves to end on a block start.",
+    why="A ramp takes at least this long; the return ramp less the few ms it moves to end on a block start.",
+)
+WARM_S = Constant(
+    0.06,
+    "s",
+    why="The Rubber Band output is aligned with its input but changes in its first ~45 ms: the stretch of the outgoing track starts with this much of the resampled audio.",
+)
+WARM_JOIN_S = Constant(
+    0.02,
+    "s",
+    why="Then it crosses into the Rubber Band output this fast, with no step from what already played.",
 )
