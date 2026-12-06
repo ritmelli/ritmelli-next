@@ -16,9 +16,11 @@
  * them. The icon, the name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0
  * fell below its 222 px, so here the wall and the lower screws sit two rows higher. A taller stompbox has more enamel
  * under the footswitch.
- * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, one pixel to
- * a CSS px, after the canvas of the stompbox in the button. The sheet puts it under the LED and paints it each time the
- * engine paints the stompbox, so it moves with the cells and comes back when the browser gives the canvases back blank.
+ * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, after the
+ * canvas of the stompbox in the button, one pixel to a px of the desk, or, where the scale of the desk would show a
+ * pixel on part of a screen px, at whole screen px, as v0.7.0 did (see onScreen()). The sheet puts it under the LED
+ * each time the engine paints the stompbox and when the window changes size, so it moves with the cells and comes back
+ * when the browser gives the canvases back blank.
  * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
  * The voice changer pedal fills the box the piece.css gives it, as in v0.7.0, with the same wall, screws, LED and
  * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
@@ -35,7 +37,7 @@
  * The canvas holds no cell past the button, so a stompbox leaves its last column and its last two rows to its shadow.
  */
 
-import { CELL, OUTLINE, dot, paint, rgb } from "../engine.js";
+import { CELL, OUTLINE, dot, paint, rgb, scale } from "../engine.js";
 import { covers } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
@@ -60,7 +62,7 @@ import { covers } from "../letters.js";
  * @typedef {{palette: readonly string[], rows: readonly string[]}} Drawing
  */
 /** @typedef {ReturnType<typeof footswitch>} Footswitch */
-/** @typedef {ReturnType<typeof twoFaces>} Faces */
+/** @typedef {ReturnType<typeof fine>} Faces */
 
 const PEDAL = "voice-changer";
 const ROWS = 111;
@@ -126,6 +128,11 @@ const LED_ON = {
 const LED_OFF = [rgb(150, 104, 96), rgb(84, 26, 22), rgb(64, 18, 15), rgb(42, 11, 9), rgb(104, 44, 38)];
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const FINE_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
+const ROUNDING = 1e-6;
+const SMALL_UNDER = 0.875;
+const SMALL_STEP = 0.75;
+const SLACK_MOST = 16;
+const LAYOUT_STEPS = 64;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
@@ -154,6 +161,12 @@ const GENERIC = { palette: ["#1A0B04", "#CFB884", "#F4ECBC"], rows: ["..........
  * @type {Drawing}
  */
 const TWO_FACES = { palette: ["#1A0B04", "#51203E", "#7E3B4A", "#A65A34", "#C8987A", "#E2CB9C", "#E39A50", "#E8C69C", "#F7DCB6", "#F8D44A", "#FAD087", "#FFF6C4"], rows: ["............................aaaaaaaaaaa..........................................", ".........................aaakkkkkkkkkkkaaaa......................................", ".......................aaggkbbgggggggggkkkkaa........aa..........................", "......................aggbbbbbbbbbbbbbbggbbkgaa.....akka.........................", "....................aagbbbbbbbbbbbbbbbbbbbbbbgga...akkgga........................", "...................aggbbbbbbbbbbbbbbbbbbbbbbbbbga..agggda........................", "..................agbbbbbbbbbbbbbbbbbbbbbbbbbbbbga..agda.........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbbbkbkga..aa..........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbkkgkgba..............................", "................agbbbbbbbbbbbbbbbbbbbbbbbbkkggagaba..............................", "...............agbbbbbbbbbbbbbbbbbbbbbbkkkggaaaaha...............................", "...............agbbbbbbbbbbbbbbbbbbbbkkgggaaaaiiha...............................", "...............agbbbbbbbbbbbbbbbbbbbkggaaaaaiiiiha...............................", "..............agbbbbbbbbbbbbbbbbbbkkgaaaaaiiiiiiha...............................", "......cc......agbbbbbbbbbbbbbbbbkkggaaaiiiiiiiiiha...............................", "..............agbbbbbbbbbbbbbbkkggaaaiiiiiiiiiiiha...................aaa.........", "...........cc.agbbbbbbbbbbbbkkggaaaaiiiiiiiiiiiiiha.................alffa........", "...........c..agbbbbbbbbbbbkggaaaaiiiiiiiiiiiiiiiha.................allffa.......", "...........c..abbbbbbbbbbbkgaaaaiiiiiiiiiiiiiiiiiha.................alllfa.......", "...........c..abbbbbbbbbbkgaaaiiiiiiiiiiiiiiiiiiiha..................alllfa......", "..........c....abbbbbbbbdgaaiiiiiiiiiiiiieeeeiiiiha...................alllfa.....", "..........c....abbbbbbbddaaiiiiiiiiiiiiieiiiiiiiiha.............aa.....alllfa....", "..........c.....abbbbbddaaiiiiiiiiiiiiaiiiiiiiiiiha............alfa.....allfa....", "..........c......abbbddaaiiiiiiiiiiiiiiaaaaaaiiiiiha..........alllfa....alllfa...", "..........c......abbbdaiiiiiiiiiiiiiiiiialaaaaiiiiha...........alllfa....allfa...", ".jj.......c.......abaaiiiiiiiiiiiiiiiiiiiaaaiiiiiiha............alllfa....allfa..", ".jj.......c........aiiiiiiiiiiiiiiiiiiiiiieeiiiiiiiha............allfa....allfa..", ".........c.........aiiiiiaiiiiiiiiiiiiiiiiiiiiiiiiiha.....aaa....alllfa...alllfa.", ".........c........aaaaaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa.", ".j.......c.......aaaaalaiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...alllfa....allfa...allfa.", "jjjccccccc.......aiiaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa", ".j.......c......aiiieeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha....allfa...allla....allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieeha....allfa....allfa...allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihaa......allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieea..........alla....alla....alla", ".j........c...aheeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........alla....alla....alla", "jjj.......c....aaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", ".j........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "..........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "...........c....aeeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", ".jj........c....ahiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allfa....allfa...allfa", ".jj........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiihhha..........allfa...allla....allfa", "...........c....aiiiiiiiiiiiiiiiiiiiiiiihhhhhaaa..........allfa....allfa....allfa", "...........c....aiiiiiiiiiiiiiiiiiieeeeeaaaaa............alllfa....allfa...allfa.", "...jj.......c...aiiiiiiiiiiiiiiiiiiieeaa................alllfa....allfa....allfa.", "...jj.......c...ahiiiiiiiiiiiiiiiiiiiha.................allfa....alllfa...alllfa.", ".............c...ahhhhiiiiiiiiiiiiiiiha..................aaa.....allfa....allfa..", ".............c....aaaaeeeeeeiiiiiiiiiha.........................alllfa....allfa..", ".....jj.......c.......aeeehhiiiiiiiiiha........................alllfa....allfa...", ".....jj.......cc.......ahhhhiiiiiiiiiha.......................alllfa....alllfa...", "........j......c.......aiiiiiiiiiiiiiha.......................allfa.....allfa....", ".......jjj......c......aiiiiiiiiiiiiiiha......................alfa.....alllfa....", "........j..j.....c.....aiiiiiiiiiiiiiiha.......................aa.....alllfa.....", "..........jjj.jj.......aiiiiiiiiiiiiiiha.............................alllfa......", "...........j..jj.......aiiiiiiiiiiiiiiiha...........................alllfa.......", "......................aiiiiiiiiiiiiiiiiiha.........................alllffa.......", "......................aiiiiiiiiiiiiiiiiiiha.......................alllffa........", "......................aiiiiiiiiiiiiiiiiiiiia......................allffa.........", ".......................aaaaaaaaaaaaaaaaaaaa.......................alfaa..........", "...................................................................aa............"] };
+/**
+ * The head with the two faces drawn by hand in v0.7.0 for a screen that shows a pixel of the grid of 1 px on under
+ * SMALL_UNDER screen px, as the desk scaled to 0.75 in a window 1440 px wide, or on a whole multiple of SMALL_STEP.
+ * @type {Drawing}
+ */
+const SMALL_FACES = { palette: ["#FAD087", "#A65A34", "#E39A50", "#51203E", "#1A0B04", "#F7DCB6", "#E8C69C", "#C8987A", "#E2CB9C", "#FFF6C4", "#F8D44A", "#7E3B4A"], rows: [".......................eeee..................................", "...................eeeeaaaaeeeee.............................", ".................eecaaaccccaaaaaee......e....................", "................eccddddddddccccdacee...eae...................", "...............ecdddddddddddddddddcce.eacbe..................", "..............ecddddddddddddddddddddae.ebe...................", ".............ecdddddddddddddddddddaacce.e....................", "............ecddddddddddddddddddaaccede......................", "............ecddddddddddddddddaacceege.......................", "...........ecdddddddddddddddaacceeffge.......................", "...........ecdddddddddddddaacceeffffge.......................", ".....l.....ecdddddddddddaacceeffffffge.......................", ".........lecdddddddddddacceeffffffffge..............ee.......", ".........lecdddddddddaaceeffffffffffge.............ejie......", "........l..eddddddddaccefffffffffffffge............ejjie.....", "........l..edddddddaceeffffffffhhhfffge.............ejjie....", "........l..edddddbbceffffffffffffffffge.........ee...ejjie...", "........l...edddbbbefffffffffefffffffge........ejie...ejje...", ".......l....edddbeefffffffffffeeeeeffge........ejjie..ejjie..", ".kk....l.....eddeffffffffffffffejeefffge........ejje...ejje..", ".kk....l......eeffffffffffffffffhhffffge.........ejie...ejie.", ".......l......effffefffffffffffffffffffge...ee...ejjie..ejje.", ".k.....l.....eeeeeeffffffffffffffffffffge..ejie...ejje..ejje.", "kkklllll.....eeejeffffffffffffffffffffffge.ejjie..ejje...ejie", ".k.....l....effhhfffffffffffffffffffffffge..ejje...ejie..ejie", ".......l....efffffffffffffffffffffffffhge....ejie..ejje..ejje", ".......l...efffffffffffffffffffffffffgee.....ejje..ejje..ejje", ".......l...efffffffffffffffffffffffffge......ejje..ejje..ejje", ".k.....l..efffffffffffffffffffffffffhhe......ejje..ejje..ejje", "kkk.....l.egghfffffffffffffffffffffffge......ejje..ejje..ejje", ".k......l..eeffffffffffffffffffffffffge......ejje..ejje..ejje", "........l..egfffffffffffffffffffffffge.......ejje..ejje..ejje", "........l...ehhfffffffffffffffffffffge.......ejie..ejje..ejje", ".kk.....l...efffffffffffffffffffffffge......ejjie..ejie..ejje", ".kk.....l...efffffffffffffffffgggggge.......ejje...ejie..ejie", ".........l..efffffffffffffhhhheeeeee.......ejje...ejje...ejie", "..kk.....l..egffffffffffffffhe............ejjie...ejie..ejje.", "..kk.....ll..egggfffffffffffge.............eie...ejje...ejie.", "..........l...eeehhhhfffffffge..............e...ejjie..ejjie.", "...kk.....l......ehhgfffffffge.................ejjie...ejie..", "...kk.k....l.....egggfffffffge................ejjie...ejjie..", ".....kkk....l....effffffffffge................ejie...ejjie...", "......k..k...l...effffffffffge.................ee....ejje....", "........kkk......efffffffffffge.....................ejje.....", ".........k..kk...effffffffffffge...................ejjie.....", "............kk...effffffffffffffe...................eie......", "..................eeeeeeeeeeeeee.....................e......."] };
 
 /**
  * The footswitch of v0.7.0, 36 px a side in the grid of 1 px, released and pressed: the hex nut, the ring of its hole,
@@ -242,6 +255,75 @@ const PRESSED = {
     "...........hhhhhhhhhhhhhh...........",
     "....................................",
     "....................................",
+  ],
+};
+/**
+ * The footswitch drawn by hand in v0.7.0 for the screens of SMALL_FACES, 27 px a side, released and pressed.
+ * @type {Drawing}
+ */
+const SMALL_RELEASED = {
+  palette: NICKEL,
+  rows: [
+    "...........................",
+    "........aaaaaaaaaaa........",
+    ".......abbbbbbbbbbba.......",
+    "......abcccaaaaacddda......",
+    ".....abcccabbbbbadddda.....",
+    "....abcccabbcccbbadddda....",
+    "...abcccabbcccccceadddda...",
+    "..abcccabccccccccceadddda..",
+    ".abccccabccccccccceaadddda.",
+    ".abcccaabccccccccceaadddda.",
+    ".abccdaabbccccccceeaabddda.",
+    ".abcddaabbcccccceggaabceea.",
+    ".abcddaafbcccceeggaaabceea.",
+    ".aabddaafaeeeeeggaaaaeeeaa.",
+    ".hacddaafbaaaaaaagaaaeeeah.",
+    ".hacddaafbceeeeeggaaeeeeah.",
+    "..hacddaabceeeefggaeeeeah..",
+    "...hacdaaaaaaaaaaaaeeeah...",
+    "...hacddaaaaaaaaaaaeeeah...",
+    "....hacdddaaaaaacceeeah....",
+    ".....hacdeeeeeeeeeeeah.....",
+    "......haddddddddddeah......",
+    ".......haffffffffgah.......",
+    ".......haaaaaaaaaaah.......",
+    "........haaaaaaaaah........",
+    ".........hhhhhhhhh.........",
+    "...........................",
+  ],
+};
+/** @type {Drawing} */
+const SMALL_PRESSED = {
+  palette: NICKEL,
+  rows: [
+    "...........................",
+    "........aaaaaaaaaaa........",
+    ".......abbbbbbbbbbba.......",
+    "......abcccccccccddda......",
+    ".....abccccaaaaacdddda.....",
+    "....abccccabbbbbacdddda....",
+    "...abccccabbcccbbacdddda...",
+    "..abccccabbcccccceacdddda..",
+    ".abccccabccccccccceacdddda.",
+    ".abccccabccccccccceaadddda.",
+    ".abccdaabccccccccceaabddda.",
+    ".abcddaabbccccccceeaabceea.",
+    ".abcddaabbcccccceggaabceea.",
+    ".aabddaafbcccceeggaaaeeeaa.",
+    ".hacddaafaeeeeeggaaaaeeeah.",
+    ".hacddaafbaaaaaaagaaaeeeah.",
+    "..hacddaabceeeefggaeeeeah..",
+    "...hacdaaaaaaaaaaaaeeeah...",
+    "...hacddaaaaaaaaaaaeeeah...",
+    "....hacdddaaaaaacceeeah....",
+    ".....hacdeeeeeeeeeeeah.....",
+    "......haddddddddddeah......",
+    ".......haffffffffgah.......",
+    ".......haaaaaaaaaaah.......",
+    "........haaaaaaaaah........",
+    ".........hhhhhhhhh.........",
+    "...........................",
   ],
 };
 
@@ -816,8 +898,7 @@ function stompbox(button, name, enamel, icon, on, seed, foot) {
     led(brush, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`));
     button.toggleAttribute("data-drawn", written);
     if (written) nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
-    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
-    foot.draw();
+    foot.lay(button, CELL * middle, CELL * FOOT_TOP + FOOT / 2);
   };
 }
 
@@ -958,67 +1039,127 @@ function voiceChanger(button, name, enamel, on, seed, shown, foot, faces) {
         for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) dot(brush, x, y, AMBER);
       }
     });
-    Object.assign(faces.canvas.style, { left: `${CELL * box[0]}px`, top: `${CELL * box[1]}px` });
-    faces.draw();
-    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * PEDAL_FOOT_TOP}px` });
-    foot.draw();
+    faces.lay(button, CELL * box[0] + rows[0].length / 2, CELL * box[1] + rows.length / 2);
+    foot.lay(button, CELL * middle, CELL * PEDAL_FOOT_TOP + FOOT / 2);
   };
 }
 
-/** @type {readonly ImageData[] | undefined} */
-let frames;
+/** @type {Map<Drawing, ImageData>} */
+const images = new Map();
+
+/** @param {Drawing} drawing */
+function imageOf(drawing) {
+  const image = images.get(drawing) ?? pixels(drawing);
+  images.set(drawing, image);
+  return image;
+}
 
 /**
- * The canvas of a footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and
- * else once it has been pressed for PRESS_MS. draw() paints the frame it shows again, as on contextrestored.
+ * How the pieces of the grid of 1 px show, from the screen px to a px of the desk, as v0.7.0 chose it (regime): at a
+ * whole number, and above 1 off the multiples of SMALL_STEP, in the px of the desk, as drawn, with times 0. Else from
+ * a whole screen px, times x times screen px to a pixel: the small drawings at a whole multiple of SMALL_STEP, the
+ * drawings of the desk from SMALL_UNDER to 1, and the small drawings under SMALL_UNDER, one screen px to a pixel. A
+ * pixel on part of a screen px lost one row and one column in four at 0.75.
  */
-function footswitch() {
-  const [released, pressed] = (frames ??= [RELEASED, PRESSED].map(pixels));
-  const canvas = Object.assign(document.createElement("canvas"), { width: FOOT, height: FOOT });
+function onScreen() {
+  const ratio = scale.factor * devicePixelRatio, steps = ratio / SMALL_STEP;
+  const whole = (/** @type {number} */ value) => Math.abs(value - Math.round(value)) < ROUNDING;
+  if (whole(ratio) || (ratio > 1 && !whole(steps))) return { ratio, small: false, times: 0 };
+  if (whole(steps)) return { ratio, small: true, times: Math.round(steps) };
+  return { ratio, small: ratio < SMALL_UNDER - ROUNDING, times: 1 };
+}
+
+/**
+ * The transparent px to add after n px of a drawing shown times x times screen px to a pixel, so that its size in CSS
+ * px is a whole number of 1 / LAYOUT_STEPS px, the step of the layout of the browser, which else cuts its last screen
+ * px (folga of v0.7.0); 0 when no slack under SLACK_MOST does it.
+ * @param {number} n
+ * @param {number} times
+ * @param {number} ratio
+ */
+function slack(n, times, ratio) {
+  for (let more = 0; more < SLACK_MOST; more++) {
+    const steps = ((times * (n + more)) / ratio) * LAYOUT_STEPS;
+    if (Math.abs(steps - Math.round(steps)) < ROUNDING) return more;
+  }
+  return 0;
+}
+
+/**
+ * A canvas of the grid of 1 px in a button, showing one of its frames: the drawings of the desk, or the small ones
+ * where onScreen() takes them. lay(button, x, y) puts the middle of the drawing at x, y px of the button, as drawn or at
+ * whole screen px (pecaNaTela of v0.7.0); again() lays it there once more, after the scale of the desk changed.
+ * show(frame) paints a frame, as contextrestored does with the one shown.
+ * @param {readonly Drawing[]} large
+ * @param {readonly Drawing[]} small
+ */
+function fine(large, small) {
+  const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = FINE_CANVAS;
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
-  let since = 0;
-  let timer = 0;
-  let shown = released;
-  /** @param {ImageData} frame */
+  let frames = large;
+  let shown = 0;
+  /** @type {[HTMLElement, number, number] | null} */
+  let place = null;
+  /** @param {number} frame */
   const show = (frame) => {
     shown = frame;
-    pen.putImageData(frame, 0, 0);
+    pen.putImageData(imageOf(frames[frame]), 0, 0);
+  };
+  /**
+   * @param {HTMLElement} button
+   * @param {number} x
+   * @param {number} y
+   */
+  const lay = (button, x, y) => {
+    place = [button, x, y];
+    const { ratio, small: smaller, times } = onScreen();
+    frames = smaller ? small : large;
+    const width = frames[0].rows[0].length, height = frames[0].rows.length;
+    canvas.width = width + (times && slack(width, times, ratio));
+    canvas.height = height + (times && slack(height, times, ratio));
+    if (times) {
+      const box = button.getBoundingClientRect(), { factor } = scale;
+      const left = box.left + button.clientLeft * factor, top = box.top + button.clientTop * factor;
+      const X = Math.round((left + x * factor) * devicePixelRatio - (times * width) / 2);
+      const Y = Math.round((top + y * factor) * devicePixelRatio - (times * height) / 2);
+      Object.assign(canvas.style, {
+        left: `${(X / devicePixelRatio - left) / factor}px`,
+        top: `${(Y / devicePixelRatio - top) / factor}px`,
+        width: `${(times * canvas.width) / ratio}px`,
+        height: `${(times * canvas.height) / ratio}px`,
+      });
+    } else {
+      Object.assign(canvas.style, { left: `${x - width / 2}px`, top: `${y - height / 2}px`, width: "", height: "" });
+    }
+    show(shown);
   };
   canvas.addEventListener("contextrestored", () => show(shown));
-  show(released);
+  return { canvas, lay, again: () => place && lay(...place), show };
+}
+
+/**
+ * A footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and else once it has
+ * been pressed for PRESS_MS.
+ */
+function footswitch() {
+  const piece = fine([RELEASED, PRESSED], [SMALL_RELEASED, SMALL_PRESSED]);
+  let since = 0;
+  let timer = 0;
   return {
-    canvas,
-    draw: () => show(shown),
+    ...piece,
     press() {
       clearTimeout(timer);
       since = performance.now();
-      show(pressed);
+      piece.show(1);
     },
     /** @param {boolean} now */
     lift(now) {
       const left = now ? 0 : PRESS_MS - (performance.now() - since);
-      timer = setTimeout(() => show(released), left);
+      timer = setTimeout(() => piece.show(0), left);
     },
   };
-}
-
-/** @type {ImageData | undefined} */
-let facesFrame;
-
-/** The canvas of the head with the two faces, blank until draw() paints it, which contextrestored does again. */
-function twoFaces() {
-  const canvas = Object.assign(document.createElement("canvas"), {
-    width: TWO_FACES.rows[0].length,
-    height: TWO_FACES.rows.length,
-  });
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = FINE_CANVAS;
-  const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
-  const draw = () => pen.putImageData((facesFrame ??= pixels(TWO_FACES)), 0, 0);
-  canvas.addEventListener("contextrestored", draw);
-  return { canvas, draw };
 }
 
 /**
@@ -1085,7 +1226,7 @@ export function dress(root, effects) {
       const foot = feet.get(button) ?? footswitch();
       feet.set(button, foot);
       if (shown) {
-        const faces = facesOf.get(button) ?? twoFaces();
+        const faces = facesOf.get(button) ?? fine([TWO_FACES], [SMALL_FACES]);
         facesOf.set(button, faces);
         paint(button, voiceChanger(button, name, enamel, on, seedOf(button.value), shown, foot, faces));
         if (faces.canvas.parentElement !== button) button.append(faces.canvas);
@@ -1105,6 +1246,12 @@ export function dress(root, effects) {
   }
 
   new MutationObserver(update).observe(root, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
+  addEventListener("resize", () => {
+    for (const button of root.querySelectorAll("button")) {
+      feet.get(button)?.again();
+      facesOf.get(button)?.again();
+    }
+  });
   root.addEventListener("pointerover", (event) => hover(event.target));
   root.addEventListener("pointerout", (event) => hover(event.relatedTarget));
   reducedMotion.addEventListener("change", update);

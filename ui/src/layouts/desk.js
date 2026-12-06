@@ -56,11 +56,11 @@ function scaled(desk) {
       Object.assign(scale, { factor: 1, left: 0, top: 0 });
       return;
     }
-    const ratio = devicePixelRatio || 1, exact = Math.min(innerWidth / width, innerHeight / height);
+    const ratio = devicePixelRatio, exact = Math.min(innerWidth / width, innerHeight / height);
     const footed = Math.min(innerWidth / width, innerHeight / (height + FOOT_PX));
     const above = Math.ceil(CELL * exact * ratio - ROUNDING), below = Math.floor(CELL * footed * ratio + ROUNDING);
-    const factor = above >= 1 && above / (CELL * exact * ratio) <= PAST_MOST ? above / (CELL * ratio)
-      : below >= 1 && below / (CELL * footed * ratio) >= KEPT_LEAST ? below / (CELL * ratio) : footed;
+    const factor = above / (CELL * exact * ratio) <= PAST_MOST ? above / (CELL * ratio)
+      : below / (CELL * footed * ratio) >= KEPT_LEAST ? below / (CELL * ratio) : footed;
     const whole = (/** @type {number} */ px) => Math.round(px * ratio) / ratio;
     const foot = Math.max(0, Math.min(FOOT_PX, innerHeight / factor - height));
     const left = whole((innerWidth - width * factor) / 2 - CELL * factor);

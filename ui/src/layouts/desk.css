@@ -117,7 +117,7 @@
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
   :root {
     --desk-width: 1920px; --desk-height: 1026px;
-    font-size: clamp(16px, min(var(--desk-width) * .009, var(--desk-height) * .016), 20px);
+    font-size: calc(var(--desk-height) * .016);
   }
   .desk {
     position: fixed; width: var(--desk-width); height: var(--desk-height);
