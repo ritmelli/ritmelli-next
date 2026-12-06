@@ -1,5 +1,6 @@
 import re
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -7,12 +8,16 @@ import pytest
 
 from ritmelli.kernel import Event
 from ritmelli.sources import children, run
+from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
+    AlbumTrackFailed,
+    AlbumTrackFound,
     ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
+    FindAlbumTrack,
     FindChannel,
 )
 from ritmelli.sources.run_find_test import (
@@ -68,6 +73,48 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     events: list[Event] = []
     run.download_audio(effect, events.append)
     assert events == [DownloadFailed(effect, NOT_STARTED)]
+
+
+class WatchedLock:
+    def __init__(self) -> None:
+        self.left = self.now()
+
+    @staticmethod
+    def now() -> tuple[frozenset[tuple[str, str]], tuple[Any, ...]]:
+        return frozenset(run.album_lookups_pending), tuple(run.album_lookups_waiting)
+
+    def __enter__(self) -> None:
+        assert self.now() == self.left
+
+    def __exit__(self, *_: object) -> None:
+        self.left = self.now()
+
+
+def test_five_album_lookups_run_at_once_and_each_end_starts_the_next_waiting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    onced = plant_once(monkeypatch)
+    monkeypatch.setattr(run, "album_lookups_lock", WatchedLock())
+    hits = [replace(HIT, ref=f"planted:{letter * 11}") for letter in "abcdefg"]
+    asked = [FindAlbumTrack(each, "video") for each in hits]
+    events: list[Event] = []
+    for effect in (*asked, asked[6]):
+        run.find_album_track(effect, events.append)
+
+    def started() -> list[str]:
+        return [request["hit"]["ref"] for _, request, *_ in onced]
+
+    assert started() == [each.ref for each in hits[:5]]
+    onced[0][-1](None)
+    onced[1][-1](SourceFailed("no network"))
+    assert started() == [each.ref for each in hits]
+    for *_, done in onced[2:]:
+        done(None)
+    assert events == [
+        AlbumTrackFound(asked[0], None),
+        AlbumTrackFailed(asked[1], "no network"),
+        *(AlbumTrackFound(each, None) for each in asked[2:]),
+    ]
 
 
 def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_logged(

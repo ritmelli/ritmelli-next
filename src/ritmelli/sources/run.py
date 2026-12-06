@@ -2,6 +2,7 @@ import math
 import queue
 import sys
 import threading
+from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -58,6 +59,11 @@ FIND_TIMEOUT = Constant(
 )
 CHANNEL_TIMEOUT = Constant(
     10, "s", why="The channel only shows on the screen: nobody waits on it."
+)
+ALBUM_LOOKUPS_AT_ONCE = Constant(
+    5,
+    "lookups",
+    why="5 children at once answer about as fast as 1; 17 take 4 times as long.",
 )
 
 
@@ -202,8 +208,32 @@ def _answered(cover: bool, track: AlbumTrack | None) -> str:
     return f"the audio version {track.ref.partition(':')[2]} ({track.duration} s)"
 
 
+album_lookups_waiting: deque[tuple[FindAlbumTrack, Emit]] = deque()
+album_lookups_pending: set[tuple[str, str]] = set()
+album_lookups_lock = threading.Lock()
+
+
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
+    with album_lookups_lock:
+        if (effect.hit.ref, effect.tag) in album_lookups_pending:
+            return
+        album_lookups_pending.add((effect.hit.ref, effect.tag))
+        album_lookups_waiting.append((effect, emit))
+    _start_album_lookups()
+
+
+def _start_album_lookups() -> None:
+    while True:
+        with album_lookups_lock:
+            running = len(album_lookups_pending) - len(album_lookups_waiting)
+            if running >= ALBUM_LOOKUPS_AT_ONCE or not album_lookups_waiting:
+                return
+            effect, emit = album_lookups_waiting.popleft()
+        _look_up_album_track(effect, emit)
+
+
+def _look_up_album_track(effect: FindAlbumTrack, emit: Emit) -> None:
     title, cover = effect.hit.title, effect.tag == "cover"
     prefix = "cover" if cover else "audio"
 
@@ -219,7 +249,13 @@ def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
+    def ended(event: Event) -> None:
+        with album_lookups_lock:
+            album_lookups_pending.discard((effect.hit.ref, effect.tag))
+        emit(event)
+        _start_album_lookups()
+
+    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, ended, failed, found)
 
 
 @runs(DownloadAudio, rail="sources")
