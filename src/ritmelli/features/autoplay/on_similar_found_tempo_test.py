@@ -30,6 +30,9 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     assert similar_found(start, clips) == Outcome(queued, effects=asked)
     both = SimilarFound(ASKED, (clip, similar("fits0000002")))
     assert similar_found(start, both).effects == asked
+    song_first = SimilarFound(ASKED, both.tracks[::-1])
+    measure = Resolve("youtube:fits0000002", lane="autoplay.tempo")
+    assert similar_found(start, song_first).effects == (*asked, measure)
 
 
 def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
