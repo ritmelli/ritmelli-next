@@ -6,10 +6,6 @@ pt = "Toca-discos"
 en = "Close the turntable"
 pt = "Fechar o toca-discos"
 
-["stage.mute"]
-en = "Mute voice"
-pt = "Silenciar voz"
-
 ["stage.muted_tap"]
 en = "Voice muted: tap to unmute"
 pt = "Voz silenciada: toque para reativar"
