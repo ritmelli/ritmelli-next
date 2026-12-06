@@ -137,6 +137,8 @@ class Measuring:
         self.lufs: float | None = None
 
     def hear(self, block: NDArray[np.float32]) -> None:
+        if self._deck.whole_generation == self._feed.generation:
+            self.on = False
         if not self.on:
             return
         self._loudness.hear(block)

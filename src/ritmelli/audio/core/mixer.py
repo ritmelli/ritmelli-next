@@ -407,6 +407,8 @@ class Mixer:
         self._cut()
         self._settle(loaded)
         self._limiter.clear()
+        if loaded.whole:
+            self._decks[jump.deck].whole_generation = jump.generation
         self._decks[jump.deck].switch(jump.generation, jump.seconds)
         loaded.over = False
         loaded.fed = False

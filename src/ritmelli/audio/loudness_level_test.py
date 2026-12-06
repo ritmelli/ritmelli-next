@@ -95,6 +95,20 @@ def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
     assert deck.measures == []
 
 
+def test_a_read_measures_nothing_once_its_deck_marks_its_generation_whole() -> None:
+    deck = Measures(1000)
+    deck.switch(1, 0.0)
+    tape = Tape(tone(9.0, 0.5), None)
+    feeder = Feeder(deck, opener(tape), 1000, 1000)
+    with feeding(feeder):
+        feeder.ask(Feed(2, "https://a", 16.0, True, False))
+        assert tape.reading.wait(1)
+        deck.whole_generation = 2
+        deck.switch(2, 16.0)
+        assert tape.closed.wait(1)
+    assert (deck.measures, 1000 - deck.space()) == ([], 900)
+
+
 class EndsAsItIsTaken(Deck):
     ending = False
 
