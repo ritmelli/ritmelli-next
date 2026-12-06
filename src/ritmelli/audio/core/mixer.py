@@ -70,6 +70,7 @@ class Loaded:
     measure: Measure | None = None
     gain: float | None = None
     goal_db: float = 0.0
+    aimed: bool = False
     mark: NotifyAt | None = None
 
 
@@ -380,6 +381,7 @@ class Mixer:
         loaded = self._loaded[command.deck]
         if loaded is not None:
             loaded.goal_db = command.db
+            loaded.aimed = True
 
     def _mark(self, command: NotifyAt) -> None:
         loaded = self._loaded[command.deck]
@@ -420,7 +422,8 @@ class Mixer:
         measure = deck.measure
         if measure is not None and measure is not loaded.measure:
             loaded.measure = measure
-            loaded.goal_db = measure.gain_db
+            if measure.whole or not loaded.aimed:
+                loaded.goal_db = measure.gain_db
             self._outbox.append(Measured(loaded.token, measure.lufs, measure.whole))
 
     def _play(self, deck: Deck, loaded: Loaded) -> None:
