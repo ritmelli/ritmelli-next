@@ -18,12 +18,14 @@ class SetMusicGain(Effect):
 class LoadDeck(Effect):
     """The deck opens the stream and plays it from second `start`, repeat on or off.
     `lufs` is the loudness already measured for the track, or None. Each load brings
-    its own."""
+    its own. `tag` belongs to whoever asks, the ref the loudness of the track is kept
+    under: it comes back in `of`, and the sound does not read it."""
 
     stream: str
     start: float
     repeat: bool
     lufs: float | None
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -130,7 +132,10 @@ class RepeatDeck(Effect):
 @dataclass(frozen=True)
 class AdoptDeck(Effect):
     """After a handover, the track that came on air takes the place of the load the
-    sound holds for the deck, and gives no DeckStarted or DeckFailed."""
+    sound holds for the deck, and gives no DeckStarted or DeckFailed. `tag` belongs
+    to whoever asks: it comes back in `of`, and the sound does not read it."""
+
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -455,10 +460,11 @@ class TransitionFailed(Event):
 @dataclass(frozen=True)
 class ArmTransition(Effect):
     """The planned transition plays, and DeckHandedOver, TransitionEnded or
-    TransitionMissed say how it went. `qid`, the entry that comes on air, comes back in
-    `of`."""
+    TransitionMissed say how it went. `qid`, the entry that comes on air, and `tag`,
+    which belongs to whoever asks, come back in `of`."""
 
     qid: str
+    tag: str | None = None
 
 
 @dataclass(frozen=True)
