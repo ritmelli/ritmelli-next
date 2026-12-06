@@ -36,7 +36,7 @@ def test_the_stream_is_analyzed_with_the_duration_kept_when_it_was_asked(
 @pytest.mark.parametrize(
     ("transition", "measuring", "after", "effect"),
     [
-        (TransitionState(stage="planning"), ASKED, IDLE, Wait(1.0, lane=LANE)),
+        (TransitionState(stage="planning"), ASKED, ASKED, Wait(1.0, lane=LANE)),
         (TransitionState(), IDLE, ASKED, Resolve(VIDEO, lane=LANE)),
     ],
 )
