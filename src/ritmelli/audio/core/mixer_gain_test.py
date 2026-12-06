@@ -83,15 +83,25 @@ def test_a_measure_of_the_feeder_moves_the_gain_to_its_own() -> None:
     assert rig.db(51)[::50] == [0, -3]
 
 
-def test_a_guess_after_a_deck_gain_keeps_its_goal_and_still_goes_out() -> None:
+def test_a_guess_after_a_deck_gain_or_a_whole_measure_keeps_the_goal() -> None:
     rig = Rig()
     rig.load(1, DeckGain(0, -3.0))
     rig.deck.measured(1, -40.0, 9.0, False)
     kept = rig.db(2)
     rig.deck.measured(1, -14.0, 3.0, True)
     assert (kept, rig.db(2)) == ([-3, -3], [-3, -2.94])
+    rig.load(2)
+    rig.deck.measured(2, -8.0, -3.0, True)
+    rig.play(1, 0.25)
+    rig.deck.measured(2, -40.0, 9.0, False)
+    assert rig.db(2) == [-3, -3]
     measured = [event for event in rig.outbox if isinstance(event, Measured)]
-    assert measured == [Measured(1, -40.0, False), Measured(1, -14.0, True)]
+    assert measured == [
+        Measured(1, -40.0, False),
+        Measured(1, -14.0, True),
+        Measured(2, -8.0, True),
+        Measured(2, -40.0, False),
+    ]
 
 
 def test_auto_gain_off_aims_at_0_db_and_on_aims_back_from_either_state() -> None:
