@@ -1,5 +1,8 @@
 import math
 
+import numpy as np
+
+from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.mixer_handover_test import TwoDecks
 from ritmelli.audio.messages import (
     BLOCK,
@@ -56,3 +59,17 @@ def test_with_auto_gain_off_it_goes_on_at_0_db_then_ramps_to_the_splice_gain() -
     rig = handed_over(AutoGain(False))
     rig.inbox.append(AutoGain(True))
     assert db(rig, 2) == [0, -0.06]
+
+
+def test_a_measure_of_the_outgoing_deck_in_the_splice_ramps_its_part() -> None:
+    rig = TwoDecks(Load(1, 0, 1, 0.0), ARM)
+    rig.write(*[(0.375, 29.98)] * 4)
+    rig.splice.write_outgoing(np.stack([block(0.25)] * 4), 10 ** (-6 / 20))
+    rig.decks[0].measured(1, -5.0, -6.0, False)
+    rig.mixer.render()
+    rig.put(0, 0.125)
+    assert rig.heard(2)[1:] == [0.375]
+    rig.decks[0].measured(1, -11.0, 0.0, True)
+    step = 10 ** (6 * BLOCK / RATE / 20)
+    moved = [round(0.375 + 0.25 * (step**n - 1), 6) for n in range(3)]
+    assert [round(heard, 6) for heard in rig.heard(3)] == moved

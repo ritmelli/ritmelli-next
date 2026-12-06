@@ -304,7 +304,6 @@ def _ending(attached: Attached, token: int) -> ArmTransition | None:
 
 def _handed_over(attached: Attached, event: HandedOver, armed: Armed) -> None:
     start, arm, load, feed = armed
-    attached.sound.halt(start.out_deck)
     attached.deck, attached.fed, attached.lufs = start.in_deck, feed, load.lufs
     attached.loads, attached.held = {start.in_token: load}, []
     attached.splicing = {event.token: arm}

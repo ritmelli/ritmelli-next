@@ -32,6 +32,14 @@ def played(splice: Splice) -> tuple[NDArray[np.float32], list[float]]:
     return np.concatenate(taken), seconds
 
 
+def going(splice: Splice) -> NDArray[np.float32]:
+    assert splice.start(GENERATION)
+    parts: list[NDArray[np.float32]] = []
+    while splice.take() is not None:
+        parts.append(splice.outgoing[:, 0])
+    return np.concatenate(parts)
+
+
 def volume(at: float, start: float, overlap: float) -> Plan:
     return Plan(
         False,
@@ -96,6 +104,9 @@ def test_the_level_gain_of_a_and_of_b_comes_in_the_splice() -> None:
     audio, _ = played(splice)
     expected = [0.25059, 0.4269, 0.35317]
     assert audio[[0, 6000, 11999]].tolist() == pytest.approx(expected, abs=1e-5)
+    outgoing = going(splice)[[0, 6000, 11999]].tolist()
+    assert outgoing == pytest.approx([0.25059, 0.1772, 0.00003], abs=1e-5)
+    assert splice.out_gain == 10 ** (-6 / 20)
 
 
 @pytest.mark.parametrize(
