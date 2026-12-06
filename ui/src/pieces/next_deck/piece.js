@@ -1,6 +1,6 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
-import { since } from "../deck/air.js";
+import { since, untilCross } from "../deck/air.js";
 import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -52,7 +52,7 @@ function told(reply) {
 
 /**
  * The track going out, from the handover to the end of its fade: the last of the history, at the second that the plan
- * which brought the track on air gives it for the second the deck is at now.
+ * which brought the track on air gives it for the second the deck is at now, and the speed it plays at.
  * @param {Tools["mirror"]} mirror
  */
 function outgoing(mirror) {
@@ -65,16 +65,17 @@ function outgoing(mirror) {
   if (status !== "playing" && status !== "paused") return null;
   const now = status === "playing" && heard !== null && heard.frame >= frame ? heard.seconds : seconds;
   const out = since(plan, now);
-  if (out > plan.cross - plan.at + plan.fade_out) return null;
-  return { track, status, seconds: Math.min(plan.at + Math.max(0, out), track.duration ?? Infinity) };
+  if (out > untilCross(plan) + plan.fade_out) return null;
+  const played = Math.min(plan.at + plan.speed_out * Math.max(0, out), track.duration ?? Infinity);
+  return { track, status, seconds: played, speed: plan.speed_out };
 }
 
 /**
  * The next deck: the first of the queue on a turntable that stands, or the track going out while it still sounds.
  * It moves to the other side of the deck at each handover, the new plan in done: data-left says it is on the left,
  * and its side shows A there, else B. A page that opens while a track goes out starts with the sides swapped.
- * Its tempo: while a track goes out, the grid of that track in the plan done, else its tempo; else the grid of the next
- * one in the plan coming, with the speed it starts at, else its tempo.
+ * Its tempo: while a track goes out, the grid of that track in the plan done, with the speed it plays the overlap at,
+ * else its tempo; else the grid of the next one in the plan coming, with the speed it starts at, else its tempo.
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -126,7 +127,7 @@ export function mount(root, { send, mirror, t }) {
       ? done?.grid_out?.bpm ?? tempoOf(going.track)
       : coming?.grid_in?.bpm ?? tempoOf(next);
     write(bpmPart, bpmText(bpm));
-    write(part("speed"), speedText(!going && coming ? coming.speed - 1 : 0));
+    write(part("speed"), speedText(going ? going.speed - 1 : coming ? coming.speed - 1 : 0));
     if (JSON.stringify(shown) !== drawn) repaint();
   }
 
