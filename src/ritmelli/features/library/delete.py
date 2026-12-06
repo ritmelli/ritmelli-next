@@ -52,7 +52,6 @@ class Delete(Command):
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
-        record = next(each for each in library.shelf if each.id == self.id)
         if record.lufs is not None and record.youtube_id is not None:
             video = f"youtube:{record.youtube_id}"
             loudness = loudness_for(library, video, record.lufs)
