@@ -45,15 +45,17 @@ def asked(stream: str) -> PrepareTransition:
     return PrepareTransition(LoadDeck(stream, 0.0, False, None))
 
 
-def test_the_mock_plans_a_fade_a_beat_or_fails_a_broken_stream() -> None:
+def test_the_mock_plans_a_fade_a_beat_both_speeds_or_fails_a_broken_stream() -> None:
     fade, beat = asked("memory:mock:one"), asked("memory:mock:two:beat")
-    broken = asked("memory:mock:broken")
+    both, broken = asked("memory:mock:two:both"), asked("memory:mock:broken")
     events: list[Event] = []
-    for each in (fade, beat, broken):
+    for each in (fade, beat, both, broken):
         mock.prepare_transition(each, events.append)
+    beat_plan = replace(FADE, beat=True, grid_out=GRID, grid_in=GRID)
     assert events == [
         TransitionPlanned(fade, FADE),
-        TransitionPlanned(beat, replace(FADE, beat=True, grid_out=GRID, grid_in=GRID)),
+        TransitionPlanned(beat, beat_plan),
+        TransitionPlanned(both, replace(beat_plan, speed_out=0.98)),
         TransitionFailed(broken, "mock stream broken"),
     ]
 
