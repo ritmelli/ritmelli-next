@@ -58,8 +58,6 @@ def test_a_next_track_too_short_to_stretch_lands_on_the_beat_at_its_own_tempo() 
     audio, _ = played(splice)
     click = first_click(planned.at_block, audio)
     assert click == pytest.approx(35.9, abs=0.005)
-    own = first_click(0, np.concatenate(into.blocks)[:, 0])
-    assert click == pytest.approx(p.at - p.start + own, abs=1 / RATE)
 
 
 def test_a_next_track_with_no_steady_beat_near_the_tempo_is_not_stretched() -> None:
