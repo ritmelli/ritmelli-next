@@ -407,8 +407,6 @@ class Mixer:
         self._cut()
         self._settle(loaded)
         self._limiter.clear()
-        if loaded.whole:
-            self._decks[jump.deck].whole_generation = jump.generation
         self._decks[jump.deck].switch(jump.generation, jump.seconds)
         loaded.over = False
         loaded.fed = False
@@ -425,8 +423,8 @@ class Mixer:
             self._outbox.append(Moved(jump.token, self.frame, jump.seconds))
 
     def _measured(self, deck: Deck, loaded: Loaded) -> None:
-        measure = deck.measure
-        if measure is not None and measure is not loaded.measure:
+        measure, said = deck.measure, loaded.measure
+        if measure is not None and (said is None or said[1:] != measure[1:]):
             loaded.measure = measure
             if measure.whole or not loaded.whole:
                 loaded.goal_db, loaded.whole = measure.gain_db, measure.whole

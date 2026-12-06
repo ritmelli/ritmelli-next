@@ -7,6 +7,7 @@ from ritmelli.audio.messages import (
     Hold,
     Jump,
     Load,
+    Measured,
     Moved,
     MusicGain,
     Started,
@@ -37,15 +38,14 @@ def test_a_hold_while_loading_keeps_the_first_block_until_continue() -> None:
     ]
 
 
-def test_a_jump_marks_its_generation_once_the_deck_holds_a_whole_loudness() -> None:
+def test_a_jump_that_reads_the_whole_measure_again_says_it_once() -> None:
     parts = Parts(Load(1, 0, 1, 0.0))
-    parts.deck.measured(1, -40.0, 9.0, False)
+    parts.deck.measured(1, -14.0, 3.0, True)
     parts.mixer.render()
     parts.inbox.append(Jump(2, 0, 2, 16.0))
-    parts.mixer.render()
-    after_a_guess = parts.deck.whole_generation
     parts.deck.measured(2, -14.0, 3.0, True)
     parts.mixer.render()
-    parts.inbox.append(Jump(3, 0, 3, 20.0))
+    parts.deck.measured(2, -40.0, 9.0, False)
     parts.mixer.render()
-    assert (after_a_guess, parts.deck.whole_generation) == (None, 3)
+    measured = [event for event in parts.outbox if isinstance(event, Measured)]
+    assert measured == [Measured(1, -14.0, True), Measured(1, -40.0, False)]

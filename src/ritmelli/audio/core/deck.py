@@ -31,7 +31,6 @@ class Deck:
         self._again: int | None = None
         self._measure: Measure | None = None
         self.generation = 0
-        self.whole_generation: int | None = None
 
     def space(self) -> int:
         return self._capacity - (self._head - self._tail)

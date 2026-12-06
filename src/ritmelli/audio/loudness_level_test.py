@@ -95,17 +95,35 @@ def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
     assert deck.measures == []
 
 
-def test_a_read_measures_nothing_once_its_deck_marks_its_generation_whole() -> None:
-    deck = Measures(1000)
-    tape = Tape(tone(9.0, 0.5), None)
-    feeder = Feeder(deck, opener(tape), 1000, 1000)
+def test_a_new_reading_of_a_stream_read_whole_takes_its_whole_measure() -> None:
+    deck = Measures(3100)
+    tapes = [
+        Tape(tone(1.0, 0.5), None),
+        *(Tape(tone(9.0, 0.01), None) for _ in range(4)),
+    ]
+    feeder = Feeder(deck, opener(*tapes), 3100, 3100)
+    reads = [
+        ("https://a", 0.0),
+        ("https://a", 0.0),
+        ("https://a", 2.0),
+        ("https://b", 2.0),
+        ("https://b", 0.0),
+    ]
     with feeding(feeder):
-        feeder.ask(Feed(2, "https://a", 16.0, True, False))
-        assert tape.reading.wait(1)
-        deck.whole_generation = 2
-        deck.switch(2, 16.0)
-        assert tape.closed.wait(1)
-    assert (deck.measures, 1000 - deck.space()) == ([], 900)
+        for generation, (stream, seconds) in enumerate(reads, 1):
+            deck.switch(generation, seconds)
+            feeder.ask(Feed(generation, stream, seconds, True, False))
+            assert tapes[generation - 1].closed.wait(1)
+    whole_db = deck.measures[0][2]
+    assert [(n, gain, whole) for n, _, gain, whole in deck.measures] == [
+        (100, whole_db, True),
+        (0, whole_db, True),
+        (0, whole_db, True),
+        (800, 9.0, False),
+        (900, 9.0, False),
+        (800, 9.0, False),
+        (900, 9.0, True),
+    ]
 
 
 class EndsAsItIsTaken(Deck):
