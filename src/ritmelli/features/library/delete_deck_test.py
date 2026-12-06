@@ -1,9 +1,15 @@
+from dataclasses import replace
+
 from ritmelli.features.autoplay.ops.left_out import left_out
-from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.autoplay.ops.order_by_tempo import (
+    order_by_tempo,
+    order_with_next_hour,
+)
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.delete import Delete
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.add_similar import add_similar
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
@@ -58,3 +64,17 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     queues = [order_with_next_hour(each).state[QueueState] for each in states]
     after = [[each.ref for each in queue.items] for queue in queues]
     assert after == [[*refs[1:]], [*refs], [*refs[1:]]]
+
+
+def test_the_similar_tracks_climb_from_the_deck_once_its_record_is_deleted() -> None:
+    tempo = Tempo(100.0, 100.0)
+    bpm = {"far": 140.0, "near": 102.0}
+    hits = {name: Hit(f"youtube:{name:0<11}", name, 200.0, None, None) for name in bpm}
+    tempos = (VideoTempo(hits[name].ref, Tempo(b, b)) for name, b in bpm.items())
+    deck = PlaybackState(Track("shelf:r2", "Gone", tempo=tempo), "playing")
+    shelf = LibraryState(shelf=(replace(GONE, tempo=tempo),))
+    start = State().put(shelf).put(deck).put(AutoplayState(analyzed=tuple(tempos)))
+    left = run(start, Delete("r2")).state
+    radio = tuple(Similar(hit, "song") for hit in hits.values())
+    found = order_by_tempo(add_similar(left, radio))
+    assert [each.title for each in found[QueueState].items] == ["near", "far"]

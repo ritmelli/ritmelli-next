@@ -50,3 +50,10 @@ FAILED_AGAIN_AFTER = Constant(
     " takes the one analysis child of the app again and again. A failed lookup of the"
     " album track of a similar clip waits as long, as in v0.7.0.",
 )
+SIMILAR_AGAIN_AFTER = Constant(
+    60.0,
+    "s",
+    why="A search for similar tracks that failed is asked again after this, as v0.7.0"
+    " did. Sooner, a source that stays down is asked in a loop; later, the queue stays"
+    " short of similar tracks for longer.",
+)
