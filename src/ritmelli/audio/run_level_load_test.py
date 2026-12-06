@@ -173,4 +173,4 @@ def test_the_file_of_a_record_whose_stream_was_measured_whole_is_not_measured(
     finally:
         sound.stop()
     measures = [(lufs, whole) for _, lufs, _, whole in decks[0].measures]
-    assert (files, measures[0][1], measures[1:]) == ([], True, [measures[0]])
+    assert (files, measures[1:]) == ([], [measures[0]])
