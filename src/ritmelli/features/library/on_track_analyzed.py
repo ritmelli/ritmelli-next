@@ -2,6 +2,8 @@ from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
+from ritmelli.features.library.ops.tempo_to_video import tempo_to_video
+from ritmelli.features.library.ops.video_left import video_left
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -19,11 +21,12 @@ def _measured(record: Record, event: TrackAnalyzed, /) -> Record:
 def _deck_measured(
     state: State, ended: Outcome[Result], event: TrackAnalyzed, /
 ) -> Outcome[Result]:
-    deck = ended.state[PlaybackState]
-    if deck.track is None or deck.track.ref != f"shelf:{event.of.record}":
+    track = ended.state[PlaybackState].track
+    if track is None or track.ref != f"shelf:{event.of.record}":
         return ended
-    track = replace(deck.track, tempo=Tempo(event.start_bpm, event.end_bpm))
-    ordered = order_by_tempo(ended.state.put(replace(deck, track=track)))
+    video = video_left(ended.state, track.ref)
+    tempo = Tempo(event.start_bpm, event.end_bpm)
+    ordered = order_by_tempo(spread_tempo(tempo_to_video(ended.state, video, tempo)))
     return replace(ended, state=ordered, events=next_changed(state, ordered))
 
 

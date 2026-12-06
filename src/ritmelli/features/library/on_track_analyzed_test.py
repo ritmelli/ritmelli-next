@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import pytest
 
+from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.state import LibraryState, Record, Tempo
@@ -84,14 +85,17 @@ def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> Non
     fast = Entry("q1", "youtube:fast0000001", "Fast", 200.0, similar=True)
     near = Entry("q2", "youtube:near0000001", "Near", 200.0, similar=True)
     tempos = (VideoTempo(near.ref, Tempo(121.0, 121.0)),)
-    analyzing = LibraryState(shelf=(ONE, TWO), analyzing="r2")
-    start = ON_AIR.put(analyzing).put(AutoplayState(analyzed=tempos))
+    two = replace(TWO, id="two00000001", youtube_id="two00000001")
+    analyzing = LibraryState(shelf=(ONE, two), analyzing=two.id)
+    track = Track(f"shelf:{two.id}", "Two")
+    on_deck = ON_AIR.put(PlaybackState(track, "playing"))
+    start = on_deck.put(analyzing).put(AutoplayState(analyzed=tempos))
     start = start.put(QueueState(items=(fast, near)))
-    measured = (ONE, replace(TWO, tempo=Tempo(118.0, 120.0)))
-    done = LibraryState(shelf=measured, analyzed=("r2",))
-    deck = PlaybackState(Track("shelf:r2", "Two", tempo=measured[1].tempo), "playing")
+    measured = (ONE, replace(two, tempo=Tempo(118.0, 120.0)))
+    done = LibraryState(shelf=measured, analyzed=(two.id,))
+    deck = PlaybackState(replace(track, tempo=measured[1].tempo), "playing")
     items = (replace(near, tempo=tempos[0].tempo), fast)
-    asked = AnalyzeTrack("r2", "memory:shelf:r2", lane="library.analyze")
+    asked = AnalyzeTrack(two.id, f"memory:shelf:{two.id}", lane="library.analyze")
     answer = TrackAnalyzed(asked, None, 118.0, 120.0)
     assert track_analyzed(start, answer) == Outcome(
         start.put(done).put(QueueState(items=items)).put(deck),
@@ -99,9 +103,12 @@ def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> Non
         events=(NextChanged(),),
     )
     gone = start.put(replace(analyzing, shelf=(ONE,)))
-    left = gone.put(LibraryState(shelf=(ONE,), analyzed=("r2",)))
-    assert track_analyzed(gone, answer) == Outcome(
-        left.put(QueueState(items=(near, fast))).put(deck),
-        effects=(DeleteAudio("r2", in_use=True),),
+    heard = (*tempos, VideoTempo(f"youtube:{two.id}", measured[1].tempo))
+    left = gone.put(LibraryState(shelf=(ONE,), analyzed=(two.id,)))
+    late = track_analyzed(gone, answer)
+    assert late == Outcome(
+        left.put(AutoplayState(analyzed=heard)).put(QueueState(items=items)).put(deck),
+        effects=(DeleteAudio(two.id, in_use=True),),
         events=(NextChanged(),),
     )
+    assert unmeasured(late.state) == {fast.ref: 200.0}

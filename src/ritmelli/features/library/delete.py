@@ -10,10 +10,11 @@ DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
+from ritmelli.features.library.ops.tempo_to_video import tempo_to_video
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.forget import forget
@@ -28,11 +29,7 @@ from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
 def _tempo_to_video(state: State, record: Record, /) -> State:
     if record.tempo is None or record.youtube_id is None:
         return state
-    video = f"youtube:{record.youtube_id}"
-    autoplay = state[AutoplayState]
-    others = (each for each in autoplay.analyzed if each.ref != video)
-    analyzed = (*others, VideoTempo(video, record.tempo))
-    return state.put(replace(autoplay, analyzed=analyzed))
+    return tempo_to_video(state, f"youtube:{record.youtube_id}", record.tempo)
 
 
 def _deck_video_played(state: State, ref: str, /) -> State:
