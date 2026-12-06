@@ -9,4 +9,4 @@ from ritmelli.kernel import Outcome, State, on
 @on(DeckStarted)
 def deck_started(state: State, event: DeckStarted, /) -> Outcome[NowPlaying]:
     done = started(state, event.frame, event.seconds)
-    return replace(done, events=(*done.events, SimilarAsked()))
+    return replace(done, events=(*done.events, SimilarAsked(new_track=True)))

@@ -370,8 +370,11 @@ class Sound:
             else:
                 self.halt(into)
             if self._journal is not None:
-                said = line(both[0], planned, took, self._mixer.seconds)
-                self._write_journal(self._journal, said)
+                try:
+                    said = line(both[0], planned, took, self._mixer.seconds)
+                    self._write_journal(self._journal, said)
+                except Exception:
+                    traceback.print_exc()
 
     def _begun(self) -> tuple[Prepare, int, int] | None:
         self._mixer.planning = False

@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
+import { bpmText, tempoOf } from "../tempo.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -155,9 +156,10 @@ function write(node, text) {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  root.setAttribute("aria-hidden", "true");
-  root.innerHTML = '<span class="elapsed"></span><span class="left"></span><span class="badge" hidden></span>';
-  const [elapsed, left, badge] = /** @type {HTMLElement[]} */ ([...root.children]);
+  root.innerHTML =
+    '<span class="elapsed" aria-hidden="true"></span><span class="left" aria-hidden="true"></span>' +
+    '<span class="badge" aria-hidden="true" hidden></span><p class="readouts"></p>';
+  const [elapsed, left, badge, line] = /** @type {HTMLElement[]} */ ([...root.children]);
   const percent = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -188,6 +190,7 @@ export function mount(root, { send, mirror, t }) {
   let drag = null;
   let page = 0;
   let painted = "";
+  let markup = "";
   let drawing = 0;
 
   const length = () => mirror.state.playback?.track?.duration ?? 0;
@@ -247,6 +250,54 @@ export function mount(root, { send, mirror, t }) {
     badge.hidden = !text;
     badge.classList.toggle("fade", !plan?.beat);
     if (root.title !== hint) root.title = hint;
+  }
+
+  /**
+   * The line of readouts under the screen: the time of each deck, A on the left and B on the right, the transition, and
+   * the tempo of both decks, when one of them has one.
+   * @param {number} seconds
+   */
+  function readouts(seconds) {
+    const { playback, queue, transition } = mirror.state;
+    const track = playback?.track;
+    const next = queue?.items[0];
+    const { coming, done } = transition ?? {};
+    const u = done ? behind(done, seconds - done.start) : 0;
+    const gone = done && track && u <= done.cross - done.at + done.fade_out ? queue?.history?.at(-1) : undefined;
+    const air = {
+      name: "air",
+      time: track ? clock(seconds) : "-:--",
+      bpm: coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, track?.ref ?? ""),
+    };
+    const cued =
+      gone && done
+        ? {
+            name: "next",
+            time: clock(done.at + Math.max(0, u)),
+            bpm: done.grid_out?.bpm ?? tempoOf(mirror.state, gone.ref),
+          }
+        : {
+            name: "next",
+            time: next ? "0:00" : "-:--",
+            bpm: coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? ""),
+          };
+    const [a, b] = root.parentElement?.querySelector("#next_deck[data-left]") ? [cued, air] : [air, cued];
+    const passage = coming
+      ? t("mix.transition_in", { time: clock(coming.at - seconds) })
+      : gone
+        ? t("visor.crossing")
+        : track && next && !playback?.repeat
+          ? t("visor.ends_in", { time: clock(length() - seconds) })
+          : track && playback?.repeat
+            ? t("visor.repeating")
+            : track
+              ? t("visor.no_next")
+              : "";
+    const html =
+      `<span class="${a.name}"><b>A</b>${a.time}</span><span class="${b.name}"><b>B</b>${b.time}</span>` +
+      (passage && `<span>${passage}</span>`) +
+      (a.bpm || b.bpm ? `<span>${t("visor.bpm", { a: bpmText(a.bpm), b: bpmText(b.bpm) })}</span>` : "");
+    if (html !== markup) line.innerHTML = markup = html;
   }
 
   /** @param {Brush} brush */
@@ -347,6 +398,7 @@ export function mount(root, { send, mirror, t }) {
     const total = length();
     write(elapsed, clock(seconds));
     write(left, total ? `-${clock(Math.ceil(total - seconds))}` : clock(0));
+    readouts(seconds);
     view = scene(seconds, Math.floor(root.clientWidth / CELL) * STEP_S);
     const key = `${Math.floor(view.now / STEP_S)} ${mirror.rev} ${wave?.count} ${next?.count}`;
     if (key === painted) return;

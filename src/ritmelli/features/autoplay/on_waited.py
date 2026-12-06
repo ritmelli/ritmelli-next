@@ -1,9 +1,9 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
+from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import MEASURE_AFTER
-from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait, Waited
@@ -16,8 +16,8 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
         return _failed_lookup_waited(state)
     if event.of.lane == "autoplay.failed":
         return _failed_waited(state)
-    if state[PlaybackState].status != "playing":
-        return Outcome(state)
+    if event.of.lane == "autoplay.settle":
+        return look_again(state.put(replace(state[AutoplayState], settled=True)))
     return ask_tempo(state)
 
 
