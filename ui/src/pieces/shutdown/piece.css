@@ -13,7 +13,7 @@
 #confirm form { display: grid; gap: 14px; }
 #confirm p { font-size: .9375rem; color: #3f2f24; }
 #confirm .choices { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
-#confirm button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 7px; font-weight: 600; }
+#confirm button { min-height: 2.75rem; padding: .5rem 1rem; }
 #confirm .yes { color: #fff; background: #97301F; }
 /* The app is off: the card of v0.7.0 over the whole page, as the offline piece shows it once the connection drops.
    It is a popover: fixed over the whole window in the top layer, out of the flow, so it never makes the page taller

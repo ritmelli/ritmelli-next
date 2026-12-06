@@ -10,7 +10,7 @@ const DIGITS = 6;
 const QR_PX = 220;
 const QR_MIN_PX = 3;
 const QR_BORDER = 4;
-const SCREEN = `<form class="screen" novalidate>
+const SCREEN = `<form class="screen dialog" novalidate>
 <h2 data-text="pairing.connect_title"></h2>
 <p data-text="pairing.how_to"></p>
 <label><span data-text="pairing.code_label"></span>
