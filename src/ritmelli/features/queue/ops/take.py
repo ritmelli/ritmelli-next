@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.features.playback.state import Track
+from ritmelli.features.queue.ops.track_video import track_video
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 
@@ -17,4 +18,4 @@ def take(state: State, qid: str, /) -> tuple[State, Track] | None:
     track = Track(
         entry.ref, entry.title, entry.duration, entry.channel, entry.thumb, entry.tempo
     )
-    return state.put(left), track
+    return state.put(left), replace(track, video=track_video(state, entry.ref))

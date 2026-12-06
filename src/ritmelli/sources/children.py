@@ -96,7 +96,7 @@ def _answer(name: str, live: LiveChild, number: int, end: float) -> dict[str, An
     while line := live.lines.get(timeout=max(0.0, end - clock())):
         if (answer := json.loads(line))["id"] == number:
             return answer
-    return {"error": f"the {name} source quit without an answer", "keep": False}
+    raise ChildProcessError(f"the {name} source quit without an answer")
 
 
 def _asked(place: Place, name: str, request: Mapping[str, Any], timeout: float) -> Any:
@@ -112,6 +112,9 @@ def _asked(place: Place, name: str, request: Mapping[str, Any], timeout: float) 
         raise SourceFailed(
             f"the {name} source didn't answer in {timeout:g} s"
         ) from None
+    except ChildProcessError:
+        place.pop(name).child.kill()
+        raise
     live.missed = 0
     if answer.get("keep") is False:
         place.pop(name).child.kill()
