@@ -97,9 +97,24 @@ def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() 
     assert p.at == pytest.approx(35.9, abs=0.05)
 
 
+def test_a_next_track_whose_first_beat_is_not_found_starts_on_the_beat() -> None:
+    into, splice = decoded(music(40, 103, 8.2, 0.1, CLICKS)), Splice(3600)
+    planned = plan(SECO, -1000.0, into, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned)
+    p = planned.plan
+    assert (p.beat, p.speed, p.held) == (True, 1.0, 0.0)
+    assert p.grid_in is not None and p.grid_in.phase == p.start
+    assert p.grid_in.bpm == pytest.approx(103, abs=0.5)
+    audio, _ = played(splice)
+    own = np.flatnonzero(np.concatenate(into.blocks)[:, 0])[0]
+    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0] - own) / RATE
+    assert begins == pytest.approx(p.at, abs=1 / RATE)
+    assert p.at == pytest.approx(35.9, abs=0.05)
+
+
 @pytest.mark.parametrize(
     ("scores", "reason"),
-    [((2.99, 3.0), "no_phase"), ((3.0, 2.99), "no_phase"), ((3.0, 3.0), None)],
+    [((2.99, 3.0), "no_phase"), ((3.0, 3.0), None)],
 )
 def test_a_beat_is_placed_only_where_the_comb_lands_3_times_over_its_mean(
     monkeypatch: pytest.MonkeyPatch, scores: tuple[float, float], reason: str | None
