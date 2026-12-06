@@ -66,6 +66,12 @@ class FakeMusic:
     def get_artist(self, channelId: str) -> Any:
         return self.answers["artist"][channelId]
 
+    def get_song(self, videoId: str) -> Any:
+        song = self.answers["song"][videoId]
+        if isinstance(song, Exception):
+            raise song
+        return song
+
     def suggestions(self, text: str) -> Any:
         answer = self.answers["suggestions"][text]
         if isinstance(answer, Exception):
