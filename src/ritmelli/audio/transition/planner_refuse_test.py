@@ -1,4 +1,3 @@
-import math
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -57,14 +56,11 @@ def test_a_bend_refused_or_late_for_its_bent_block_crosses_by_volume_on_a_as_it_
     assert planned == Planned(6975, 6945, 75, 0.75, 0.0, volume(99.75, 0.5, 0.25))
 
 
-@pytest.mark.parametrize(
-    ("clock", "at", "at_block", "latest"),
-    [(-math.inf, LABELS[474], 6974, 6944), (99.8, LABELS[500] + 0.01, 7001, 7001)],
-)
-def test_a_beat_plan_with_no_bend_of_its_own_crosses_a_bent_a_by_volume_in_its_labels(
-    monkeypatch: pytest.MonkeyPatch, clock: float, at: float, at_block: int, latest: int
+def test_a_beat_plan_with_no_bend_of_its_own_goes_on_the_bent_block_of_a_bent_a(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     beat_draft(monkeypatch, None)
     out = HARD._replace(bent=(6500, LABELS))
-    planned = plan(out, 0.0, B, 0.0, Splice(25), GENERATION, lambda: clock)
-    assert planned == Planned(at_block, latest, 75, 0.75, 0.0, volume(at, 0.5, 0.25))
+    beat = replace(volume(LABELS[300], 0.5, 0.25), beat=True)
+    planned = plan(out, 0.0, B, 0.0, Splice(25), GENERATION)
+    assert planned == Planned(6800, 6770, 75, 0.75, 0.0, beat)

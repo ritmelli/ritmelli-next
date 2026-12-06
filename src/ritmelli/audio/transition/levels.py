@@ -20,7 +20,10 @@ def block_at(kept: Kept, seconds: float) -> int:
     bent = kept.bent
     if bent is None or seconds < bent[1][0]:
         return round((seconds - kept.seconds) * RATE / BLOCK) - kept.first
-    return bent[0] + bisect_left(bent[1], seconds - BLOCK / RATE / 2) - kept.first
+    near = bisect_left(bent[1], seconds - BLOCK / RATE / 2)
+    if near == len(bent[1]):
+        near += round((seconds - bent[1][-1]) * RATE / BLOCK) - 1
+    return bent[0] + near - kept.first
 
 
 def levels(kept: Kept) -> BlockLevels:

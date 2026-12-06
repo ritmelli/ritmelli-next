@@ -102,7 +102,7 @@ def plan(
         latest = at_block - headroom
         on_time = now() < second(as_played(out, draft.bend), latest - out.first)
         if not draft.plan.beat or (
-            on_time and (out.bent is None if draft.bend is None else bend(*draft.bend))
+            on_time and (draft.bend is None or bend(*draft.bend))
         ):
             break
         draft = None

@@ -418,8 +418,23 @@ class Sound:
     ) -> Planned | Plan:
         out_db, in_db = map(self._db, prepare[1], (out, into))
         splice, generation = self._mixer.splice, prepare[0].generation
-        now, bend = (lambda: self._mixer.seconds), partial(feeder.bend, out.generation)
+        now, bend = (
+            (lambda: self._mixer.seconds),
+            partial(self._bend, prepare, feeder, out.generation),
+        )
         return plan(out, out_db, into, in_db, splice, generation, now, bend)
+
+    def _bend(
+        self,
+        prepare: Prepare,
+        feeder: Feeder,
+        generation: int,
+        first: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> bool:
+        wanted = self._wanted(prepare)
+        return wanted and feeder.bend(generation, first, blocks, seconds)
 
     def _db(self, lufs: float | None, kept: Kept) -> float:
         measured = kept.lufs if lufs is None else lufs

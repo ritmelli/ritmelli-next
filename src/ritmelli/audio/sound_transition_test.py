@@ -139,18 +139,26 @@ def test_a_volume_plan_1_s_past_its_handover_crosses_at_the_first_block_it_still
     assert levels[turn - 1 : turn + 1] == pytest.approx([0.0625] * 2, abs=1e-3)
 
 
-def bend_from(
-    text: str, monkeypatch: pytest.MonkeyPatch, first: int
-) -> tuple[Planned, messages.HandedOver, list[tuple[float, float]]]:
-    told, labels = Told(), [60 + first / 100 + n * 5 / 512 for n in range(100)]
+def bending(
+    monkeypatch: pytest.MonkeyPatch, first: int, meanwhile: Callable[[], None]
+) -> None:
+    labels = [60 + first / 100 + n * 5 / 512 for n in range(100)]
     beat = replace(volume(labels[50], 0.0, 0.25), beat=True)
     bend = Bend(first, [block(0.5)] * 100, labels)
 
-    def bending(out: Kept, into: Kept, *_: object) -> Draft:
+    def drafted(out: Kept, into: Kept, *_: object) -> Draft:
+        meanwhile()
         coming = unstretched(into, 0, 25, 0)
         return Draft(Handover(labels[50], 0, 0), *coming, 2400, 2400, beat, None, bend)
 
-    monkeypatch.setattr("ritmelli.audio.transition.planner.on_beat", bending)
+    monkeypatch.setattr("ritmelli.audio.transition.planner.on_beat", drafted)
+
+
+def bend_from(
+    text: str, monkeypatch: pytest.MonkeyPatch, first: int
+) -> tuple[Planned, messages.HandedOver, list[tuple[float, float]]]:
+    told = Told()
+    bending(monkeypatch, first, lambda: None)
     a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
     with rigged(text, told, opener(a, b)) as (sound, device):
         sound.prepare(next_track(2, "b.webm"), (None, None), told)
@@ -179,3 +187,17 @@ def test_a_bend_from_a_block_on_the_deck_is_refused_and_a_crosses_by_volume_as_i
     planned, handed, heard = bend_from(text, monkeypatch, 100)
     assert (planned.at_block, handed.out_seconds) == (375, 63.75)
     assert not planned.plan.beat and max(n for _, n in heard) == pytest.approx(0.25)
+
+
+def test_the_bend_of_a_plan_dropped_while_it_plans_leaves_a_as_it_was(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told = Told()
+    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b)) as (sound, device):
+        bending(monkeypatch, 300, sound.drop)
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert b.closed.wait(1)
+        sound.send(messages.Continue(6, 0))
+        assert told.wait(messages.Ended)
+    assert max(level for _, level in device.heard) == pytest.approx(0.25)
