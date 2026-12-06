@@ -483,7 +483,7 @@ export function mount(root, { send, mirror, t }) {
 
   function tick() {
     drawing = 0;
-    if (mirror.meter !== read) {
+    if (mirror.meter !== read || farSince !== null) {
       read = mirror.meter;
       followMeter();
     }
