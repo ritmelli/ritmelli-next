@@ -18,6 +18,10 @@ pt = "Tentar baixar novamente: {title}"
 en = "Downloading to the shelf."
 pt = "Baixando para a prateleira."
 
+["save.already_downloading"]
+en = "Already downloading to the shelf."
+pt = "O download para a prateleira já está em andamento."
+
 ["save.removed"]
 en = "Removed from the shelf."
 pt = "Removido da prateleira."

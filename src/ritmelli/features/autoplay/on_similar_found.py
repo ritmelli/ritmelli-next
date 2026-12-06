@@ -4,6 +4,8 @@ from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.next_hour import places
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.ops.unanswered import unanswered
+from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
@@ -22,8 +24,10 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     refs = {each.hit.ref for each in kept}
     new = (each for each in event.tracks if each.hit.ref not in refs)
     ordered = order_by_tempo(state.put(replace(autoplay, found=(*kept, *new))))
+    first = next(iter(unmeasured(ordered.state)), None)
+    waits = first in unanswered(ordered.state)
     looked: Outcome[Result] = (
-        Outcome(ordered.state) if ordered.effects else look_again(ordered.state)
+        Outcome(ordered.state) if waits else look_again(ordered.state)
     )
     effects = (*ordered.effects, *looked.effects)
     return replace(ordered, state=looked.state, effects=effects)
