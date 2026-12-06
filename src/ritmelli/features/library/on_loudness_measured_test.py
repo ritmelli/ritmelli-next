@@ -53,9 +53,13 @@ def test_a_measure_after_its_record_was_deleted_goes_to_its_video() -> None:
     )
 
 
-def test_a_measure_after_a_deleted_record_with_no_video_keeps_no_row() -> None:
-    start = _start(PlaybackState(Track("shelf:r3", "Three"), "playing"))
-    assert loudness_measured(start, MEASURED) == Outcome(start)
+def test_a_measure_after_a_deleted_record_of_another_site_goes_to_its_id() -> None:
+    start = _start(PlaybackState(Track("shelf:1234567890", "Three"), "playing"))
+    loudness = (*KEPT, VideoLoudness("youtube:1234567890", -14.3))
+    kept = start.put(LibraryState(shelf=(ONE, TWO), loudness=loudness))
+    assert loudness_measured(start, MEASURED) == Outcome(
+        kept, effects=(SaveLoudness(loudness),)
+    )
 
 
 def test_a_stream_of_another_source_keeps_its_measure_under_its_ref() -> None:
