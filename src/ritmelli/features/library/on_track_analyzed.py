@@ -1,8 +1,10 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.retire import VIDEO_KEY
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.analysis.effects import TrackAnalyzed
@@ -31,7 +33,9 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
     effects = (SaveShelf(measured), *ended.effects)
     record = next(each for each in measured if each.id == event.of.record)
-    if record.youtube_id is None:
-        return Outcome(kept, effects=effects)
-    done = keep_tempo(kept, f"youtube:{record.youtube_id}", record.tempo)
-    return replace(done, effects=(*effects, *done.effects))
+    if record.youtube_id is not None:
+        done = keep_tempo(kept, f"youtube:{record.youtube_id}", record.tempo)
+        kept, effects = done.state, (*effects, *done.effects)
+    ordered = order_by_tempo(kept)
+    changed = next_changed(state, ordered)
+    return Outcome(ordered, effects=effects, events=changed)

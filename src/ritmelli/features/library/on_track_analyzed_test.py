@@ -2,13 +2,12 @@ from dataclasses import replace
 
 import pytest
 
-from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
-from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.storage.effects import DeleteAudio, FindAudio, SaveShelf, SaveTempos
@@ -17,7 +16,9 @@ ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00", lufs=-
 TWO = Record("r2", "Two", 180.0, None, None, None, "2000-01-01T00:00:00")
 ANALYZE = AnalyzeTrack("r1", "memory:shelf:r1", lane="library.analyze")
 ANALYZING = LibraryState(shelf=(ONE, TWO), analyzed=("r3",), analyzing="r1")
-ON_AIR = State().put(PlaybackState(Track("shelf:r2", "Two"), "playing"))
+ON_AIR = (
+    State().put(PlaybackState(Track("shelf:r2", "Two"), "playing")).put(QueueState())
+)
 ROW = VideoTempo("youtube:video000001", Tempo(98.0, 100.0))
 
 
@@ -76,18 +77,18 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file(
     )
 
 
-def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -> None:
-    other = VideoTempo("youtube:other000001", Tempo(90.0, None))
-    seen = replace(ONE, youtube_id="video000001")
-    listened = replace(ANALYZING, listen_ref="shelf:r2", listen_left=180.0)
-    start = ON_AIR.put(replace(listened, shelf=(TWO, seen)))
-    start = start.put(AutoplayState(analyzed=(other,)))
-    done = track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0))
-    analyzed = (other, ROW)
-    shelf = (TWO, replace(seen, lufs=-9.5, tempo=ROW.tempo))
-    find = FindAudio("r2", lane="library.analyze")
-    saved = (SaveShelf(shelf), find, SaveTempos(analyzed))
-    assert (done.state[AutoplayState].analyzed, done.effects) == (analyzed, saved)
-    left = Delete("r1").apply(done.state).state
-    similar = Entry("q1", ROW.ref, "One", 200.0, similar=True)
-    assert unmeasured(left.put(QueueState(items=(similar,)))) == {}
+def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
+    fast = Entry("q1", "youtube:fast0000001", "Fast", 200.0, similar=True)
+    near = Entry("q2", "youtube:near0000001", "Near", 200.0, similar=True)
+    tempos = (VideoTempo(near.ref, Tempo(121.0, 121.0)),)
+    analyzing = LibraryState(shelf=(ONE, TWO), analyzing="r2")
+    start = ON_AIR.put(analyzing).put(AutoplayState(analyzed=tempos))
+    start = start.put(QueueState(items=(fast, near)))
+    measured = (ONE, replace(TWO, tempo=Tempo(118.0, 120.0)))
+    done = LibraryState(shelf=measured, analyzed=("r2",))
+    asked = AnalyzeTrack("r2", "memory:shelf:r2", lane="library.analyze")
+    assert track_analyzed(start, TrackAnalyzed(asked, None, 118.0, 120.0)) == Outcome(
+        start.put(done).put(QueueState(items=(near, fast))),
+        effects=(SaveShelf(measured),),
+        events=(NextChanged(),),
+    )

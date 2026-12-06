@@ -17,4 +17,5 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     ordered = order_by_tempo(done.state)
     effects = (*kept.effects, *done.effects)
     changed = next_changed(done.state, ordered)
-    return replace(done, state=ordered, effects=effects, events=changed)
+    events = (*done.events, *changed)
+    return replace(done, state=ordered, effects=effects, events=events)
