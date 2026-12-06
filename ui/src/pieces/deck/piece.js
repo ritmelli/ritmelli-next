@@ -211,7 +211,7 @@ export function mount(root, { send, mirror, t }) {
   keys.addEventListener("pointerdown", (event) => {
     if (event.pointerType !== "touch") return;
     lift(true);
-    const key = event.target instanceof Element ? event.target.closest("button:not(.toggle)") : null;
+    const key = event.target instanceof Element ? event.target.closest("button") : null;
     key?.classList.add("down");
     downAt = performance.now();
   });
