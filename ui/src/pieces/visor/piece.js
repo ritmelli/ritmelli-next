@@ -204,9 +204,10 @@ function write(node, text) {
  */
 export function mount(root, { send, mirror, t }) {
   root.innerHTML =
-    '<span class="elapsed" aria-hidden="true"></span><span class="left" aria-hidden="true"></span>' +
+    '<p class="caption"></p><span class="elapsed" aria-hidden="true"></span><span class="left" aria-hidden="true"></span>' +
     '<span class="badge" aria-hidden="true" hidden></span><p class="readouts"></p>';
-  const [elapsed, left, badge, line] = /** @type {HTMLElement[]} */ ([...root.children]);
+  const [caption, elapsed, left, badge, line] = /** @type {HTMLElement[]} */ ([...root.children]);
+  root.setAttribute("aria-label", t("visor.label"));
   const percent = new Intl.NumberFormat(document.documentElement.lang, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -307,7 +308,8 @@ export function mount(root, { send, mirror, t }) {
 
   /**
    * The line of readouts under the screen: the time of each deck, A on the left and B on the right, the transition, and
-   * the tempo of both decks, when one of them has one.
+   * the tempo of both decks, when one of them has one. And the caption on top of the screen: the kind of the transition
+   * while the outgoing track still sounds or a plan is on, else the state of the deck on air.
    * @param {number} seconds
    */
   function readouts(seconds) {
@@ -351,6 +353,9 @@ export function mount(root, { send, mirror, t }) {
       (passage && `<span>${passage}</span>`) +
       (a.bpm || b.bpm ? `<span>${t("visor.bpm", { a: bpmText(a.bpm), b: bpmText(b.bpm) })}</span>` : "");
     if (html !== markup) line.innerHTML = markup = html;
+    const plan = gone ? done : coming;
+    const status = playback?.error && playback.status !== "playing" ? "error" : playback?.status;
+    write(caption, plan ? t(plan.beat ? "visor.beat" : "visor.by_volume") : t(`deck.status.${status}`));
   }
 
   /** @param {Brush} brush */
