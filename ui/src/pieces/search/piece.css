@@ -42,8 +42,8 @@
 #search .sub {
   display: flex; gap: 4px; margin-top: 3px; color: var(--ivory-2); font-size: .8125rem; white-space: nowrap;
 }
-#search .from { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-#search .sub .time { display: none; flex: none; }
+#search .from { overflow: hidden; text-overflow: ellipsis; }
+#search .sub .time { display: none; font-variant-numeric: tabular-nums; }
 #search .save, #search .queue, #search .back {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
   background: none;

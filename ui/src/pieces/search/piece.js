@@ -202,7 +202,7 @@ export function mount(root, { send, mirror, t }) {
     words.append(made("span", "title", title), sub);
     line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
     if (duration) {
-      sub.append(made("span", "time", ` · ${clock(duration)}`));
+      sub.append(made("span", "time", `· ${clock(duration)}`));
       line.append(made("span", "time", clock(duration)));
     }
     li.append(line);
