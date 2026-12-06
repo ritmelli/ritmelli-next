@@ -105,7 +105,7 @@ def on_beat(
     first = first_beat(into, start, *coming)
     if beat is None or first is None:
         return "no_phase"
-    speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
+    speed = ratio(period, in_grid.period)
     stretched = in_grid.firm and abs(speed - 1) <= TEMPO_MAX
     speed = speed if stretched else 1.0
     lead = first / speed

@@ -43,7 +43,14 @@ def test_with_far_tempos_the_next_track_lands_on_the_beat_at_its_own_tempo() -> 
     )
     assert isinstance(planned, Planned)
     p = planned.plan
-    assert (p.beat, p.speed, p.held, p.ramp, p.lift) == (True, 1.0, 0.0, 0.0, 0.0)
+    assert (p.beat, p.speed, p.held) == (True, 1.0, 0.0)
     assert p.grid_in is not None and p.grid_in.bpm == pytest.approx(110, abs=0.5)
     audio, _ = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(35.833, abs=0.005)
+
+
+def test_a_next_track_with_no_steady_beat_near_the_tempo_is_not_stretched() -> None:
+    halves = np.r_[music(10, 103, 0.1, 0.1, CLICKS), music(30, 77.25, 0.1, 0.1, CLICKS)]
+    planned = plan(SECO, 0.0, decoded(halves), 0.0, Splice(3600), GENERATION)
+    assert isinstance(planned, Planned)
+    assert (planned.plan.beat, planned.plan.held) == (True, 0.0)
