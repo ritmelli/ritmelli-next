@@ -9,6 +9,7 @@ while the shelf file did not open. As the DELETE /api/library/{iid} in
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
@@ -34,7 +35,7 @@ class Delete(Command):
         if shelf == library.shelf:
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
-        left = forget(state.put(replace(library, shelf=shelf)), ref)
+        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
