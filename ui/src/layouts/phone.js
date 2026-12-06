@@ -147,7 +147,7 @@ export function mount(root, tools) {
   }, true);
   close.addEventListener("click", shut);
   pulled(stage, shut);
-  const rows = [head, ...STAGE.map((id) => places[id])];
+  const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
     const end = last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(stage).paddingBottom);
