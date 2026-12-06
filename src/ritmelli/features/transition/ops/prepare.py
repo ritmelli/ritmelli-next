@@ -18,7 +18,7 @@ def prepare(state: State, ref: str, found: Resolved | AudioFound, /) -> Outcome[
     first = next((entry.ref for entry in state[QueueState].items), None)
     if transition.stage != "finding" or first != ref:
         return Outcome(state)
-    load = LoadDeck(found.stream, 0.0, False, lufs_of(state, ref_by_id(found) or ref))
+    load = LoadDeck(found.stream, 0.0, False, lufs_of(state, ref, ref_by_id(found)))
     planning = replace(transition, stage="planning")
     preparing = PrepareTransition(load, lane="transition.plan")
     busy = (
