@@ -1,14 +1,14 @@
 from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.library.delete import Delete
-from ritmelli.features.library.delete_deck_test import NEXT, VIDEO, _deck
+from ritmelli.features.library.delete_order_test import SHELF, VIDEO
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.sources.effects import AlbumTrack, Hit, Similar
 from ritmelli.testing import run
 
 
 def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() -> None:
-    refs = (VIDEO, NEXT.ref, "youtube:last0000001")
+    refs = (VIDEO, "youtube:next0000001", "youtube:last0000001")
     songs = [Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in refs[:2]]
     entries = tuple(Entry(ref, ref, ref, 200.0, similar=True) for ref in refs[:2])
     clips = [f"youtube:clip000000{n}" for n in range(3)]
@@ -16,7 +16,7 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     looked = tuple(map(VideoAlbumTrack, clips, [*albums, None]))
     clip = [Similar(Hit(ref, "clip", 200.0, None, None), "video") for ref in clips]
     found = (songs[0], clip[0], songs[1], clip[1])
-    start = _deck("shelf:r1").put(AutoplayState(found=found, looked_up=looked))
+    start = SHELF.put(AutoplayState(found=found, looked_up=looked))
     mine = (Entry("q0", "shelf:r2", "Gone"), *entries[1:])
     queued = run(start.put(QueueState(items=entries)), Delete("r2")).state
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
