@@ -8,6 +8,7 @@ from ritmelli.sources.effects import (
     DownloadFailed,
     DownloadProgressed,
     FindAlbumTrack,
+    FindChannel,
     FindSimilar,
     FindSongs,
     Hit,
@@ -46,6 +47,10 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
         emit(ResolveFailed(effect, "mock refused"))
     else:
         emit(Resolved(effect, f"memory:{effect.ref}"))
+
+
+@runs(FindChannel, rail="sources")
+def find_channel(_effect: FindChannel, _emit: Emit, /) -> None: ...
 
 
 @runs(SearchTracks, rail="sources")

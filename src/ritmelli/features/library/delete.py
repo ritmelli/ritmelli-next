@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import TempoAsked
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
@@ -40,6 +40,20 @@ def _deck_video_played(state: State, ref: str, /) -> State:
     return state.put(replace(queue, played=played))
 
 
+def _forget_video(state: State, video: str, before: State, /) -> State:
+    kept = forget(state, video)
+    if kept[QueueState].items == before[QueueState].items:
+        return kept
+    autoplay = kept[AutoplayState]
+    gone = {
+        each.ref
+        for each in autoplay.looked_up
+        if each.track and each.track.ref == video
+    }
+    found = tuple(each for each in autoplay.found if each.hit.ref not in {video, *gone})
+    return kept if found == autoplay.found else kept.put(replace(autoplay, found=found))
+
+
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
 @dataclass(frozen=True)
 class Delete(Command):
@@ -58,7 +72,7 @@ class Delete(Command):
         record = next(each for each in library.shelf if each.id == self.id)
         counted = _deck_video_played(state, ref)
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
-        kept = forget(off_shelf, video_of(state, ref))
+        kept = _forget_video(off_shelf, video_of(state, ref), state)
         handed = _tempo_to_video(kept, record)
         left = order_by_tempo(handed.state)
         saved = (SaveShelf(shelf), *handed.effects)

@@ -39,12 +39,12 @@ en = "Use the same microphone in the game and the call"
 pt = "Use o mesmo microfone no jogo e na chamada"
 
 ["welcome.game.text"]
-en = "In the audio settings of your game and your call app, make sure the microphone is the same one as in step\u00A01. If it isn't, choose the same microphone in Ritmelli, in the game, and in the call: the one you speak into. To review this later, use the Mic and headphones button."
-pt = "Nas configurações de áudio do jogo e do programa de chamada, verifique se o microfone é o mesmo do passo\u00A01. Se não for, escolha o mesmo microfone no Ritmelli, no jogo e na chamada: o que você usa para falar. Para revisar depois, use o botão Microfone e fone."
+en = "In the audio settings of your game and your call app, make sure the microphone is the same one as in step\u00A01. If it isn't, choose the same microphone in Ritmelli, in the game, and in the call: the one you speak into. To review this later, use the <b>Mic and headphones</b> button."
+pt = "Nas configurações de áudio do jogo e do programa de chamada, verifique se o microfone é o mesmo do passo\u00A01. Se não for, escolha o mesmo microfone no Ritmelli, no jogo e na chamada: o que você usa para falar. Para revisar depois, use o botão <b>Microfone e fone</b>."
 
 ["devices.discord_hint"]
-en = "In Discord, go to User Settings > Voice & Video, check the microphone under Input Device, and choose Studio under Input Profile. The other profiles can cut out the music."
-pt = "No Discord, em Configurações de usuário > Voz e vídeo, verifique o microfone em Dispositivo de entrada e escolha Estúdio em Perfil de entrada: os outros perfis podem cortar a música."
+en = "In Discord, go to <b>User Settings > Voice & Video</b>, check the microphone under <b>Input Device</b>, and choose <b>Studio</b> under <b>Input Profile</b>. The other profiles can cut out the music."
+pt = "No Discord, em <b>Configurações de usuário > Voz e vídeo</b>, verifique o microfone em <b>Dispositivo de entrada</b> e escolha <b>Estúdio</b> em <b>Perfil de entrada</b>: os outros perfis podem cortar a música."
 
 ["welcome.game.push_to_talk"]
 en = "If you use push-to-talk in the game or the call, the music only comes through while you hold the key."
@@ -63,8 +63,8 @@ en = "Connect your phone (optional)"
 pt = "Conecte o celular (opcional)"
 
 ["welcome.phone.text"]
-en = "Control Ritmelli from your phone. Your phone must be connected to Wi-Fi on the same network as the computer. You can also connect it later with the Phone button."
-pt = "Controle o Ritmelli pelo celular. O celular precisa estar conectado ao Wi-Fi, na mesma rede do computador. Também é possível conectá-lo depois pelo botão Celular."
+en = "Control Ritmelli from your phone. Your phone must be connected to Wi-Fi on the same network as the computer. You can also connect it later with the <b>Phone</b> button."
+pt = "Controle o Ritmelli pelo celular. O celular precisa estar conectado ao Wi-Fi, na mesma rede do computador. Também é possível conectá-lo depois pelo botão <b>Celular</b>."
 
 ["welcome.start"]
 en = "Get started"

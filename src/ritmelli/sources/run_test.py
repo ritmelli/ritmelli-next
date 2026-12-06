@@ -84,9 +84,11 @@ def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
 ) -> None:
     plant_source(monkeypatch)
     found = {"stream": STREAM, "id": "1234567890", "duration": 213.0}
-    asked = plant_ask(monkeypatch, found)
+    named = {"title": "Paper Moons", "channel": "Lumen Vale", "thumb": THUMB}
+    asked = plant_ask(monkeypatch, found | named)
     effect, events = resolved("planted:abcdefghijk")
-    assert events == [Resolved(effect, STREAM, "1234567890", 213.0)]
+    given = ("Paper Moons", "Lumen Vale", THUMB)
+    assert events == [Resolved(effect, STREAM, "1234567890", 213.0, *given)]
     assert asked == [("planted", {"op": "resolve", "target": "abcdefghijk"}, 15.0)]
 
 
