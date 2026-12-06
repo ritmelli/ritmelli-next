@@ -282,7 +282,7 @@ class Sound:
 
     def arm(self, start: StartTransition) -> None:
         self._armed = start
-        self._feeders[start.in_deck].cue(start.in_generation, start.in_from_block)
+        self._feeders[start.in_deck].cue(start.in_generation, start.in_seconds)
         self.send(start)
 
     def drop(self) -> None:

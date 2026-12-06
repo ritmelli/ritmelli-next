@@ -38,6 +38,13 @@ def first_click(at_block: int, splice: NDArray[np.float32]) -> float:
     return (peak - len(CLICK) // 2) / RATE
 
 
+def goes_on(into: Kept, planned: Planned, splice: NDArray[np.float32]) -> None:
+    frame = round(planned.in_seconds * RATE)
+    last = np.concatenate(into.blocks)[frame - BLOCK : frame, 0]
+    assert splice[-BLOCK:] == pytest.approx(last, abs=1e-6)
+    assert planned.in_from_block == frame // BLOCK
+
+
 np.set_printoptions(threshold=8)
 BEAT = np.r_[0.5 * KICK, np.zeros(len(BASS) - len(KICK)), 0.15 * BASS]
 BEAT[len(BASS) : len(BASS) + len(CLICK)] += CLICK
@@ -59,8 +66,7 @@ def test_the_next_track_lands_its_first_beat_on_the_last_hit_of_a_hard_ending() 
     assert isinstance(planned, Planned)
     audio, seconds = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(35.9, abs=0.005)
-    going_on = NEXT.blocks[planned.in_from_block - 1][:, 0]
-    assert audio[-BLOCK:] == pytest.approx(going_on, abs=1e-6)
+    goes_on(NEXT, planned, audio)
     assert seconds[-1] == planned.in_seconds
     p = planned.plan
     assert p.beat and p.grid_out and p.grid_in and 0 < p.at - p.cross < 0.01
@@ -86,11 +92,12 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
     into, splice = decoded(tone(12.0, 0.1)), Splice(1300)
     planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 1199
+    assert isinstance(planned, Planned)
     p = planned.plan
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
     assert shape == (True, 1.0, 0.0, 0.0, 0.0, 601 / RATE, None)
     audio, _ = played(splice)
+    goes_on(into, planned, audio)
     own = np.flatnonzero(np.concatenate(into.blocks)[:, 0])[0]
     begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0] - own) / RATE
     assert begins == pytest.approx(p.at, abs=1 / RATE)
