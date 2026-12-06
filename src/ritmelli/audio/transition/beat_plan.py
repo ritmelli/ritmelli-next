@@ -14,7 +14,7 @@ from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.hit import cut, last_hit
 from ritmelli.audio.transition.levels import block_at, levels, second
-from ritmelli.audio.transition.render import Coming, Draft, unstretched
+from ritmelli.audio.transition.render import Coming, Draft, eased
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
     CUT_LEAD_MAX_S,
@@ -78,8 +78,8 @@ def head(
 ) -> tuple[Coming, tuple[float, float, float, float]] | None:
     entry, lead = block_at(into, start), hand.silent_blocks * BLOCK
     if not held:
-        pad = round(hand.silent_frames / BLOCK) * BLOCK
-        return unstretched(into, entry, blocks, lead + pad), (speed, 0.0, 0.0, 0.0)
+        begins = lead + hand.silent_frames
+        return eased(into, entry, blocks, begins), (speed, 0.0, 0.0, 0.0)
     stretched = stretch_head(into.blocks, entry, speed, held, hand.silent_frames)
     if stretched is None:
         return None

@@ -37,16 +37,17 @@ def test_a_hard_ending_crosses_by_volume_when_the_beat_cannot_be_used(
 
 
 def test_with_far_tempos_the_next_track_lands_on_the_beat_at_its_own_tempo() -> None:
-    splice = Splice(3600)
-    planned = plan(
-        SLOWER, 0.0, decoded(music(40, 110, 0.1, 0.1, CLICKS)), 0.0, splice, GENERATION
-    )
-    assert isinstance(planned, Planned)
+    into, splice = decoded(music(40, 110, 0.1, 0.1, CLICKS)), Splice(3600)
+    planned = plan(SLOWER, -1000.0, into, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned) and planned.in_from_block == 1134
     p = planned.plan
     assert (p.beat, p.speed, p.held) == (True, 1.0, 0.0)
     assert p.grid_in is not None and p.grid_in.bpm == pytest.approx(110, abs=0.5)
     audio, _ = played(splice)
-    assert first_click(planned.at_block, audio) == pytest.approx(35.833, abs=0.005)
+    click = first_click(planned.at_block, audio)
+    assert click == pytest.approx(35.833, abs=0.005)
+    own = first_click(0, np.concatenate(into.blocks)[:, 0])
+    assert click == pytest.approx(p.at - p.start + own, abs=1 / RATE)
 
 
 def test_a_next_track_with_no_steady_beat_near_the_tempo_is_not_stretched() -> None:

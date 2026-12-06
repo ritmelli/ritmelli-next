@@ -84,15 +84,15 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
-    into, splice = decoded(tone(12.0, 0.1)), Splice(600)
+    into, splice = decoded(tone(12.0, 0.1)), Splice(1300)
     planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 578
+    assert isinstance(planned, Planned) and planned.in_from_block == 1199
     p = planned.plan
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
     assert shape == (True, 1.0, 0.0, 0.0, 0.0, 601 / RATE, None)
     audio, _ = played(splice)
     begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0]) / RATE
-    assert begins == pytest.approx(p.at, abs=0.005)
+    assert begins == pytest.approx(p.at, abs=1 / RATE)
     assert p.at == pytest.approx(35.9, abs=0.05)
 
 
