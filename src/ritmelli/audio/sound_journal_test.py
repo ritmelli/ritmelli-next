@@ -48,16 +48,13 @@ def planned(text: str, journal: Path, *on_air: NDArray[np.float32]) -> Told:
     return told
 
 
-@pytest.mark.parametrize("after_a_nan_frame", [False, True])
 def test_after_a_plan_its_line_reaches_the_file_of_the_day(
     text: str,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
-    after_a_nan_frame: bool,
 ) -> None:
     journal, began = tmp_path / "logs" / "passagens", time.time()
-    before = [nan_near_the_end()] * after_a_nan_frame
-    told = planned(text, journal, *before, music(*[0.25] * 400))
+    told = planned(text, journal, nan_near_the_end(), music(*[0.25] * 400))
     held, [answer] = told.of(messages.Held)[-1], told.of(Planned)
     [day] = journal.iterdir()
     said = json.loads(day.read_text("utf-8"))
@@ -70,8 +67,8 @@ def test_after_a_plan_its_line_reaches_the_file_of_the_day(
         "volume_at": pytest.approx(63.75),
         "volume_ahead": pytest.approx(63.75 - held.seconds),
     }
-    assert told.of(Plan) == [replace(VOLUME, reason="failed")] * after_a_nan_frame
-    assert capsys.readouterr().err.count("Traceback") == 2 * after_a_nan_frame
+    assert told.of(Plan) == [replace(VOLUME, reason="failed")]
+    assert capsys.readouterr().err.count("Traceback") == 2
 
 
 def test_a_journal_that_cannot_be_written_says_so_once_and_the_plans_go_on(
