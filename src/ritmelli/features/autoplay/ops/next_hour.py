@@ -1,5 +1,6 @@
 from ritmelli.features.autoplay.ops.left_out import left_out
 from ritmelli.features.autoplay.ops.swap import swapped
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import NEXT_HOUR
 from ritmelli.features.queue.state import Entry
@@ -21,8 +22,9 @@ def _listed(state: State, /) -> list[tuple[str, Entry]]:
             hit.thumb,
             similar=True,
             kind=each.kind,
+            tempo=tempo_of(state, hit.ref),
         )
-        listed.append((hit.ref, swapped(entry, known.get(hit.ref))))
+        listed.append((hit.ref, swapped(state, entry, known.get(hit.ref))))
     return listed
 
 

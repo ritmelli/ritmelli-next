@@ -64,7 +64,7 @@ def test_each_entry_of_the_queue_takes_the_place_of_its_video_in_the_list() -> N
     ]
     clips = [each.hit.ref for each in found[1:3]]
     looked_up = tuple(map(VideoAlbumTrack, clips, albums))
-    items = (swapped(entry("q1", found[1]), albums[0]), entry("q2", found[2]))
+    items = (swapped(State(), entry("q1", found[1]), albums[0]), entry("q2", found[2]))
     queue = QueueState(items, played=(albums[1].ref,), next_qid=3)
     autoplay = AutoplayState(found=found, looked_up=looked_up)
     after = ordered(BOTH.put(queue).put(autoplay)).state[QueueState].items

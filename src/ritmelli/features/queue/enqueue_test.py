@@ -1,7 +1,7 @@
 from dataclasses import replace
 
-from ritmelli.features.autoplay.state import AutoplayState, TempoAsked
-from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.library.state import DownloadAsked, LibraryState, Record, Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
 from ritmelli.features.queue.state import Entry, QueueState
@@ -10,9 +10,12 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run, sent
 
+BPM = Tempo(127.46, None)
 R0 = Record("r0", "Zero", None, None, None, None, "2026-01-01T00:00:00+00:00")
-R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added)
-SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover")
+R1 = Record(
+    "r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added, tempo=BPM
+)
+SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover", tempo=BPM)
 ALBUM = {"album_title": "Album", "album_artist": "Artist"}
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
@@ -56,12 +59,13 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
         Enqueue(url=HTTP, duration=0.0),
         Enqueue(url=HTTPS, duration=86400.0),
     )
-    assert [run(start, each).state[QueueState].items for each in asked] == [
+    heard = start.put(AutoplayState(analyzed=(VideoTempo(VIDEO, BPM),)))
+    assert [run(heard, each).state[QueueState].items for each in asked] == [
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
         (replace(SHELVED, **ALBUM),),
-        (Entry("q0", VIDEO, WATCH, job=VIDEO),),
-        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO),),
+        (Entry("q0", VIDEO, WATCH, job=VIDEO, tempo=BPM),),
+        (Entry("q0", VIDEO, "X", None, "C", "T", VIDEO, tempo=BPM),),
         (Entry("q0", f"youtube:{HTTP}", HTTP, 0.0, job=f"youtube:{HTTP}"),),
         (Entry("q0", f"youtube:{HTTPS}", HTTPS, 86400.0, job=f"youtube:{HTTPS}"),),
     ]
