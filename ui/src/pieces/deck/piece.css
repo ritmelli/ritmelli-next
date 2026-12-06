@@ -91,6 +91,15 @@
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
 /* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
-#deck:has(> canvas[data-drawn]) .save .ring { visibility: hidden; }
+#deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
 @media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
+/* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the
+   status, and where the sheet draws its plaque (data-plaque, on a deck with a lid), out of the flow and see through,
+   under it. */
+:is(#deck, #next_deck) .side {
+  display: none; order: -1; place-items: center; width: 34px; height: 34px; padding-top: 1px;
+  font: 37.333px/1 "Jersey 10", "Archivo", sans-serif; color: var(--ink); background: #EFE6D5;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+}
+:is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; box-shadow: none; }
