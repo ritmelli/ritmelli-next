@@ -3,6 +3,7 @@ from ritmelli.features.autoplay.on_track_analyzed_test import ANALYZE, BEFORE, B
 from ritmelli.features.autoplay.ops.swap import swapped
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.state import Tempo
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.analysis.effects import TrackAnalyzed
@@ -41,6 +42,8 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
         done = ordered(BOTH.put(QueueState(items=items, next_qid=5)).put(autoplay))
         asked = done.effects == (FindAlbumTrack(found[5].hit, "video"),)
         after.append((titles(done.state), asked))
+        back = ordered(done.state.put(PlaybackState(Track("youtube:deck0000002", "D"))))
+        assert titles(back.state) == "01234"
     expected = [("50123", True), ("01234", False), ("65012", True), ("01234", False)]
     assert after == expected
 
