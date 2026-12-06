@@ -16,7 +16,12 @@ DECK = PlaybackState(Track(LINK, "Three"), "playing")
 
 
 @pytest.mark.parametrize(
-    ("of", "video"), [(TAGGED, "youtube:1234567890"), (AdoptDeck(), LINK)]
+    ("of", "video"),
+    [
+        (TAGGED, "youtube:1234567890"),
+        (AdoptDeck("youtube:1234567890"), "youtube:1234567890"),
+        (AdoptDeck(), LINK),
+    ],
 )
 def test_a_measure_of_a_link_goes_under_the_tag_of_its_load_or_else_its_ref(
     of: LoadDeck | AdoptDeck, video: str

@@ -1,9 +1,20 @@
 import pytest
 
-from ritmelli.audio.effects import LoadDeck, PrepareTransition
+from ritmelli.audio.effects import (
+    AdoptDeck,
+    ArmTransition,
+    DeckHandedOver,
+    LoadDeck,
+    PrepareTransition,
+    TransitionPlanned,
+)
 from ritmelli.features.library.state import LibraryState, Record, VideoLoudness
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.on_deck_changed_test import PLAN
+from ritmelli.features.transition.on_deck_handed_over import deck_handed_over
 from ritmelli.features.transition.on_resolved import resolved
+from ritmelli.features.transition.on_transition_planned import transition_planned
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve, Resolved
@@ -30,7 +41,18 @@ def test_a_next_link_of_another_site_prepares_with_the_loudness_of_its_record_or
     library: LibraryState, lufs: float
 ) -> None:
     state = State().put(library).put(QUEUE).put(FINDING)
-    load = LoadDeck("memory:three", 0.0, False, lufs)
+    load = LoadDeck("memory:three", 0.0, False, lufs, "youtube:1234567890")
     assert resolved(state, FOUND) == Outcome(
         state.put(PLANNING), effects=(PrepareTransition(load, lane="transition.plan"),)
     )
+
+
+def test_a_next_link_of_another_site_comes_on_air_with_the_tag_of_its_load() -> None:
+    on_air = PlaybackState(Track("mock:one", "One", 240.0), "playing")
+    found = resolved(State().put(QUEUE).put(FINDING).put(on_air), FOUND)
+    (preparing,) = [e for e in found.effects if isinstance(e, PrepareTransition)]
+    planned = transition_planned(found.state, TransitionPlanned(preparing, PLAN))
+    (arm,) = [e for e in planned.effects if isinstance(e, ArmTransition)]
+    handed = deck_handed_over(planned.state, DeckHandedOver(arm, 9, 0.5, 235.0))
+    adopted = AdoptDeck("youtube:1234567890", lane="deck.load")
+    assert handed.effects == (adopted,)
