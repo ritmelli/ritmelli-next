@@ -20,9 +20,39 @@
 #stage[data-pulling] { transition: none; }
 #stage[data-top] { touch-action: pan-down; }
 #stage:focus { outline: none; }
-#stage > header { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 24px 16px 8px; background: var(--rosewood); }
+#stage > header {
+  position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 44px 1fr 44px;
+  margin: 0 -16px; padding: 24px 16px 8px; background: var(--rosewood);
+}
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
+#stage > header .title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#stage > header .title::before, #stage > header .title::after {
+  content: ""; flex: 1; max-width: 28px; height: 2px; border-radius: 1px;
+  background: #160C08; box-shadow: 0 1px 0 color-mix(in srgb, var(--ivory) 8%, transparent);
+}
+#stage > header .plate {
+  display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 11px 0 9px; border-radius: 3px;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 1px, rgba(60, 40, 20, .045) 1px 2px, rgba(255, 255, 255, 0) 2px 3px),
+    linear-gradient(180deg, var(--aluminium-light), var(--aluminium) 62%, var(--aluminium-dark));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 color-mix(in srgb, var(--ink) 35%, transparent),
+    0 0 0 1px #140B08, 0 1px 0 color-mix(in srgb, var(--ivory) 12%, transparent);
+}
+#stage > header .lamp {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #6E4219, #2E1808 75%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .55), 0 0 0 1.5px var(--ink), 0 1px 0 rgba(255, 255, 255, .45);
+}
+#stage:has(> #deck[data-status="playing"]) > header .lamp {
+  background: radial-gradient(circle at 38% 35%, #FFF4D6, var(--amber-light) 38%, var(--amber) 75%, #A85810);
+  box-shadow: 0 0 0 1.5px var(--ink), 0 0 6px 1px color-mix(in srgb, var(--amber) 60%, transparent);
+}
+#stage > header .brand {
+  margin-right: -.18em; font-size: .6875rem; font-weight: 850; font-stretch: 125%; letter-spacing: .18em; line-height: 1;
+  color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+}
 #stage #effects {
   padding: 18px; border-radius: 12px;
   background: radial-gradient(120% 50% at 12% 0%, rgba(255, 214, 160, .13), transparent 64%), linear-gradient(180deg, #3B322B, #2F2722 55%, #241D19);
