@@ -20,15 +20,15 @@ LOOKUP = FindAlbumTrack(NEXT.hit, "video")
 
 
 @pytest.mark.parametrize(
-    ("played", "added", "effects"),
-    [((), (NEXT.hit.ref,), (WAIT, LOOKUP)), ((NEXT.hit.ref,), (), (RADIO, WAIT))],
+    ("tail", "effects"), [(4, (WAIT, LOOKUP)), (3, (RADIO, WAIT, LOOKUP))]
 )
-def test_a_similar_track_that_starts_takes_the_list_and_asks_once_it_has_none_left(
-    played: tuple[str, ...], added: tuple[str, ...], effects: tuple[Effect, ...]
+def test_a_similar_track_that_starts_fills_from_the_list_then_asks_with_room_left(
+    tail: int, effects: tuple[Effect, ...]
 ) -> None:
     deck = PlaybackState(Track(DECK, "Similar", 200.0), "playing")
-    queue = QueueState(items=TAIL, played=played, next_qid=4)
+    queue = QueueState(items=TAIL[:tail], next_qid=4)
     start = State().put(deck).put(queue).put(AutoplayState(found=(NEXT,)))
     done = similar_asked(start, SimilarAsked(new_track=True, track=DECK))
     refs = tuple(each.ref for each in done.state[QueueState].items)
-    assert (refs, done.effects) == ((*(e.ref for e in TAIL), *added), effects)
+    queued = tuple(each.ref for each in TAIL[:tail])
+    assert (refs, done.effects) == ((*queued, NEXT.hit.ref), effects)
