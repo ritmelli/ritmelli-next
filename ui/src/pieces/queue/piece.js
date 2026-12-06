@@ -121,7 +121,7 @@ export function mount(root, { send, mirror, t }) {
     list.replaceChildren(...rows.map(({ li }) => li));
     const near = list.children[Math.min(at, list.children.length - 1)];
     const again = held && (list.querySelector(`[data-qid="${held.dataset.qid}"] ${control}`)
-      ?? near?.querySelector(`${control}:not([hidden]):not(:disabled)`) ?? near?.querySelector(".play") ?? autoplay);
+      ?? near?.querySelector(`${control}:not([hidden])`) ?? near?.querySelector(".play") ?? autoplay);
     if (again instanceof HTMLElement) again.focus();
   };
   const redraw = () => {

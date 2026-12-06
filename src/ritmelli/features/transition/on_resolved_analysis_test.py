@@ -2,6 +2,7 @@ import pytest
 
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState
+from ritmelli.features.queue.state import ChannelWanted
 from ritmelli.features.transition.on_resolved import resolved
 from ritmelli.features.transition.on_resolved_test import (
     FINDING,
@@ -27,4 +28,5 @@ def test_the_prepare_stops_the_child_of_the_analysis_in_flight(
     assert resolved(state, FOUND) == Outcome(
         state.put(PLANNING),
         effects=(StopAnalysis(), prepared("memory:two", -9.0)),
+        events=(ChannelWanted(),),
     )

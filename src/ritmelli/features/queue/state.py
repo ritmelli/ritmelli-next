@@ -20,6 +20,7 @@ class Entry:
     kind: str | None = None
     pinned: bool = False
     tempo: Tempo | None = None
+    video: str | None = None
 
 
 @slice_
@@ -42,6 +43,10 @@ class DeckAsked(Event, feature="queue"):
     track: Track
     start: float
     repeat: bool
+
+
+@dataclass(frozen=True)
+class ChannelWanted(Event, feature="queue"): ...
 
 
 @dataclass(frozen=True)
