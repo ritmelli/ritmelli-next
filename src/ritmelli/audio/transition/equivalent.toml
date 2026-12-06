@@ -41,6 +41,18 @@ change = "abs(speed - 1) > TEMPO_MAX -> abs(speed - 1) >= TEMPO_MAX"
 why = "The speed is the same ratio of periods as in on_beat, a whole number of 2**-53 off 1, and TEMPO_MAX is not one."
 
 [[mutant]]
+file = "src/ritmelli/audio/transition/beats.py"
+function = "speed_out"
+change = "speed > 1 -> speed >= 1"
+why = "Only a speed of exactly 1 tells them apart, and there both give None: 1 plus or minus TEMPO_MAX is past OUT_SPEED_MAX."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/beats.py"
+function = "speed_out"
+change = "abs(out - 1) > OUT_SPEED_MAX -> abs(out - 1) >= OUT_SPEED_MAX"
+why = "A speed near 1 less 1 is a whole number of 2**-53, and OUT_SPEED_MAX is not one: no speed lands on the limit."
+
+[[mutant]]
 file = "src/ritmelli/audio/transition/beat_plan.py"
 function = "on_beat"
 change = "lead <= CUT_LEAD_MAX_S -> lead < CUT_LEAD_MAX_S"

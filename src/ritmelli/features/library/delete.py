@@ -12,12 +12,13 @@ from dataclasses import dataclass, replace
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.ops.in_use import in_use
+from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
-from ritmelli.storage.effects import DeleteAudio, SaveShelf
+from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
 
 
 def _tempo_to_video(state: State, record: Record, /) -> State:
@@ -51,4 +52,10 @@ class Delete(Command):
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
+        record = next(each for each in library.shelf if each.id == self.id)
+        if record.lufs is not None and record.youtube_id is not None:
+            video = f"youtube:{record.youtube_id}"
+            loudness = loudness_for(library, video, record.lufs)
+            left = left.put(replace(left[LibraryState], loudness=loudness))
+            effects = (*effects, SaveLoudness(loudness))
         return Outcome(left, effects=effects, events=next_changed(state, left))

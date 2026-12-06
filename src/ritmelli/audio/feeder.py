@@ -1,10 +1,12 @@
 import contextlib
+import math
 import sys
 import threading
 from collections import OrderedDict, deque
 from collections.abc import Callable, Sequence
 from functools import partial
 from queue import Empty, SimpleQueue
+from threading import Lock
 from time import sleep
 from typing import NamedTuple, Protocol
 
@@ -129,12 +131,13 @@ class Measuring:
     def __init__(self, deck: Deck, feed: Feed) -> None:
         self._deck = deck
         self._feed = feed
+        self.on = feed.measure
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
         self.lufs: float | None = None
 
     def hear(self, block: NDArray[np.float32]) -> None:
-        if not self._feed.measure:
+        if not self.on:
             return
         self._loudness.hear(block)
         if self._guesses and self._loudness.seconds >= self._guesses[0]:
@@ -142,7 +145,7 @@ class Measuring:
             self._report(False)
 
     def stop(self, whole: bool) -> None:
-        if whole or self._guesses:
+        if self.on and (whole or self._guesses):
             self._report(whole)
 
     def _report(self, whole: bool) -> None:
@@ -161,7 +164,14 @@ class Reading:
         self.kept: tuple[int, list[NDArray[np.float32]]] | None = None
         self.ended = False
         self.prepared = prepared
-        self.skipped = 0
+        self.sent = 0
+        self.bent: tuple[int, Sequence[float]] | None = None
+
+    def second(self) -> float:
+        bent, block = self.bent, self.count - len(self.waiting)
+        if bent is None or block < bent[0]:
+            return math.nan
+        return bent[1][block - bent[0]]
 
 
 class Feeder:
@@ -183,6 +193,7 @@ class Feeder:
         self._prepared: dict[int, int] = {}
         self._cued: tuple[int, int] | None = None
         self._swaps: dict[int, tuple[str, float]] = {}
+        self._bending = Lock()
 
     def ask(self, feed: Feed) -> None:
         self._wanted = (feed.generation, feed.repeat)
@@ -226,6 +237,33 @@ class Feeder:
 
     def swap(self, feed: Feed, before: float) -> None:
         self._swaps = {feed.generation: (feed.stream, before)}
+
+    def bend(
+        self,
+        generation: int,
+        first: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> bool:
+        with self._bending:
+            reading = self._reading
+            if reading is None or reading.feed.generation != generation:
+                return False
+            waiting = reading.waiting
+            stays = first - (reading.count - len(waiting))
+            if not reading.ended or stays < 0:
+                return False
+            while len(waiting) > stays:
+                waiting.pop()
+            waiting.extend(blocks)
+            bent = reading.bent
+            start = first if bent is None else min(bent[0], first)
+            earlier = () if bent is None else bent[1][: first - start]
+            reading.count = first + len(blocks)
+            reading.bent = (start, [*earlier, *seconds])
+            if reading.kept is not None:
+                reading.kept[1][first - reading.kept[0] :] = blocks
+            return True
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -299,7 +337,7 @@ class Feeder:
         if self._wants(feed):
             reading.measuring.stop(whole)
         reading.ended = True
-        self._until(feed, partial(self._drained, reading, limit))
+        self._until(feed, partial(self._drained, reading))
         return frames, reason
 
     def _next(
@@ -313,6 +351,7 @@ class Feeder:
             try:
                 decoder.swap(self._open(swap[0], opened), seconds - opened)
                 reading.feed = feed._replace(stream=swap[0])
+                reading.measuring.on = False
             except Exception as error:
                 print(f"the deck keeps its stream: {error}", file=sys.stderr)
         return decoder.read(BLOCK)
@@ -330,8 +369,9 @@ class Feeder:
             return reading.count < prepared
         return self._fill(reading, limit) or reading.kept is not None
 
-    def _drained(self, reading: Reading, limit: int) -> bool:
-        return self._holding(reading) is None and self._fill(reading, limit)
+    def _drained(self, reading: Reading) -> bool:
+        with self._bending:
+            return self._holding(reading) is None and self._fill(reading, self._ahead)
 
     def _holding(self, reading: Reading) -> int | None:
         cued = self._cued
@@ -340,17 +380,15 @@ class Feeder:
             and cued is not None
             and cued[0] == reading.feed.generation
         ):
-            blocks = [*reading.waiting]
-            reading.skipped = sum(len(block) for block in blocks[: cued[1]])
-            reading.waiting = deque(blocks[cued[1] :])
+            reading.waiting = deque([*reading.waiting][cued[1] :])
             reading.prepared = None
         self._serve(reading)
         return reading.prepared
 
     def _fill(self, reading: Reading, limit: int) -> bool:
         waiting = reading.waiting
-        while waiting and self._put(reading.feed.generation, waiting[0], limit):
-            waiting.popleft()
+        while waiting and self._put(reading, waiting[0], limit):
+            reading.sent += len(waiting.popleft())
         return not waiting
 
     def _rewound(self, reading: Reading) -> bool:
@@ -376,16 +414,17 @@ class Feeder:
         if len(self._waves) > WAVE_CACHE:
             self._waves.popitem(last=False)
 
-    def _put(self, generation: int, block: NDArray[np.float32], limit: int) -> bool:
+    def _put(self, reading: Reading, block: NDArray[np.float32], limit: int) -> bool:
         kept = self._capacity - self._deck.space()
-        return kept < limit and self._deck.put(generation, block)
+        at = reading.second()
+        return kept < limit and self._deck.put(reading.feed.generation, block, at)
 
     def _publish(self, reading: Reading, frames: int, reason: str) -> None:
         feed = reading.feed
         if not self._until(feed, lambda: self._deck.generation == feed.generation):
             return
         if frames:
-            self._deck.end(feed.generation, frames - reading.skipped)
+            self._deck.end(feed.generation, reading.sent)
         else:
             self._deck.fail(feed.generation, reason)
 
