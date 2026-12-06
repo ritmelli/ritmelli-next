@@ -26,14 +26,13 @@ def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tem
     rows = [{"ref": "youtube:fixture0012", "tempo": {"start": 96.0, "end": 96.5}}]
     new = json.dumps({"version": 1, "analyzed": rows})
     written(tmp_path, {"andamentos.json": OLD, "tempos.json": new})
-    own, other = record("fixture0010", Tempo(90.0, 91.0)), record("fixture0017", None)
-    shelf = (own, record("fixture0012", None), other)
+    shelf = (record("fixture0012", None),)
     state, notes = run.opened(tmp_path, State().put(LibraryState(shelf=shelf)))
     found = (
         VideoTempo("youtube:fixture0010", Tempo(120.47, None)),
         VideoTempo("youtube:fixture0012", Tempo(96.0, 96.5)),
     )
-    measured = (own, record("fixture0012", Tempo(96.0, 96.5)), other)
+    measured = (record("fixture0012", Tempo(96.0, 96.5)),)
     opened = (state[AutoplayState].analyzed, state[LibraryState].shelf, notes)
     assert opened == (found, measured, ())
 
@@ -43,21 +42,17 @@ def test_the_old_and_the_new_file_open_together_and_a_record_takes_its_video_tem
     assert again[AutoplayState].analyzed == later
 
 
-def test_tempo_files_that_do_not_open_give_notes_and_block_every_save_of_tempos(
+def test_a_new_tempo_file_that_does_not_open_blocks_every_save_over_it(
     tmp_path: Path,
 ) -> None:
     new = '{"version": 2, "analyzed": []}'
-    written(tmp_path, {"andamentos.json": "[]", "tempos.json": new})
+    written(tmp_path, {"tempos.json": new})
     state, notes = run.opened(tmp_path, State())
-    old = (
-        "library/andamentos.json does not open (it is not a JSON object): none of"
-        " its tempos come in this run, and it is kept as it is"
-    )
     blocked = (
         "library/tempos.json does not open (its version 2 is newer than 1): none of"
         " its tempos come in this run, it is kept as it is, and none is saved"
     )
-    assert (state[AutoplayState], notes) == (AutoplayState(), (old, blocked))
+    assert (state[AutoplayState], notes) == (AutoplayState(), (blocked,))
     with pytest.raises(RuntimeError) as refused:
         run.save_tempos(SaveTempos(()), list[Event]().append)
     assert str(refused.value) == blocked

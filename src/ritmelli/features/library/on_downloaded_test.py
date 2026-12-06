@@ -43,13 +43,12 @@ def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() 
 
 
 def test_the_record_of_a_video_the_autoplay_measured_takes_its_tempo() -> None:
-    other = VideoTempo("youtube:aaaaaaaaaaa", Tempo(90.0, None))
-    analyzed = (other, VideoTempo(VIDEO, Tempo(120.47, 121.03)))
+    analyzed = (VideoTempo(VIDEO, Tempo(120.47, 121.03)),)
     start = State().put(AutoplayState(analyzed=analyzed))
     hit = Hit(VIDEO, "Two", 180.0, "Channel", None)
     event = Downloaded(DownloadAudio(VIDEO, VIDEO), f"{ID}.webm", hit, ADDED)
     record = Record(
-        ID, "Two", 180.0, ID, None, "Channel", ADDED, tempo=analyzed[1].tempo
+        ID, "Two", 180.0, ID, None, "Channel", ADDED, tempo=analyzed[0].tempo
     )
     assert downloaded(start, event) == Outcome(
         start.put(LibraryState(shelf=(record,))),

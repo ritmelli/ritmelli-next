@@ -19,7 +19,7 @@ def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
     record = Record(
         video, hit.title, hit.duration, youtube_id, hit.thumb, hit.channel, event.added
     )
-    others = tuple(each for each in library.shelf if each.id != video)
+    others = (each for each in library.shelf if each.id != video)
     shelf = (*others, *take_tempos((record,), state[AutoplayState].analyzed))
     downloads = tuple(
         replace(each, status="done", progress=1.0, record_id=video, label=hit.title)
