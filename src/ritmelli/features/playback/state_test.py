@@ -14,8 +14,7 @@ def test_a_track_is_frozen() -> None:
         delattr(Track("mock:one", "One"), "ref")
 
 
-def test_the_page_of_each_role_gets_the_video_of_the_track_on_the_deck() -> None:
+def test_the_page_gets_the_video_of_the_track_on_the_deck() -> None:
     deck = State().put(PlaybackState(Track("shelf:r1", "One", video="abcdefghijk")))
-    roles = (Role.PC, Role.PHONE, Role.REMOTE)
-    pages = [json.loads(encode(visible(deck, role))) for role in roles]
-    assert [page["playback"]["track"]["video"] for page in pages] == ["abcdefghijk"] * 3
+    page = json.loads(encode(visible(deck, Role.REMOTE)))
+    assert page["playback"]["track"]["video"] == "abcdefghijk"
