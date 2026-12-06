@@ -22,6 +22,8 @@ from ritmelli.sources.effects import Resolve, Resolved
 
 URL = "https://soundcloud.com/artist/track"
 LINK = f"youtube:{URL}"
+ID = "abcdefghijk"
+LIVE = f"youtube:https://www.youtube.com/live/{ID}?si=x"
 SAVED = Record(
     "1234567890", "Three", 200.0, "1234567890", None, None, "2026-01-01", lufs=-6.0
 )
@@ -59,6 +61,22 @@ def test_a_next_link_of_another_site_comes_on_air_with_the_tag_of_its_load() -> 
     adopted = AdoptDeck("youtube:1234567890", lane="deck.load")
     asked = SimilarAsked(new_track=True, track=LINK, video="youtube:1234567890")
     assert (handed.effects, handed.events[-1]) == ((adopted,), asked)
+
+
+@pytest.mark.parametrize("queued", [True, False])
+def test_a_next_live_link_goes_on_air_with_the_video_of_its_stream(
+    queued: bool,
+) -> None:
+    on_air = PlaybackState(Track("mock:one", "One", 240.0), "playing")
+    state = State().put(QueueState(items=(Entry("q2", LIVE, "Live"),))).put(FINDING)
+    stream = Resolved(Resolve(LIVE, lane="transition.next"), "memory:live", ID)
+    found = resolved(state.put(on_air), stream)
+    (preparing,) = [e for e in found.effects if isinstance(e, PrepareTransition)]
+    planned = transition_planned(found.state, TransitionPlanned(preparing, PLAN))
+    (arm,) = [e for e in planned.effects if isinstance(e, ArmTransition)]
+    armed = planned.state if queued else planned.state.put(QueueState())
+    handed = deck_handed_over(armed, DeckHandedOver(arm, 9, 0.5, 235.0)).state
+    assert handed[PlaybackState].track == Track(LIVE, "Live", video=ID)
 
 
 def test_a_next_pasted_link_takes_the_title_channel_and_length_of_its_stream() -> None:
