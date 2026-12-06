@@ -33,7 +33,9 @@ def test_on_keeps_the_queue_saves_it_on_and_measures_a_track_past_its_wait() -> 
     start = State().put(QUEUE).put(deck).put(AutoplayState(on=False, settled=True))
     measured = Resolve(VIDEO, lane="autoplay.tempo")
     assert run(start, Autoplay(on)) == Outcome(
-        start.put(AutoplayState(analyzing=VIDEO, settled=True)),
+        start.put(
+            AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
+        ),
         effects=(SaveSettings("autoplay.on", True), ASKED, measured),
     )
 

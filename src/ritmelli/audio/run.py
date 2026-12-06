@@ -237,8 +237,8 @@ def _of_load(
             attached.post(DeckFailed(load, event.reason))
         case Ended():
             attached.post(DeckEnded(load, event.frame, event.seconds))
-        case Measured() if not event.whole and attached.lufs is not None:
-            attached.sound.send(DeckGain(attached.deck, gain_db(attached.lufs)))
+        case Measured() if not event.whole and attached.whole_token in attached.loads:
+            pass
         case Measured():
             if event.whole:
                 attached.whole_token, attached.lufs = event.token, event.lufs
