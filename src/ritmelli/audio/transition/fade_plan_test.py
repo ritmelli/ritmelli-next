@@ -64,6 +64,11 @@ def both(out: Kept, into: Kept) -> list[tuple[Planned, NDArray[np.float32]]]:
 OUT = decoded(faded(music(38.0, 100.0, 0.5, 0.1, CLICKS) + bass(38.0), 30.5, 6.0))
 NEXT = decoded(music(40.0, 102.5, 0.1, 0.1, CLICKS) + bass(40.0))
 INTRO = decoded(quiet(music(40.0, 102.5, 0.1, 0.1, CLICKS) + bass(40.0), 102.5, 13))
+LONG_INTRO_BPM = 81 / 0.9505
+OUT_AT_81 = decoded(faded(music(48.0, 81.0, 0.5, 0.1, CLICKS), 0.5 + 50 * 60 / 81, 6.0))
+LONG_INTRO = decoded(
+    quiet(music(75.0, LONG_INTRO_BPM, 0.1, 0.1, CLICKS), LONG_INTRO_BPM, 33)
+)
 
 
 def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
@@ -118,11 +123,8 @@ def test_below_180_hz_one_track_plays_at_a_time_out_of_the_bass_swap() -> None:
 
 
 def test_the_longest_dj_entry_at_0_95_and_its_return_fit_the_splice() -> None:
-    bpm = 81 / 0.9505
-    out = decoded(faded(music(48.0, 81.0, 0.5, 0.1, CLICKS), 0.5 + 50 * 60 / 81, 6.0))
-    into = decoded(quiet(music(75.0, bpm, 0.1, 0.1, CLICKS), bpm, 33))
     splice = Splice(int(SPLICE_BLOCKS))
-    planned = plan(out, 0.0, into, 0.0, splice, GENERATION)
+    planned = plan(OUT_AT_81, 0.0, LONG_INTRO, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned) and len(played(splice)[0]) > 7500 * BLOCK
     p = planned.plan
     assert p.beat and (p.hold_out, p.ramp) == pytest.approx((23.5, 49.7), abs=0.1)

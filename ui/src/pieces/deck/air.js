@@ -2,9 +2,9 @@
  * The deck on air, as the deck and the mix read it: the second it is at, a time as a clock, and the plan of a
  * transition read at a second of the track on air.
  * From `at`, in seconds of output, the next track plays at `speed` for `held`, goes back to 1 along half a cosine in
- * `ramp`, and plays at 1 after it. From `cross`, the outgoing track stays full for `hold_out` and falls along a cosine
- * until `fade_out`; the next one rises along a sine to `in_level` at `fade_in`, then in a straight line to full at
- * `full_at`.
+ * `ramp`, and plays at 1 after it. The outgoing track plays from `at` to `cross` at `speed_out`. From `cross`, it stays
+ * full for `hold_out` and falls along a cosine until `fade_out`; the next one rises along a sine to `in_level` at
+ * `fade_in`, then in a straight line to full at `full_at`.
  */
 
 /** @import { EffectsPlan } from "../../contract.js" */
@@ -76,13 +76,21 @@ export function speedAt(plan, out) {
 }
 
 /**
+ * The seconds of output from `at` to `cross`, the seconds of the outgoing track between them played at `speed_out`.
+ * @param {EffectsPlan} plan
+ */
+export function untilCross(plan) {
+  return (plan.cross - plan.at) / plan.speed_out;
+}
+
+/**
  * How far the crossfader went from the outgoing track to the next one, `out` seconds of output after `at`: the share
  * of the power of the next one, from 0 to 1, or null once the outgoing track is silent.
  * @param {EffectsPlan} plan
  * @param {number} out
  */
 export function crossed(plan, out) {
-  const crossing = out - (plan.cross - plan.at);
+  const crossing = out - untilCross(plan);
   if (crossing > plan.fade_out) return null;
   /**
    * @param {number} part

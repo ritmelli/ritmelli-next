@@ -26,7 +26,7 @@ why = "The app plays one deck at a time: each executor loads only the deck on ai
 file = "src/ritmelli/audio/core/deck.py"
 function = "Deck.__init__"
 change = "self._accepted = False -> pass"
-why = "answer reads _accepted only when _answered is the offer it gets, and take writes _accepted before it sets _answered to an offer. The line is there for reportUninitializedInstanceVariable of pyright."
+why = "answer reads _accepted only when _answered is the offer it gets, and weigh_offer writes _accepted before it sets _answered to an offer. The line is there for reportUninitializedInstanceVariable of pyright."
 
 [[mutant]]
 file = "src/ritmelli/audio/core/deck.py"
