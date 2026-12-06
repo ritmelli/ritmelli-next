@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { bolded } from "../bold.js";
 
 /** @import { Tools } from "../../main.js" */
 
@@ -31,9 +32,11 @@ export function mount(root, { send, mirror, t }) {
     item.append(written("h3", t(`welcome.${name}.title`)), written("p", t(`welcome.${name}.text`)), ...more);
     return item;
   };
+  const hint = document.createElement("p");
+  hint.append(...bolded(t("devices.discord_hint")));
   steps.append(
     step("devices", found),
-    step("game", written("p", t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
+    step("game", hint, written("p", t("welcome.game.push_to_talk"))),
     step("first"),
     step("phone"),
   );
