@@ -14,11 +14,11 @@ from ritmelli.sources.effects import (
 )
 from ritmelli.sources.run_find_test import (
     HIT,
-    NOT_STARTED,
     SENT,
     plant_child_that_cannot_start,
     plant_once,
 )
+from ritmelli.sources.run_test import NOT_STARTED
 
 
 def test_a_download_sends_progress_then_its_file_and_when_it_came(
