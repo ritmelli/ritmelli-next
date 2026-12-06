@@ -15,7 +15,7 @@
 #devices select, #devices dialog button { min-height: 2.75rem; padding: 0 .75rem; }
 #devices select { min-width: 0; }
 #devices small { font-size: .8125rem; color: var(--ink-2); }
-#devices .tips { padding: 10px 12px; font-size: .875rem; background: #E2D3B3; }
+#devices .tips { margin: 2px; padding: 10px 12px; font-size: .875rem; background: #E2D3B3; border-image: var(--mold-tag); }
 #devices .usage button { justify-self: start; }
 #devices .close { justify-self: end; }
 #devices .said { font-size: .875rem; }

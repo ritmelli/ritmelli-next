@@ -63,9 +63,10 @@ def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     plant_source(monkeypatch)
-    asked = plant_ask(monkeypatch, {"stream": STREAM, "id": "1234567890"})
+    found = {"stream": STREAM, "id": "1234567890", "duration": 213.0}
+    asked = plant_ask(monkeypatch, found)
     effect, events = resolved("planted:abcdefghijk")
-    assert events == [Resolved(effect, STREAM, "1234567890")]
+    assert events == [Resolved(effect, STREAM, "1234567890", 213.0)]
     assert asked == [("planted", {"op": "resolve", "target": "abcdefghijk"}, 15.0)]
 
 

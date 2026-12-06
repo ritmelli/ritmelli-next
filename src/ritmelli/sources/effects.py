@@ -19,6 +19,7 @@ class Resolved(Event):
     of: Resolve
     stream: str
     id: str | None = None
+    duration: float | None = None
 
 
 @dataclass(frozen=True)

@@ -26,14 +26,6 @@ pt = "Busque um som"
 en = "Unknown channel"
 pt = "Canal desconhecido"
 
-["deck.removed"]
-en = "Removed from the shelf."
-pt = "Removido da prateleira."
-
-["deck.undo"]
-en = "Undo"
-pt = "Desfazer"
-
 ["deck.status.idle"]
 en = "Stopped"
 pt = "Parado"

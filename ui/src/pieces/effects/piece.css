@@ -30,7 +30,7 @@
 #voice-step { top: 0; left: 0; }
 #effects .delay {
   padding: 1px 5px 2px; font: 400 8px/1.25 "Silkscreen", "Archivo", sans-serif;
-  color: var(--rosewood); background: #EFE4CF;
+  color: var(--rosewood); background: #EFE4CF; border-image: var(--mold-tag);
 }
 
 /* The stompboxes of ui/src/pixel/sheets/stompboxes.js on the desk. Each canvas covers its button, and the button turns

@@ -49,9 +49,10 @@ def test_the_resolve_and_the_search_answer_with_the_fields_of_the_request(
     page = "https://www.youtube.com/results?search_query=paper%20moons"
     videos = [{"id": f"abcdefghij{n}", "title": f"Lumen {n}"} for n in range(4)]
     stream = f"https://media.example/{VIDEO}"
-    info = {"url": stream, "id": VIDEO}
+    info = {"url": stream, "id": VIDEO, "duration": 213}
     plant_youtube_dl(monkeypatch, {WATCH: info, page: {"entries": videos}})
-    assert asked("resolve", {"target": VIDEO}) == {"stream": stream, "id": VIDEO}
+    answer = {"stream": stream, "id": VIDEO, "duration": 213}
+    assert asked("resolve", {"target": VIDEO}) == answer
     assert asked("search", {"text": "paper moons", "count": 2, "start": 1}) == [
         client.hit(f"abcdefghij{n}", f"Lumen {n}", None, None) for n in (1, 2)
     ]
