@@ -28,6 +28,8 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     listed = start.put(AutoplayState(found=clips.tracks, settled=True))
     queued = listed.put(QueueState(items=(MINE, video), next_qid=6))
     assert similar_found(start, clips) == Outcome(queued, effects=asked)
+    both = SimilarFound(ASKED, (clip, similar("fits0000002")))
+    assert similar_found(start, both).effects == asked
 
 
 def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:

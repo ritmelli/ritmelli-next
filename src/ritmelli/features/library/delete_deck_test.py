@@ -1,13 +1,13 @@
 from ritmelli.features.autoplay.ops.left_out import left_out
 from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import Hit, Similar
+from ritmelli.sources.effects import AlbumTrack, Hit, Similar
 from ritmelli.testing import run
 
 ADDED = "2000-01-01T00:00:00"
@@ -42,9 +42,14 @@ def test_only_a_record_with_a_video_on_the_deck_joins_the_videos_played() -> Non
 
 def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() -> None:
     refs = (VIDEO, NEXT.ref, "youtube:last0000001")
-    radio = tuple(Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in refs)
+    songs = [Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in refs[:2]]
     entries = tuple(Entry(ref, ref, ref, 200.0, similar=True) for ref in refs[:2])
-    start = _deck("shelf:r1").put(AutoplayState(found=radio))
+    clips = [f"youtube:clip000000{n}" for n in range(3)]
+    albums = [AlbumTrack(ref, ref, None, None, 200.0) for ref in (VIDEO, refs[2])]
+    looked = tuple(map(VideoAlbumTrack, clips, [*albums, None]))
+    clip = [Similar(Hit(ref, "clip", 200.0, None, None), "video") for ref in clips]
+    found = (songs[0], clip[0], songs[1], clip[1])
+    start = _deck("shelf:r1").put(AutoplayState(found=found, looked_up=looked))
     queued = run(start.put(QueueState(items=entries)), Delete("r2")).state
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
     queues = [order_with_next_hour(each).state[QueueState] for each in (queued, listed)]
