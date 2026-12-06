@@ -12,7 +12,7 @@
 #next_deck .buttons svg { width: 24px; height: 24px; }
 #next_deck .buttons .toggle { width: 56px; height: 56px; border-radius: 50%; }
 #next_deck:has(> canvas[data-drawn]) {
-  --lid: min(100%, (100dvh - var(--rest, 0px)) * 1.25 - var(--lid-side, 0px));
+  --lid: min(100%, (var(--desk-height, 100dvh) - var(--rest, 0px)) * 1.25 - var(--lid-side, 0px));
   position: relative; gap: 4px; padding: 26px 30px 28px 26px;
 }
 #next_deck:has(> canvas[data-drawn])::before {

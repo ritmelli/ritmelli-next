@@ -50,13 +50,14 @@
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
-   5 by 4, as wide as the column, or as the height that --rest of the desk leaves less --lid-side, or as the cap of
-   the two-deck desk (ui/src/layouts/desk.css), and none when that is under 181 px, one cell above the 72 cells of the
-   smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
-   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its end.
+   5 by 4, as wide as the column, or as the height that --rest leaves in the window, or in the --desk-height of the
+   two-deck desk (ui/src/layouts/desk.css), less --lid-side, and none when that is under 181 px, one cell above the 72
+   cells of the smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
+   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its
+   end, but on the two-deck desk, whose height always leaves a lid.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
-  --lid: min(100%, (100dvh - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
+  --lid: min(100%, (var(--desk-height, 100dvh) - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
   position: relative; gap: 4px; padding: 26px 30px 28px 26px; background: none;
 }
 #deck:has(> canvas[data-drawn])::before {
@@ -77,7 +78,7 @@
 /* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
 #deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
-@media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
 /* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the
    status, and where the sheet draws its plaque (data-plaque, on a deck with a lid), out of the flow and see through,

@@ -16,9 +16,11 @@
  * them. The icon, the name, the LED and the footswitch sit at the rows of v0.7.0, from the top. The shadow of v0.7.0
  * fell below its 222 px, so here the wall and the lower screws sit two rows higher. A taller stompbox has more enamel
  * under the footswitch.
- * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, one pixel to
- * a CSS px, after the canvas of the stompbox in the button. The sheet puts it under the LED and paints it each time the
- * engine paints the stompbox, so it moves with the cells and comes back when the browser gives the canvases back blank.
+ * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, after the
+ * canvas of the stompbox in the button, one pixel to a px of the desk, or, where the scale of the desk would show a
+ * pixel on part of a screen px, at whole screen px, as v0.7.0 did (see onScreen()). The sheet puts it under the LED
+ * each time the engine paints the stompbox, so it moves with the cells and comes back when the browser gives the
+ * canvases back blank.
  * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
  * The voice changer pedal fills the box the piece.css gives it, as in v0.7.0, with the same wall, screws, LED and
  * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
@@ -31,11 +33,16 @@
  * SAY SOMETHING blinks every BLINK_MS while the page and the art show, and stays lit with reduced motion.
  * An effect with no look keeps its button as it is.
  * dress(root, effects) draws on the desk only, and again when a stompbox turns on or off, the list of effects changes,
- * or what the pedal shows changes.
+ * what the pedal shows changes, or the window changes the number of screen px in a cell.
  * The canvas holds no cell past the button, so a stompbox leaves its last column and its last two rows to its shadow.
+ * Where a cell is not a whole number of screen px, as on the desk scaled to 0.75, the sheet paints the stompbox at
+ * screen px on a canvas of its own, which shows in place of the canvas of the engine, as v0.7.0 did (see
+ * screenImage()): a letter then shows with the same px in every stompbox. From NATIVE_FROM to NATIVE_UNDER screen px to
+ * a px of the desk, as in a maximized window 1920 px wide, the icon, the LED, the names, the voices and what the display
+ * shows are drawn at 2 screen px a cell, as on the desk at a scale of 1.
  */
 
-import { CELL, OUTLINE, dot, paint, rgb } from "../engine.js";
+import { CELL, OUTLINE, dot, paint, rgb, scale } from "../engine.js";
 import { covers } from "../letters.js";
 
 /** @import { Brush, Sheet } from "../engine.js" */
@@ -60,7 +67,20 @@ import { covers } from "../letters.js";
  * @typedef {{palette: readonly string[], rows: readonly string[]}} Drawing
  */
 /** @typedef {ReturnType<typeof footswitch>} Footswitch */
-/** @typedef {ReturnType<typeof twoFaces>} Faces */
+/** @typedef {ReturnType<typeof fine>} Faces */
+/** @typedef {ReturnType<typeof screenCanvas>} Screen */
+/** @typedef {{x: number, top: number, rows: readonly string[], accent: boolean}} Glyph */
+/**
+ * A text that the paint at screen px sets over the cells glyph by glyph: each # in color and each + in second, cut at
+ * the cells from and to, on plate, or on no plate when it is 0, and in an amber frame when framed.
+ * @typedef {{glyphs: Glyph[], color: number, second: number, plate: number, from: number, to: number,
+ *   framed: boolean}} Text
+ */
+/**
+ * The brush of a stompbox. Where a cell is not a whole number of screen px, the paint at screen px takes each text from
+ * texts, with only its plate in the cells, or, from NATIVE_FROM to NATIVE_UNDER, each piece drawn apart in natives.
+ * @typedef {Brush & {texts?: Text[], natives?: {brush: Brush, box: Box}[]}} Board
+ */
 
 const PEDAL = "voice-changer";
 const ROWS = 111;
@@ -126,6 +146,14 @@ const LED_ON = {
 const LED_OFF = [rgb(150, 104, 96), rgb(84, 26, 22), rgb(64, 18, 15), rgb(42, 11, 9), rgb(104, 44, 38)];
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const FINE_CANVAS = "position: absolute; pointer-events: none; image-rendering: pixelated";
+const ROUNDING = 1e-6;
+const SMALL_UNDER = 0.875;
+const SMALL_STEP = 0.75;
+const SLACK_MOST = 16;
+const LAYOUT_STEPS = 64;
+const NATIVE_FROM = 0.875;
+const NATIVE_UNDER = 1.25;
+const TIE = 1e-3;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 /**
@@ -154,6 +182,12 @@ const GENERIC = { palette: ["#1A0B04", "#CFB884", "#F4ECBC"], rows: ["..........
  * @type {Drawing}
  */
 const TWO_FACES = { palette: ["#1A0B04", "#51203E", "#7E3B4A", "#A65A34", "#C8987A", "#E2CB9C", "#E39A50", "#E8C69C", "#F7DCB6", "#F8D44A", "#FAD087", "#FFF6C4"], rows: ["............................aaaaaaaaaaa..........................................", ".........................aaakkkkkkkkkkkaaaa......................................", ".......................aaggkbbgggggggggkkkkaa........aa..........................", "......................aggbbbbbbbbbbbbbbggbbkgaa.....akka.........................", "....................aagbbbbbbbbbbbbbbbbbbbbbbgga...akkgga........................", "...................aggbbbbbbbbbbbbbbbbbbbbbbbbbga..agggda........................", "..................agbbbbbbbbbbbbbbbbbbbbbbbbbbbbga..agda.........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbbbkbkga..aa..........................", ".................agbbbbbbbbbbbbbbbbbbbbbbbbbkkgkgba..............................", "................agbbbbbbbbbbbbbbbbbbbbbbbbkkggagaba..............................", "...............agbbbbbbbbbbbbbbbbbbbbbbkkkggaaaaha...............................", "...............agbbbbbbbbbbbbbbbbbbbbkkgggaaaaiiha...............................", "...............agbbbbbbbbbbbbbbbbbbbkggaaaaaiiiiha...............................", "..............agbbbbbbbbbbbbbbbbbbkkgaaaaaiiiiiiha...............................", "......cc......agbbbbbbbbbbbbbbbbkkggaaaiiiiiiiiiha...............................", "..............agbbbbbbbbbbbbbbkkggaaaiiiiiiiiiiiha...................aaa.........", "...........cc.agbbbbbbbbbbbbkkggaaaaiiiiiiiiiiiiiha.................alffa........", "...........c..agbbbbbbbbbbbkggaaaaiiiiiiiiiiiiiiiha.................allffa.......", "...........c..abbbbbbbbbbbkgaaaaiiiiiiiiiiiiiiiiiha.................alllfa.......", "...........c..abbbbbbbbbbkgaaaiiiiiiiiiiiiiiiiiiiha..................alllfa......", "..........c....abbbbbbbbdgaaiiiiiiiiiiiiieeeeiiiiha...................alllfa.....", "..........c....abbbbbbbddaaiiiiiiiiiiiiieiiiiiiiiha.............aa.....alllfa....", "..........c.....abbbbbddaaiiiiiiiiiiiiaiiiiiiiiiiha............alfa.....allfa....", "..........c......abbbddaaiiiiiiiiiiiiiiaaaaaaiiiiiha..........alllfa....alllfa...", "..........c......abbbdaiiiiiiiiiiiiiiiiialaaaaiiiiha...........alllfa....allfa...", ".jj.......c.......abaaiiiiiiiiiiiiiiiiiiiaaaiiiiiiha............alllfa....allfa..", ".jj.......c........aiiiiiiiiiiiiiiiiiiiiiieeiiiiiiiha............allfa....allfa..", ".........c.........aiiiiiaiiiiiiiiiiiiiiiiiiiiiiiiiha.....aaa....alllfa...alllfa.", ".........c........aaaaaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa.", ".j.......c.......aaaaalaiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...alllfa....allfa...allfa.", "jjjccccccc.......aiiaaaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha...allfa....allfa....allfa", ".j.......c......aiiieeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha....allfa...allla....allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieeha....allfa....allfa...allfa", ".........c......aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihaa......allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha........allfa...allfa...allfa", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", "..........c...aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiieea..........alla....alla....alla", ".j........c...aheeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........alla....alla....alla", "jjj.......c....aaiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allla...allla....alla", ".j........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "..........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", "...........c....aeeiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha..........allfa...allfa...allfa", ".jj........c....ahiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiha.........allfa....allfa...allfa", ".jj........c.....aiiiiiiiiiiiiiiiiiiiiiiiiiiihhha..........allfa...allla....allfa", "...........c....aiiiiiiiiiiiiiiiiiiiiiiihhhhhaaa..........allfa....allfa....allfa", "...........c....aiiiiiiiiiiiiiiiiiieeeeeaaaaa............alllfa....allfa...allfa.", "...jj.......c...aiiiiiiiiiiiiiiiiiiieeaa................alllfa....allfa....allfa.", "...jj.......c...ahiiiiiiiiiiiiiiiiiiiha.................allfa....alllfa...alllfa.", ".............c...ahhhhiiiiiiiiiiiiiiiha..................aaa.....allfa....allfa..", ".............c....aaaaeeeeeeiiiiiiiiiha.........................alllfa....allfa..", ".....jj.......c.......aeeehhiiiiiiiiiha........................alllfa....allfa...", ".....jj.......cc.......ahhhhiiiiiiiiiha.......................alllfa....alllfa...", "........j......c.......aiiiiiiiiiiiiiha.......................allfa.....allfa....", ".......jjj......c......aiiiiiiiiiiiiiiha......................alfa.....alllfa....", "........j..j.....c.....aiiiiiiiiiiiiiiha.......................aa.....alllfa.....", "..........jjj.jj.......aiiiiiiiiiiiiiiha.............................alllfa......", "...........j..jj.......aiiiiiiiiiiiiiiiha...........................alllfa.......", "......................aiiiiiiiiiiiiiiiiiha.........................alllffa.......", "......................aiiiiiiiiiiiiiiiiiiha.......................alllffa........", "......................aiiiiiiiiiiiiiiiiiiiia......................allffa.........", ".......................aaaaaaaaaaaaaaaaaaaa.......................alfaa..........", "...................................................................aa............"] };
+/**
+ * The head with the two faces drawn by hand in v0.7.0 for a screen that shows a pixel of the grid of 1 px on under
+ * SMALL_UNDER screen px, as the desk scaled to 0.75 in a window 1440 px wide, or on a whole multiple of SMALL_STEP.
+ * @type {Drawing}
+ */
+const SMALL_FACES = { palette: ["#FAD087", "#A65A34", "#E39A50", "#51203E", "#1A0B04", "#F7DCB6", "#E8C69C", "#C8987A", "#E2CB9C", "#FFF6C4", "#F8D44A", "#7E3B4A"], rows: [".......................eeee..................................", "...................eeeeaaaaeeeee.............................", ".................eecaaaccccaaaaaee......e....................", "................eccddddddddccccdacee...eae...................", "...............ecdddddddddddddddddcce.eacbe..................", "..............ecddddddddddddddddddddae.ebe...................", ".............ecdddddddddddddddddddaacce.e....................", "............ecddddddddddddddddddaaccede......................", "............ecddddddddddddddddaacceege.......................", "...........ecdddddddddddddddaacceeffge.......................", "...........ecdddddddddddddaacceeffffge.......................", ".....l.....ecdddddddddddaacceeffffffge.......................", ".........lecdddddddddddacceeffffffffge..............ee.......", ".........lecdddddddddaaceeffffffffffge.............ejie......", "........l..eddddddddaccefffffffffffffge............ejjie.....", "........l..edddddddaceeffffffffhhhfffge.............ejjie....", "........l..edddddbbceffffffffffffffffge.........ee...ejjie...", "........l...edddbbbefffffffffefffffffge........ejie...ejje...", ".......l....edddbeefffffffffffeeeeeffge........ejjie..ejjie..", ".kk....l.....eddeffffffffffffffejeefffge........ejje...ejje..", ".kk....l......eeffffffffffffffffhhffffge.........ejie...ejie.", ".......l......effffefffffffffffffffffffge...ee...ejjie..ejje.", ".k.....l.....eeeeeeffffffffffffffffffffge..ejie...ejje..ejje.", "kkklllll.....eeejeffffffffffffffffffffffge.ejjie..ejje...ejie", ".k.....l....effhhfffffffffffffffffffffffge..ejje...ejie..ejie", ".......l....efffffffffffffffffffffffffhge....ejie..ejje..ejje", ".......l...efffffffffffffffffffffffffgee.....ejje..ejje..ejje", ".......l...efffffffffffffffffffffffffge......ejje..ejje..ejje", ".k.....l..efffffffffffffffffffffffffhhe......ejje..ejje..ejje", "kkk.....l.egghfffffffffffffffffffffffge......ejje..ejje..ejje", ".k......l..eeffffffffffffffffffffffffge......ejje..ejje..ejje", "........l..egfffffffffffffffffffffffge.......ejje..ejje..ejje", "........l...ehhfffffffffffffffffffffge.......ejie..ejje..ejje", ".kk.....l...efffffffffffffffffffffffge......ejjie..ejie..ejje", ".kk.....l...efffffffffffffffffgggggge.......ejje...ejie..ejie", ".........l..efffffffffffffhhhheeeeee.......ejje...ejje...ejie", "..kk.....l..egffffffffffffffhe............ejjie...ejie..ejje.", "..kk.....ll..egggfffffffffffge.............eie...ejje...ejie.", "..........l...eeehhhhfffffffge..............e...ejjie..ejjie.", "...kk.....l......ehhgfffffffge.................ejjie...ejie..", "...kk.k....l.....egggfffffffge................ejjie...ejjie..", ".....kkk....l....effffffffffge................ejie...ejjie...", "......k..k...l...effffffffffge.................ee....ejje....", "........kkk......efffffffffffge.....................ejje.....", ".........k..kk...effffffffffffge...................ejjie.....", "............kk...effffffffffffffe...................eie......", "..................eeeeeeeeeeeeee.....................e......."] };
 
 /**
  * The footswitch of v0.7.0, 36 px a side in the grid of 1 px, released and pressed: the hex nut, the ring of its hole,
@@ -242,6 +276,75 @@ const PRESSED = {
     "...........hhhhhhhhhhhhhh...........",
     "....................................",
     "....................................",
+  ],
+};
+/**
+ * The footswitch drawn by hand in v0.7.0 for the screens of SMALL_FACES, 27 px a side, released and pressed.
+ * @type {Drawing}
+ */
+const SMALL_RELEASED = {
+  palette: NICKEL,
+  rows: [
+    "...........................",
+    "........aaaaaaaaaaa........",
+    ".......abbbbbbbbbbba.......",
+    "......abcccaaaaacddda......",
+    ".....abcccabbbbbadddda.....",
+    "....abcccabbcccbbadddda....",
+    "...abcccabbcccccceadddda...",
+    "..abcccabccccccccceadddda..",
+    ".abccccabccccccccceaadddda.",
+    ".abcccaabccccccccceaadddda.",
+    ".abccdaabbccccccceeaabddda.",
+    ".abcddaabbcccccceggaabceea.",
+    ".abcddaafbcccceeggaaabceea.",
+    ".aabddaafaeeeeeggaaaaeeeaa.",
+    ".hacddaafbaaaaaaagaaaeeeah.",
+    ".hacddaafbceeeeeggaaeeeeah.",
+    "..hacddaabceeeefggaeeeeah..",
+    "...hacdaaaaaaaaaaaaeeeah...",
+    "...hacddaaaaaaaaaaaeeeah...",
+    "....hacdddaaaaaacceeeah....",
+    ".....hacdeeeeeeeeeeeah.....",
+    "......haddddddddddeah......",
+    ".......haffffffffgah.......",
+    ".......haaaaaaaaaaah.......",
+    "........haaaaaaaaah........",
+    ".........hhhhhhhhh.........",
+    "...........................",
+  ],
+};
+/** @type {Drawing} */
+const SMALL_PRESSED = {
+  palette: NICKEL,
+  rows: [
+    "...........................",
+    "........aaaaaaaaaaa........",
+    ".......abbbbbbbbbbba.......",
+    "......abcccccccccddda......",
+    ".....abccccaaaaacdddda.....",
+    "....abccccabbbbbacdddda....",
+    "...abccccabbcccbbacdddda...",
+    "..abccccabbcccccceacdddda..",
+    ".abccccabccccccccceacdddda.",
+    ".abccccabccccccccceaadddda.",
+    ".abccdaabccccccccceaabddda.",
+    ".abcddaabbccccccceeaabceea.",
+    ".abcddaabbcccccceggaabceea.",
+    ".aabddaafbcccceeggaaaeeeaa.",
+    ".hacddaafaeeeeeggaaaaeeeah.",
+    ".hacddaafbaaaaaaagaaaeeeah.",
+    "..hacddaabceeeefggaeeeeah..",
+    "...hacdaaaaaaaaaaaaeeeah...",
+    "...hacddaaaaaaaaaaaeeeah...",
+    "....hacdddaaaaaacceeeah....",
+    ".....hacdeeeeeeeeeeeah.....",
+    "......haddddddddddeah......",
+    ".......haffffffffgah.......",
+    ".......haaaaaaaaaaah.......",
+    "........haaaaaaaaah........",
+    ".........hhhhhhhhh.........",
+    "...........................",
   ],
 };
 
@@ -525,6 +628,25 @@ function advance(letter, face) {
 const widthOf = (text, face) => Math.max(0, [...text].reduce((cells, letter) => cells + advance(letter, face) + 1, -1));
 
 /**
+ * The glyphs of a text whose capitals start at the row top, each at its cell.
+ * @param {string} text
+ * @param {number} x0
+ * @param {number} top
+ * @param {Face} face
+ */
+function glyphsOf(text, x0, top, face) {
+  /** @type {Glyph[]} */
+  const glyphs = [];
+  let x = x0;
+  for (const letter of text) {
+    const rows = glyph(letter, face);
+    glyphs.push({ x, top, rows, accent: accented(rows, face) });
+    x += advance(letter, face) + 1;
+  }
+  return glyphs;
+}
+
+/**
  * The cells of a text whose capitals start at the row top.
  * @param {string} text
  * @param {number} x0
@@ -534,13 +656,10 @@ const widthOf = (text, face) => Math.max(0, [...text].reduce((cells, letter) => 
 function cellsOf(text, x0, top, face) {
   /** @type {[number, number][]} */
   const cells = [];
-  let x = x0;
-  for (const letter of text) {
-    const rows = glyph(letter, face), y0 = top - (accented(rows, face) ? ACCENT : 0);
+  for (const { x, rows, accent } of glyphsOf(text, x0, top, face)) {
     rows.forEach((row, j) => {
-      for (let i = 0; i < row.length; i++) if (row[i] === "#") cells.push([x + i, y0 + j]);
+      for (let i = 0; i < row.length; i++) if (row[i] === "#") cells.push([x + i, top - (accent ? ACCENT : 0) + j]);
     });
-    x += advance(letter, face) + 1;
   }
   return cells;
 }
@@ -714,7 +833,7 @@ function led(brush, x0, y0, on, near) {
 /**
  * The lines of the name in cream on one plate: the letters, every cell around them, and the holes and the bays that
  * the plate closes around, so no cell of enamel is left inside it.
- * @param {Brush} brush
+ * @param {Board} brush
  * @param {Line[]} placed
  * @param {number} plate
  */
@@ -785,8 +904,15 @@ function nameplate(brush, placed, plate) {
     }
   }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!out.has(key(x, y))) block.add(key(x, y));
-  for (const k of block) if (!letters.has(k)) dot(brush, k % W, (k - (k % W)) / W, plate);
-  for (const k of letters) dot(brush, k % W, (k - (k % W)) / W, CREAM);
+  const { texts } = brush;
+  for (const k of block) if (texts || !letters.has(k)) dot(brush, k % W, (k - (k % W)) / W, plate);
+  if (!texts) {
+    for (const k of letters) dot(brush, k % W, (k - (k % W)) / W, CREAM);
+    return;
+  }
+  for (const [text, x, top] of placed) {
+    texts.push({ glyphs: glyphsOf(text, x, top, NAMES), color: CREAM, second: 0, plate, from: 0, to: W, framed: false });
+  }
 }
 
 /**
@@ -797,15 +923,17 @@ function nameplate(brush, placed, plate) {
  * @param {boolean} on
  * @param {number} seed
  * @param {Footswitch} foot
+ * @param {Screen} screen
  * @returns {Sheet}
  */
-function stompbox(button, name, enamel, icon, on, seed, foot) {
+function stompbox(button, name, enamel, icon, on, seed, foot, screen) {
   return (brush) => {
-    const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2);
+    const board = boardOf(brush);
+    const width = board.width - 1, height = board.height - 2, middle = Math.round(width / 2);
     const box = iconBox(icon.rows[0].length, icon.rows.length, width, ICON_TOP, ICON_BOTTOM);
-    body(brush, width, height, enamel, seed, box, false);
-    for (const [x, y] of [[3, 3], [width - 6, 3], [3, height - 10], [width - 6, height - 10]]) screw(brush, x, y);
-    drawAt(brush, icon, box[0], box[1]);
+    body(board, width, height, enamel, seed, box, false);
+    for (const [x, y] of [[3, 3], [width - 6, 3], [3, height - 10], [width - 6, height - 10]]) screw(board, x, y);
+    native(board, box, (own) => drawAt(own, icon, box[0], box[1]));
     const shown = lines(name, width - 7), written = covers(shown.join(" "), LETTERS);
     const placed = shown.map((text, k) => {
       /** @type {Line} */
@@ -813,11 +941,11 @@ function stompbox(button, name, enamel, icon, on, seed, foot) {
       return line;
     });
     const near = around(placed);
-    led(brush, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`));
+    native(board, [middle - 4, LED_TOP, 8, 8], (own) => led(own, middle - 4, LED_TOP, on, (x, y) => near.has(`${x},${y}`)));
     button.toggleAttribute("data-drawn", written);
-    if (written) nameplate(brush, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5)));
-    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * FOOT_TOP}px` });
-    foot.draw();
+    if (written) native(board, null, (own) => nameplate(own, placed, rgbOf(mix(enamel, OUTLINE_TONE, 0.5))));
+    foot.lay(button, CELL * middle, CELL * FOOT_TOP + FOOT / 2);
+    screen.show(button, board);
   };
 }
 
@@ -832,7 +960,7 @@ function around(placed) {
 
 /**
  * A line in the letters of the names, with one cell of the plate around each letter.
- * @param {Brush} brush
+ * @param {Board} brush
  * @param {Line} line
  * @param {number} color
  * @param {number} plate
@@ -844,7 +972,9 @@ function outlined(brush, [text, x0, top], color, plate) {
       for (let dx = -1; dx <= 1; dx++) if (!letters.has(`${x + dx},${y + dy}`)) dot(brush, x + dx, y + dy, plate);
     }
   }
-  for (const [x, y] of cells) dot(brush, x, y, color);
+  for (const [x, y] of cells) dot(brush, x, y, brush.texts ? plate : color);
+  const glyphs = glyphsOf(text, x0, top, NAMES);
+  brush.texts?.push({ glyphs, color, second: 0, plate, from: 0, to: brush.width, framed: false });
 }
 
 /**
@@ -857,7 +987,7 @@ function outlined(brush, [text, x0, top], color, plate) {
  * the word leaves no room for those, 2 x 5, 2 cells after it, the others filled in a darker amber.
  * A text with a letter the letters of the names lack gets only the glass: no text, no blocks and no check.
  * Gives back whether it wrote the text.
- * @param {Brush} brush
+ * @param {Board} brush
  * @param {number} x0
  * @param {number} y0
  * @param {Shown} shown
@@ -897,19 +1027,29 @@ function display(brush, x0, y0, shown, on, enamel) {
   if (!covers(text, face.glyphs)) return false;
   const width = widthOf(text, face), x = Math.max(from, Math.round(x0 + (w - width - extra) / 2));
   const top = y0 + 2 + Math.floor((h - 4 - face.cap) / 2);
-  for (const [cx, cy] of cellsOf(text, x, top, face)) if (cx >= from && cx < to) dot(brush, cx, cy, color);
-  const tall = face.cap - 2;
+  const tall = face.cap - 2, second = blockWidth === 2 ? AMBER_EMPTY : AMBER_OFF;
+  /** @type {Glyph[]} */
+  const marks = [];
   for (let k = 0; k < shown.blocks; k++) {
-    for (let j = 0; j < tall; j++) {
-      for (let i = 0; i < blockWidth; i++) {
-        const edge = blockWidth === 2 || i === 0 || j === 0 || i === blockWidth - 1 || j === tall - 1;
-        const tone = k < shown.lit ? color : !edge ? 0 : blockWidth === 2 ? AMBER_EMPTY : AMBER_OFF;
-        if (tone) dot(brush, x + width + blockWidth + k * (blockWidth + 1) + i, top + 1 + j, tone);
-      }
-    }
+    const rows = Array.from({ length: tall }, (_, j) => Array.from({ length: blockWidth }, (_, i) => {
+      const edge = blockWidth === 2 || i === 0 || j === 0 || i === blockWidth - 1 || j === tall - 1;
+      return k < shown.lit ? "#" : edge ? "+" : ".";
+    }).join(""));
+    marks.push({ x: x + width + blockWidth + k * (blockWidth + 1), top: top + 1, rows, accent: false });
   }
-  if (check) CHECK[face.cap].forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) if (row[i] === "#") dot(brush, x + width + 4 + i, top + 1 + j, color);
+  if (check) marks.push({ x: x + width + 4, top: top + 1, rows: CHECK[face.cap], accent: false });
+  native(brush, null, (own) => {
+    if (own.texts) {
+      own.texts.push({ glyphs: glyphsOf(text, x, top, face), color, second, plate: 0, from, to, framed: false });
+      own.texts.push({ glyphs: marks, color, second, plate: 0, from, to, framed: false });
+      return;
+    }
+    for (const [cx, cy] of cellsOf(text, x, top, face)) if (cx >= from && cx < to) dot(own, cx, cy, color);
+    for (const mark of marks) {
+      mark.rows.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) if (row[i] !== ".") dot(own, mark.x + i, mark.top + j, row[i] === "#" ? color : second);
+      });
+    }
   });
   return true;
 }
@@ -925,16 +1065,18 @@ function display(brush, x0, y0, shown, on, enamel) {
  * @param {Shown} shown
  * @param {Footswitch} foot
  * @param {Faces} faces
+ * @param {Screen} screen
  * @returns {Sheet}
  */
-function voiceChanger(button, name, enamel, on, seed, shown, foot, faces) {
+function voiceChanger(button, name, enamel, on, seed, shown, foot, faces, screen) {
   return (brush) => {
-    const width = brush.width - 1, height = brush.height - 2, middle = Math.round(width / 2), left = middle - 4;
+    const board = boardOf(brush);
+    const width = board.width - 1, height = board.height - 2, middle = Math.round(width / 2), left = middle - 4;
     const pedal = /** @type {HTMLElement} */ (button.parentElement), voices = pedal.querySelectorAll("[data-voice]");
     const rows = TWO_FACES.rows;
     const box = iconBox(Math.ceil(rows[0].length / CELL), Math.ceil(rows.length / CELL), width, FACES_TOP, FACES_BOTTOM);
-    body(brush, width, height, enamel, seed, box, true);
-    for (const [x, y] of [[6, 6], [width - 9, 6], [6, height - 12], [width - 9, height - 12]]) screw(brush, x, y);
+    body(board, width, height, enamel, seed, box, true);
+    for (const [x, y] of [[6, 6], [width - 9, 6], [6, height - 12], [width - 9, height - 12]]) screw(board, x, y);
     const voiceLines = shown.voices.map(([voice], k) => {
       const text = voice.toUpperCase();
       /** @type {Line} */
@@ -942,83 +1084,353 @@ function voiceChanger(button, name, enamel, on, seed, shown, foot, faces) {
       return line;
     });
     const near = around(voiceLines);
-    led(brush, left, PEDAL_LED_TOP, on, (x, y) => near.has(`${x},${y}`));
+    native(board, [left, PEDAL_LED_TOP, 8, 8], (own) => led(own, left, PEDAL_LED_TOP, on, (x, y) => near.has(`${x},${y}`)));
     const plate = rgbOf(mix(enamel, OUTLINE_TONE, 0.5)), title = name.toUpperCase(), titled = covers(title, LETTERS);
     button.toggleAttribute("data-drawn", titled);
-    if (titled) nameplate(brush, [[title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP]], plate);
-    const lit = display(brush, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
+    /** @type {Line} */
+    const titleLine = [title, Math.round(width / 2 - widthOf(title, NAMES) / 2), TITLE_TOP];
+    if (titled) native(board, null, (own) => nameplate(own, [titleLine], plate));
+    const lit = display(board, Math.round((width - DISPLAY_WIDTH) / 2), DISPLAY_TOP, shown, on, enamel);
     /** @type {HTMLElement} */ (pedal.querySelector(".display")).toggleAttribute("data-drawn", lit);
     voiceLines.forEach((line, k) => {
       const [voice, chosen] = shown.voices[k], written = covers(line[0], LETTERS);
       voices[k].toggleAttribute("data-drawn", written);
-      if (written) outlined(brush, line, chosen ? CREAM : rgbOf(mix(enamel, CREAM_TONE, MAUVE)), plate);
-      if (voice !== shown.hovered) return;
       const x0 = line[1] - 3, y0 = VOICE_TOP - 3, x1 = line[1] + widthOf(line[0], NAMES) + 2, y1 = VOICE_TOP + CAP + 2;
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) dot(brush, x, y, AMBER);
+      /** @type {Box} */
+      const frame = [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+      const color = chosen ? CREAM : rgbOf(mix(enamel, CREAM_TONE, MAUVE));
+      if (written) native(board, frame, (own) => outlined(own, line, color, plate));
+      if (voice !== shown.hovered) return;
+      const label = written && board.texts?.at(-1);
+      if (label) {
+        label.framed = true;
+        return;
       }
+      native(board, frame, (own) => {
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) dot(own, x, y, AMBER);
+        }
+      });
     });
-    Object.assign(faces.canvas.style, { left: `${CELL * box[0]}px`, top: `${CELL * box[1]}px` });
-    faces.draw();
-    Object.assign(foot.canvas.style, { left: `${CELL * middle - FOOT / 2}px`, top: `${CELL * PEDAL_FOOT_TOP}px` });
-    foot.draw();
+    faces.lay(button, CELL * box[0] + rows[0].length / 2, CELL * box[1] + rows.length / 2);
+    foot.lay(button, CELL * middle, CELL * PEDAL_FOOT_TOP + FOOT / 2);
+    screen.show(button, board);
   };
 }
 
-/** @type {readonly ImageData[] | undefined} */
-let frames;
+/** @type {Map<Drawing, ImageData>} */
+const images = new Map();
+
+/** @param {Drawing} drawing */
+function imageOf(drawing) {
+  const image = images.get(drawing) ?? pixels(drawing);
+  images.set(drawing, image);
+  return image;
+}
+
+/** @param {number} value */
+const whole = (value) => Math.abs(value - Math.round(value)) < ROUNDING;
 
 /**
- * The canvas of a footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and
- * else once it has been pressed for PRESS_MS. draw() paints the frame it shows again, as on contextrestored.
+ * How the pieces of the grid of 1 px show, from the screen px to a px of the desk, as v0.7.0 chose it (regime): at a
+ * whole number, and above 1 off the multiples of SMALL_STEP, in the px of the desk, as drawn, with times 0. Else from
+ * a whole screen px, times x times screen px to a pixel: the small drawings at a whole multiple of SMALL_STEP, the
+ * drawings of the desk from SMALL_UNDER to 1, and the small drawings under SMALL_UNDER, one screen px to a pixel. A
+ * pixel on part of a screen px lost one row and one column in four at 0.75.
  */
-function footswitch() {
-  const [released, pressed] = (frames ??= [RELEASED, PRESSED].map(pixels));
-  const canvas = Object.assign(document.createElement("canvas"), { width: FOOT, height: FOOT });
+function onScreen() {
+  const ratio = scale.factor * devicePixelRatio, steps = ratio / SMALL_STEP;
+  if (whole(ratio) || (ratio > 1 && !whole(steps))) return { ratio, small: false, times: 0 };
+  if (whole(steps)) return { ratio, small: true, times: Math.round(steps) };
+  return { ratio, small: ratio < SMALL_UNDER - ROUNDING, times: 1 };
+}
+
+/**
+ * The transparent px to add after n px of a drawing shown times x times screen px to a pixel, so that its size in CSS
+ * px is a whole number of 1 / LAYOUT_STEPS px, the step of the layout of the browser, which else cuts its last screen
+ * px (folga of v0.7.0); 0 when no slack under SLACK_MOST does it.
+ * @param {number} n
+ * @param {number} times
+ * @param {number} ratio
+ */
+function slack(n, times, ratio) {
+  for (let more = 0; more < SLACK_MOST; more++) {
+    const steps = ((times * (n + more)) / ratio) * LAYOUT_STEPS;
+    if (Math.abs(steps - Math.round(steps)) < ROUNDING) return more;
+  }
+  return 0;
+}
+
+/**
+ * Puts a canvas with the middle of its drawing, width x height screen px, at x, y px of the button, from a whole screen
+ * px, times x times screen px to a px of the canvas (pecaNaTela of v0.7.0).
+ * @param {HTMLCanvasElement} canvas
+ * @param {HTMLElement} button
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {number} times
+ */
+function layAt(canvas, button, x, y, width, height, times) {
+  const box = button.getBoundingClientRect(), { factor } = scale, ratio = factor * devicePixelRatio;
+  const left = box.left + button.clientLeft * factor, top = box.top + button.clientTop * factor;
+  const X = Math.round((left + x * factor) * devicePixelRatio - width / 2);
+  const Y = Math.round((top + y * factor) * devicePixelRatio - height / 2);
+  Object.assign(canvas.style, {
+    left: `${(X / devicePixelRatio - left) / factor}px`,
+    top: `${(Y / devicePixelRatio - top) / factor}px`,
+    width: `${(times * canvas.width) / ratio}px`,
+    height: `${(times * canvas.height) / ratio}px`,
+  });
+}
+
+/**
+ * The board of a brush: the brush itself where a cell is a whole number of screen px; else with a list for its texts,
+ * or, from NATIVE_FROM to NATIVE_UNDER screen px to a px of the desk, for its native pieces.
+ * @param {Brush} brush
+ * @returns {Board}
+ */
+function boardOf(brush) {
+  const ratio = scale.factor * devicePixelRatio;
+  if (whole(CELL * ratio)) return brush;
+  const deskSize = ratio >= NATIVE_FROM - ROUNDING && ratio < NATIVE_UNDER - ROUNDING;
+  return deskSize ? { ...brush, natives: [] } : { ...brush, texts: [] };
+}
+
+/**
+ * Draws a piece on the board or, where the board keeps native pieces, on a brush of its own, kept with its box: the box
+ * given, or that of the cells it drew (nativo of v0.7.0).
+ * @param {Board} board
+ * @param {Box | null} box
+ * @param {(brush: Board) => void} draw
+ */
+function native(board, box, draw) {
+  if (!board.natives) {
+    draw(board);
+    return;
+  }
+  const brush = { cells: new Uint32Array(board.cells.length), width: board.width, height: board.height };
+  draw(brush);
+  let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
+  if (!box) brush.cells.forEach((color, at) => {
+    const x = at % brush.width, y = (at - x) / brush.width;
+    if (color >>> 24) [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+  });
+  board.natives.push({ brush, box: box ?? [x0, y0, x1 - x0 + 1, y1 - y0 + 1] });
+}
+
+/**
+ * The width in screen px of each of n cells of a glyph at s screen px a cell, the same from both sides in, each from
+ * the nearest whole px of its exact edges, a tie thin for thin bands and thick for thick ones; and the offset of each
+ * edge (faixas of v0.7.0). At 1.5, a glyph 3 cells wide is 1 2 1 px, and one 7 cells high is 2 1 2 1 2 1 2.
+ * @param {number} n
+ * @param {number} s
+ * @param {boolean} thick
+ */
+function bands(n, s, thick) {
+  const edge = (/** @type {number} */ v) => Math.round(Math.round(v * 1e6) / 1e6 + (thick ? TIE : -TIE));
+  const widths = Array.from({ length: n }, (_, j) => {
+    const k = Math.min(j, n - 1 - j);
+    return edge((k + 1) * s) - edge(k * s);
+  });
+  const offsets = [0];
+  for (const width of widths) offsets.push(offsets[offsets.length - 1] + width);
+  return { widths, offsets };
+}
+
+/**
+ * The board at s screen px a cell, for a cell that is not a whole number of screen px (pintaTela of v0.7.0). Each cell
+ * covers the screen px from round(i * s) to round((i + 1) * s). Over the cells go the native pieces, each cell at 2 x 2
+ * screen px and each box centered where its cells put it; then the texts, glyph by glyph, each glyph from a whole
+ * screen px with its columns and its rows from bands(), so a letter has the same px in every text, the gap of one cell
+ * between glyphs the same along the line, and each line centered where its cells put it. A plate grows where a letter
+ * reached its edge, so its outline stays a screen cell wide, and a framed text gets its amber frame two cells from its
+ * letters as set.
+ * @param {Board} board
+ * @param {number} s
+ */
+function screenImage(board, s) {
+  const width = Math.round(board.width * s), height = Math.round(board.height * s);
+  const screen = { cells: new Uint32Array(width * height), width, height };
+  /**
+   * @param {number} n
+   * @param {number} px
+   */
+  const cellsAt = (n, px) => {
+    const at = new Int32Array(px);
+    for (let i = 0; i < n; i++) for (let p = Math.round(i * s); p < Math.round((i + 1) * s); p++) at[p] = i;
+    return at;
+  };
+  const cellX = cellsAt(board.width, width), cellY = cellsAt(board.height, height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) screen.cells[y * width + x] = board.cells[cellY[y] * board.width + cellX[x]];
+  }
+  for (const { brush, box: [bx, by, bw, bh] } of board.natives ?? []) {
+    const x0 = Math.round((bx + bw / 2) * s - (CELL * bw) / 2), y0 = Math.round((by + bh / 2) * s - (CELL * bh) / 2);
+    brush.cells.forEach((color, at) => {
+      if (!(color >>> 24)) return;
+      const i = at % brush.width, j = (at - i) / brush.width;
+      for (let dy = 0; dy < CELL; dy++) {
+        for (let dx = 0; dx < CELL; dx++) dot(screen, x0 + CELL * (i - bx) + dx, y0 + CELL * (j - by) + dy, color);
+      }
+    });
+  }
+  const gap = bands(1, s, true).widths[0], reach = Math.max(1, Math.round(s - 0.25));
+  for (const { glyphs, color, second, plate, from, to, framed } of board.texts ?? []) {
+    const left = Math.round(from * s), right = Math.min(width, Math.round(to * s));
+    /** @type {Set<number>} */
+    const set = new Set();
+    const at = [0];
+    for (let g = 1; g < glyphs.length; g++) {
+      const before = glyphs[g - 1], n = Math.max(...before.rows.map((row) => row.length));
+      at.push(at[g - 1] + bands(n, s, false).offsets[Math.min(n, glyphs[g].x - before.x - 1)] + gap);
+    }
+    const first = glyphs[0], last = glyphs[glyphs.length - 1];
+    const start = first ? Math.round(first.x * s + ((last.x - first.x) * s - at[at.length - 1]) / 2) : 0;
+    glyphs.forEach(({ top, rows, accent }, g) => {
+      const lift = accent ? ACCENT : 0, across = bands(Math.max(...rows.map((row) => row.length)), s, false).offsets;
+      const down = bands(rows.length - lift, s, true).offsets, up = bands(ACCENT, s, false).offsets;
+      const x0 = start + at[g], y0 = Math.round(top * s);
+      rows.forEach((row, j) => {
+        const [ya, yb] = j < lift ? [y0 - up[ACCENT] + up[j], y0 - up[ACCENT] + up[j + 1]]
+          : [y0 + down[j - lift], y0 + down[j - lift + 1]];
+        for (let i = 0; i < row.length; i++) {
+          const tone = row[i] === "#" ? color : row[i] === "+" ? second : 0;
+          if (!tone) continue;
+          for (let y = Math.max(0, ya); y < Math.min(height, yb); y++) {
+            for (let x = Math.max(left, x0 + across[i]); x < Math.min(right, x0 + across[i + 1]); x++) {
+              screen.cells[y * width + x] = tone;
+              set.add(y * width + x);
+            }
+          }
+        }
+      });
+    });
+    for (const k of plate ? set : []) {
+      const x = k % width, y = (k - x) / width;
+      for (let Y = Math.max(0, y - reach); Y <= Math.min(height - 1, y + reach); Y++) {
+        for (let X = Math.max(0, x - reach); X <= Math.min(width - 1, x + reach); X++) {
+          if (!set.has(Y * width + X)) screen.cells[Y * width + X] = plate;
+        }
+      }
+    }
+    if (!framed) continue;
+    let x0 = width, x1 = -1, y0 = height, y1 = -1;
+    for (const k of set) {
+      const x = k % width, y = (k - x) / width;
+      [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+    }
+    const d = Math.round(2 * s) + reach;
+    for (let y = Math.max(0, y0 - d); y <= Math.min(height - 1, y1 + d); y++) {
+      for (let x = Math.max(0, x0 - d); x <= Math.min(width - 1, x1 + d); x++) {
+        if (x < x0 - d + reach || x > x1 + d - reach || y < y0 - d + reach || y > y1 + d - reach) screen.cells[y * width + x] = AMBER;
+      }
+    }
+  }
+  return new ImageData(new Uint8ClampedArray(screen.cells.buffer), width, height);
+}
+
+/**
+ * The canvas of a stompbox painted at screen px. show(button, board) paints the board there where a cell is not a whole
+ * number of screen px, and shows it after the canvas of the engine, in place of it; elsewhere it takes the canvas out
+ * and shows the canvas of the engine again. The canvas sits from the whole screen px nearest to the corner of the
+ * button, with the slack of slack(), so each of its px shows on one screen px (pintaTela of v0.7.0, as it laid it off
+ * the grid of a quarter screen px).
+ */
+function screenCanvas() {
+  const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = FINE_CANVAS;
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
-  let since = 0;
-  let timer = 0;
-  let shown = released;
-  /** @param {ImageData} frame */
+  /** @type {[HTMLElement, ImageData] | null} */
+  let painted = null;
+  const again = () => {
+    if (!painted) return;
+    const [button, image] = painted, ratio = scale.factor * devicePixelRatio;
+    canvas.width = image.width + slack(image.width, 1, ratio);
+    canvas.height = image.height + slack(image.height, 1, ratio);
+    pen.putImageData(image, 0, 0);
+    layAt(canvas, button, image.width / ratio / 2, image.height / ratio / 2, image.width, image.height, 1);
+  };
+  canvas.addEventListener("contextrestored", () => painted && pen.putImageData(painted[1], 0, 0));
+  return {
+    /**
+     * @param {HTMLElement} button
+     * @param {Board} board
+     */
+    show(button, board) {
+      const art = /** @type {HTMLElement} */ (button.querySelector(":scope > canvas"));
+      const fine = Boolean(board.texts || board.natives);
+      art.style.visibility = fine ? "hidden" : "";
+      painted = fine ? [button, screenImage(board, CELL * scale.factor * devicePixelRatio)] : null;
+      if (!fine) canvas.remove();
+      else if (canvas.parentElement !== button) art.after(canvas);
+      again();
+    },
+  };
+}
+
+/**
+ * A canvas of the grid of 1 px in a button, showing one of its frames: the drawings of the desk, or the small ones
+ * where onScreen() takes them. lay(button, x, y) puts the middle of the drawing at x, y px of the button, as drawn or at
+ * whole screen px (pecaNaTela of v0.7.0).
+ * show(frame) paints a frame, as contextrestored does with the one shown.
+ * @param {readonly Drawing[]} large
+ * @param {readonly Drawing[]} small
+ */
+function fine(large, small) {
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText = FINE_CANVAS;
+  const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
+  let frames = large;
+  let shown = 0;
+  /** @param {number} frame */
   const show = (frame) => {
     shown = frame;
-    pen.putImageData(frame, 0, 0);
+    pen.putImageData(imageOf(frames[frame]), 0, 0);
+  };
+  /**
+   * @param {HTMLElement} button
+   * @param {number} x
+   * @param {number} y
+   */
+  const lay = (button, x, y) => {
+    const { ratio, small: smaller, times } = onScreen();
+    frames = smaller ? small : large;
+    const width = frames[0].rows[0].length, height = frames[0].rows.length;
+    canvas.width = width + slack(width, times, ratio);
+    canvas.height = height + slack(height, times, ratio);
+    if (times) layAt(canvas, button, x, y, times * width, times * height, times);
+    else Object.assign(canvas.style, { left: `${x - width / 2}px`, top: `${y - height / 2}px`, width: "", height: "" });
+    show(shown);
   };
   canvas.addEventListener("contextrestored", () => show(shown));
-  show(released);
+  return { canvas, lay, show };
+}
+
+/**
+ * A footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and else once it has
+ * been pressed for PRESS_MS.
+ */
+function footswitch() {
+  const piece = fine([RELEASED, PRESSED], [SMALL_RELEASED, SMALL_PRESSED]);
+  let since = 0;
+  let timer = 0;
   return {
-    canvas,
-    draw: () => show(shown),
+    ...piece,
     press() {
       clearTimeout(timer);
       since = performance.now();
-      show(pressed);
+      piece.show(1);
     },
     /** @param {boolean} now */
     lift(now) {
       const left = now ? 0 : PRESS_MS - (performance.now() - since);
-      timer = setTimeout(() => show(released), left);
+      timer = setTimeout(() => piece.show(0), left);
     },
   };
-}
-
-/** @type {ImageData | undefined} */
-let facesFrame;
-
-/** The canvas of the head with the two faces, blank until draw() paints it, which contextrestored does again. */
-function twoFaces() {
-  const canvas = Object.assign(document.createElement("canvas"), {
-    width: TWO_FACES.rows[0].length,
-    height: TWO_FACES.rows.length,
-  });
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = FINE_CANVAS;
-  const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
-  const draw = () => pen.putImageData((facesFrame ??= pixels(TWO_FACES)), 0, 0);
-  canvas.addEventListener("contextrestored", draw);
-  return { canvas, draw };
 }
 
 /**
@@ -1033,6 +1445,8 @@ export function dress(root, effects) {
   const feet = new WeakMap();
   /** @type {WeakMap<HTMLButtonElement, Faces>} */
   const facesOf = new WeakMap();
+  /** @type {WeakMap<HTMLButtonElement, Screen>} */
+  const screens = new WeakMap();
   /** @type {Set<Footswitch>} */
   const down = new Set();
   let hovered = "";
@@ -1078,21 +1492,24 @@ export function dress(root, effects) {
     for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll("button"))) {
       const look = looks.get(button.value), name = button.firstChild?.textContent ?? "";
       const on = button.getAttribute("aria-pressed") === "true", shown = button.value === PEDAL ? shownBy(button) : null;
-      const drawnAs = [look?.enamel, look?.icon, name, on, JSON.stringify(shown)].join();
+      const ratio = scale.factor * devicePixelRatio;
+      const drawnAs = [look?.enamel, look?.icon, name, on, JSON.stringify(shown), ratio].join();
       if (!look || drawn.get(button) === drawnAs) continue;
       drawn.set(button, drawnAs);
       const enamel = [1, 3, 5].map((at) => parseInt(look.enamel.slice(at, at + 2), 16));
       const foot = feet.get(button) ?? footswitch();
       feet.set(button, foot);
+      const screen = screens.get(button) ?? screenCanvas();
+      screens.set(button, screen);
       if (shown) {
-        const faces = facesOf.get(button) ?? twoFaces();
+        const faces = facesOf.get(button) ?? fine([TWO_FACES], [SMALL_FACES]);
         facesOf.set(button, faces);
-        paint(button, voiceChanger(button, name, enamel, on, seedOf(button.value), shown, foot, faces));
+        paint(button, voiceChanger(button, name, enamel, on, seedOf(button.value), shown, foot, faces, screen));
         if (faces.canvas.parentElement !== button) button.append(faces.canvas);
       } else {
         button.style.setProperty("--rows", String(ROWS));
         const icon = Object.hasOwn(ICONS, look.icon) ? ICONS[look.icon] : GENERIC;
-        paint(button, stompbox(button, name, enamel, icon, on, seedOf(button.value), foot));
+        paint(button, stompbox(button, name, enamel, icon, on, seedOf(button.value), foot, screen));
       }
       if (foot.canvas.parentElement !== button) button.append(foot.canvas);
     }
@@ -1105,6 +1522,7 @@ export function dress(root, effects) {
   }
 
   new MutationObserver(update).observe(root, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
+  addEventListener("resize", update);
   root.addEventListener("pointerover", (event) => hover(event.target));
   root.addEventListener("pointerout", (event) => hover(event.relatedTarget));
   reducedMotion.addEventListener("change", update);

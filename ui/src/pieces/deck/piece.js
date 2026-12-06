@@ -1,4 +1,5 @@
 import { notice, noticeDone } from "../../notice.js";
+import { scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
@@ -168,9 +169,9 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {number} x */
   function near(x) {
-    const box = bar.getBoundingClientRect();
+    const box = bar.getBoundingClientRect(), thumb = THUMB_PX * scale.factor;
     const share = Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
-    return Math.abs(x - box.left - THUMB_PX / 2 - share * (box.width - THUMB_PX)) <= FINGER_PX;
+    return Math.abs(x - box.left - thumb / 2 - share * (box.width - thumb)) <= FINGER_PX;
   }
 
   /** The side of the deck on the two-deck desk, as the visor reads it: B while the next deck is on the left, else A. */
