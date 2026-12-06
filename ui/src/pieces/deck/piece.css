@@ -53,7 +53,7 @@
 #deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 #1A0B04; }
 #deck:not(.desk *) .length { text-align: right; color: var(--ivory-2); }
 #deck:not(.desk *) > .error {
-  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; color: var(--ivory);
+  display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; color: var(--ivory);
   background: color-mix(in srgb, var(--signal) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); font-size: .875rem;
 }
