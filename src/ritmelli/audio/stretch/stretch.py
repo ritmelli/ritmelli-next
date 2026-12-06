@@ -7,7 +7,14 @@ from pedalboard import time_stretch
 from scipy import signal
 
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.stretch.tuning import JOIN_S, LAG_WINDOW_S, RAMP_MIN_S, RAMP_RATE
+from ritmelli.audio.stretch.tuning import (
+    JOIN_S,
+    LAG_WINDOW_S,
+    RAMP_MIN_S,
+    RAMP_RATE,
+    WARM_JOIN_S,
+    WARM_S,
+)
 
 
 class Stretched(NamedTuple):
@@ -65,10 +72,31 @@ def stretch(
     return z
 
 
+def ramp_frames(speed: float) -> int:
+    return int(max(abs(speed - 1) / RAMP_RATE, RAMP_MIN_S) * RATE)
+
+
+def stretch_out(
+    x: NDArray[np.float32], speed: float, ramp: int
+) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
+    lift = 0.5 * (1 - np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False)))
+    rest = len(x) - 2 - (ramp + (speed - 1) * lift.sum())
+    curve = np.concatenate([1 + (speed - 1) * lift, np.full(int(rest / speed), speed)])
+    y = vinyl(x, curve)
+    m, join = len(y), int(WARM_JOIN_S * RATE)
+    z = pitch_back(y, curve)[:m]
+    warm = min(m, int(WARM_S * RATE))
+    joined = min(m, warm + join)
+    rise = np.linspace(0.0, 1.0, join, dtype=np.float32)[: joined - warm, None]
+    z[:warm] = y[:warm]
+    z[warm:joined] = y[warm:joined] * (1 - rise) + z[warm:joined] * rise
+    return z, _positions(curve)
+
+
 def stretch_head(
     blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int, pad: int
 ) -> Stretched | None:
-    ramp = int(max(abs(speed - 1) / RAMP_RATE, RAMP_MIN_S) * RATE)
+    ramp = ramp_frames(speed)
     mean = (1 + speed) / 2
     goal = speed * held + ramp * mean
     from_block = start + round(goal / BLOCK)
