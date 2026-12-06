@@ -8,6 +8,7 @@ PYTEST_INI = Path(__file__).parents[2] / "pytest.ini"
 KINDS = (
     '[[kind]]\nname = "catalog"\n'
     'paths = ["planted/*/**", "src/ritmelli/audio/effects.py"]\n'
+    '[[kind]]\nname = "sound"\npaths = ["src/ritmelli/audio/**"]\n'
 )
 CATALOG_TEST = "src/ritmelli/features/catalog_test.py"
 PATHS = (
