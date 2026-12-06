@@ -1,10 +1,11 @@
 import math
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import NamedTuple
 
 import numpy as np
+from numpy.typing import NDArray
 
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
@@ -15,7 +16,7 @@ from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.handover import handover
 from ritmelli.audio.transition.levels import block_at, levels, second
-from ritmelli.audio.transition.render import Draft, render, unstretched
+from ritmelli.audio.transition.render import Draft, as_played, render, unstretched
 from ritmelli.audio.transition.tuning import HEADROOM_S, RENDER_S
 
 VOLUME = Plan(
@@ -48,6 +49,10 @@ class Planned(NamedTuple):
     plan: Plan
 
 
+def refused(*_: object) -> bool:
+    return False
+
+
 def plan(
     out: Kept,
     out_db: float,
@@ -56,6 +61,9 @@ def plan(
     splice: Splice,
     generation: int,
     now: Callable[[], float] = lambda: -math.inf,
+    bend: Callable[
+        [int, Sequence[NDArray[np.float32]], Sequence[float]], bool
+    ] = refused,
 ) -> Planned | Plan:
     end = ending(levels(out))
     if end is None:
@@ -95,7 +103,10 @@ def plan(
         if at_block is None:
             return replace(VOLUME, reason="short_start")
         latest = at_block - headroom
-        if not draft.plan.beat or now() < second(out, latest - out.first):
+        on_time = now() < second(as_played(out, draft.bend), latest - out.first)
+        if not draft.plan.beat or (
+            on_time and (draft.bend is None or bend(*draft.bend))
+        ):
             break
         draft = None
     at = draft.plan.at if draft.plan.beat else cross

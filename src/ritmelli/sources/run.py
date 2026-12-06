@@ -56,7 +56,7 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     except SourceFailed as error:
         emit(ResolveFailed(effect, str(error)))
     else:
-        emit(Resolved(effect, found["stream"]))
+        emit(Resolved(effect, found["stream"], found["id"]))
 
 
 @runs(SearchTracks, rail="sources")

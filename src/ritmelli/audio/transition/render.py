@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from math import ceil
 from typing import NamedTuple
 
@@ -7,9 +8,9 @@ from scipy import signal
 
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
-from ritmelli.audio.feeder import Kept
+from ritmelli.audio.feeder import Kept, relabel
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
-from ritmelli.audio.stretch.stretch import positions, ramp_frames, vinyl
+from ritmelli.audio.stretch.stretch import ramp_frames, vinyl
 from ritmelli.audio.transition.handover import Handover
 from ritmelli.audio.transition.levels import block_at, second
 from ritmelli.audio.transition.tuning import BASS_HZ
@@ -19,6 +20,12 @@ LOW_PASS = signal.butter(2, BASS_HZ, output="sos", fs=RATE)
 HIGH_PASS = np.vstack(
     [signal.butter(2, BASS_HZ, "highpass", output="sos", fs=RATE)] * 2
 )
+
+
+class Bend(NamedTuple):
+    first: int
+    blocks: Sequence[NDArray[np.float32]]
+    seconds: Sequence[float]
 
 
 class Draft(NamedTuple):
@@ -31,6 +38,14 @@ class Draft(NamedTuple):
     rise: int
     plan: Plan
     echo: NDArray[np.float64] | None = None
+    bend: Bend | None = None
+
+
+def as_played(out: Kept, bend: Bend | None) -> Kept:
+    if bend is None:
+        return out
+    blocks = [*out.blocks[: bend.first - out.first], *bend.blocks]
+    return out._replace(blocks=blocks, bent=relabel(out.bent, bend.first, bend.seconds))
 
 
 def unstretched(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
@@ -44,7 +59,7 @@ def eased(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
     off = (begins + BLOCK // 2) % BLOCK - BLOCK // 2
     held, made = blocks * BLOCK, (took - entry) * BLOCK - off
     moved = np.interp(np.arange(made + 1), (0, held, made), (0, held, made + off))
-    audio = vinyl(np.concatenate(into.blocks[entry:took]), positions(np.diff(moved)))
+    audio = vinyl(np.concatenate(into.blocks[entry:took]), moved[:-1])
     return begins, audio, second(into, entry) + moved / RATE, took
 
 
@@ -60,10 +75,12 @@ def render(
     count = (begins + len(audio)) // BLOCK
     if count > splice.capacity:
         return None
-    handed = block_at(out, cross) - lead
+    played = as_played(out, draft.bend)
+    handed = block_at(played, cross) - lead
     frames, plan = draft.fall, draft.plan
     mix = np.zeros_like(audio, shape=(count, BLOCK, CHANNELS))
-    for index, block in enumerate(out.blocks[handed : handed + ceil(frames / BLOCK)]):
+    blocks = played.blocks[handed : handed + ceil(frames / BLOCK)]
+    for index, block in enumerate(blocks):
         mix[index, : len(block)] = block
     flat = mix.reshape(count * BLOCK, CHANNELS)
     flat[frames:] = 0

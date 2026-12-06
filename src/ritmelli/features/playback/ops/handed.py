@@ -9,13 +9,13 @@ from ritmelli.kernel import Outcome, State
 
 
 def handed(
-    state: State, track: Track, frame: int, seconds: float, /
+    state: State, track: Track, frame: int, seconds: float, tag: str | None = None, /
 ) -> Outcome[NowPlaying]:
     before = state[PlaybackState]
     anchor = Anchor(frame, seconds)
     deck = replace(before, track=track, error=None, repeat=False, anchor=anchor)
     unrepeat = (RepeatDeck(False),) if before.repeat else ()
-    adopted = AdoptDeck(lane="deck.load")
+    adopted = AdoptDeck(tag, lane="deck.load")
     playing = before.status == "playing"
     heard = (DeckHeard(track.ref, seconds, True),) if playing else ()
     now = NowPlaying(track.ref, track.title)
