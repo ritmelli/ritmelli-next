@@ -208,7 +208,7 @@ export function mount(root, { send, mirror, t }) {
     button.setAttribute("aria-label", t("shelf.play_over", { title: each.title }));
     button.addEventListener("click", () => ask("play", { id: each.id, on_top: true }));
     const time = each.duration ? clock(Math.min(each.duration, QUICK_MOST_SECONDS)) : "";
-    if (time && root.closest(".desk")) button.title = `${each.title} (${time})`;
+    if (root.closest(".desk")) button.title = time ? `${each.title} (${time})` : each.title;
     button.append(made("span", "lamp"), made("span", "title", each.title), made("span", "time", time));
     return button;
   }
