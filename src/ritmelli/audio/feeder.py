@@ -8,7 +8,7 @@ from functools import partial
 from queue import Empty, SimpleQueue
 from threading import Lock
 from time import sleep
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, cast
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
@@ -92,6 +92,10 @@ class Swappable:
 
     def close(self) -> None:
         self._decoder.close()
+
+    def unread(self, frames: NDArray[np.float32]) -> None:
+        self._tail = self._tail[: len(self._tail) - len(frames)]
+        self._held = np.concatenate([frames, self._held])
 
     def swap(self, decoder: Decoder, lead: float) -> None:
         tail, skip = self._tail, round(lead * RATE)
@@ -190,6 +194,7 @@ class Reading:
         self.ended = False
         self.prepared = prepared
         self.sent = 0
+        self.shift = 0
         self.bent: tuple[int, Sequence[float]] | None = None
 
     def second(self) -> float:
@@ -221,7 +226,7 @@ class Feeder:
         self._keeping: int | None = None
         self._reading: Reading | None = None
         self._prepared: dict[int, int] = {}
-        self._cued: tuple[int, int] | None = None
+        self._cued: tuple[int, float] | None = None
         self._swaps: dict[int, tuple[str, float]] = {}
         self._measures = measures
         self._bending = Lock()
@@ -252,8 +257,8 @@ class Feeder:
             return None
         first, blocks = kept
         feed, lufs = reading.feed, reading.measuring.lufs
-        bent = reading.bent
-        return Kept(feed.generation, feed.seconds, first, [*blocks], ended, lufs, bent)
+        seconds, bent = feed.seconds + reading.shift / RATE, reading.bent
+        return Kept(feed.generation, seconds, first, [*blocks], ended, lufs, bent)
 
     def forget(self) -> None:
         self._keeping = None
@@ -263,8 +268,8 @@ class Feeder:
         self.keep(feed.generation)
         self.ask(feed)
 
-    def cue(self, generation: int, from_block: int) -> None:
-        self._cued = (generation, from_block)
+    def cue(self, generation: int, seconds: float) -> None:
+        self._cued = (generation, seconds)
         self.forget()
 
     def swap(self, feed: Feed, before: float) -> None:
@@ -432,10 +437,20 @@ class Feeder:
             and cued is not None
             and cued[0] == reading.feed.generation
         ):
-            reading.waiting = deque([*reading.waiting][cued[1] :])
+            self._go_on(reading, cued[1])
             reading.prepared = None
         self._serve(reading)
         return reading.prepared
+
+    def _go_on(self, reading: Reading, seconds: float) -> None:
+        frame = round((seconds - reading.feed.seconds) * RATE)
+        block, reading.shift = divmod(frame, BLOCK)
+        rest = [np.zeros((0, CHANNELS), np.float32), *[*reading.waiting][block:]]
+        flat = np.concatenate(rest)[reading.shift :]
+        end = len(flat) if reading.ended else len(flat) - len(flat) % BLOCK
+        reading.waiting = deque(flat[n : n + BLOCK] for n in range(0, end, BLOCK))
+        reading.count = block + len(reading.waiting)
+        cast(Swappable, self._decoder).unread(flat[end:])
 
     def _fill(self, reading: Reading, limit: int) -> bool:
         waiting = reading.waiting
