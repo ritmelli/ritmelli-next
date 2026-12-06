@@ -1,4 +1,4 @@
-import { notice, noticeDone } from "../../notice.js";
+import { notice } from "../../notice.js";
 import { scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
@@ -53,11 +53,9 @@ export function elsewhere(target) {
 
 /**
  * @param {Reply} reply
- * @param {string} [done]
  */
-function told(reply, done = "") {
+function told(reply) {
   if (!reply.ok) notice(reply.error);
-  else if (done) noticeDone(done);
 }
 
 /**

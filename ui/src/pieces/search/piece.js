@@ -1,4 +1,4 @@
-import { notice, noticeDone } from "../../notice.js";
+import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { noticeQueued } from "../queue/queued.js";
@@ -50,11 +50,9 @@ function made(tag, name, text = "") {
 
 /**
  * @param {Reply} reply
- * @param {string} [done]
  */
-function told(reply, done = "") {
+function told(reply) {
   if (!reply.ok) notice(reply.error);
-  else if (done) noticeDone(done);
 }
 
 /**
@@ -204,14 +202,13 @@ export function mount(root, { send, mirror, t }) {
     li.append(line);
     if (!video) return li;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
-    const kept = link ? { url: link } : { youtube_id: video, title };
     const save = saveButton(video, title);
     const queue = made("button", "queue");
     queue.innerHTML = QUEUE;
     line.setAttribute("aria-label", t("search.result.play", { title }));
     queue.setAttribute("aria-label", t("search.result.queue", { title }));
     line.addEventListener("click", () => send("play_now", about).then(told));
-    save.addEventListener("click", () => pressSave(save, { send, mirror, t }, kept));
+    save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
     queue.addEventListener("click", () => {
       send("enqueue", about).then((reply) => noticeQueued(reply, title, false, { mirror, t }));
     });

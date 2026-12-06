@@ -116,9 +116,12 @@ export function mount(root, { send, mirror, t }) {
     last = seen;
     const focused = document.activeElement;
     const held = focused && list.contains(focused) && focused.closest("li");
-    const kept = held ? `[data-qid="${held.dataset.qid}"] .${focused.classList[0]}` : "";
+    const control = held ? `.${focused.classList[0]}` : "";
+    const at = held ? [...list.children].indexOf(held) : -1;
     list.replaceChildren(...rows.map(({ li }) => li));
-    const again = kept && list.querySelector(kept);
+    const near = list.children[Math.min(at, list.children.length - 1)];
+    const again = held && (list.querySelector(`[data-qid="${held.dataset.qid}"] ${control}`)
+      ?? near?.querySelector(`${control}:not([hidden])`) ?? near?.querySelector(".play") ?? autoplay);
     if (again instanceof HTMLElement) again.focus();
   };
   const redraw = () => {

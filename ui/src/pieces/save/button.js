@@ -5,13 +5,14 @@
  * shelf is found by the record_id of its download.
  * The piece places the button and paints it again on each change of the mirror. A click on the ⊕ sends save, and a click
  * on the ✓ sends delete, with Undo in the notice.
- * The deck and the queue show the button off the shelf, and on the shelf for a similar track or for a video the page
- * showed off it. The page keeps one memory of the videos it showed off the shelf, filled by both.
+ * The deck and the queue show the button off the shelf. On the shelf, the queue shows it for a similar entry, the deck
+ * for a track it plays from YouTube, and both for a video the page showed off it. The page keeps one memory of the
+ * videos it showed off the shelf, filled by both.
  */
 
 import { notice, noticeDone } from "../../notice.js";
 
-/** @import { Commands, LibraryRecord, State } from "../../contract.js" */
+/** @import { LibraryRecord, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const SAVE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
@@ -58,7 +59,7 @@ export function saveButton(video, title) {
 }
 
 /** @param {HTMLButtonElement} button */
-export function saveArgs(button) {
+function saveArgs(button) {
   const { video, title } = button.dataset;
   return video?.includes("://") ? { url: video, title } : { youtube_id: video, title };
 }
@@ -78,20 +79,20 @@ export function saveLook(state, video) {
 /**
  * @param {State} state
  * @param {string} video
- * @param {boolean} similar
+ * @param {boolean} alwaysShown
  */
-export function showsSave(state, video, similar) {
+export function showsSave(state, video, alwaysShown) {
   if (!video) return false;
   if (saveLook(state, video).look !== "saved") offShelf.add(video);
-  return similar || offShelf.has(video);
+  return alwaysShown || offShelf.has(video);
 }
 
 /**
  * @param {HTMLButtonElement} button
  * @param {Tools} tools
- * @param {Commands["save"]["args"]} [args]
  */
-export function pressSave(button, { send, mirror, t }, args = saveArgs(button)) {
+export function pressSave(button, { send, mirror, t }) {
+  const args = saveArgs(button);
   const keep = () =>
     send("save", args).then((reply) => (reply.ok ? noticeDone(t("save.started")) : notice(reply.error)));
   const { kept } = saveLook(mirror.state, button.dataset.video);
