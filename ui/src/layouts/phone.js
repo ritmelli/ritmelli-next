@@ -1,3 +1,4 @@
+import { notice, noticeDone } from "../notice.js";
 import { mount as bar } from "../pieces/bar/piece.js";
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
@@ -23,6 +24,9 @@ const DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>`;
 const PLATE = `<p class="title" aria-hidden="true">
 <span class="plate"><span class="lamp"></span><span class="brand">RITMELLI</span></span></p>`;
+const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/>
+<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M4 4l16 16" stroke-width="2.2"/></svg>`;
 
 const sheet = Object.assign(document.createElement("link"), {
   rel: "stylesheet",
@@ -99,9 +103,12 @@ export function mount(root, tools) {
   stage.setAttribute("aria-label", tools.t("stage.label"));
   const close = Object.assign(document.createElement("button"), { className: "close", type: "button", innerHTML: DOWN });
   close.title = tools.t("stage.close");
+  const mute = Object.assign(document.createElement("button"), { className: "mute", type: "button", innerHTML: MIC });
+  mute.setAttribute("aria-label", tools.t("stage.mute"));
   const head = document.createElement("header");
   head.append(close);
   head.insertAdjacentHTML("beforeend", PLATE);
+  head.append(mute);
   stage.append(head, ...STAGE.map((id) => places[id]));
   root.append(...page, stage, strip, places.offline);
   bar(places.bar, tools);
@@ -147,4 +154,18 @@ export function mount(root, tools) {
   }, true);
   close.addEventListener("click", shut);
   pulled(stage, shut);
+
+  function drawMute() {
+    const muted = Boolean(tools.mirror.state.voice?.muted);
+    mute.setAttribute("aria-pressed", String(muted));
+    mute.title = tools.t(muted ? "stage.muted_tap" : "stage.mute");
+  }
+  mute.addEventListener("click", async () => {
+    const on = !tools.mirror.state.voice?.muted;
+    const reply = await tools.send("mute", { on });
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(tools.t(on ? "stage.muted_notice" : "stage.back_notice"));
+  });
+  tools.mirror.subscribe(drawMute);
+  drawMute();
 }
