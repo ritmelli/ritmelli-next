@@ -1,0 +1,12 @@
+from ritmelli.features.library.ops.played import played
+from ritmelli.features.library.state import LibraryState
+from ritmelli.kernel import State
+
+
+def lufs_of(state: State, ref: str, /) -> float | None:
+    record = played(state, ref)
+    if record is not None and record.lufs is not None:
+        return record.lufs
+    video = ref if record is None else f"youtube:{record.youtube_id}"
+    kept = state[LibraryState].loudness
+    return next((each.lufs for each in kept if each.ref == video), None)

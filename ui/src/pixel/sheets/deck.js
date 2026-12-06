@@ -4,8 +4,8 @@
  * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
  * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
- * the screen of the title, the times, the bar and the keys. The texts are in a 5x7 bitmap face, and a letter the face
- * lacks is read from VT323 on its grid.
+ * the screen of the title, the title and its tempo on the glass, the times, the bar and the keys. The texts are in a
+ * 5x7 bitmap face, bold but for the tempo, and a letter the face lacks is read from VT323 on its grid.
  * The label of the record is plain wine, or the cover of the track once its picture loads. The cover sits on a canvas
  * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
  * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
@@ -31,7 +31,7 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
  *   Px: number, Py: number, L: number, Rb: number, Dy: number}} Turntable
  */
 /**
- * @typedef {{status: HTMLElement, title: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
+ * @typedef {{status: HTMLElement, title: HTMLElement, tempo: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
  *   keys: HTMLButtonElement[]}} Parts
  */
 /** @typedef {{src: string, image: HTMLImageElement | null, readable: boolean}} Cover */
@@ -42,6 +42,9 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
 
 const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
 const GLASS = rgb(22, 17, 14);
+const TEMPO_TONES = [rgb(176, 154, 124), rgb(243, 167, 60), rgb(127, 227, 245)];
+const TEMPO_DOWN = 11;
+const TEMPO_GAP = 3;
 const LABEL = rgb(94, 28, 37);
 const CASE = 9;
 const CASE_CORNER = 4;
@@ -270,14 +273,16 @@ function gridGlyph(letter) {
 }
 
 /**
- * The bold 5x7 face: capitals 7 cells high, an x 5, descenders 2 more; an accent is a mark over the letter, and the
- * digits of the times sit in a fixed step of 5.
+ * The 5x7 face: capitals 7 cells high, an x 5, descenders 2 more; in bold, a cell also lights the one on its right
+ * when the cell two to the right is dark; an accent is a mark over the letter, and the digits of the times sit in a
+ * fixed step of 5.
  * @param {string} letter
  * @param {boolean} tabular
+ * @param {boolean} bold
  * @returns {Glyph | null}
  */
-function faceGlyph(letter, tabular) {
-  const key = "5" + (tabular ? "t" : "") + letter;
+function faceGlyph(letter, tabular, bold) {
+  const key = "5" + (bold ? "b" : "") + (tabular ? "t" : "") + letter;
   const kept = glyphs.get(key);
   if (kept) return kept;
   let rows = FACE[letter], cedilla = false;
@@ -288,11 +293,12 @@ function faceGlyph(letter, tabular) {
   if (!rows) return null;
   const w0 = rows[0].length, capital = letter === letter.toUpperCase() && letter !== letter.toLowerCase();
   const top = mark && capital ? -2 : 0;
-  const W = w0 + 1, H = Math.max(rows.length, cedilla ? 9 : 0) - top;
+  const W = w0 + Number(bold), H = Math.max(rows.length, cedilla ? 9 : 0) - top;
   const bits = new Uint8Array(W * H);
   rows.forEach((row, j) => [...row].forEach((bit, i) => {
     if (bit !== "#") return;
     bits[(j - top) * W + i] = 1;
+    if (!bold) return;
     if ((i + 2 >= w0 || row[i + 2] !== "#") && (i + 1 >= w0 || row[i + 1] !== "#")) bits[(j - top) * W + i + 1] = 1;
   }));
   if (mark) {
@@ -320,14 +326,17 @@ function faceGlyph(letter, tabular) {
 /**
  * @param {string} letter
  * @param {boolean} tabular
+ * @param {boolean} [bold]
  */
-const glyphOf = (letter, tabular) => faceGlyph(letter, tabular) ?? gridGlyph(letter);
+const glyphOf = (letter, tabular, bold = true) => faceGlyph(letter, tabular, bold) ?? gridGlyph(letter);
 
 /**
  * @param {string} text
  * @param {boolean} tabular
+ * @param {boolean} [bold]
  */
-const widthOf = (text, tabular) => [...text].reduce((cells, letter) => cells + glyphOf(letter, tabular).advance, 0);
+const widthOf = (text, tabular, bold = true) =>
+  [...text].reduce((cells, letter) => cells + glyphOf(letter, tabular, bold).advance, 0);
 
 /**
  * @param {Brush} brush
@@ -336,9 +345,9 @@ const widthOf = (text, tabular) => [...text].reduce((cells, letter) => cells + g
  * @param {number} x
  * @param {number} baseline
  * @param {number} color
- * @param {{shadow?: number, clip?: Box}} [options]
+ * @param {{shadow?: number, clip?: Box, bold?: boolean}} [options]
  */
-function write(brush, text, tabular, x, baseline, color, { shadow, clip } = {}) {
+function write(brush, text, tabular, x, baseline, color, { shadow, clip, bold = true } = {}) {
   /**
    * @param {number} tone
    * @param {number} down
@@ -346,7 +355,7 @@ function write(brush, text, tabular, x, baseline, color, { shadow, clip } = {}) 
   const pass = (tone, down) => {
     let pen = x;
     for (const letter of text) {
-      const g = glyphOf(letter, tabular);
+      const g = glyphOf(letter, tabular, bold);
       for (let j = 0; j < g.height; j++) for (let i = 0; i < g.width; i++) {
         const X = pen + g.dx + i, Y = baseline + g.dy + j + down;
         if (!g.bits[j * g.width + i] || (clip && (X < clip.x0 || X >= clip.x1 || Y < clip.y0 || Y >= clip.y1))) continue;
@@ -900,16 +909,34 @@ function stateLabel(brush, text, screen, status) {
 }
 
 /**
- * The screen of the title: the frame of 4 cells, the dark glass, and the title in it. A title wider than the glass
- * scrolls, still 2 s at the start of each turn and then 12 cells a second, its ends fading into the glass; with
- * reduced motion it stays still.
+ * The tempo on the line under the title, as on the glass of v0.7.0: the word in a faded cream, the number in amber and
+ * the speed in cyan, each 3 cells after the one before, in the regular face with the shadow of the letters, from the
+ * left of the glass.
+ * @param {Brush} brush
+ * @param {string[]} texts the word, the number and the speed
+ * @param {number} baseline
+ * @param {Box} clip the glass, less 3 cells on each side
+ */
+function tempoLine(brush, texts, baseline, clip) {
+  let pen = clip.x0;
+  texts.forEach((text, i) => {
+    write(brush, text, false, pen, baseline, TEMPO_TONES[i], { shadow: OUTLINE, clip, bold: false });
+    pen += widthOf(text, false, false) + TEMPO_GAP;
+  });
+}
+
+/**
+ * The screen of the title: the frame of 4 cells, the dark glass, and in it the title and, 11 cells under it, its
+ * tempo, the two lines in the middle of the glass. A title wider than the glass scrolls, still 2 s at the start of
+ * each turn and then 12 cells a second, its ends fading into the glass; with reduced motion it stays still.
  * @param {Brush} brush
  * @param {Box} screen
  * @param {string} title
  * @param {number} shift
+ * @param {string[]} tempo the word, the number and the speed
  * @returns {boolean} whether the title scrolls
  */
-function titleScreen(brush, screen, title, shift) {
+function titleScreen(brush, screen, title, shift, tempo) {
   const { x0, y0, x1, y1 } = screen;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, rgb(112, 58, 32), rgb(168, 100, 62), rgb(62, 30, 15), 2);
@@ -921,8 +948,9 @@ function titleScreen(brush, screen, title, shift) {
   fill(brush, ix0, iy0, ix1, iy1, GLASS);
   fill(brush, ix0, iy0, ix1, iy0 + 1, rgb(10, 8, 6));
   fill(brush, ix0, iy0, ix0 + 1, iy1, rgb(14, 11, 9));
-  const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7) / 2)) + 7;
+  const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7 - TEMPO_DOWN) / 2)) + 7;
   const clip = { x0: ix0 + 3, y0: iy0, x1: ix1 - 3, y1: iy1 }, bright = rgb(251, 239, 217);
+  tempoLine(brush, tempo, baseline + TEMPO_DOWN, clip);
   const scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
   if (!scrolls) {
     write(brush, title, false, clip.x0, baseline, bright, { shadow: OUTLINE, clip });
@@ -1210,7 +1238,7 @@ export function dress(root, shown) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
   const parts = {
-    status: part("status"), title: part("title"), times: [part("elapsed"), part("length")],
+    status: part("status"), title: part("title"), tempo: part("tempo"), times: [part("elapsed"), part("length")],
     bar: /** @type {HTMLInputElement} */ (part("bar")),
     keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
   };
@@ -1315,7 +1343,7 @@ export function dress(root, shown) {
     root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
     const D = root.getBoundingClientRect(), W = brush.width, H = brush.height;
     const deck = shown(), status = root.dataset.status ?? "idle";
-    const screen = rel(parts.title, D), lidY1 = rel(parts.status, D).y0 - LID_GAP;
+    const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, lidY1 = rel(parts.status, D).y0 - LID_GAP;
     const lidH = lidY1 - LID_TOP, lidW = lidH * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
     const lid = { x0: lidX0, y0: LID_TOP, x1: Math.round(lidX0 + lidW), y1: lidY1 };
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
@@ -1348,7 +1376,8 @@ export function dress(root, shown) {
     const turn = widthOf(title + SEPARATOR, false);
     const t = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
     const shift = t < SCROLL_PAUSE_S ? 0 : Math.floor((t - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
-    const scrolls = titleScreen(brush, screen, title, shift);
+    const tempo = [...parts.tempo.children].map((each) => each.textContent ?? "");
+    const scrolls = titleScreen(brush, screen, title, shift, tempo);
     stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);

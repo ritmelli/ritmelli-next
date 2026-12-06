@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from ritmelli.features.autoplay.state import VideoAlbumTrack
-from ritmelli.features.library.state import Record
+from ritmelli.features.library.state import Record, VideoLoudness
 from ritmelli.kernel import Event
 from ritmelli.storage.effects import (
     AudioFile,
@@ -13,6 +13,7 @@ from ritmelli.storage.effects import (
     DeleteAudio,
     FindAudio,
     SaveAlbumTracks,
+    SaveLoudness,
     SavePhones,
     SaveSettings,
     SaveShelf,
@@ -23,9 +24,11 @@ from ritmelli.storage.mock import (
     delete_audio,
     deleted,
     find_audio,
+    loudness,
     phones,
     released,
     save_album_tracks,
+    save_loudness,
     save_phones,
     save_settings,
     save_shelf,
@@ -55,12 +58,15 @@ def test_an_audio_file_is_frozen() -> None:
         delattr(AudioFile("fixture0001", "fixture0001.webm"), "name")
 
 
-def test_the_mock_keeps_the_phones_and_the_album_tracks_and_emits_nothing() -> None:
+def test_the_mock_keeps_the_phones_the_album_tracks_and_the_loudness() -> None:
     looked_up = SaveAlbumTracks((VideoAlbumTrack("youtube:fixture0012", None),))
+    measured = SaveLoudness((VideoLoudness("youtube:fixture0012", -9.8),))
     events: list[Event] = []
     save_phones(SavePhones(()), events.append)
     save_album_tracks(looked_up, events.append)
-    assert (phones, album_tracks, events) == ([SavePhones(())], [looked_up], [])
+    save_loudness(measured, events.append)
+    kept = (phones, album_tracks, loudness, events)
+    assert kept == ([SavePhones(())], [looked_up], [measured], [])
 
 
 def test_the_mock_keeps_each_delete_and_each_release_and_emits_nothing() -> None:
