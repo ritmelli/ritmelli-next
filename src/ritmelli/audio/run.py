@@ -241,7 +241,7 @@ def _of_load(
             attached.sound.send(DeckGain(attached.deck, gain_db(attached.lufs)))
         case Measured():
             if event.whole:
-                attached.whole_token = event.token
+                attached.whole_token, attached.lufs = event.token, event.lufs
                 attached.post(LoudnessMeasured(load, event.lufs))
             goal = gain_db(event.lufs)
             attached.goals[event.token] = goal
@@ -440,7 +440,7 @@ def swap_stream(effect: SwapStream, _emit: Emit, /) -> None:
         attached.fed = fed._replace(stream=effect.stream, measure=False)
         duration = math.inf if effect.duration is None else effect.duration
         attached.sound.swap(attached.deck, attached.fed, duration - SWAP_BEFORE_END_S)
-        if fed.measure:
+        if fed.measure and attached.whole_token not in attached.loads:
             if (lufs := attached.measured.get(effect.stream)) is not None:
                 _aim(attached, lufs)
             _measure(attached, effect.stream, None)
