@@ -106,8 +106,8 @@ def on_beat(
     if beat is None or first is None:
         return "no_phase"
     speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
-    if abs(speed - 1) > TEMPO_MAX:
-        return "far_tempos"
+    stretched = in_grid.firm and abs(speed - 1) <= TEMPO_MAX
+    speed = speed if stretched else 1.0
     lead = first / speed
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
     heard = excerpt(out, after - USUAL_BEATS * period, after)
@@ -121,7 +121,7 @@ def on_beat(
         played = in_grid.period / speed
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     held_s = in_grid.period / speed + HELD_BEATS * period
-    held = int(held_s * RATE) if in_grid.firm else 0
+    held = int(held_s * RATE) if stretched else 0
     blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
     shaped = head(into, start, speed, held, hand, blocks)
     if shaped is None:

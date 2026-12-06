@@ -4,9 +4,16 @@ import pytest
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
-from ritmelli.audio.transition.beat_plan_test import CLICKS, SECO, decoded, music, tone
+from ritmelli.audio.transition.beat_plan_test import (
+    CLICKS,
+    SECO,
+    decoded,
+    first_click,
+    music,
+    tone,
+)
 from ritmelli.audio.transition.planner import Planned, plan
-from ritmelli.audio.transition.planner_test import GENERATION
+from ritmelli.audio.transition.planner_test import GENERATION, played
 
 SLOWER = decoded(music(36.48, 90, 0.5, 0.1, CLICKS), np.zeros(RATE))
 
@@ -14,7 +21,6 @@ SLOWER = decoded(music(36.48, 90, 0.5, 0.1, CLICKS), np.zeros(RATE))
 @pytest.mark.parametrize(
     ("out", "bpm", "seconds", "reason"),
     [
-        (SLOWER, 110, 40, "far_tempos"),
         (decoded(tone(36.48, 0.1), np.zeros(RATE)), 103, 40, "unsteady_end"),
         (SECO, 5, 11.99, "short_start"),
         (SECO, 103, 20, "short_start"),
@@ -28,3 +34,16 @@ def test_a_hard_ending_crosses_by_volume_when_the_beat_cannot_be_used(
     planned = plan(out, 0.0, into, 0.0, Splice(25), GENERATION)
     made = planned.plan if isinstance(planned, Planned) else planned
     assert (made.beat, made.reason) == (False, reason)
+
+
+def test_with_far_tempos_the_next_track_lands_on_the_beat_at_its_own_tempo() -> None:
+    splice = Splice(3600)
+    planned = plan(
+        SLOWER, 0.0, decoded(music(40, 110, 0.1, 0.1, CLICKS)), 0.0, splice, GENERATION
+    )
+    assert isinstance(planned, Planned)
+    p = planned.plan
+    assert (p.beat, p.speed, p.held, p.ramp, p.lift) == (True, 1.0, 0.0, 0.0, 0.0)
+    assert p.grid_in is not None and p.grid_in.bpm == pytest.approx(110, abs=0.5)
+    audio, _ = played(splice)
+    assert first_click(planned.at_block, audio) == pytest.approx(35.833, abs=0.005)
