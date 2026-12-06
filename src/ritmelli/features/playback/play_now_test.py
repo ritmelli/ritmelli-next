@@ -1,4 +1,5 @@
-from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.library.state import DownloadAsked, LibraryState, Record, Tempo
 from ritmelli.features.playback.play_now import PlayNow
 from ritmelli.features.playback.state import Track
 from ritmelli.features.queue.state import DeckAsked
@@ -6,9 +7,14 @@ from ritmelli.kernel import Outcome, Rejected, Result, State
 from ritmelli.sources.effects import SearchTracks
 from ritmelli.testing import run, sent
 
-HORN = Record("r1", "Horn", 5.0, "aaaaaaaaaaa", "thumb", "Channel", "2000-01-01")
-START = State().put(LibraryState(shelf=(HORN,)))
+KEPT = Tempo(98.0, None)
+MEASURED = Tempo(127.46, None)
+HORN = Record(
+    "r1", "Horn", 5.0, "aaaaaaaaaaa", "thumb", "Channel", "2000-01-01", tempo=KEPT
+)
 TWO = "youtube:bbbbbbbbbbb"
+HEARD = AutoplayState(analyzed=(VideoTempo(TWO, MEASURED),))
+START = State().put(LibraryState(shelf=(HORN,))).put(HEARD)
 LINK = "https://example.com/two"
 
 
@@ -27,7 +33,7 @@ def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() 
 
 
 def test_a_video_on_the_shelf_plays_its_file_from_the_start_and_never_on_top() -> None:
-    horn = Track("shelf:r1", "Horn", 5.0, "Channel", "thumb")
+    horn = Track("shelf:r1", "Horn", 5.0, "Channel", "thumb", KEPT)
     asked: Outcome[Result] = Outcome(START, events=(DeckAsked(horn, 0.0, False),))
     assert run(START, PlayNow(youtube_id="aaaaaaaaaaa")) == asked
     assert run(START, PlayNow(url="https://youtu.be/aaaaaaaaaaa")) == asked
@@ -35,7 +41,7 @@ def test_a_video_on_the_shelf_plays_its_file_from_the_start_and_never_on_top() -
 
 def test_another_plays_its_stream_and_downloads_unless_the_shelf_did_not_open() -> None:
     given = PlayNow(" bbbbbbbbbbb ", title="Two", channel="C", thumb="T", duration=0.0)
-    two = Track(TWO, "Two", 0.0, "C", "T")
+    two = Track(TWO, "Two", 0.0, "C", "T", MEASURED)
     assert run(START, given) == Outcome(
         START, events=(DeckAsked(two, 0.0, False), DownloadAsked(TWO, "Two", True))
     )

@@ -34,8 +34,7 @@ def _curve(speed: float, held: int, ramp: int, target: int) -> NDArray[np.float6
     return np.concatenate([np.full(held, speed), 1 + half_lift * fall])
 
 
-def vinyl(x: NDArray[np.float32], speed: NDArray[np.float64]) -> NDArray[np.float32]:
-    at = _positions(speed)
+def vinyl(x: NDArray[np.float32], at: NDArray[np.float64]) -> NDArray[np.float32]:
     y = np.empty((len(at), x.shape[1]), np.float32)
     last = len(x) - 1
     for start in range(0, len(at), RATE):
@@ -58,9 +57,10 @@ def pitch_back(
 
 def stretch(
     x: NDArray[np.float32], speed: float, held: int, ramp: int, target: int
-) -> NDArray[np.float32]:
+) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
     curve = _curve(speed, held, ramp, target)
-    y = vinyl(x, curve)
+    at = _positions(curve)
+    y = vinyl(x, at)
     z = pitch_back(y, curve)
     m, window = len(y), int(LAG_WINDOW_S * RATE)
     fit = signal.correlate(z[m - window :, 0], y[m - window :, 0], "valid")
@@ -69,7 +69,7 @@ def stretch(
     join = int(JOIN_S * RATE)
     rise = np.linspace(0.0, 1.0, join)[:, None]
     z[-join:] = z[-join:] * (1 - rise) + y[-join:] * rise
-    return z
+    return z, at
 
 
 def ramp_frames(speed: float) -> int:
@@ -82,7 +82,8 @@ def stretch_out(
     lift = 0.5 * (1 - np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False)))
     rest = len(x) - 2 - (ramp + (speed - 1) * lift.sum())
     curve = np.concatenate([1 + (speed - 1) * lift, np.full(int(rest / speed), speed)])
-    y = vinyl(x, curve)
+    at = _positions(curve)
+    y = vinyl(x, at)
     m, join = len(y), int(WARM_JOIN_S * RATE)
     z = pitch_back(y, curve)[:m]
     warm = min(m, int(WARM_S * RATE))
@@ -90,7 +91,7 @@ def stretch_out(
     rise = np.linspace(0.0, 1.0, join, dtype=np.float32)[: joined - warm, None]
     z[:warm] = y[:warm]
     z[warm:joined] = y[warm:joined] * (1 - rise) + z[warm:joined] * rise
-    return z, _positions(curve)
+    return z, at
 
 
 def stretch_head(
@@ -106,6 +107,5 @@ def stretch_head(
     if read >= len(blocks):
         return None
     x = np.concatenate(blocks[start:read])
-    curve = _curve(speed, held, ramp, target)
-    audio = stretch(x, speed, held, ramp, target)
-    return Stretched(audio, _positions(curve), from_block, ramp)
+    audio, at = stretch(x, speed, held, ramp, target)
+    return Stretched(audio, at, from_block, ramp)

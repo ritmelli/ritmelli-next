@@ -16,7 +16,7 @@
  * the face writes none and the sheet takes data-drawn away, so the piece.css shows the real name.
  */
 
-import { CELL, OUTLINE, SHADOW, SHADOW_SOFT, dot, paint, rgb } from "../engine.js";
+import { CELL, OUTLINE, SHADOW, SHADOW_SOFT, boxOf, dot, paint, rgb } from "../engine.js";
 import { advance, covers, write } from "../letters.js";
 import { boxShadow, rel } from "./deck.js";
 
@@ -526,13 +526,13 @@ function windows(piece, origin) {
  */
 export function mixer(piece) {
   return (brush) => {
-    const origin = piece.getBoundingClientRect();
+    const origin = boxOf(piece);
     /**
      * @param {Element} element
      * @returns {Box}
      */
     const cells = (element) => {
-      const box = element.getBoundingClientRect();
+      const box = boxOf(element);
       return {
         x0: Math.round((box.left - origin.left) / CELL),
         y0: Math.round((box.top - origin.top) / CELL),
@@ -592,10 +592,10 @@ export function dressMeters(piece, names) {
   });
   strip.append(layer);
   const draw = () => {
-    layer.hidden = !windows(piece, strip.getBoundingClientRect()).length;
+    layer.hidden = !windows(piece, boxOf(strip)).length;
     if (layer.hidden) return;
     paint(layer, (brush) => {
-      for (const { meter, box } of windows(piece, strip.getBoundingClientRect())) {
+      for (const { meter, box } of windows(piece, boxOf(strip))) {
         needle(brush, box, turned(meter), meter.hasAttribute("data-muted"));
       }
     });

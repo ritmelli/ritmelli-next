@@ -9,11 +9,11 @@ from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.stretch.stretch import Stretched, stretch_head
 from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
-from ritmelli.audio.transition.ending import Ending
+from ritmelli.audio.transition.ending import BlockLevels, Ending
 from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.hit import cut, last_hit
-from ritmelli.audio.transition.levels import block_at, levels, second
+from ritmelli.audio.transition.levels import block_at, second
 from ritmelli.audio.transition.render import Coming, Draft, eased
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
@@ -81,11 +81,8 @@ def lead_in(
     start: float,
     shape: tuple[float, int, float],
     coming: tuple[float, BeatGrid],
-) -> tuple[float, Stretched | None] | str:
+) -> tuple[float, Stretched] | str:
     speed, held, seconds = shape
-    if not held:
-        first = first_beat(into, start, *coming)
-        return "no_phase" if first is None else (first, None)
     stretched = stretch_head(into.blocks, block_at(into, start), speed, held)
     if stretched is None:
         return "short_start"
@@ -121,27 +118,47 @@ def head(
 
 
 def on_beat(
-    out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    in_levels: BlockLevels,
 ) -> Draft | str:
     found = measured(out, into, end.end, start)
     if isinstance(found, str):
         return found
     (out_at, out_grid), coming = found
     period, in_grid = out_grid.period, coming[1]
-    if in_grid.firm and low_intro(levels(into), start, period):
-        return dj(out, into, end, start, starts, found)
+    if in_grid.firm and low_intro(in_levels, start, period):
+        return dj(out, into, end, start, starts, found, in_levels)
     beat = placed(out, end.end - PHASE_S, end.end, period, out_at + out_grid.phase)
     if beat is None:
         return "no_phase"
     speed = ratio(period, in_grid.period)
-    stretched = in_grid.firm and abs(speed - 1) <= TEMPO_MAX
-    speed = speed if stretched else 1.0
-    held_s = in_grid.period / speed + HELD_BEATS * period
-    held = int(held_s * RATE) if stretched else 0
-    first = lead_in(into, start, (speed, held, PHASE_IN_S), coming)
-    if isinstance(first, str):
-        return first
-    lead, stretch = first
+    if in_grid.firm and abs(speed - 1) <= TEMPO_MAX:
+        held = int((in_grid.period / speed + HELD_BEATS * period) * RATE)
+        taken = lead_in(into, start, (speed, held, PHASE_IN_S), coming)
+        if not isinstance(taken, str):
+            return landed(out, into, end, start, starts, found, (beat, speed), taken)
+    first = first_beat(into, start, *coming)
+    return landed(
+        out, into, end, start, starts, found, (beat, 1.0), (first or 0.0, None)
+    )
+
+
+def landed(
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    sides: Measured,
+    beats: tuple[float, float],
+    taken: tuple[float, Stretched | None],
+) -> Draft:
+    (out_at, out_grid), (_, in_grid) = sides
+    (beat, speed), (lead, stretch), period = beats, taken, out_grid.period
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
     heard = excerpt(out, after - USUAL_BEATS * period, after)
     found = last_hit(heard, after, period, end.drop) if lead <= CUT_LEAD_MAX_S else None
@@ -167,10 +184,17 @@ def on_beat(
 
 
 def on_fade(
-    out: Kept, into: Kept, end: Ending, start: float, starts: NDArray[np.float64]
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    in_levels: BlockLevels,
 ) -> Draft | str:
     found = measured(out, into, end.low, start)
-    return found if isinstance(found, str) else dj(out, into, end, start, starts, found)
+    if isinstance(found, str):
+        return found
+    return dj(out, into, end, start, starts, found, in_levels)
 
 
 def dj(
@@ -180,6 +204,7 @@ def dj(
     start: float,
     starts: NDArray[np.float64],
     found: Measured,
+    in_levels: BlockLevels,
 ) -> Draft | str:
     (out_at, out_grid), (in_at, in_grid) = found
     if not in_grid.firm:
@@ -189,9 +214,7 @@ def dj(
     if abs(speed - 1) > TEMPO_MAX:
         return "far_tempos"
     near = in_at + in_grid.phase
-    beats, begins, _ = dj_entry(
-        levels(into), start, period, in_grid.period, speed, near
-    )
+    beats, begins, _ = dj_entry(in_levels, start, period, in_grid.period, speed, near)
     begins = second(into, block_at(into, begins))
     turn = end.drop - beats * period
     if block_at(out, turn - PHASE_BEFORE_S) < 0:

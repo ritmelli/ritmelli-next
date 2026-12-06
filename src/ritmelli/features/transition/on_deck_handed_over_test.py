@@ -1,6 +1,6 @@
 from ritmelli.audio.effects import AdoptDeck, ArmTransition, DeckHandedOver
 from ritmelli.features.autoplay.state import SimilarAsked
-from ritmelli.features.library.state import DeckHeard, LibraryState, Record
+from ritmelli.features.library.state import DeckHeard, LibraryState, Record, Tempo
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
@@ -15,6 +15,7 @@ THREE = Entry("q3", "mock:three", "Three")
 SIMILAR = Entry("q4", "youtube:ccccccccccc", "Four", similar=True)
 HANDED = DeckHandedOver(ArmTransition("q2"), 9, 0.5, 235.0)
 ADOPTED = AdoptDeck(lane="deck.load")
+TEMPO = Tempo(127.46, None)
 
 
 def _armed(entry: Entry) -> TransitionState:
@@ -54,11 +55,11 @@ def test_a_new_first_entry_stays_and_the_armed_one_leaves_the_queue() -> None:
 
 
 def test_an_entry_taken_off_the_queue_comes_on_air_from_the_arm() -> None:
-    full = Entry("q2", "mock:two", "Two", 200.0, "Channel", "mock:cover")
+    full = Entry("q2", "mock:two", "Two", 200.0, "Channel", "mock:cover", tempo=TEMPO)
     due = TransitionState(stage="due", armed=Armed(full, PLAN))
     state = State().put(PlaybackState(ONE, "playing")).put(due)
     done = deck_handed_over(state, HANDED).state
-    two = Track("mock:two", "Two", 200.0, "Channel", "mock:cover")
+    two = Track("mock:two", "Two", 200.0, "Channel", "mock:cover", TEMPO)
     assert done[PlaybackState] == PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
     assert done[TransitionState] == _overlap(full)
 
