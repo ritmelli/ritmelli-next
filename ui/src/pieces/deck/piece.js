@@ -35,7 +35,7 @@ const MARKUP = `<p class="status"></p>
 <button class="repeat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12V9.8A3.3 3.3 0 0 1 7.3 6.5H19.5"/><path d="M17 4l2.5 2.5L17 9"/><path d="M20 12v2.2a3.3 3.3 0 0 1-3.3 3.3H4.5"/><path d="M7 20l-2.5-2.5L7 15"/></svg></button>
 </div>
 <span class="side" aria-hidden="true"></span>
-<p class="error" role="alert" hidden></p>`;
+<p class="error" role="alert" hidden><span class="lamp" aria-hidden="true"></span><span></span></p>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
@@ -68,6 +68,7 @@ export function mount(root, { send, mirror, t }) {
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [heading, line, elapsed, error] = ["title", "marquee", "elapsed", "error"].map(part);
+  const errorText = /** @type {HTMLElement} */ (error.lastElementChild);
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const toggler = part("toggle");
   const next = /** @type {HTMLButtonElement} */ (part("next"));
@@ -161,7 +162,7 @@ export function mount(root, { send, mirror, t }) {
     save.hidden = !showsSave(mirror.state, video, Boolean(videoOf(ref)));
     if (!save.hidden) paintSave(save, mirror.state, t);
     const text = deck?.error ? said(deck.error) : "";
-    if (error.textContent !== text) error.textContent = text;
+    if (errorText.textContent !== text) errorText.textContent = text;
     error.hidden = !text;
     tick();
   }
