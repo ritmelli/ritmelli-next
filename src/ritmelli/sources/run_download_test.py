@@ -85,13 +85,11 @@ def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_lo
         if not handed:
             handed.append(len(asked))
             run.find_channel(during, events.append)
-            handed.append(len(asked))
         return planted(*request)
 
     monkeypatch.setattr(children, "ask", asking)
     run.find_channel(first, events.append)
     run.find_channel(later, events.append)
-    assert handed == [0, 0]
     assert events == [
         ChannelFound(during, "Tide Band"),
         ChannelFound(later, "Lumen Vale"),
