@@ -2,6 +2,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.playback.ops.record_track import record_track
 from ritmelli.features.playback.ops.resumed import resumed
@@ -102,8 +103,9 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     )
     counted, entry = numbered(state, entry)
     placed, at = place(counted, entry, False)
+    ordered = order_by_tempo(placed)
     said = Requested("queued", track.title, at + 1)
-    return Outcome(placed, events=next_changed(state, placed), result=said)
+    return Outcome(ordered, events=next_changed(state, ordered), result=said)
 
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:

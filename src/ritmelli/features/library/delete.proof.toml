@@ -5,6 +5,7 @@ shelf = [
 
 [seed.queue]
 items = [{qid = "q1", ref = "shelf:r1", title = "One"}, {qid = "q2", ref = "mock:two", title = "Two"}]
+shuffle = true
 built_order = ["q1", "q2"]
 history = [{ref = "shelf:r1", title = "One"}]
 

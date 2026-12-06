@@ -2,11 +2,12 @@ from dataclasses import replace
 
 import pytest
 
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
-from ritmelli.features.transition.state import TransitionState
+from ritmelli.features.transition.state import NextChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.storage.effects import DeleteAudio, FindAudio, SaveShelf
@@ -65,4 +66,23 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
     find = FindAudio("r2", lane="library.analyze")
     assert track_analyzed(start, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
         start.put(done), effects=(DeleteAudio("r1", in_use=False), find)
+    )
+
+
+def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
+    fast = Entry("q1", "youtube:fast0000001", "Fast", 200.0, similar=True)
+    near = Entry("q2", "youtube:near0000001", "Near", 200.0, similar=True)
+    tempos = (VideoTempo(near.ref, Tempo(121.0, 121.0)),)
+    analyzing = LibraryState(shelf=(ONE, TWO), analyzing="r2")
+    start = ON_AIR.put(analyzing).put(AutoplayState(analyzed=tempos))
+    start = start.put(QueueState(items=(fast, near)))
+    measured = (ONE, replace(TWO, tempo=Tempo(118.0, 120.0)))
+    done = LibraryState(shelf=measured, analyzed=("r2",))
+    deck = PlaybackState(Track("shelf:r2", "Two", tempo=measured[1].tempo), "playing")
+    items = (replace(near, tempo=tempos[0].tempo), fast)
+    asked = AnalyzeTrack("r2", "memory:shelf:r2", lane="library.analyze")
+    assert track_analyzed(start, TrackAnalyzed(asked, None, 118.0, 120.0)) == Outcome(
+        start.put(done).put(QueueState(items=items)).put(deck),
+        effects=(SaveShelf(measured),),
+        events=(NextChanged(),),
     )

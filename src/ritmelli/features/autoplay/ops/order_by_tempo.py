@@ -55,7 +55,9 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
 def order_by_tempo(state: State, /) -> State:
     queue, track = state[QueueState], state[PlaybackState].track
     items, start = queue.items, len(queue.items)
-    while start and _free(items[start - 1], state[TransitionState].qid):
+    first = items[0].qid if items else None
+    held = first if first == state[TransitionState].qid else None
+    while start and _free(items[start - 1], held):
         start -= 1
     deck = [track] if track is not None else []
     chosen = _climb(state, list(items[start:]), [*reversed(items[:start]), *deck])
