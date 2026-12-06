@@ -14,6 +14,13 @@ function written(tag, text) {
   return Object.assign(document.createElement(tag), { textContent: text });
 }
 
+/** @param {string} text */
+function paragraph(text) {
+  const element = document.createElement("p");
+  element.append(...bolded(text));
+  return element;
+}
+
 /**
  * @param {HTMLElement} root
  * @param {Tools} tools
@@ -29,14 +36,12 @@ export function mount(root, { send, mirror, t }) {
    */
   const step = (name, ...more) => {
     const item = document.createElement("li");
-    item.append(written("h3", t(`welcome.${name}.title`)), written("p", t(`welcome.${name}.text`)), ...more);
+    item.append(written("h3", t(`welcome.${name}.title`)), paragraph(t(`welcome.${name}.text`)), ...more);
     return item;
   };
-  const hint = document.createElement("p");
-  hint.append(...bolded(t("devices.discord_hint")));
   steps.append(
     step("devices", found),
-    step("game", hint, written("p", t("welcome.game.push_to_talk"))),
+    step("game", paragraph(t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
     step("first"),
     step("phone"),
   );
