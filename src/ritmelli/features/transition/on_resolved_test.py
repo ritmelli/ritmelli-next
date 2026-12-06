@@ -14,6 +14,10 @@ FOUND = Resolved(Resolve("youtube:abcdefghijk", lane="transition.next"), "memory
 FINDING = TransitionState(stage="finding", qid="q2")
 PLANNING = TransitionState(stage="planning", qid="q2")
 QUEUE = QueueState(items=(Entry("q2", "youtube:abcdefghijk", "Two"),))
+LINK = "youtube:https://soundcloud.com/artist/track"
+SAVED = Record(
+    "1234567890", "Three", 200.0, "1234567890", None, None, "2026-01-01", lufs=-6.0
+)
 
 
 def prepared(stream: str, lufs: float | None) -> PrepareTransition:
@@ -34,6 +38,17 @@ def test_the_stream_found_prepares_the_next_track_with_its_loudness(
     state = State().put(library).put(QUEUE).put(FINDING)
     assert resolved(state, FOUND) == Outcome(
         state.put(PLANNING), effects=(prepared("memory:two", lufs),)
+    )
+
+
+def test_a_next_link_of_another_site_prepares_with_the_loudness_of_its_record() -> None:
+    queue = QueueState(items=(Entry("q2", LINK, "Three"),))
+    state = State().put(LibraryState(shelf=(SAVED,))).put(queue).put(FINDING)
+    found = Resolved(
+        Resolve(LINK, lane="transition.next"), "memory:three", "1234567890"
+    )
+    assert resolved(state, found) == Outcome(
+        state.put(PLANNING), effects=(prepared("memory:three", -6.0),)
     )
 
 

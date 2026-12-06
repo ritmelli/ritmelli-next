@@ -18,12 +18,14 @@ class SetMusicGain(Effect):
 class LoadDeck(Effect):
     """The deck opens the stream and plays it from second `start`, repeat on or off.
     `lufs` is the loudness already measured for the track, or None. Each load brings
-    its own."""
+    its own. `tag` belongs to whoever asks, the ref the loudness of the track is kept
+    under: it comes back in `of`, and the sound does not read it."""
 
     stream: str
     start: float
     repeat: bool
     lufs: float | None
+    tag: str | None = None
 
 
 @dataclass(frozen=True)

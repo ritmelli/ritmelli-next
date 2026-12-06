@@ -1,5 +1,6 @@
 from ritmelli.audio.effects import LoadDeck
 from ritmelli.features.library.ops.lufs_of import lufs_of
+from ritmelli.features.library.ops.ref_by_id import ref_by_id
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Outcome, State
@@ -8,8 +9,10 @@ from ritmelli.storage.effects import AudioFound
 
 
 def play_stream(state: State, found: Resolved | AudioFound, /) -> Outcome[NowPlaying]:
-    deck = state[PlaybackState]
+    deck, video = state[PlaybackState], ref_by_id(found)
     start = 0.0 if deck.anchor is None else deck.anchor.seconds
-    lufs = None if deck.track is None else lufs_of(state, deck.track.ref)
-    load_deck = LoadDeck(found.stream, start, deck.repeat, lufs, lane="deck.load")
+    lufs = None if deck.track is None else lufs_of(state, video or deck.track.ref)
+    load_deck = LoadDeck(
+        found.stream, start, deck.repeat, lufs, video, lane="deck.load"
+    )
     return Outcome(state, reply_on=load_deck)

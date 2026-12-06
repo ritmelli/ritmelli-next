@@ -3,19 +3,22 @@ from dataclasses import replace
 from ritmelli.audio.effects import LoadDeck, PrepareTransition
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.ops.lufs_of import lufs_of
+from ritmelli.features.library.ops.ref_by_id import ref_by_id
 from ritmelli.features.library.state import LibraryState
 from ritmelli.features.queue.state import QueueState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.analysis.effects import StopAnalysis
+from ritmelli.sources.effects import Resolved
+from ritmelli.storage.effects import AudioFound
 
 
-def prepare(state: State, ref: str, stream: str, /) -> Outcome[Result]:
+def prepare(state: State, ref: str, found: Resolved | AudioFound, /) -> Outcome[Result]:
     transition = state[TransitionState]
     first = next((entry.ref for entry in state[QueueState].items), None)
     if transition.stage != "finding" or first != ref:
         return Outcome(state)
-    load = LoadDeck(stream, 0.0, False, lufs_of(state, ref))
+    load = LoadDeck(found.stream, 0.0, False, lufs_of(state, ref_by_id(found) or ref))
     planning = replace(transition, stage="planning")
     preparing = PrepareTransition(load, lane="transition.plan")
     busy = (

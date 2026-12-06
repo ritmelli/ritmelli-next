@@ -15,6 +15,10 @@ ONE = Record(
 KEPT = (VideoLoudness("youtube:zyxwvutsrqp", -7.1),)
 FILE = AudioFound(FindAudio("r1"), "library/one.webm")
 STREAM = Resolved(Resolve("youtube:zyxwvutsrqp", lane="deck.load"), "https://e.com/2")
+LINK = "youtube:https://soundcloud.com/artist/track"
+SAVED = Record(
+    "1234567890", "Three", None, "1234567890", None, None, "2000-01-01", lufs=-6.0
+)
 
 
 def test_play_stream_loads_from_the_anchor_with_repeat_in_the_deck_lane() -> None:
@@ -46,4 +50,13 @@ def test_the_deck_loads_with_the_loudness_of_its_record_or_of_its_video(
     library = LibraryState(shelf=(ONE,), loudness=KEPT)
     state = State().put(library).put(PlaybackState(track, "loading"))
     load_deck = LoadDeck(found.stream, 0.0, False, lufs, lane="deck.load")
+    assert play_stream(state, found) == Outcome(state, reply_on=load_deck)
+
+
+def test_a_link_of_another_site_loads_with_the_loudness_of_its_record() -> None:
+    deck = PlaybackState(Track(LINK, "Three"), "loading")
+    state = State().put(LibraryState(shelf=(ONE, SAVED))).put(deck)
+    found = Resolved(Resolve(LINK, lane="deck.load"), "https://e.com/3", "1234567890")
+    tag = "youtube:1234567890"
+    load_deck = LoadDeck(found.stream, 0.0, False, -6.0, tag, lane="deck.load")
     assert play_stream(state, found) == Outcome(state, reply_on=load_deck)

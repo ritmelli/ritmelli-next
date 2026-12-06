@@ -18,6 +18,7 @@ class Resolve(Effect):
 class Resolved(Event):
     of: Resolve
     stream: str
+    id: str | None = None
 
 
 @dataclass(frozen=True)
