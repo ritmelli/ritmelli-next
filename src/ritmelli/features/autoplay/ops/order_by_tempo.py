@@ -11,7 +11,7 @@ from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.sources.effects import FindAlbumTrack
@@ -106,4 +106,7 @@ def order_with_next_hour(state: State, /) -> Outcome[Result]:
         for each in autoplay.found
         if each.kind != "song" and each.hit.ref in (came | ahead) - known - failed
     )
-    return Outcome(ordered, effects=asked, events=next_changed(state, ordered))
+    ended = state[PlaybackState].status == "ended"
+    told = (SimilarOrderedAfterEnd(),) if ended else ()
+    events = (*next_changed(state, ordered), *told)
+    return Outcome(ordered, effects=asked, events=events)
