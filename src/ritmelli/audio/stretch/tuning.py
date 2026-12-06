@@ -18,7 +18,7 @@ RAMP_RATE = Constant(
 RAMP_MIN_S = Constant(
     8.0,
     "s",
-    why="A ramp takes at least this long; the return ramp less the few ms it moves to end on a block start.",
+    why="A ramp takes at least this long, also once the return ramp is fitted to end on a block of the next track.",
 )
 WARM_S = Constant(
     0.06,
