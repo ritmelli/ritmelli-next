@@ -33,5 +33,5 @@ def deck_handed_over(state: State, event: DeckHandedOver, /) -> Outcome[Result]:
     return replace(
         played,
         state=played.state.put(overlap),
-        events=(*played.events, SimilarAsked(new_track=True)),
+        events=(*played.events, SimilarAsked(new_track=True, video=event.of.tag)),
     )

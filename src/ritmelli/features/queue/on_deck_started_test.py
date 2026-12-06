@@ -37,3 +37,11 @@ def test_a_record_paused_while_it_loaded_is_paused_once_it_starts() -> None:
         events=(CHANGED, ASKED),
         result=NOW,
     )
+
+
+def test_a_started_link_tells_the_autoplay_the_video_its_site_gives() -> None:
+    video = "youtube:1234567890"
+    load = LoadDeck("https://a.example/s", 0.0, False, None, video, lane="deck.load")
+    loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
+    started = deck_started(State().put(loading), DeckStarted(load, 7, 0.0))
+    assert started.events[-1] == SimilarAsked(new_track=True, video=video)

@@ -1,0 +1,56 @@
+import pytest
+
+from ritmelli.features.autoplay.on_similar_asked import similar_asked
+from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, VideoTempo
+from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
+from ritmelli.kernel import Outcome, State
+from ritmelli.ports.clock.effects import Wait
+
+LINK = "youtube:https://soundcloud.com/artist/track"
+SITE = "youtube:1234567890"
+TEMPO = Tempo(124.0, 126.0)
+SAVED = Record("1234567890", "Track", 240.0, "1234567890", None, None, "", tempo=TEMPO)
+SLOW = Entry("q1", "youtube:slowslow001", "Slow", 200.0, similar=True)
+NEAR = Entry("q2", "youtube:nearnear001", "Near", 200.0, similar=True)
+MEASURED = (
+    VideoTempo(SLOW.ref, Tempo(100.0, 100.0)),
+    VideoTempo(NEAR.ref, Tempo(125.0, 125.0)),
+)
+DECK = State().put(PlaybackState(Track(LINK, "Link", 240.0), "playing"))
+STARTED = SimilarAsked(new_track=True, video=SITE)
+
+
+@pytest.mark.parametrize(
+    ("on", "library", "analyzed"),
+    [
+        (False, LibraryState(shelf=(SAVED,)), MEASURED),
+        (True, LibraryState(), (*MEASURED, VideoTempo(SITE, TEMPO))),
+    ],
+)
+def test_a_link_takes_the_tempo_of_its_video_once_it_starts_and_the_queue_follows(
+    on: bool, library: LibraryState, analyzed: tuple[VideoTempo, ...]
+) -> None:
+    start = DECK.put(library).put(QueueState(items=(SLOW, NEAR)))
+    taken = (*analyzed, VideoTempo(LINK, TEMPO))
+    after = AutoplayState(on=on, analyzed=taken, counted=LINK)
+    ordered = start.put(QueueState(items=(NEAR, SLOW))).put(after)
+    asked = similar_asked(start.put(AutoplayState(on=on, analyzed=analyzed)), STARTED)
+    wait = Wait(31.0, lane="autoplay.settle")
+    assert asked == Outcome(ordered, effects=(wait,), events=(NextChanged(),))
+
+
+@pytest.mark.parametrize(
+    ("library", "analyzed"),
+    [
+        (LibraryState(), MEASURED),
+        (LibraryState(shelf=(SAVED,)), (VideoTempo(LINK, Tempo(90.0, 90.0)),)),
+    ],
+)
+def test_a_link_with_its_own_tempo_or_a_video_with_none_keeps_the_tempos(
+    library: LibraryState, analyzed: tuple[VideoTempo, ...]
+) -> None:
+    start = DECK.put(library).put(AutoplayState(analyzed=analyzed))
+    assert similar_asked(start, STARTED).state[AutoplayState].analyzed == analyzed
