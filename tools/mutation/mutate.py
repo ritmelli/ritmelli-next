@@ -15,6 +15,7 @@ from typing import cast
 
 CASES = "tools/lint/ruff/*"
 BUILT = "filter/apo/saida/*.dll"
+CONFORMANCE = "src/ritmelli/features"
 PAIRS = (
     (ast.Lt, ast.LtE),
     (ast.Gt, ast.GtE),
@@ -222,12 +223,20 @@ def shown(line: str) -> str:
     return line
 
 
+def catalog_covers(root: Path, path: str) -> bool:
+    with open(root / "kinds.toml", "rb") as file:
+        kinds = {kind["name"]: kind for kind in tomllib.load(file)["kind"]}
+    return any(fnmatchcase(path, each) for each in kinds["catalog"]["paths"])
+
+
 def survivors(
     root: Path, path: str, lines: set[int], equivalent: set[tuple[str, str, str]]
 ) -> list[str]:
     file = root / path
     source = file.read_bytes()
     folders = [root / folder for folder in Path(path).parents]
+    if catalog_covers(root, path):
+        folders.append(root / CONFORMANCE)
     names = collected(root)
     tests = [
         test
@@ -236,11 +245,7 @@ def survivors(
     ]
     if (output := failure(root, tests)) is not None:
         sys.stderr.buffer.write(output)
-        return [
-            shown(
-                f"{path}: the tests of its folder and those above fail with no change"
-            )
-        ]
+        return [shown(f"{path}: the tests the check runs for it fail with no change")]
     found: list[str] = []
     for function, parent, field, node in sites(ast.parse(source), "<module>"):
         made = [

@@ -3,6 +3,7 @@ import pytest
 from ritmelli.features.autoplay.on_resolved import resolved
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack
@@ -11,27 +12,40 @@ from ritmelli.sources.effects import Resolve, Resolved
 
 VIDEO = "youtube:deck0000001"
 LANE = "autoplay.tempo"
+STREAM = "https://a.example/s"
 DECK = State().put(PlaybackState(Track(VIDEO, "Deck", 240.0), "playing"))
+FIRST = Entry("q1", "youtube:first000001", "First", 200.0)
+LATER = Entry("q2", "youtube:later000001", "Later", 210.0)
+IDLE = AutoplayState(settled=True)
+ASKED = AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
 
 
-def test_the_stream_of_the_video_is_analyzed_with_its_duration() -> None:
-    start = DECK.put(AutoplayState(analyzing=VIDEO))
-    found = Resolved(Resolve(VIDEO, lane=LANE), "https://a.example/s")
-    analyze = AnalyzeTrack(VIDEO, "https://a.example/s", 240.0, lane=LANE)
+@pytest.mark.parametrize(
+    ("items", "duration"), [((), 200.0), ((FIRST, LATER), 200.0), ((), None)]
+)
+def test_the_stream_is_analyzed_with_the_duration_kept_when_it_was_asked(
+    items: tuple[Entry, ...], duration: float | None
+) -> None:
+    measuring = AutoplayState(analyzing=FIRST.ref, analyzing_duration=duration)
+    start = DECK.put(QueueState(items=items)).put(measuring)
+    found = Resolved(Resolve(FIRST.ref, lane=LANE), STREAM)
+    analyze = AnalyzeTrack(FIRST.ref, STREAM, duration, lane=LANE)
     assert resolved(start, found) == Outcome(start, effects=(analyze,))
 
 
 @pytest.mark.parametrize(
-    ("video", "transition", "asked", "effect"),
+    ("transition", "measuring", "after", "effect"),
     [
-        (VIDEO, TransitionState(stage="planning"), None, Wait(1.0, lane=LANE)),
-        ("youtube:gone0000001", TransitionState(), VIDEO, Resolve(VIDEO, lane=LANE)),
+        (TransitionState(stage="planning"), ASKED, IDLE, Wait(1.0, lane=LANE)),
+        (TransitionState(), IDLE, ASKED, Resolve(VIDEO, lane=LANE)),
     ],
 )
-def test_no_analysis_while_planning_or_for_a_video_that_left_the_deck_and_queue(
-    video: str, transition: TransitionState, asked: str | None, effect: Wait | Resolve
+def test_no_analysis_while_planning_or_for_a_stream_no_longer_in_flight(
+    transition: TransitionState,
+    measuring: AutoplayState,
+    after: AutoplayState,
+    effect: Wait | Resolve,
 ) -> None:
-    start = DECK.put(AutoplayState(analyzing=video)).put(transition)
-    found = Resolved(Resolve(video, lane=LANE), "https://a.example/s")
-    after = start.put(AutoplayState(analyzing=asked))
-    assert resolved(start, found) == Outcome(after, effects=(effect,))
+    start = DECK.put(measuring).put(transition)
+    found = Resolved(Resolve(VIDEO, lane=LANE), STREAM)
+    assert resolved(start, found) == Outcome(start.put(after), effects=(effect,))

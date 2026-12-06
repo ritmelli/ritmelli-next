@@ -1,11 +1,14 @@
 /**
  * The turntable of the desk in pixel art, over the deck piece or the next deck piece, as v0.7.0 drew it.
  *
- * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
+ * The case of wood around the cream plate, with two screws and the round knob of the corner; on the two-deck desk, the
+ * plaque with the letter of the side of the deck in place of the upper screw, as v0.7.0 drew it. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
  * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
- * the screen of the title, the title and its tempo on the glass, the times, the bar and the keys. The texts are in a
- * 5x7 bitmap face, bold but for the tempo, and a letter the face lacks is read from VT323 on its grid.
+ * the screen of the title, the title, its channel and its tempo on the glass, the times, the bar and the keys. The texts
+ * are in a 5x7 bitmap face, bold but for the channel and the tempo, and a letter the face lacks is read from VT323 on
+ * its grid. On the glass, an empty deck shows the short form of its title and of its hint, and the save of the deck on
+ * air sits at the end of the channel line, as v0.7.0 did.
  * The label of the record is plain wine, or the cover of the track once its picture loads. The cover sits on a canvas
  * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
  * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
@@ -19,6 +22,7 @@
  */
 
 import { needle } from "../../pieces/deck/tonearm.js";
+import { t } from "../../texts.js";
 import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
 
 /** @import { Shown } from "../../pieces/deck/tonearm.js" */
@@ -31,8 +35,8 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
  *   Px: number, Py: number, L: number, Rb: number, Dy: number}} Turntable
  */
 /**
- * @typedef {{status: HTMLElement, title: HTMLElement, tempo: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
- *   keys: HTMLButtonElement[]}} Parts
+ * @typedef {{status: HTMLElement, title: HTMLElement, channel: HTMLElement, tempo: HTMLElement, times: HTMLElement[],
+ *   bar: HTMLInputElement, keys: HTMLButtonElement[]}} Parts
  */
 /** @typedef {{src: string, image: HTMLImageElement | null, readable: boolean}} Cover */
 /**
@@ -43,8 +47,31 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
 const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
 const GLASS = rgb(22, 17, 14);
 const TEMPO_TONES = [rgb(176, 154, 124), rgb(243, 167, 60), rgb(127, 227, 245)];
-const TEMPO_DOWN = 11;
+const TEMPO_DOWN = 21;
 const TEMPO_GAP = 3;
+const CHANNEL_TONE = rgb(176, 160, 138);
+const CHANNEL_DOWN = 10;
+const GLASS_LINES = 28;
+const ELLIPSIS = "...";
+const SAVE_SIZE = 9;
+const SAVE_GAP = 3;
+const SAVE_RING = [
+  "...###...", ".##...##.", ".#.....#.", "#.......#", "#.......#", "#.......#", ".#.....#.", ".##...##.", "...###...",
+];
+const SAVE_PLUS = [[4, 2], [4, 3], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [4, 5], [4, 6]];
+const SAVE_CHECK = [[2, 4], [3, 5], [4, 6], [5, 5], [6, 4], [7, 3]];
+const SAVE_ROUND = SAVE_RING.flatMap((row, y) => [...row].flatMap((bit, x) => (bit === "#" ? [[x, y]] : [])))
+  .sort((a, b) => fromNoon(a) - fromNoon(b));
+const SAVE_INSIDE = SAVE_RING.flatMap((row, y) => {
+  const [first, last] = [row.indexOf("#"), row.lastIndexOf("#")];
+  return [...row].flatMap((_, x) => (x > first && x < last ? [[x, y]] : []));
+}).filter(([, y]) => y > 0 && y < 8);
+const SHORT = new Map([
+  [t("deck.no_record"), t("deck.screen.no_record")],
+  [t("deck.hint"), t("deck.screen.hint")],
+  [t("deck.hint_empty"), t("deck.screen.hint_empty")],
+  [t("next_deck.hint"), t("next_deck.screen.hint")],
+]);
 const LABEL = rgb(94, 28, 37);
 const CASE = 9;
 const CASE_CORNER = 4;
@@ -228,6 +255,12 @@ const ICONS = {
   shuffle: ["........#..", ".........#.", "###...#####", "...#.#...#.", "....#......", "...#.#...#.", "###...#####", ".........#.", "........#.."],
   repeat: [".......#...", ".########..", "#......#...", "#.........#", "...#......#", "..########.", "...#......."],
 };
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const PLAQUE_FACE = {
+  A: ["....###....", "...#####...", "..###.###..", "..###.###..", ".###...###.", ".###...###.", ".#########.", ".#########.", "###.....###", "###.....###", "###.....###"],
+  B: ["########.", "#########", "###...###", "###...###", "########.", "########.", "###...###", "###...###", "###...###", "#########", "########."],
+};
+const PLAQUE_TONES = [rgb(250, 222, 180), rgb(255, 240, 214), rgb(222, 182, 132), rgb(236, 200, 152)];
 
 /** @type {Map<string, Glyph>} */
 const glyphs = new Map();
@@ -578,6 +611,30 @@ function screw(brush, x, y) {
 }
 
 /**
+ * The plaque of the side, as v0.7.0 drew it at the corner of the plate: peach, 23 by 19 cells, with its corners in steps
+ * of 2 and its shadow, a line inside its edge, and the letter in the middle. Where the platter of a lid that fills a
+ * narrow deck comes within a cell of its shadow, it sits 4 cells to the left and 3 up, a cell from the case, so a cell
+ * of the plate or more stays between it and the platter, as the stage of v0.7.0 kept them apart.
+ * @param {Brush} brush
+ * @param {string} letter A or B
+ * @param {Turntable} g
+ * @param {number} zoom
+ */
+function plaque(brush, letter, g, zoom) {
+  const near = Math.hypot(g.cx * zoom - CASE - 28, g.cy * zoom - CASE - 24) < (g.Rp + 1) * zoom + 1;
+  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 1 : 5), y0 = CASE + (near ? 1 : 4);
+  const x1 = x0 + 23, y1 = y0 + 19;
+  boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
+  box(brush, x0, y0, x1, y1, face, light, shade, 2);
+  fill(brush, x0 + 3, y0 + 2, x1 - 3, y0 + 3, line);
+  fill(brush, x0 + 3, y1 - 3, x1 - 3, y1 - 2, line);
+  fill(brush, x0 + 2, y0 + 3, x0 + 3, y1 - 3, line);
+  fill(brush, x1 - 3, y0 + 3, x1 - 2, y1 - 3, line);
+  const rows = PLAQUE_FACE[letter];
+  stamp(brush, rows, x0 + Math.floor((24 - rows[0].length) / 2), y0 + 4, INK);
+}
+
+/**
  * The platter: the dark side under it, the short shadow, the outline, the rim lit on its top and left arc; with a
  * record, the vinyl with its grooves, the light in two wedges and the label; with none, the bare mat. Then the
  * spindle, the strobe marks, the base of the pivot and the rest.
@@ -724,22 +781,24 @@ function zoomed(brush, zoom, draw) {
 
 /**
  * What does not move: the shadow of the case, the case and the plate, the screws and the knob of the corners when the
- * lid and the keys leave them room, and the platter when the lid has room for it. Under the canvas of the cover, the
- * cells of the plain label stay clear.
+ * lid and the keys leave them room, on the two-deck desk the plaque of the side in place of the upper screw, and the
+ * platter when the lid has room for it. Under the canvas of the cover, the cells of the plain label stay clear.
  * @param {number} W
  * @param {number} H
  * @param {Turntable | null} g
  * @param {number} zoom
  * @param {boolean} corners
  * @param {Box | null} hole the canvas of the cover, in cells of the turntable
+ * @param {string} letter the letter of the side on the two-deck desk, A or B, else none
  */
-function still(W, H, g, zoom, corners, hole) {
+function still(W, H, g, zoom, corners, hole, letter) {
   const brush = { cells: new Uint32Array(W * H), width: W, height: H };
   const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
   woodCase(brush, cw, ch);
   const x1 = cw - CASE, y1 = ch - CASE;
-  if (g) screw(brush, CASE + 4, CASE + 4);
+  if (g && letter) plaque(brush, letter, g, zoom);
+  else if (g) screw(brush, CASE + 4, CASE + 4);
   if (corners) {
     screw(brush, x1 - 11, y1 - 12);
     disc(brush, CASE + 13, y1 - 13, 4.5, (dx, dy, r) =>
@@ -926,17 +985,73 @@ function tempoLine(brush, texts, baseline, clip) {
 }
 
 /**
- * The screen of the title: the frame of 4 cells, the dark glass, and in it the title and, 11 cells under it, its
- * tempo, the two lines in the middle of the glass. A title wider than the glass scrolls, still 2 s at the start of
- * each turn and then 12 cells a second, its ends fading into the glass; with reduced motion it stays still.
+ * The channel on the line under the title, as on the glass of v0.7.0: in the regular face, in a faded cream, with the
+ * shadow of the letters, from the left of the glass. One wider than its room is cut with "...", at a space when the
+ * cut falls inside a word and a space lies in its second half.
+ * @param {Brush} brush
+ * @param {string} text
+ * @param {number} baseline
+ * @param {Box} clip the glass, less 3 cells on each side
+ * @param {number} room the cells the channel can take from the left of the clip
+ */
+function channelLine(brush, text, baseline, clip, room) {
+  let cut = text;
+  if (widthOf(cut, false, false) > room) {
+    while (widthOf(cut + ELLIPSIS, false, false) > room) cut = cut.slice(0, -1);
+    const space = cut.lastIndexOf(" ");
+    if (!/\s/.test(text[cut.length]) && space > cut.length / 2) cut = cut.slice(0, space);
+    cut = cut.trimEnd().replace(/[,.;:-]+$/, "") + ELLIPSIS;
+  }
+  write(brush, cut, false, clip.x0, baseline, CHANNEL_TONE, { shadow: OUTLINE, clip, bold: false });
+}
+
+/**
+ * The angle of a cell of the ring of the save from noon, clockwise.
+ * @param {number[]} cell
+ */
+function fromNoon([x, y]) {
+  return (Math.atan2(x + 0.5 - SAVE_SIZE / 2, SAVE_SIZE / 2 - y - 0.5) + 2 * Math.PI) % (2 * Math.PI);
+}
+
+/**
+ * The save of the deck on air at the end of the channel line, as v0.7.0 drew it on the glass: the ⊕ of the button in 9
+ * cells, with the shadow of the letters. While the record downloads, the ring lights in amber clockwise and the plus
+ * dims; once its download failed, the plus is red; once the record is on the shelf, an amber disc with a dark check.
+ * The button stays over it, see through, with the click.
+ * @param {Brush} brush
+ * @param {HTMLElement} save
+ * @param {number} x0
+ * @param {number} y0
+ */
+function saveOnGlass(brush, save, x0, y0) {
+  const saved = save.classList.contains("saved");
+  const downloading = save.classList.contains("downloading");
+  const lit = Math.round((SAVE_ROUND.length * parseFloat(save.style.getPropertyValue("--p"))) / 100);
+  const plus = downloading ? rgb(110, 98, 84) : save.classList.contains("retry") ? rgb(242, 115, 94) : rgb(251, 239, 217);
+  const ring = SAVE_ROUND.map(([x, y], i) => [x, y, saved ? AMBER[2] : i < lit ? AMBER[1] : CHANNEL_TONE]);
+  const face = saved
+    ? [...SAVE_INSIDE.map(([x, y]) => [x, y, AMBER[1]]), ...SAVE_CHECK.map(([x, y]) => [x, y, INK])]
+    : SAVE_PLUS.map(([x, y]) => [x, y, plus]);
+  const cells = [...ring, ...face];
+  for (const [x, y] of cells) dot(brush, x0 + x, y0 + y + 1, OUTLINE);
+  for (const [x, y, tone] of cells) dot(brush, x0 + x, y0 + y, tone);
+}
+
+/**
+ * The screen of the title: the frame of 4 cells, the dark glass, and in it three lines, as on v0.7.0: the title, 10
+ * cells under it its channel, with the save of the deck on air at its end, and 21 cells under it its tempo, the block
+ * of 28 cells in the middle of the glass. A title wider than the glass scrolls, still 2 s at the start of each turn and
+ * then 12 cells a second, its ends fading into the glass; with reduced motion it stays still.
  * @param {Brush} brush
  * @param {Box} screen
  * @param {string} title
  * @param {number} shift
+ * @param {string} channel
  * @param {string[]} tempo the word, the number and the speed
+ * @param {HTMLElement | null} save the save button, while it shows
  * @returns {boolean} whether the title scrolls
  */
-function titleScreen(brush, screen, title, shift, tempo) {
+function titleScreen(brush, screen, title, shift, channel, tempo, save) {
   const { x0, y0, x1, y1 } = screen;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, rgb(112, 58, 32), rgb(168, 100, 62), rgb(62, 30, 15), 2);
@@ -948,8 +1063,10 @@ function titleScreen(brush, screen, title, shift, tempo) {
   fill(brush, ix0, iy0, ix1, iy1, GLASS);
   fill(brush, ix0, iy0, ix1, iy0 + 1, rgb(10, 8, 6));
   fill(brush, ix0, iy0, ix0 + 1, iy1, rgb(14, 11, 9));
-  const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7 - TEMPO_DOWN) / 2)) + 7;
+  const baseline = iy0 + Math.floor((iy1 - iy0 - GLASS_LINES) / 2) + 7;
   const clip = { x0: ix0 + 3, y0: iy0, x1: ix1 - 3, y1: iy1 }, bright = rgb(251, 239, 217);
+  channelLine(brush, channel, baseline + CHANNEL_DOWN, clip, clip.x1 - clip.x0 - (save ? SAVE_SIZE + SAVE_GAP : 0));
+  if (save) saveOnGlass(brush, save, clip.x1 - SAVE_SIZE, baseline + 2);
   tempoLine(brush, tempo, baseline + TEMPO_DOWN, clip);
   const scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
   if (!scrolls) {
@@ -1238,10 +1355,11 @@ export function dress(root, shown) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
   const parts = {
-    status: part("status"), title: part("title"), tempo: part("tempo"), times: [part("elapsed"), part("length")],
-    bar: /** @type {HTMLInputElement} */ (part("bar")),
+    status: part("status"), title: part("title"), channel: part("channel > span"), tempo: part("tempo"),
+    times: [part("elapsed"), part("length")], bar: /** @type {HTMLInputElement} */ (part("bar")),
     keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
   };
+  const side = part("side");
   let shiftX = 0;
   let shiftY = 0;
   let cached = "";
@@ -1368,16 +1486,21 @@ export function dress(root, shown) {
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
-    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box)].join();
-    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box)];
+    const letter = side.checkVisibility() ? side.textContent ?? "" : "";
+    root.toggleAttribute("data-plaque", Boolean(g && letter));
+    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter)];
     brush.cells.set(base);
-    const title = parts.title.querySelector(".marquee > span")?.textContent ?? "";
+    const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
+    const title = SHORT.get(written) ?? written;
     if (title !== named) [named, since] = [title, performance.now()];
     const turn = widthOf(title + SEPARATOR, false);
-    const t = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
-    const shift = t < SCROLL_PAUSE_S ? 0 : Math.floor((t - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
+    const inTurn = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
+    const shift = inTurn < SCROLL_PAUSE_S ? 0 : Math.floor((inTurn - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
+    const channel = parts.channel.textContent?.trim() ?? "";
     const tempo = [...parts.tempo.children].map((each) => each.textContent ?? "");
-    const scrolls = titleScreen(brush, screen, title, shift, tempo);
+    const save = /** @type {HTMLElement | null} */ (root.querySelector(".save:not([hidden])"));
+    const scrolls = titleScreen(brush, screen, title, shift, SHORT.get(channel) ?? channel, tempo, save);
     stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);

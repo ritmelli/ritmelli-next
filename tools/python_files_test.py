@@ -38,6 +38,7 @@ DECK = (
 )
 PLANTED = {
     "pytest.ini": "[pytest]\npython_files = *_check.py\n",
+    "kinds.toml": '[[kind]]\nname = "catalog"\npaths = []\n',
     "src/a/same.py": "X = 1\n",
     "src/a/same_test.py": FAILING,
     "src/b/size.py": SIZE,

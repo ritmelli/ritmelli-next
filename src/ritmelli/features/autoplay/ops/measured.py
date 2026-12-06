@@ -14,5 +14,5 @@ def measured(state: State, video: str, tempo: Tempo | None, /) -> Outcome[Result
     asked = ask_tempo(state.put(replace(autoplay, analyzed=analyzed)))
     if tempo is not None:
         return asked
-    again = Wait(FAILED_AGAIN_AFTER, lane="autoplay.failed")
+    again = Wait(FAILED_AGAIN_AFTER, lane=f"autoplay.failed:{video}")
     return replace(asked, effects=(*asked.effects, again))

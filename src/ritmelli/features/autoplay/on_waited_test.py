@@ -10,34 +10,40 @@ from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.sources.effects import Hit, Resolve, Similar
 
 VIDEO = "youtube:deck0000001"
-DECK = PlaybackState(Track(VIDEO, "Deck", 240.0), "playing")
+DECK = PlaybackState(Track(VIDEO, "Deck", 240.0), "paused")
 SIMILAR = Entry("q1", "youtube:similar0001", "Similar", 180.0, similar=True)
 START = State().put(DECK).put(QueueState(items=(SIMILAR,))).put(AutoplayState())
-TICK = Waited(Wait(31.0, lane="autoplay.tempo"), "2026-01-01T00:00:00+00:00")
+TICK = Waited(Wait(31.0, lane="autoplay.settle"), "2026-01-01T00:00:00+00:00")
+RETRY = Waited(Wait(1.0, lane="autoplay.tempo"), "2026-01-01T00:00:00+00:00")
 LOOKUP = Waited(Wait(600.0), "2026-01-01T00:10:00+00:00")
 
 
-def test_the_wait_asks_for_the_stream_of_the_first_video_with_no_tempo() -> None:
-    asked = START.put(AutoplayState(analyzing=VIDEO))
+def test_the_wait_asks_for_the_stream_of_the_first_video_with_the_deck_paused() -> None:
+    measuring = AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
+    asked = START.put(measuring)
     resolve = Resolve(VIDEO, lane="autoplay.tempo")
     assert waited(START, TICK) == Outcome(asked, effects=(resolve,))
 
 
-@pytest.mark.parametrize(
-    "start",
-    [
-        START.put(AutoplayState(on=False)),
-        START.put(PlaybackState(DECK.track, "paused")),
-    ],
-)
-def test_nothing_is_asked_with_autoplay_off_or_the_deck_paused(start: State) -> None:
-    assert waited(start, TICK) == Outcome(start)
+def test_with_autoplay_off_the_wait_only_settles_the_track_on_the_deck() -> None:
+    off = START.put(AutoplayState(on=False))
+    assert waited(off, TICK) == Outcome(off.put(AutoplayState(on=False, settled=True)))
 
 
 def test_while_the_library_measures_it_looks_again() -> None:
     start = START.put(LibraryState(analyzing="r1"))
     again = Wait(1.0, lane="autoplay.tempo")
-    assert waited(start, TICK) == Outcome(start, effects=(again,))
+    after = start.put(AutoplayState(settled=True))
+    assert waited(start, TICK) == Outcome(after, effects=(again,))
+
+
+@pytest.mark.parametrize(("tick", "analyzing"), [(TICK, SIMILAR.ref), (RETRY, None)])
+def test_a_measure_in_flight_at_31_s_or_a_retry_before_them_asks_nothing(
+    tick: Waited, analyzing: str | None
+) -> None:
+    start = START.put(AutoplayState(analyzing=analyzing))
+    settled = AutoplayState(analyzing=analyzing, settled=tick is TICK)
+    assert waited(start, tick) == Outcome(start.put(settled))
 
 
 def test_a_failed_lookup_of_a_clip_its_other_lookup_answered_asks_nothing() -> None:

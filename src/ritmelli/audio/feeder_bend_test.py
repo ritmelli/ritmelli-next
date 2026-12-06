@@ -57,10 +57,11 @@ def test_a_bend_past_the_deck_plays_its_blocks_at_their_seconds_to_the_end(
     polls, deck = Polls(monkeypatch), Deck(2)
     with read_to_its_end(polls, deck) as feeder:
         bent = feeder.bend(1, 3, CURVE, SECONDS)
-        kept = plain(feeder.kept())
+        kept = feeder.kept()
         heard = [take(deck, polls) for _ in range(6)]
     blocks = [0, 1, 2, 20, 21, 22]
-    assert (bent, kept, deck.ended) == (True, (1, 0.0, 0, blocks, True, None), True)
+    assert kept is not None and (bent, kept.bent) == (True, (3, SECONDS))
+    assert (plain(kept), deck.ended) == ((1, 0.0, 0, blocks, True, None), True)
     assert [each[0] for each in heard] == blocks
     seconds = [each[1] for each in heard]
     assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.51, 0.61, 0.705])
