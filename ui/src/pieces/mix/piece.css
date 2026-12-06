@@ -23,7 +23,7 @@
 #mix input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--amber); }
 #mix input::-moz-range-thumb { width: 16px; height: 26px; border-radius: 4px; background: var(--aluminium-light); border: 1px solid #6f665a; }
 /* On the phone, the faders are 44 px tall on every engine, the touch target of v0.7.0, and the focus ring sits on the
-   box of each, as v0.7.0 did. On the desk, a fader is see-through under the drawing, and the sheet of the mixer draws
+   box of each, as v0.7.0 did. On the desk, a fader is see-through over the drawing, and the sheet of the mixer draws
    the ring around its knob. */
 #mix input:focus-visible { outline-offset: 0; }
 #mix:not(.desk *) input { height: 44px; }
