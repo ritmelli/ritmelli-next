@@ -97,7 +97,7 @@ def test_the_head_keeps_the_whole_ramp_and_ends_on_its_target_block(
     reads: list[tuple[int, float]] = []
 
     def read(x: NDArray[np.float32], at: NDArray[np.float64]) -> NDArray[np.float32]:
-        reads.append((len(x), float(at[-1])))
+        reads.append((len(x), at[-1]))
         return vinyl(x, at)
 
     monkeypatch.setattr(module, "vinyl", read)
