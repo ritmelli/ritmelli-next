@@ -112,8 +112,10 @@ export function mount(root, { send, mirror, t }) {
     return Number(bar.max) ? bar.valueAsNumber / Number(bar.max) : 0;
   }
 
-  function fill() {
+  function mark() {
     bar.style.setProperty("--f", share().toFixed(4));
+    const spoken = t("deck.time_of", { elapsed: clock(bar.valueAsNumber), length: clock(Number(bar.max)) });
+    if (bar.getAttribute("aria-valuetext") !== spoken) bar.setAttribute("aria-valuetext", spoken);
   }
 
   function tick() {
@@ -123,7 +125,7 @@ export function mount(root, { send, mirror, t }) {
     const text = clock(seconds);
     if (elapsed.textContent !== text) elapsed.textContent = text;
     if (bar.valueAsNumber !== seconds) bar.value = String(seconds);
-    fill();
+    mark();
   }
 
   function draw() {
@@ -203,7 +205,7 @@ export function mount(root, { send, mirror, t }) {
     dragging = grabbed;
     if (grabbed) {
       elapsed.textContent = clock(bar.valueAsNumber);
-      fill();
+      mark();
     } else tick();
   });
   bar.addEventListener("change", () => {
