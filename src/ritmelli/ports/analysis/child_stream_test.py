@@ -12,6 +12,7 @@ from ritmelli.audio.feeder_test import Tape
 from ritmelli.audio.messages import RATE
 from ritmelli.ports.analysis import child
 from ritmelli.ports.analysis.child_test import music, stereo
+from ritmelli.ports.analysis.tuning import ANALYZE_S
 
 STREAM = "https://example.com/videoplayback"
 
@@ -45,20 +46,58 @@ def reads(opened: list[Counted]) -> list[tuple[float, float, bool]]:
     ]
 
 
-def test_a_stream_of_240_s_is_read_25_s_from_its_start_and_47_s_from_195_s(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def asked(
+    monkeypatch: pytest.MonkeyPatch, request: object, said: float | None, seconds: float
+) -> tuple[list[Counted], list[tuple[Path, str, float]]]:
     opened: list[Counted] = []
-    audio = stereo(music(240.0, 120.0, 0.1), np.zeros(10 * RATE))
+    probed: list[tuple[Path, str, float]] = []
+    audio = stereo(music(seconds, 120.0, 0.1), np.zeros(10 * RATE))
 
     def fake_decoder(ffmpeg: Path) -> OpenDecoder:
         return seeking(audio, opened)
 
-    request = {"stream": STREAM, "ffmpeg": "ffmpeg.exe", "duration": 240}
+    def fake_duration(ffmpeg: Path, stream: str, limit: float) -> float | None:
+        probed.append((ffmpeg, stream, limit))
+        return said
+
     monkeypatch.setattr(child, "decoder", fake_decoder)
+    monkeypatch.setattr(child, "duration_of", fake_duration)
     monkeypatch.setattr(sys, "stdin", io.StringIO(f"{json.dumps(request)}\n"))
+    return opened, probed
+
+
+@pytest.mark.parametrize(
+    ("given", "probed"),
+    [
+        (240, []),
+        (None, [(Path("ffmpeg.exe"), STREAM, ANALYZE_S)]),
+        (0, [(Path("ffmpeg.exe"), STREAM, ANALYZE_S)]),
+    ],
+)
+def test_a_stream_of_240_s_is_read_25_s_from_its_start_and_47_s_from_195_s(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    given: float | None,
+    probed: list[tuple[Path, str, float]],
+) -> None:
+    request = {"stream": STREAM, "ffmpeg": "ffmpeg.exe", "duration": given}
+    opened, asked_ffmpeg = asked(monkeypatch, request, 240.0, 240.0)
     assert child.main([]) == 0
     assert reads(opened) == [(0.0, 25.0, True), (195.0, 47.0, True)]
+    assert asked_ffmpeg == probed
     answer = json.loads(capsys.readouterr().out)
     assert answer["lufs"] is None
     assert (answer["start"], answer["end"]) == pytest.approx((120.0, 120.0), abs=0.05)
+
+
+@pytest.mark.parametrize("said", [None, 0.0])
+def test_a_stream_with_no_duration_in_it_fails_and_opens_no_decoder(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    said: float | None,
+) -> None:
+    request = {"stream": STREAM, "ffmpeg": "ffmpeg.exe"}
+    opened, _ = asked(monkeypatch, request, said, 20.0)
+    assert child.main([]) == 0
+    error = "ValueError: ffmpeg did not open the stream or found no duration in it"
+    assert (capsys.readouterr().out, opened) == (f'{{"error": "{error}"}}\n', [])

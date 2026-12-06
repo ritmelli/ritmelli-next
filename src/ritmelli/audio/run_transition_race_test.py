@@ -112,10 +112,12 @@ def test_the_end_and_the_measure_of_b_before_the_adopt_come_out_with_it(
     if loaded:
         run.load_deck(C, posted.append)
     run.adopt_deck(adopt := AdoptDeck(), posted.append)
-    run.on_event(Measured(3, -12.0, False))
+    run.on_event(Measured(3, -12.0, True))
     adopted = [
         LoudnessMeasured(adopt, -11.0),
         GainAimed(adopt, gain_db(-11.0)),
         DeckEnded(adopt, 96000, 20.0),
+        LoudnessMeasured(adopt, -12.0),
+        GainAimed(adopt, gain_db(-12.0)),
     ]
     assert posted[2:] == ([] if loaded else adopted)

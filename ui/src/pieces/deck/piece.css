@@ -24,6 +24,20 @@
 :is(#deck, #next_deck) .tempo .speed:empty { display: none; }
 #deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #deck .marquee { display: inline-flex; gap: 3rem; }
+/* On the phone, where no sheet draws, the title and the channel sit on the dark glass of v0.7.0, the ::before of the deck
+   over their two rows. Both keep their rows, so the glass does not push them down. The channel is 4 px under the title,
+   and the drawing of its save ends 11 px inside the glass, where the text does. A title that scrolls fades at both ends
+   of the glass; one that does not ends in an ellipsis, which cannot cut inside the inline-flex of the marquee. */
+#deck:not(.desk *)::before { content: ""; grid-area: 2 / 1 / 4; border-radius: 5px; background: #16110E; }
+#deck:not(.desk *) > :is(.title, .channel) { padding-inline: 11px; }
+#deck:not(.desk *) > .title { grid-area: 2 / 1; padding-top: 7px; color: #FBEFD9; text-shadow: 0 2px 0 #000; text-overflow: ellipsis; }
+#deck:not(.desk *) > .channel { grid-area: 3 / 1; margin-top: calc(4px - .5rem); padding-bottom: 8px; }
+#deck:not(.desk *) .save { margin-right: -13px; }
+#deck:not(.desk *) .marquee:not(:has(> :nth-child(2))) { display: inline; }
+#deck:not(.desk *) > .title:has(> .marquee > :nth-child(2)) {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent);
+}
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
 #deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); }
 #deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
@@ -63,6 +77,15 @@
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
 /* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
-#deck:has(> canvas[data-drawn]) .save .ring { visibility: hidden; }
+#deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
 @media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
+/* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the
+   status, and where the sheet draws its plaque (data-plaque, on a deck with a lid), out of the flow and see through,
+   under it. */
+:is(#deck, #next_deck) .side {
+  display: none; order: -1; place-items: center; width: 34px; height: 34px; padding-top: 1px;
+  font: 37.333px/1 "Jersey 10", "Archivo", sans-serif; color: var(--ink); background: #EFE6D5;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+}
+:is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; box-shadow: none; }
