@@ -28,7 +28,10 @@ function paragraph(text) {
 export function mount(root, { send, mirror, t }) {
   const dialog = Object.assign(document.createElement("dialog"), { id: root.id, ariaLabel: t("welcome.title") });
   const form = Object.assign(document.createElement("form"), { method: "dialog" });
-  const found = written("p", "");
+  const lamp = Object.assign(document.createElement("span"), { className: "lamp" });
+  const lines = document.createElement("span");
+  const found = Object.assign(document.createElement("p"), { className: "found" });
+  found.append(lamp, lines);
   const steps = document.createElement("ol");
   /**
    * @param {string} name
@@ -39,11 +42,24 @@ export function mount(root, { send, mirror, t }) {
     item.append(written("h3", t(`welcome.${name}.title`)), paragraph(t(`welcome.${name}.text`)), ...more);
     return item;
   };
+  /**
+   * @param {string} key
+   * @param {string} opener
+   */
+  const opens = (key, opener) => {
+    const button = Object.assign(written("button", t(key)), { type: "button" });
+    button.addEventListener("click", () => /** @type {HTMLElement | null} */ (document.querySelector(opener))?.click());
+    return button;
+  };
   steps.append(
-    step("devices", found),
-    step("game", paragraph(t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
-    step("first"),
-    step("phone"),
+    step("devices", found, opens("welcome.devices.change", "#devices .open")),
+    step(
+      "game",
+      Object.assign(paragraph(t("devices.discord_hint")), { className: "tip" }),
+      Object.assign(written("p", t("welcome.game.push_to_talk")), { className: "tip" }),
+    ),
+    step("first", Object.assign(written("button", t("welcome.first.search")), { value: "search" })),
+    step("phone", opens("welcome.phone.connect", "#pairing-open")),
   );
   form.append(
     Object.assign(written("h2", t("welcome.title")), { tabIndex: -1, autofocus: true }),
@@ -62,6 +78,7 @@ export function mount(root, { send, mirror, t }) {
 
   function devices() {
     const seen = mirror.state.devices;
+    lamp.classList.toggle("alert", !seen?.active_mic);
     if (!seen?.active_mic) return [written("span", t("welcome.devices.no_mic"))];
     const headphones = seen.active_headphones
       ? named(seen.chosen_headphones, seen.active_headphones)
@@ -78,10 +95,11 @@ export function mount(root, { send, mirror, t }) {
     const due = !mirror.state.window?.welcome_seen && !mirror.state.library?.shelf.length;
     if (!asked && due) dialog.showModal();
     asked = true;
-    if (dialog.open) found.replaceChildren(...devices());
+    if (dialog.open) lines.replaceChildren(...devices());
   }
 
   dialog.addEventListener("close", async () => {
+    if (dialog.returnValue === "search") /** @type {HTMLElement | null} */ (document.querySelector("#search input"))?.focus();
     const reply = await send("dismiss_welcome", {});
     if (!reply.ok) notice(reply.error);
   });

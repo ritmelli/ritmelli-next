@@ -23,3 +23,4 @@
 #next_deck:has(> canvas[data-drawn]) :is(.status, .title, .channel, .tempo, .tempo *, .elapsed, .length, .buttons button) { color: transparent; background: none; text-shadow: none; }
 #next_deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
 #next_deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
+#next_deck:has(> canvas[data-drawn]) .bar::-moz-range-thumb { width: 16px; height: 26px; border: 0; border-radius: 0; background: none; }

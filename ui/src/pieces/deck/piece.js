@@ -14,6 +14,7 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
+const PRESS_MS = 90;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
@@ -35,7 +36,7 @@ const MARKUP = `<p class="status"></p>
 <button class="repeat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12V9.8A3.3 3.3 0 0 1 7.3 6.5H19.5"/><path d="M17 4l2.5 2.5L17 9"/><path d="M20 12v2.2a3.3 3.3 0 0 1-3.3 3.3H4.5"/><path d="M7 20l-2.5-2.5L7 15"/></svg></button>
 </div>
 <span class="side" aria-hidden="true"></span>
-<p class="error" role="alert" hidden></p>`;
+<p class="error" role="alert" hidden><span class="lamp" aria-hidden="true"></span><span></span></p>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
@@ -68,9 +69,11 @@ export function mount(root, { send, mirror, t }) {
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [heading, line, elapsed, error] = ["title", "marquee", "elapsed", "error"].map(part);
+  const errorText = /** @type {HTMLElement} */ (error.lastElementChild);
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const toggler = part("toggle");
   const next = /** @type {HTMLButtonElement} */ (part("next"));
+  const keys = part("buttons");
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
   part("channel").append(save);
@@ -82,6 +85,8 @@ export function mount(root, { send, mirror, t }) {
   let settle = 0;
   let grabbed = true;
   let dragging = false;
+  let downAt = 0;
+  let lifting = 0;
 
   function measure() {
     for (const running of line.getAnimations()) running.cancel();
@@ -114,6 +119,8 @@ export function mount(root, { send, mirror, t }) {
 
   function fill() {
     bar.style.setProperty("--f", share().toFixed(4));
+    const spoken = t("deck.time_of", { elapsed: clock(bar.valueAsNumber), length: clock(Number(bar.max)) });
+    if (bar.getAttribute("aria-valuetext") !== spoken) bar.setAttribute("aria-valuetext", spoken);
   }
 
   function tick() {
@@ -156,18 +163,28 @@ export function mount(root, { send, mirror, t }) {
     const ref = deck?.track?.ref ?? "";
     const found = videoOn(mirror.state, ref);
     if (found) videos.set(ref, found);
-    const video = videos.get(ref) ?? "";
+    const onTrack = deck?.track?.video ?? "";
+    const video = videos.get(ref) ?? onTrack;
     Object.assign(save.dataset, { video, title });
-    save.hidden = !showsSave(mirror.state, video, Boolean(videoOf(ref)));
+    const trackShown = showsSave(mirror.state, onTrack, false);
+    save.hidden = !(showsSave(mirror.state, video, Boolean(videoOf(ref))) || trackShown);
     if (!save.hidden) paintSave(save, mirror.state, t);
     const text = deck?.error ? said(deck.error) : "";
-    if (error.textContent !== text) error.textContent = text;
+    if (errorText.textContent !== text) errorText.textContent = text;
     error.hidden = !text;
     tick();
   }
 
   function toggle() {
     send(mirror.state.playback?.on_top.length ? "pause" : "toggle", {}).then(told);
+  }
+
+  /** @param {boolean} now */
+  function lift(now) {
+    clearTimeout(lifting);
+    const up = () => keys.querySelector(".down")?.classList.remove("down");
+    if (now) up();
+    else lifting = setTimeout(up, PRESS_MS - (performance.now() - downAt));
   }
 
   /** @param {number} x */
@@ -191,6 +208,19 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
+  keys.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    lift(true);
+    const key = event.target instanceof Element ? event.target.closest("button:not(.toggle)") : null;
+    key?.classList.add("down");
+    downAt = performance.now();
+  });
+  keys.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") lift(false);
+  });
+  keys.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "touch") lift(true);
+  });
   save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);

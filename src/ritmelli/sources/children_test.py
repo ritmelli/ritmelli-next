@@ -22,7 +22,8 @@ for line in sys.stdin:
     seen.append(op)
     held.append(request)
     if op == "gone":
-        sys.exit(3)
+        os.close(1)
+        time.sleep(9)
     if op == "say":
         print("said", os.getpid(), file=sys.stderr)
     if op == "hang":
@@ -44,7 +45,7 @@ LATE = {"op": "late"}
 
 
 def fake_argv(_name: str) -> list[str]:
-    return [sys.executable, "-c", FAKE]
+    return [getattr(sys, "_base_executable", sys.executable), "-c", FAKE]
 
 
 def plant_child(monkeypatch: pytest.MonkeyPatch) -> children.Place:
@@ -95,7 +96,7 @@ def test_the_answer_of_its_id_comes_and_two_timeouts_in_a_row_end_the_child(
 
 
 @pytest.mark.timeout(5)
-def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_replaced(
+def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_killed(
     place: children.Place,
 ) -> None:
     with pytest.raises(SourceFailed, match=r"^miss$"):
@@ -104,10 +105,13 @@ def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_repl
     with pytest.raises(SourceFailed, match=r"^bad$"):
         asked("bad")
     assert first.wait(1.0) is not None
+    asked("echo")
+    shut = place["fake"].child
     with pytest.raises(
         ChildProcessError, match=r"^the fake source quit without an answer$"
     ):
         asked("gone")
+    assert shut.wait(1.0) is not None
     assert place == {}
     pid = asked("quit")[0]
     assert place["fake"].child.wait(1.0) == 0

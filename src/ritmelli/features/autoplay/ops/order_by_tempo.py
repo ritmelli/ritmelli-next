@@ -4,13 +4,14 @@ from dataclasses import replace
 from ritmelli.features.autoplay.ops.artists import artists
 from ritmelli.features.autoplay.ops.next_hour import next_hour
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
+from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.sources.effects import FindAlbumTrack
@@ -97,11 +98,15 @@ def order_with_next_hour(state: State, /) -> Outcome[Result]:
     ordered = _ordered(state, autoplay.on)
     queued = {each.ref for each in state[QueueState].items}
     came = {each.ref for each in ordered[QueueState].items} - queued
+    ahead = {each.ref for each in hour_ahead(ordered) if autoplay.on and not each.qid}
     known = {each.ref for each in autoplay.looked_up}
     failed = {each.hit.ref for each in autoplay.failed_lookups}
     asked = tuple(
         FindAlbumTrack(each.hit, each.kind)
         for each in autoplay.found
-        if each.kind != "song" and each.hit.ref in came - known - failed
+        if each.kind != "song" and each.hit.ref in (came | ahead) - known - failed
     )
-    return Outcome(ordered, effects=asked, events=next_changed(state, ordered))
+    ended = state[PlaybackState].status == "ended"
+    told = (SimilarOrderedAfterEnd(),) if ended else ()
+    events = (*next_changed(state, ordered), *told)
+    return Outcome(ordered, effects=asked, events=events)
