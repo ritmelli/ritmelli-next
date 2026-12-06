@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import itertools
 import json
+import math
 import queue
 import sys
 import time
@@ -105,9 +106,11 @@ def _answer(name: str, live: LiveChild, number: int, end: float) -> dict[str, An
     raise ChildProcessError(f"the {name} source quit without an answer")
 
 
-def _asked(place: Place, name: str, request: Mapping[str, Any], timeout: float) -> Any:
+def _asked(
+    place: Place, name: str, request: Mapping[str, Any], timeout: float, life: float
+) -> Any:
     now = clock()
-    live = place[name] = _kept(place, name, now, LIFE) or _opened(name, now)
+    live = place[name] = _kept(place, name, now, life) or _opened(name, now)
     live.asked += 1
     try:
         answer = _answer(name, live, _send(live, request, now), now + timeout)
@@ -132,7 +135,7 @@ def _asked(place: Place, name: str, request: Mapping[str, Any], timeout: float) 
 def ask(name: str, request: Mapping[str, Any], timeout: float) -> Any:
     place = places.get()
     try:
-        return _asked(place, name, request, timeout)
+        return _asked(place, name, request, timeout, LIFE)
     finally:
         places.put(place)
 
@@ -150,7 +153,7 @@ def ask_reserve(name: str, request: Mapping[str, Any], timeout: float) -> Any:
         place[name] = reserves[name].get_nowait()
     Thread(target=_reserve, args=(name,)).start()
     try:
-        return _asked(place, name, request, timeout)
+        return _asked(place, name, request, timeout, math.inf)
     finally:
         for live in place.values():
             live.child.kill()
