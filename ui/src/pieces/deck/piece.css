@@ -55,8 +55,11 @@
 }
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
 #deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); }
-/* On the phone, the bar is 44 px tall on every engine, the touch target of v0.7.0. */
-#deck:not(.desk *) .bar { height: 44px; }
+/* On the phone, the bar is 44 px tall on every engine, the touch target of v0.7.0, with its cursors, the hand and the
+   arrow on a disabled bar, and its focus ring 2 px off, as there. */
+#deck:not(.desk *) .bar { height: 44px; cursor: pointer; }
+#deck:not(.desk *) .bar:disabled { cursor: default; }
+#deck:not(.desk *) .bar:focus-visible { outline-offset: 2px; }
 /* On the phone, the bar of the time is the slide switch of v0.7.0: the sunken rail of its mold, the unlit and the amber
    in bands of one cell, the amber up to the middle of the cream pin, at the share of the time that piece.js writes in
    --f, and the pin as the thumb, as wide as --thumb-width, which the touch guard of piece.js reads. With no time to
