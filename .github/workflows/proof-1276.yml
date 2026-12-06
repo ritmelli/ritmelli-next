@@ -1,0 +1,43 @@
+name: Proof 1276
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: Sources mutants of 1276
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          version: "0.12.15"
+      - run: uv sync --locked --compile-bytecode
+      - name: The mutants of the four sources files, on the merge with main 8d25958
+        shell: bash
+        run: |
+          main=8d25958144091fb7f3f3240f16aaa4f407ae7431
+          git -c user.name=proof -c user.email=proof@example.invalid merge --no-edit -q "$main"
+          merged=$(git rev-parse HEAD)
+          git checkout -q "$main" -- src/ritmelli/sources
+          git -c user.name=proof -c user.email=proof@example.invalid commit -qm "sources of main"
+          base=$(git rev-parse HEAD)
+          git checkout -q "$merged"
+          git diff --stat "$base" "$merged"
+          uv run python tools/mutation/mutate.py "$base"
+          echo "mutate exit $?"
+      - name: The youtube child in a fresh copy, five times
+        if: always()
+        shell: bash
+        run: |
+          for i in 1 2 3 4 5; do
+            dir="$RUNNER_TEMP/fresh$i"
+            git worktree add -q --detach "$dir" HEAD
+            (cd "$dir" && "$GITHUB_WORKSPACE/.venv/Scripts/python.exe" -B -m pytest -x --timeout=10 -p no:cacheprovider --durations=0 src/ritmelli/sources/conformance_test.py 2>&1 | grep -E "passed|failed|call |Empty" || true)
+          done
