@@ -44,6 +44,44 @@
     border: 0; border-radius: 0; box-shadow: none; background: var(--rail-pin) 0 0 / 100% 100% no-repeat;
   }
 }
+/* On the phone, the volumes sit in the wooden cabinet of the receiver of v0.7.0: the vertical grain over its orange
+   wood, around its brushed cream plate with a screw at each corner and the brand printed over a rule at its top, in
+   the pixel frame of a box with its hard shadow, which lets every touch through. On the plate the texts are ink, and
+   the focus ring is the burnt amber that reads on a light face. */
+#mix > .brand { display: none; }
+#mix:not(.desk *) {
+  position: relative; isolation: isolate; padding: 27px 20px 17px; border-radius: 4px;
+  background: var(--vertical-grain, none), #9A4E25;
+}
+#mix:not(.desk *)::before {
+  --screw: radial-gradient(circle at 3.5px 3.5px, #4A4138 0 1.2px, #B9B0A0 1.3px 2.8px, #594F44 2.9px 3.5px, transparent 3.6px);
+  content: ""; position: absolute; inset: 5px 12px 8px; z-index: -1;
+  background:
+    var(--screw) left 4px top 4px / 7px 7px no-repeat, var(--screw) right 4px top 4px / 7px 7px no-repeat,
+    var(--screw) left 4px bottom 3px / 7px 7px no-repeat, var(--screw) right 4px bottom 3px / 7px 7px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 8%, transparent) 0 15px, color-mix(in srgb, var(--ink) 50%, transparent) 15px 17px,
+      rgba(255, 255, 255, .6) 17px 19px, transparent 19px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 1px, rgba(60, 40, 20, .045) 1px 2px, rgba(255, 255, 255, 0) 2px 3px), #D6CFC2;
+  box-shadow: 0 0 0 2px var(--outline), inset 2px 0 0 rgba(255, 255, 255, .6),
+    inset -2px 0 0 color-mix(in srgb, var(--ink) 18%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+}
+#mix:not(.desk *)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='33' viewBox='0 0 28 33' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='6' y='0' width='16' height='3'/%3E%3Crect x='6' y='25' width='16' height='3'/%3E%3Crect x='3' y='3' width='6' height='3'/%3E%3Crect x='3' y='22' width='6' height='3'/%3E%3Crect x='19' y='3' width='6' height='3'/%3E%3Crect x='19' y='22' width='6' height='3'/%3E%3Crect x='0' y='6' width='6' height='3'/%3E%3Crect x='0' y='19' width='6' height='3'/%3E%3Crect x='22' y='6' width='6' height='3'/%3E%3Crect x='22' y='19' width='6' height='3'/%3E%3Crect x='0' y='9' width='3' height='10'/%3E%3Crect x='25' y='9' width='3' height='10'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.55'%3E%3Crect x='9' y='3' width='10' height='2'/%3E%3Crect x='9' y='5' width='2' height='1'/%3E%3Crect x='17' y='5' width='2' height='1'/%3E%3Crect x='6' y='6' width='5' height='2'/%3E%3Crect x='17' y='6' width='5' height='1'/%3E%3Crect x='17' y='7' width='4' height='1'/%3E%3Crect x='6' y='8' width='2' height='1'/%3E%3Crect x='6' y='19' width='2' height='2'/%3E%3Crect x='3' y='9' width='5' height='2'/%3E%3Crect x='3' y='17' width='5' height='2'/%3E%3Crect x='3' y='11' width='2' height='6'/%3E%3Crect x='6' y='21' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.28'%3E%3Crect x='21' y='7' width='1' height='1'/%3E%3Crect x='20' y='8' width='2' height='1'/%3E%3Crect x='20' y='19' width='2' height='1'/%3E%3Crect x='20' y='9' width='5' height='2'/%3E%3Crect x='20' y='17' width='5' height='2'/%3E%3Crect x='23' y='11' width='2' height='6'/%3E%3Crect x='8' y='20' width='3' height='1'/%3E%3Crect x='17' y='20' width='5' height='2'/%3E%3Crect x='7' y='21' width='4' height='1'/%3E%3Crect x='9' y='22' width='2' height='1'/%3E%3Crect x='17' y='22' width='2' height='1'/%3E%3Crect x='9' y='23' width='10' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.2'%3E%3Crect x='19' y='9' width='1' height='1'/%3E%3Crect x='19' y='18' width='1' height='1'/%3E%3Crect x='18' y='10' width='2' height='1'/%3E%3Crect x='18' y='17' width='2' height='1'/%3E%3Crect x='18' y='11' width='5' height='2'/%3E%3Crect x='18' y='15' width='5' height='2'/%3E%3Crect x='21' y='13' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.24'%3E%3Crect x='10' y='18' width='3' height='1'/%3E%3Crect x='15' y='18' width='4' height='1'/%3E%3Crect x='9' y='19' width='4' height='1'/%3E%3Crect x='15' y='19' width='5' height='1'/%3E%3Crect x='11' y='20' width='2' height='1'/%3E%3Crect x='15' y='20' width='2' height='1'/%3E%3Crect x='11' y='21' width='6' height='2'/%3E%3C/g%3E%3Cg fill='%23140802' fill-opacity='0.5'%3E%3Crect x='0' y='22' width='3' height='3'/%3E%3Crect x='25' y='22' width='3' height='3'/%3E%3Crect x='0' y='25' width='6' height='2'/%3E%3Crect x='22' y='25' width='6' height='2'/%3E%3Crect x='3' y='27' width='3' height='1'/%3E%3Crect x='22' y='27' width='3' height='1'/%3E%3Crect x='3' y='28' width='22' height='2'/%3E%3Crect x='6' y='30' width='16' height='3'/%3E%3C/g%3E%3C/svg%3E") 13 13 18 13 / 13px 13px 18px 13px / 3px 3px 8px 3px;
+}
+#mix:not(.desk *) > .brand {
+  position: absolute; top: 6px; left: 28px; right: 28px; height: 14px; display: flex; align-items: center; gap: 8px;
+  font-size: .625rem; line-height: 1; white-space: nowrap; color: var(--ink-2);
+}
+#mix:not(.desk *) > .brand b { font-weight: 850; font-stretch: 125%; letter-spacing: .18em; color: var(--ink); }
+#mix:not(.desk *) > .brand span { font-weight: 600; font-stretch: 88%; letter-spacing: .12em; font-size: .92em; }
+#mix:not(.desk *) > .brand::after {
+  content: ""; flex: 1; height: 1px; margin-left: 4px;
+  background: color-mix(in srgb, var(--ink) 28%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+#mix:not(.desk *) :is(label, output) { color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+#mix:not(.desk *) :is(small, p) { color: var(--ink-2); }
+#mix:not(.desk *) :focus-visible { outline-color: #8F4A0C; }
 
 #mix button {
   display: flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;

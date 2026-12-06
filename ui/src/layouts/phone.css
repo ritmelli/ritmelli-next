@@ -33,7 +33,6 @@
   box-shadow: inset 0 -2.5px 0 var(--outline), inset 0 -3.5px 0 color-mix(in srgb, var(--ivory) 10%, transparent), 0 4px 0 rgba(20, 8, 2, .42);
 }
 #stage #deck { background: none; }
-#stage #mix :is(small, p) { color: var(--cream); }
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
 #stage > header .title { display: flex; align-items: center; justify-content: center; gap: 10px; }

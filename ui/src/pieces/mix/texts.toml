@@ -2,6 +2,10 @@
 en = "Volumes and meters"
 pt = "Volumes e medidores"
 
+["mix.plate"]
+en = "STEREO RECEIVER R-77"
+pt = "RECEIVER ESTÉREO R-77"
+
 ["mix.meters"]
 en = "Live meters: voice, music, and what goes to the game"
 pt = "Medidores ao vivo: voz, disco e o que vai para o jogo"
