@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Literal
 
 import pytest
@@ -39,3 +40,12 @@ def test_a_failure_that_comes_after_the_transition_left_its_stage_does_nothing()
 ):
     state = State().put(TransitionState(stage="waiting"))
     assert resolve_failed(state, REFUSED) == Outcome(state)
+
+
+def test_a_failed_try_with_another_left_asks_it_and_the_transition_keeps_finding() -> (
+    None
+):
+    state = State().put(TransitionState(stage="finding", qid="q2"))
+    again = replace(REFUSED.of, attempt=2, until=15.0)
+    tried = replace(REFUSED, again=again)
+    assert resolve_failed(state, tried) == Outcome(state, reply_on=again)

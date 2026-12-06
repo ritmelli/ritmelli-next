@@ -155,6 +155,13 @@ export function mount(root, tools) {
   }, true);
   close.addEventListener("click", shut);
   pulled(stage, shut);
+  const rows = STAGE.map((id) => places[id]);
+  const last = rows[rows.length - 1];
+  const wall = new ResizeObserver(() => {
+    const end = last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(stage).paddingBottom);
+    stage.style.setProperty("--content-height", `${end}px`);
+  });
+  for (const each of rows) wall.observe(each);
 
   function drawMute() {
     const muted = Boolean(tools.mirror.state.voice?.muted);

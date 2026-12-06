@@ -56,6 +56,9 @@ class Wired:
     def drop(self) -> None:
         raise AssertionError("the voice drops no transition")
 
+    def remember(self, key: str, lufs: float) -> None:
+        raise AssertionError(key)
+
 
 @pytest.fixture(autouse=True)
 def unattached(monkeypatch: pytest.MonkeyPatch) -> None:

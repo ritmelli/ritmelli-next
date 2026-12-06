@@ -12,9 +12,10 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import DownloadAudio, Downloaded, Hit
 from ritmelli.storage.effects import AudioFile, SaveShelf
 
-ID = "bbbbbbbbbbb"
+ID = "1234567890"
 ADDED = "2000-01-01T00:00:00"
 VIDEO = f"youtube:{ID}"
+LINK = "https://example.com/two"
 AT = Anchor(0, 30.0)
 OTHERS = (
     PlaybackState(Track("mock:one", "One"), "loading", anchor=AT),
@@ -25,18 +26,19 @@ TWO = Downloaded(DownloadAudio("mock:two", "mock:two"), "two.mock", HIT, ADDED)
 RECORD = Record("two", "Two", 180.0, None, None, "Mock", ADDED)
 
 
-def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() -> None:
-    running = Download(VIDEO, "download", "x", "running", 0.5, None, None, True, 0.0)
+def test_the_record_goes_on_the_shelf_and_the_deck_loading_its_link_keeps_it() -> None:
+    fetched = f"youtube:{LINK}"
+    running = Download(fetched, "download", "x", "running", 0.5, None, None, True, 0.0)
     other = replace(running, id="mock:one")
     tempo = Tempo(127.46, None)
-    deck = PlaybackState(Track(VIDEO, "x"), "loading", None, True, AT)
+    deck = PlaybackState(Track(fetched, "x"), "loading", None, True, AT)
     start = State().put(LibraryState(downloads=(running, other))).put(deck)
     start = start.put(AutoplayState(analyzed=(VideoTempo(VIDEO, tempo),)))
     hit = Hit(VIDEO, "Two", 180.0, "Channel", "thumb")
-    event = Downloaded(DownloadAudio(VIDEO, VIDEO), f"{ID}.webm", hit, ADDED)
+    event = Downloaded(DownloadAudio(fetched, fetched), f"{ID}.webm", hit, ADDED)
     record = Record(ID, "Two", 180.0, ID, "thumb", "Channel", ADDED, tempo=tempo)
     done = replace(running, status="done", progress=1.0, record_id=ID, label="Two")
-    track = Track(f"shelf:{ID}", "Two", 180.0, "Channel", "thumb", tempo)
+    track = Track(f"shelf:{ID}", "Two", 180.0, "Channel", "thumb", tempo, LINK)
     assert downloaded(start, event) == Outcome(
         start.put(LibraryState(shelf=(record,), downloads=(done, other))),
         effects=(SaveShelf((record,), (AudioFile(ID, f"{ID}.webm"),)),),
