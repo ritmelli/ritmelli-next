@@ -53,7 +53,11 @@ export function mount(root, { send, mirror, t }) {
   };
   steps.append(
     step("devices", found, opens("welcome.devices.change", "#devices .open")),
-    step("game", paragraph(t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
+    step(
+      "game",
+      Object.assign(paragraph(t("devices.discord_hint")), { className: "tip" }),
+      Object.assign(written("p", t("welcome.game.push_to_talk")), { className: "tip" }),
+    ),
     step("first", Object.assign(written("button", t("welcome.first.search")), { value: "search" })),
     step("phone", opens("welcome.phone.connect", "#pairing-open")),
   );
