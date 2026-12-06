@@ -168,8 +168,10 @@ class Sound:
         self._claims, self._open_decoder = Claims(), open_decoder
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._holding = Lock()
+        measures: dict[str, tuple[float, bool]] = {}
         self._feeders = [
-            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD)) for deck in decks
+            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures)
+            for deck in decks
         ]
         levels = self._levels = Levels(DECAY)
         laps = self.laps = Laps(int(LAP_BUCKETS))

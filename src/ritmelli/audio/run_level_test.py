@@ -50,7 +50,12 @@ def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> 
         Loop(on=False),
         DeckGain(deck=0, db=9.0),
         Feed(
-            generation=2, stream="https://new", seconds=0.0, measure=True, repeat=False
+            generation=2,
+            stream="https://new",
+            seconds=0.0,
+            measure=True,
+            repeat=False,
+            tag=NEW.tag,
         ),
         Load(token=2, deck=0, generation=2, seconds=0.0),
         Loop(on=False),
