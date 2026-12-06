@@ -1,15 +1,14 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
-import { tempoOf } from "../tempo.js";
+import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 /** @import { Shown } from "../deck/tonearm.js" */
 
-const SAME_SPEED = 0.0005;
-const MARKUP = `<div class="head"><p class="status"></p>
-<p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p></div>
+const MARKUP = `<p class="status"></p>
 <h2 class="title"><span class="marquee"><span></span></span></h2>
+<p class="tempo"><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
 <input class="bar" type="range" min="0" max="0" step="any" value="0" tabindex="-1" aria-hidden="true" disabled>
@@ -83,11 +82,6 @@ export function mount(root, { send, mirror, t }) {
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
   const [play, remove] = /** @type {HTMLButtonElement[]} */ ([part("toggle"), part("next")]);
   const bpmPart = /** @type {HTMLElement} */ (root.querySelector(".tempo b"));
-  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const noBpm = decimal.format(10).replace(/\d/g, "-");
   /** @type {Shown} */
   let shown = { track: null, status: "idle" };
   /** @type {string | null} */
@@ -124,10 +118,8 @@ export function mount(root, { send, mirror, t }) {
     const bpm = going
       ? done?.grid_out?.bpm ?? tempoOf(mirror.state, going.track.ref)
       : coming?.grid_in?.bpm ?? tempoOf(mirror.state, next?.ref ?? "");
-    const shift = !going && coming ? coming.speed - 1 : 0;
-    const sign = shift > 0 ? "+" : "-";
-    write(bpmPart, bpm ? decimal.format(bpm) : noBpm);
-    write(part("speed"), Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`);
+    write(bpmPart, bpmText(bpm));
+    write(part("speed"), speedText(!going && coming ? coming.speed - 1 : 0));
     if (JSON.stringify(shown) !== drawn) repaint();
   }
 
