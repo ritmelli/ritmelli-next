@@ -38,7 +38,7 @@ def test_repeat_in_the_feed_plays_the_track_again_from_0_with_no_end() -> None:
             third.set()
         return Tape(music(1.0, 2.0), None)
 
-    feeder = Feeder(deck, open_decoder, 4, 4)
+    feeder = Feeder(deck, open_decoder, 4, 4, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 2.0, False, True))
         assert third.wait(1)
@@ -59,7 +59,7 @@ def test_a_marked_end_waits_for_the_rewind_and_a_silent_pass_ends_the_track() ->
     deck.switch(1, 0.0)
     last = Tape(music(), None)
     feeder = Feeder(
-        deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), last), 4, 4
+        deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), last), 4, 4, {}
     )
     feeder.set_repeat(True)
     with feeding(feeder):
@@ -79,7 +79,7 @@ def test_the_rewind_of_one_end_leaves_the_next_end_marked() -> None:
     deck.switch(1, 0.0)
     third = Tape(music(3.0), None)
     feeder = Feeder(
-        deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), third), 4, 4
+        deck, opener(Tape(music(1.0), None), Tape(music(2.0), None), third), 4, 4, {}
     )
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
@@ -100,7 +100,7 @@ def test_a_pass_from_0_does_not_measure_the_track_again() -> None:
     deck.switch(1, 0.0)
     last = Tape(music(), None)
     passes = [Tape(tone(1.0, 0.5), None) for _ in range(2)]
-    feeder = Feeder(deck, opener(*passes, last), 250, 250)
+    feeder = Feeder(deck, opener(*passes, last), 250, 250, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, True, True))
         assert last.closed.wait(1)
@@ -113,7 +113,7 @@ def test_a_repeat_pass_lets_go_of_the_list_and_reads_at_the_pace_of_the_deck(
     polls, deck = Polls(monkeypatch), Deck(2)
     deck.switch(1, 0.0)
     second = Stalls(music(2.0, 3.0, 4.0))
-    feeder = Feeder(deck, opener(Tape(music(1.0), None), second), 2, 2)
+    feeder = Feeder(deck, opener(Tape(music(1.0), None), second), 2, 2, {})
     feeder.keep(1)
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, True))

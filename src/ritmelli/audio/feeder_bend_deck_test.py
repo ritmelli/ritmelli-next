@@ -80,7 +80,7 @@ def test_a_bend_on_a_deck_that_holds_the_end_of_the_read_plays_to_the_bent_end(
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Offered(4), list[float]()
     deck.switch(1, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(4))[:-100], None)), 4, 4)
+    feeder = Feeder(deck, opener(Tape(music(*range(4))[:-100], None)), 4, 4, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.keep(1)
@@ -139,7 +139,7 @@ def test_a_bend_racing_the_takes_of_the_sound_plays_each_block_once(
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(4), list[float]()
     deck.switch(1, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(40)), None)), 4, 4)
+    feeder = Feeder(deck, opener(Tape(music(*range(40)), None)), 4, 4, {})
     curve = [block(100.0 + n) for n in range(8)]
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
