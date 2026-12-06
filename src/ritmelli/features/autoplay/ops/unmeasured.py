@@ -8,21 +8,30 @@ from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.ops.video_left import video_left
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.retire import VIDEO_KEY
-from ritmelli.features.queue.state import QueueState
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
+
+
+def _tail(items: tuple[Entry, ...], /) -> int:
+    tail = len(items)
+    while tail and items[tail - 1].similar:
+        tail -= 1
+    return tail
+
+
+def hour_ahead(state: State, /) -> list[Entry]:
+    items = state[QueueState].items
+    return next_hour(state, items[_tail(items) :], int(AT_END))
 
 
 def unmeasured(state: State, /) -> dict[str, float | None]:
     items, track = state[QueueState].items, state[PlaybackState].track
-    tail = len(items)
-    while tail and items[tail - 1].similar:
-        tail -= 1
+    tail = _tail(items)
     measured = {each.ref for each in state[AutoplayState].analyzed}
     on_deck = (replace(track, ref=video_left(state, track.ref)),) if track else ()
-    hour = next_hour(state, items[tail:], int(AT_END))
     return {
         each.ref: each.duration
-        for each in (*on_deck, *items[tail - 1 : tail], *hour)
+        for each in (*on_deck, *items[tail - 1 : tail], *hour_ahead(state))
         if _due(state, each.ref, measured)
     }
 
