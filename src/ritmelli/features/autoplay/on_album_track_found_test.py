@@ -4,10 +4,17 @@ import pytest
 
 from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.sources.effects import AlbumTrack, AlbumTrackFound, FindAlbumTrack, Hit
+from ritmelli.sources.effects import (
+    AlbumTrack,
+    AlbumTrackFound,
+    FindAlbumTrack,
+    Hit,
+    Resolve,
+)
 from ritmelli.storage.effects import SaveAlbumTracks
 
 CLIP = "youtube:clip0000001"
@@ -63,15 +70,19 @@ def test_no_album_track_one_that_played_or_an_entry_gone_leaves_the_queue_and_is
     assert swap_for_album_track(start, event) == Outcome(after, effects=(saved,))
 
 
-def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
-    start = State().put(QueueState(items=(VIDEO, OTHER)))
+def test_the_first_album_track_tells_the_transition_and_is_measured() -> None:
+    deck = PlaybackState(Track("mock:deck", "Deck"), "playing")
+    start = State().put(deck).put(QueueState(items=(VIDEO, OTHER)))
+    start = start.put(AutoplayState(settled=True))
     album = Entry(
         "q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True, kind="song"
     )
     looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
     after = start.put(QueueState(items=(album, OTHER))).put(
-        AutoplayState(refused=(CLIP,), looked_up=looked_up)
+        AutoplayState(
+            refused=(CLIP,), analyzing=ALBUM, looked_up=looked_up, settled=True
+        )
     )
     events = (NextChanged(swapped=True),)
-    saved = (SaveAlbumTracks(looked_up),)
-    assert swap_for_album_track(start, found(COVER)) == Outcome(after, saved, events)
+    effects = (SaveAlbumTracks(looked_up), Resolve(ALBUM, lane="autoplay.tempo"))
+    assert swap_for_album_track(start, found(COVER)) == Outcome(after, effects, events)

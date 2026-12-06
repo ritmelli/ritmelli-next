@@ -104,6 +104,7 @@ class SimilarFailed(Event):
 class FindAlbumTrack(Effect):
     hit: Hit
     kind: str | None
+    tag: str = ""
 
 
 @dataclass(frozen=True)
