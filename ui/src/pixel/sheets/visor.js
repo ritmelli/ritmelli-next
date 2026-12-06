@@ -3,9 +3,9 @@
  *
  * The wooden cabinet with its grain, its knots, its brass corners and its hard shadow; the dark frame of the tube
  * around the glass; and on the right the sunk panel with the red light, a knob and a slit of the speaker. The glass is
- * the screen of the visor: the piece draws the waveform and the needle on its own canvas, over this one. The light is
- * lit while a track plays on the deck.
- * The piece.css sets where the screen sits in the cabinet, and the sheet reads it when it draws.
+ * the screen of the visor, and the line of readouts under it while that line shows: the piece draws the waveform and
+ * the needle on its own canvas, over this one. The light is lit while a track plays on the deck.
+ * The piece.css sets where the screen and the line sit in the cabinet, and the sheet reads them when it draws.
  * dress(root, mirror) lays the cabinet in the piece while the bottom of the cabinet stays inside the area of the piece,
  * and draws it again when the light turns on or off.
  */
@@ -517,11 +517,12 @@ function panel(P, x0, y0, x1, y1) {
 /**
  * @param {Brush} brush
  * @param {Box} screen
+ * @param {number} bottom
  * @param {boolean} lit
  */
-function cabinet(brush, screen, lit) {
+function cabinet(brush, screen, bottom, lit) {
   const W = brush.width - 2 * MARGIN - SHADE, H = brush.height - 2 * MARGIN - SHADE;
-  const T = { x0: screen.x0 - MARGIN, y0: screen.y0 - MARGIN, x1: screen.x1 - MARGIN, y1: screen.y1 - MARGIN };
+  const T = { x0: screen.x0 - MARGIN, y0: screen.y0 - MARGIN, x1: screen.x1 - MARGIN, y1: bottom - MARGIN };
   /** @type {Rect} */
   const G = [T.x0 - 1, T.y0 - 2, T.x1 + 1, T.y1 + 1];
   /** @type {Rect} */
@@ -576,9 +577,14 @@ function cabinet(brush, screen, lit) {
 export function dress(root, mirror) {
   const host = Object.assign(document.createElement("div"), { className: "cabinet", hidden: true });
   const area = /** @type {HTMLElement} */ (root.parentElement);
+  const line = /** @type {HTMLElement} */ (root.querySelector(".readouts"));
   const playing = () => mirror.state.playback?.status === "playing";
   let lit = playing();
-  const draw = () => paint(host, (brush) => cabinet(brush, rel(root, host.getBoundingClientRect()), lit));
+  const draw = () =>
+    paint(host, (brush) => {
+      const box = host.getBoundingClientRect();
+      cabinet(brush, rel(root, box), rel(line.checkVisibility() ? line : root, box).y1, lit);
+    });
   const fit = () => {
     host.hidden = false;
     host.hidden = host.getBoundingClientRect().bottom > area.getBoundingClientRect().bottom + 1;
