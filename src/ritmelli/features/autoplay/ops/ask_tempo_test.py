@@ -19,6 +19,10 @@ DECK_DONE = (VideoTempo("youtube:deck0000001", Tempo(120.0, None)),)
 CHOSEN_DONE = (*DECK_DONE, VideoTempo(CHOSEN.ref, Tempo(121.0, None)))
 CLIP_FAILED = (Similar(Hit(CLIP.ref, "Clip", 210.0, None, None), "video"),)
 CLIP_ANSWERED = (VideoAlbumTrack(CLIP.ref, None),)
+QUEUE_DONE = (*CHOSEN_DONE, VideoTempo(SONG.ref, Tempo(122.0, None)))
+AHEAD = Similar(Hit("youtube:ahead000001", "Ahead", 220.0, None, None), "video")
+AFTER = Entry("", "youtube:after000001", "After", 240.0)
+LISTED = (AHEAD, Similar(Hit(AFTER.ref, "After", 240.0, None, None), "song"))
 
 
 @pytest.mark.parametrize(
@@ -28,6 +32,7 @@ CLIP_ANSWERED = (VideoAlbumTrack(CLIP.ref, None),)
         (AutoplayState(analyzed=CHOSEN_DONE, failed_lookups=CLIP_FAILED), CLIP),
         (AutoplayState(analyzed=CHOSEN_DONE, looked_up=CLIP_ANSWERED), CLIP),
         (AutoplayState(analyzed=DECK_DONE), CHOSEN),
+        (AutoplayState(found=LISTED, analyzed=QUEUE_DONE), AFTER),
     ],
 )
 def test_the_chain_skips_a_similar_clip_whose_album_lookup_has_not_answered(
