@@ -25,9 +25,11 @@ class AutoplayState:
     found: tuple[Similar, ...] = ()
     analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
     analyzing: str | None = None
+    analyzing_duration: float | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
     failed_lookups: tuple[Similar, ...] = ()
     settled: bool = False
+    counted: str | None = None
 
 
 @dataclass(frozen=True)

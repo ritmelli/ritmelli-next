@@ -3,21 +3,21 @@ from dataclasses import replace
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
 from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.measure_after_planning import measure_after_planning
-from ritmelli.features.autoplay.state import AutoplayState
-from ritmelli.features.autoplay.tuning import MEASURE_AFTER
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
-from ritmelli.ports.clock.effects import Wait, Waited
+from ritmelli.ports.clock.effects import Waited
 from ritmelli.sources.effects import FindAlbumTrack
 
 
 @on(Waited)
 def waited(state: State, event: Waited, /) -> Outcome[Result]:
-    if event.of.lane is None:
+    lane = event.of.lane
+    if lane is None:
         return _failed_lookup_waited(state)
-    if event.of.lane == "autoplay.failed":
-        return _failed_waited(state)
-    if event.of.lane == "autoplay.settle":
+    if lane.startswith("autoplay.failed:"):
+        return _failed_waited(state, lane.removeprefix("autoplay.failed:"))
+    if lane == "autoplay.settle":
         return look_again(state.put(replace(state[AutoplayState], settled=True)))
     measuring = state[AutoplayState].analyzing
     if measuring is not None:
@@ -25,13 +25,11 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     return ask_tempo(state)
 
 
-def _failed_waited(state: State, /) -> Outcome[Result]:
+def _failed_waited(state: State, video: str, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    kept = tuple(each for each in autoplay.analyzed if each.tempo is not None)
-    freed = state.put(replace(autoplay, analyzed=kept))
-    would_ask = autoplay.analyzing is None and ask_tempo(freed).effects
-    wait = (Wait(MEASURE_AFTER, lane="autoplay.tempo"),) if would_ask else ()
-    return Outcome(freed, effects=wait)
+    failure = VideoTempo(video, None)
+    kept = tuple(each for each in autoplay.analyzed if each != failure)
+    return look_again(state.put(replace(autoplay, analyzed=kept)))
 
 
 def _failed_lookup_waited(state: State, /) -> Outcome[Result]:
