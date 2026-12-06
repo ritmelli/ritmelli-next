@@ -83,9 +83,10 @@ on it: the `sol-loop` of other repositories is not part of this one.
 The workflow `pr` runs steps 1 to 5, through `pr-round` for each round after the first and `pr-proof` for the proof.
 `final-review` runs steps 6 and 7; it enqueues only with `enqueue` true. After a HOLD, or when `main` moves past a
 proved PR, `pr-fix` sends one fix push, runs one review round with no push and the proof again. When that push only
-merges `main` and changes no line of the PR, `pr-fix` stops after it: the push keeps the proof and needs no review
-round, and the required checks and the final review still apply. The steps of the session that runs the stage between
-them, a resumed stage too, are in the `stage` skill.
+merges `main`, also when it resolves a conflict, `pr-fix` stops after it: the push keeps the proof and needs no review
+round. A change of the merge outside its conflicts makes it a fix push. The required checks still apply, the merge
+queue tests the merged code, and the final review sees the resolution. The steps of the session that runs the stage
+between them, a resumed stage too, are in the `stage` skill.
 
 A change with no plan: from the clone, make a worktree on a new branch, then open Claude Code in the clone with the
 worktree among its folders:
@@ -108,10 +109,10 @@ An account that cannot write to the repository records no finding: the round lin
 | Loop | Stop | Source |
 |---|---|---|
 | Review rounds of a PR | `rounds` in `review.toml`, 3 today | `review.toml`; "Rounds" of `REVIEW.md`; the Body step of the Budget |
-| Pushes after the PR opens | 3, not counting a push that only merges the base and changes no line of the PR; past that, close the PR and start again with a smaller plan | the Pushes step of `.github/workflows/budget.yml` |
+| Pushes after the PR opens | 3, not counting a push that only merges the base, also when it resolves a conflict; past that, close the PR and start again with a smaller plan | the Pushes step of `.github/workflows/budget.yml` |
 | Size | 400 changed lines, the paths of `.github/uncounted-paths.txt` aside; past it, the workflow `pr` stops with no commit, and the PR is split | the Size step of `.github/workflows/budget.yml`; `pr` |
 | Waiting for the checks | once a minute, up to 25 minutes | `.claude/rules.md` |
-| A fix after a HOLD or a move of `main` | one fix push and one review round with no push, within the 3 pushes; a push that only merges `main` and changes no line of the PR has no round and no new proof, also after the third | `pr-fix` |
+| A fix after a HOLD or a move of `main` | one fix push and one review round with no push, within the 3 pushes; a push that only merges `main`, also when it resolves a conflict, has no round and no new proof, also after the third | `pr-fix` |
 | The final review | one decision per head: a head that changes during the review means running it again; the merge queue is watched up to 30 minutes | `final-review`; `.claude/agents/final-reviewer.md` |
 | A plan | three refuters and one fix pass | `stage-plan` |
 | The council | one round | the `stage` skill |
@@ -151,7 +152,7 @@ checks the body with the tools of `main`, not those of the PR.
 | The plan and the council | nothing |
 | The Budget of the PR itself | it runs the version of the PR, so a core PR that changes `.github/workflows/budget.yml` changes its own check; the gate marks each file of the group "Checks" of `REVIEW.md` |
 | The Budget and the Mutation in the merge queue | both run only on `pull_request`; in the queue the jobs are skipped |
-| The 3 pushes | `tools/own_change.py` gives each head an id, which a push that only merges the base and changes no line of the PR keeps; the Pushes step counts the distinct ids, and the Proof step takes a verdict on an earlier head with the id of the head. A new PR starts the count again; nothing checks that its plan is smaller |
+| The 3 pushes | `tools/own_change.py` gives each head an id, which a push that only merges the base keeps, also when it resolves a conflict, and a change of the merge outside its conflicts does not; the Pushes step counts the distinct ids, and the Proof step takes a verdict on an earlier head with the id of the head. A new PR starts the count again; nothing checks that its plan is smaller |
 
 ## Measure the cycle
 

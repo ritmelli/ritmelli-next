@@ -20,7 +20,7 @@ def prepare(state: State, ref: str, found: Resolved | AudioFound, /) -> Outcome[
     first = next((entry.ref for entry in state[QueueState].items), None)
     if transition.stage != "finding" or first != ref:
         return Outcome(state)
-    video = ref_by_id(found)
+    video = ref_by_id(state, found)
     load = LoadDeck(found.stream, 0.0, False, lufs_of(state, ref, video), video)
     planning = replace(transition, stage="planning")
     queue = state[QueueState]

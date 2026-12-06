@@ -94,17 +94,27 @@ def test_the_head_keeps_the_whole_ramp_and_ends_on_its_target_block(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(module, "pitch_back", unchanged)
+    reads: list[tuple[int, float]] = []
+
+    def read(x: NDArray[np.float32], at: NDArray[np.float64]) -> NDArray[np.float32]:
+        reads.append((len(x), at[-1]))
+        return vinyl(x, at)
+
+    monkeypatch.setattr(module, "vinyl", read)
     speed, held, start, end = 0.9995, RATE - 200, 3, 903
     track = cosines(
         np.arange(-start * BLOCK, (end + 1 - start) * BLOCK, dtype=np.float64)
     )
     blocks = np.split(track, end + 1)
-    assert stretch_head(blocks[:end], start, speed, held) is None
+    assert stretch_head(blocks[: end - 1], start, speed, held) is None
     fitted = stretch_head(blocks, start, 0.9935, 40150)
     assert fitted is not None
     assert (fitted.ramp, fitted.from_block) == (8 * RATE + 240, 884)
-    head = stretch_head(blocks, start, speed, held)
+    steps = np.diff(fitted.positions)[40150:] - 1
+    assert steps[fitted.ramp // 2] / steps[0] == pytest.approx(0.5, abs=1e-7)
+    head = stretch_head(blocks[:end], start, speed, held)
     assert head is not None and (head.ramp, head.from_block) == (8 * RATE, end - 1)
     assert len(head.audio) == len(head.positions) == held + head.ramp
     assert head.positions[-1] + 1 == pytest.approx((end - 1 - start) * BLOCK, abs=1e-3)
     assert np.abs(head.audio - cosines(head.positions)).max() < 2e-5
+    assert len(reads) == 2 and all(int(last) + 2 < frames for frames, last in reads)

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.features.library.on_resolve_failed import resolve_failed
@@ -26,3 +28,10 @@ def test_a_video_that_did_not_resolve_waits_ten_minutes_unless_its_record_left(
 ) -> None:
     start = State().put(LibraryState(shelf, analyzing="r1"))
     assert resolve_failed(start, FAILED) == Outcome(State().put(after), effects=(wait,))
+
+
+def test_a_failed_try_with_another_left_asks_it_and_the_analysis_waits() -> None:
+    start = State().put(LibraryState((ONE,), analyzing="r1"))
+    again = replace(FAILED.of, attempt=2, until=15.0)
+    tried = replace(FAILED, again=again)
+    assert resolve_failed(start, tried) == Outcome(start, reply_on=again)
