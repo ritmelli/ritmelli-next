@@ -32,7 +32,7 @@ def kept_from(block: int) -> Kept:
 def test_a_fade_out_crosses_on_the_beat_only_when_its_beat_can_be_used(
     out: Kept, into: Kept, made: tuple[bool, str | None]
 ) -> None:
-    planned = plan(out, 0.0, into, 0.0, Splice(3000), GENERATION)
+    planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION)
     assert isinstance(planned, Planned)
     assert (planned.plan.beat, planned.plan.reason) == made
 

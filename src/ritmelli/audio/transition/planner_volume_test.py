@@ -43,7 +43,7 @@ def test_a_beat_plan_whose_headroom_ends_in_its_render_is_answered_by_volume(
 
     monkeypatch.setattr("ritmelli.audio.transition.planner.render", slow)
     out = OUT._replace(first=1000)
-    planned = plan(out, 0.0, INTRO, 0.0, Splice(3600), GENERATION, lambda: clock[0])
+    planned = plan(out, 0.0, INTRO, 0.0, Splice(4400), GENERATION, lambda: clock[0])
     assert isinstance(planned, Planned)
     p = planned.plan
     at = at_block / 100

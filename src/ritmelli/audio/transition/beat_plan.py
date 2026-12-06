@@ -7,7 +7,7 @@ from ritmelli.audio.beat.grid import BeatGrid, measure, phase
 from ritmelli.audio.effects import Grid, Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.stretch.stretch import stretch_head
+from ritmelli.audio.stretch.stretch import Stretched, stretch_head
 from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
 from ritmelli.audio.transition.ending import Ending
 from ritmelli.audio.transition.entry import dj_entry, low_intro
@@ -81,12 +81,12 @@ def lead_in(
     start: float,
     shape: tuple[float, int, float],
     coming: tuple[float, BeatGrid],
-) -> float | str:
+) -> tuple[float, Stretched | None] | str:
     speed, held, seconds = shape
     if not held:
         first = first_beat(into, start, *coming)
-        return "no_phase" if first is None else first
-    stretched = stretch_head(into.blocks, block_at(into, start), speed, held, 0)
+        return "no_phase" if first is None else (first, None)
+    stretched = stretch_head(into.blocks, block_at(into, start), speed, held)
     if stretched is None:
         return "short_start"
     at, beats = coming
@@ -95,25 +95,29 @@ def lead_in(
     found, score = phase(stretched.audio[: int(seconds * RATE)], RATE, period, near)
     if score < COMB_MIN:
         return "no_phase"
-    return (found + EARLY_BEAT_S) % period - EARLY_BEAT_S
+    return (found + EARLY_BEAT_S) % period - EARLY_BEAT_S, stretched
 
 
 def head(
-    into: Kept, start: float, speed: float, held: int, hand: Handover, blocks: int
-) -> tuple[Coming, tuple[float, float, float, float]] | None:
+    into: Kept,
+    start: float,
+    speed: float,
+    stretched: Stretched | None,
+    hand: Handover,
+    blocks: int,
+) -> tuple[Coming, tuple[float, float, float, float]]:
     entry, lead = block_at(into, start), hand.silent_blocks * BLOCK
-    if not held:
-        begins = lead + hand.silent_frames
-        return eased(into, entry, blocks, begins), (speed, 0.0, 0.0, 0.0)
-    stretched = stretch_head(into.blocks, entry, speed, held, hand.silent_frames)
+    begins = lead + hand.silent_frames
     if stretched is None:
-        return None
-    moved = second(into, entry) + stretched.positions / RATE
-    seconds = np.append(moved, second(into, stretched.from_block))
+        return eased(into, entry, blocks, begins), (speed, 0.0, 0.0, 0.0)
+    held = len(stretched.audio) - stretched.ramp
     went = stretched.positions[held + 1] - stretched.positions[held]
     shape = (speed, held / RATE, stretched.ramp / RATE, went - 1)
-    begins = lead + hand.silent_frames
-    return (begins, stretched.audio, seconds, stretched.from_block), shape
+    ends = begins + len(stretched.audio)
+    _, tail, after, from_block = eased(into, stretched.from_block, 0, ends)
+    moved = second(into, entry) + stretched.positions / RATE
+    audio = np.concatenate([stretched.audio, tail])
+    return (begins, audio, np.append(moved, after), from_block), shape
 
 
 def on_beat(
@@ -134,9 +138,10 @@ def on_beat(
     speed = speed if stretched else 1.0
     held_s = in_grid.period / speed + HELD_BEATS * period
     held = int(held_s * RATE) if stretched else 0
-    lead = lead_in(into, start, (speed, held, PHASE_IN_S), coming)
-    if isinstance(lead, str):
-        return lead
+    first = lead_in(into, start, (speed, held, PHASE_IN_S), coming)
+    if isinstance(first, str):
+        return first
+    lead, stretch = first
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
     heard = excerpt(out, after - USUAL_BEATS * period, after)
     found = last_hit(heard, after, period, end.drop) if lead <= CUT_LEAD_MAX_S else None
@@ -149,9 +154,7 @@ def on_beat(
         played = in_grid.period / speed
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
-    shaped = head(into, start, speed, held, hand, blocks)
-    if shaped is None:
-        return "short_start"
+    shaped = head(into, start, speed, stretch, hand, blocks)
     rise = hand.silent_frames + int(HARD_FADE_IN_S * RATE)
     fades = (fall / RATE, rise / RATE, hold / RATE, 1.0, rise / RATE)
     grid_out = Grid(out_grid.bpm, period, beat, out_at, max(end.end, after))
@@ -199,16 +202,15 @@ def dj(
     fading = DJ_OUT_BEATS * period * RATE
     held = int(beats * period * RATE + fading)
     seconds = max(PHASE_MIN_S, held / RATE + PHASE_RAMP_S)
-    lead = lead_in(into, begins, (speed, held, seconds), (in_at, in_grid))
-    if isinstance(lead, str):
-        return lead
+    first = lead_in(into, begins, (speed, held, seconds), (in_at, in_grid))
+    if isinstance(first, str):
+        return first
+    lead, stretch = first
     at = on_grid(beat, period, turn, lead)
     hand = handover(starts, second(out, len(out.blocks)), at)
     _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames, RATE)
     fall = round((since + fading) / BLOCK)
-    shaped = head(into, begins, speed, held, hand, fall)
-    if shaped is None:
-        return "short_start"
+    shaped = head(into, begins, speed, stretch, hand, fall)
     fades = (fall * BLOCK / RATE, since / RATE, since / RATE, DJ_IN_LEVEL, full / RATE)
     grid_out = Grid(out_grid.bpm, period, beat, out_at, end.low)
     grid_in = Grid(
