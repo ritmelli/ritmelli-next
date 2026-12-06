@@ -1,10 +1,11 @@
 from ritmelli.audio.effects import ReadPosition
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.advance import advance
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import Resolve
+from ritmelli.sources.effects import Hit, Resolve, Similar
 
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
@@ -44,7 +45,10 @@ def test_a_chosen_video_takes_the_similar_out_and_a_similar_or_a_link_not() -> N
     two = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
     three = Entry("q3", "mock:three", "Three", similar=True)
     video = Entry("q1", "youtube:aaaaaaaaaaa", "One")
+    found = (Similar(Hit(two.ref, "Two", None, None, None), "song"),)
+    start = State().put(AutoplayState(found=found))
     queues = ((video, two), (two, Q1, three), (Q1, two))
-    taken = [advance(State().put(QueueState(items=each))) for each in queues]
+    taken = [advance(start.put(QueueState(items=each))) for each in queues]
     left = [each and each[0][QueueState].items for each in taken]
-    assert left == [(), (Q1, three), (two,)]
+    lists = [each and len(each[0][AutoplayState].found) for each in taken]
+    assert (left, lists) == ([(), (Q1, three), (two,)], [0, 1, 1])

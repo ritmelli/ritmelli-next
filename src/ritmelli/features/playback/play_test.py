@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.library.state import Download, LibraryState, Record, Tempo
 from ritmelli.features.playback.play import Play, Played
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import DeckAsked
@@ -10,6 +10,7 @@ from ritmelli.testing import run
 R1 = Record("r1", "One", 200.0, None, "cover", "Channel", "", last_position=42.0)
 DECK = Played(on_top=False)
 BPM = Tempo(98.0, None)
+LINK = "https://example.com/one"
 
 
 def test_a_record_the_shelf_lacks_is_refused() -> None:
@@ -26,9 +27,14 @@ def test_resume_plays_from_the_last_position_and_the_same_record_keeps_repeat() 
     assert played == Outcome(start, events=(asked,), result=DECK)
 
 
-def test_a_record_of_no_length_plays_on_the_deck_from_0_with_the_repeat_asked() -> None:
-    start = State().put(LibraryState(shelf=(replace(R1, duration=None, tempo=BPM),)))
-    track = Track("shelf:r1", "One", None, "Channel", "cover", BPM)
+def test_a_record_of_no_length_plays_from_0_with_repeat_and_its_link() -> None:
+    record = replace(R1, duration=None, youtube_id="1234567890", tempo=BPM)
+    got = Download(
+        f"youtube:{LINK}", "download", "One", "done", 1.0, None, "r1", False, 0
+    )
+    other = replace(got, id="mock:two", record_id="r2")
+    start = State().put(LibraryState(shelf=(record,), downloads=(other, got)))
+    track = Track("shelf:r1", "One", None, "Channel", "cover", BPM, LINK)
     asked = DeckAsked(track, 0.0, True)
     played = run(start, Play("r1", repeat=True))
     assert played == Outcome(start, events=(asked,), result=DECK)

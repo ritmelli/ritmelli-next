@@ -6,6 +6,7 @@ from ritmelli.sources import effects
 
 RAIL_OF = {
     effects.Resolve: "sources",
+    effects.FindChannel: "sources",
     effects.SearchTracks: "sources",
     effects.FindSongs: "sources",
     effects.FindSimilar: "sources",
@@ -16,6 +17,7 @@ RAIL_OF = {
 FEATURE_OF = {
     effects.Resolved: None,
     effects.ResolveFailed: None,
+    effects.ChannelFound: None,
     effects.TracksFound: None,
     effects.SearchFailed: None,
     effects.SongsFound: None,
