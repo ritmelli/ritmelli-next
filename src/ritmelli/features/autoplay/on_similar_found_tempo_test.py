@@ -46,3 +46,9 @@ def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
     order = [each.title for each in done.state[QueueState].items]
     asked = (Resolve("youtube:alfa0000001", lane="autoplay.tempo"),)
     assert (order, done.effects) == (["beta", "near", "alfa"], asked)
+
+
+def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> None:
+    answer = SimilarFound(ASKED, (similar("new00000000"),))
+    video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
+    assert similar_found(video, answer).state[QueueState].items == ()

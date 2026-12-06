@@ -50,8 +50,11 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     clip = [Similar(Hit(ref, "clip", 200.0, None, None), "video") for ref in clips]
     found = (songs[0], clip[0], songs[1], clip[1])
     start = _deck("shelf:r1").put(AutoplayState(found=found, looked_up=looked))
+    mine = (Entry("q0", "shelf:r2", "Gone"), *entries[1:])
     queued = run(start.put(QueueState(items=entries)), Delete("r2")).state
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
-    queues = [order_with_next_hour(each).state[QueueState] for each in (queued, listed)]
+    by_shelf = run(start.put(QueueState(items=mine)), Delete("r2")).state
+    states = (queued, listed, by_shelf)
+    queues = [order_with_next_hour(each).state[QueueState] for each in states]
     after = [[each.ref for each in queue.items] for queue in queues]
-    assert after == [[*refs[1:]], [*refs]]
+    assert after == [[*refs[1:]], [*refs], [*refs[1:]]]

@@ -43,9 +43,9 @@ def _deck_video_played(state: State, ref: str, /) -> State:
     return state.put(replace(queue, played=played))
 
 
-def _forget_video(state: State, video: str, /) -> State:
+def _forget_video(state: State, video: str, before: State, /) -> State:
     kept = forget(state, video)
-    if kept[QueueState].items == state[QueueState].items:
+    if kept[QueueState].items == before[QueueState].items:
         return kept
     autoplay = kept[AutoplayState]
     clips = {
@@ -56,7 +56,7 @@ def _forget_video(state: State, video: str, /) -> State:
     found = tuple(
         each for each in autoplay.found if each.hit.ref not in {video, *clips}
     )
-    return kept.put(replace(autoplay, found=found))
+    return kept if found == autoplay.found else kept.put(replace(autoplay, found=found))
 
 
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
@@ -77,7 +77,7 @@ class Delete(Command):
         record = next(each for each in library.shelf if each.id == self.id)
         counted = _deck_video_played(state, ref)
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
-        kept = _forget_video(off_shelf, video_of(state, ref))
+        kept = _forget_video(off_shelf, video_of(state, ref), state)
         left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
