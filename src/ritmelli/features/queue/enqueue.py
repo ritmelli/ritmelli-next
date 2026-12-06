@@ -6,9 +6,10 @@ See `server.py:452-481` of `v0.7.0`, `server.py:1267-1350` of `v0.7.0` and
 `comandos.py:162-192` of `v0.7.0`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record
@@ -65,8 +66,8 @@ class Enqueue(Command):
         found = self._entry(state)
         if isinstance(found, Rejected):
             return Outcome(state, rejected=found)
-        before = state
-        state, entry = numbered(state, found)
+        before, tempo = state, tempo_of(state, found.ref)
+        state, entry = numbered(state, replace(found, tempo=tempo))
         state, at = place(state, entry, self.next)
         state = order_by_tempo(state)
         asked = (DownloadAsked(entry.ref, entry.title, False),) if entry.job else ()

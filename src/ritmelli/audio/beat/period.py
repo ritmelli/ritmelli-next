@@ -2,7 +2,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import signal
 
-from ritmelli.audio.beat.onsets import autocorrelation, onsets
+from ritmelli.audio.beat.onsets import Spectrum, autocorrelation, onsets
 from ritmelli.audio.beat.tuning import (
     AGREE,
     BPM_CENTER,
@@ -89,9 +89,9 @@ def comb(o: Curve, lag: float, refine: bool, near: float | None) -> Fit:
     return period, phase, top / (float(o.mean()) + 1e-9), rival
 
 
-def snare(x: NDArray[np.float32], rate: int, lag: float) -> tuple[float, float]:
+def snare(z: Spectrum, rate: int, lag: float) -> tuple[float, float]:
     onset_rate = rate / HOP
-    ac = autocorrelation(onsets(x, rate, SNARE_HIGH_HZ, SNARE_LOW_HZ))
+    ac = autocorrelation(onsets(z, rate, SNARE_HIGH_HZ, SNARE_LOW_HZ))
     axis = np.arange(len(ac))
     ratios = (1.0, 4 / 3, 3 / 4)
     hits: list[float] = []

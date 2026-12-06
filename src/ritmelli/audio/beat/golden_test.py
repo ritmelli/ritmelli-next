@@ -73,21 +73,23 @@ def onset_calls() -> Iterator[Call]:
         (f"bass_at_{rate}", found["bass_offbeat_90"], rate) for rate in (2048, 51201)
     ]
     for name, x, rate in [*((name, x, RATE) for name, x in found.items()), *odd]:
-        yield f"{name}/onsets", onsets.onsets, (x, rate)
-        yield f"{name}/snare", onsets.onsets, (x, rate, SNARE_HIGH_HZ, SNARE_LOW_HZ)
-        yield f"{name}/percussive_bass", onsets.percussive_bass, (x, rate)
-        yield f"{name}/ac", onsets.autocorrelation, (onsets.onsets(x, rate),)
+        z = onsets.spectrum(x)
+        yield f"{name}/onsets", onsets.onsets, (z, rate)
+        yield f"{name}/snare", onsets.onsets, (z, rate, SNARE_HIGH_HZ, SNARE_LOW_HZ)
+        yield f"{name}/percussive_bass", onsets.percussive_bass, (z, rate)
+        yield f"{name}/ac", onsets.autocorrelation, (onsets.onsets(z, rate),)
 
 
 def period_calls() -> Iterator[Call]:
     for name, x in signals().items():
-        o = onsets.onsets(x, RATE)
+        z = onsets.spectrum(x)
+        o = onsets.onsets(z, RATE)
         yield f"{name}/guesses", period.guesses, (onsets.autocorrelation(o), ONSET_RATE)
         yield f"{name}/smooth", period.smooth, (o,)
         for lag in (62.5, 80.25):
             yield f"{name}/comb/{lag}", period.comb, (o, lag, True, None)
             yield f"{name}/comb_near/{lag}", period.comb, (o, lag, False, lag / 3)
-            yield f"{name}/snare/{lag}", period.snare, (x, RATE, lag)
+            yield f"{name}/snare/{lag}", period.snare, (z, RATE, lag)
     for i, (size, base, at) in enumerate(AUTOCORRELATIONS):
         ac = np.full(size, base)
         ac[list(at)] = list(at.values())
@@ -98,7 +100,7 @@ def period_calls() -> Iterator[Call]:
     yield "triangle/48.0", period.comb, (triangle, 50.0, False, 48.0)
     claps = (0.5 * placed(_beats(75.0, 0), hit(*CLAP))).astype(np.float32)
     for size in (104960, 105472, 144000):
-        yield f"claps/{size}", period.snare, (claps[:size], RATE, 50.0)
+        yield f"claps/{size}", period.snare, (onsets.spectrum(claps[:size]), RATE, 50.0)
     for i, lag in enumerate(np.linspace(20.0, 200.0, 61)):
         yield f"slow_octave/{i}", period.slow_octave, (lag, ONSET_RATE)
     for i, ratio in enumerate(np.linspace(0.3, 2.2, 77)):
@@ -139,5 +141,5 @@ def test_the_bass_median_runs_in_pieces(monkeypatch: pytest.MonkeyPatch) -> None
         return whole(image, size=size)
 
     monkeypatch.setattr(ndimage, "median_filter", piece)
-    onsets.percussive_bass(np.zeros(SECONDS * RATE, np.float32), RATE)
+    onsets.percussive_bass(onsets.spectrum(np.zeros(SECONDS * RATE, np.float32)), RATE)
     assert shapes == [(15, 108)] * 2 + [(15, 116)] * 34 + [(15, 80)] * 2
