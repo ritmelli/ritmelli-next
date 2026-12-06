@@ -1,7 +1,8 @@
 /**
  * The turntable of the desk in pixel art, over the deck piece or the next deck piece, as v0.7.0 drew it.
  *
- * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
+ * The case of wood around the cream plate, with two screws and the round knob of the corner; on the two-deck desk, the
+ * plaque with the letter of the side of the deck in place of the upper screw, as v0.7.0 drew it. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
  * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
  * the screen of the title, the title, its channel and its tempo on the glass, the times, the bar and the keys. The texts
@@ -249,6 +250,12 @@ const ICONS = {
   shuffle: ["........#..", ".........#.", "###...#####", "...#.#...#.", "....#......", "...#.#...#.", "###...#####", ".........#.", "........#.."],
   repeat: [".......#...", ".########..", "#......#...", "#.........#", "...#......#", "..########.", "...#......."],
 };
+/** @type {Readonly<Record<string, readonly string[]>>} */
+const PLAQUE_FACE = {
+  A: ["....###....", "...#####...", "..###.###..", "..###.###..", ".###...###.", ".###...###.", ".#########.", ".#########.", "###.....###", "###.....###", "###.....###"],
+  B: ["########.", "#########", "###...###", "###...###", "########.", "########.", "###...###", "###...###", "###...###", "#########", "########."],
+};
+const PLAQUE_TONES = [rgb(250, 222, 180), rgb(255, 240, 214), rgb(222, 182, 132), rgb(236, 200, 152)];
 
 /** @type {Map<string, Glyph>} */
 const glyphs = new Map();
@@ -599,6 +606,30 @@ function screw(brush, x, y) {
 }
 
 /**
+ * The plaque of the side, as v0.7.0 drew it at the corner of the plate: peach, 23 by 19 cells, with its corners in steps
+ * of 2 and its shadow, a line inside its edge, and the letter in the middle. Where the platter of a lid that fills a
+ * narrow deck comes within a cell of its shadow, it sits 4 cells to the left and 3 up, a cell from the case, so a cell
+ * of the plate or more stays between it and the platter, as the stage of v0.7.0 kept them apart.
+ * @param {Brush} brush
+ * @param {string} letter A or B
+ * @param {Turntable} g
+ * @param {number} zoom
+ */
+function plaque(brush, letter, g, zoom) {
+  const near = Math.hypot(g.cx * zoom - CASE - 28, g.cy * zoom - CASE - 24) < (g.Rp + 1) * zoom + 1;
+  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 1 : 5), y0 = CASE + (near ? 1 : 4);
+  const x1 = x0 + 23, y1 = y0 + 19;
+  boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
+  box(brush, x0, y0, x1, y1, face, light, shade, 2);
+  fill(brush, x0 + 3, y0 + 2, x1 - 3, y0 + 3, line);
+  fill(brush, x0 + 3, y1 - 3, x1 - 3, y1 - 2, line);
+  fill(brush, x0 + 2, y0 + 3, x0 + 3, y1 - 3, line);
+  fill(brush, x1 - 3, y0 + 3, x1 - 2, y1 - 3, line);
+  const rows = PLAQUE_FACE[letter];
+  stamp(brush, rows, x0 + Math.floor((24 - rows[0].length) / 2), y0 + 4, INK);
+}
+
+/**
  * The platter: the dark side under it, the short shadow, the outline, the rim lit on its top and left arc; with a
  * record, the vinyl with its grooves, the light in two wedges and the label; with none, the bare mat. Then the
  * spindle, the strobe marks, the base of the pivot and the rest.
@@ -745,22 +776,24 @@ function zoomed(brush, zoom, draw) {
 
 /**
  * What does not move: the shadow of the case, the case and the plate, the screws and the knob of the corners when the
- * lid and the keys leave them room, and the platter when the lid has room for it. Under the canvas of the cover, the
- * cells of the plain label stay clear.
+ * lid and the keys leave them room, on the two-deck desk the plaque of the side in place of the upper screw, and the
+ * platter when the lid has room for it. Under the canvas of the cover, the cells of the plain label stay clear.
  * @param {number} W
  * @param {number} H
  * @param {Turntable | null} g
  * @param {number} zoom
  * @param {boolean} corners
  * @param {Box | null} hole the canvas of the cover, in cells of the turntable
+ * @param {string} letter the letter of the side on the two-deck desk, A or B, else none
  */
-function still(W, H, g, zoom, corners, hole) {
+function still(W, H, g, zoom, corners, hole, letter) {
   const brush = { cells: new Uint32Array(W * H), width: W, height: H };
   const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
   woodCase(brush, cw, ch);
   const x1 = cw - CASE, y1 = ch - CASE;
-  if (g) screw(brush, CASE + 4, CASE + 4);
+  if (g && letter) plaque(brush, letter, g, zoom);
+  else if (g) screw(brush, CASE + 4, CASE + 4);
   if (corners) {
     screw(brush, x1 - 11, y1 - 12);
     disc(brush, CASE + 13, y1 - 13, 4.5, (dx, dy, r) =>
@@ -1316,6 +1349,7 @@ export function dress(root, shown) {
     times: [part("elapsed"), part("length")], bar: /** @type {HTMLInputElement} */ (part("bar")),
     keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
   };
+  const side = part("side");
   let shiftX = 0;
   let shiftY = 0;
   let cached = "";
@@ -1442,8 +1476,10 @@ export function dress(root, shown) {
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
-    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box)].join();
-    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box)];
+    const letter = side.checkVisibility() ? side.textContent ?? "" : "";
+    root.toggleAttribute("data-plaque", Boolean(g && letter));
+    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter)];
     brush.cells.set(base);
     const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     const title = SHORT.get(written) ?? written;
