@@ -114,10 +114,9 @@ def _once(
 
     try:
         name, target = children.split(ref)
-    except SourceFailed as error:
-        ended(error)
-    else:
         children.once(name, request(target), timeout, progress, ended)
+    except Exception as error:
+        emit(failed(str(error)))
 
 
 @runs(FindSimilar, rail="sources")
@@ -164,12 +163,7 @@ def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    try:
-        _once(
-            effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found
-        )
-    except Exception as error:
-        emit(failed(str(error)))
+    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 
 @runs(DownloadAudio, rail="sources")

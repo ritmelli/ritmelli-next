@@ -24,6 +24,7 @@ from ritmelli.sources.run_test import plant_source
 
 HIT = Hit("planted:abcdefghijk", "Paper Moons", 186.0, "Lumen Vale", None)
 SENT = asdict(HIT)
+NOT_STARTED = "the planted source could not start"
 
 
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
@@ -36,6 +37,15 @@ def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
 
     monkeypatch.setattr(children, "once", once)
     return calls
+
+
+def plant_child_that_cannot_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    plant_source(monkeypatch)
+
+    def once(*_call: Any) -> None:
+        raise OSError(NOT_STARTED)
+
+    monkeypatch.setattr(children, "once", once)
 
 
 def test_songs_ask_the_live_youtube_child_for_4_s(
@@ -137,16 +147,11 @@ def test_a_failed_lookup_of_an_album_track_writes_its_reason_on_stderr(
 def test_an_album_track_lookup_whose_child_cannot_start_fails_with_its_reason(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    plant_source(monkeypatch)
-
-    def once(*_call: Any) -> None:
-        raise OSError("the planted source could not start")
-
-    monkeypatch.setattr(children, "once", once)
+    plant_child_that_cannot_start(monkeypatch)
     effect = FindAlbumTrack(HIT, "video")
     events: list[Event] = []
     run.find_album_track(effect, events.append)
-    assert events == [AlbumTrackFailed(effect, "the planted source could not start")]
+    assert events == [AlbumTrackFailed(effect, NOT_STARTED)]
     assert capsys.readouterr().err.splitlines() == [
         "audio: couldn't look up 'Paper Moons': the planted source could not start"
     ]
