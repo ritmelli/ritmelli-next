@@ -1,3 +1,4 @@
+import threading
 from collections import deque
 from typing import override
 
@@ -29,6 +30,7 @@ class Measures(Deck):
         super().__init__(capacity)
         self.capacity = capacity
         self.measures: list[tuple[int, float, float, bool]] = []
+        self.whole = threading.Event()
 
     @override
     def measured(
@@ -36,6 +38,8 @@ class Measures(Deck):
     ) -> None:
         super().measured(generation, lufs, gain_db, whole)
         self.measures.append((self.capacity - self.space(), lufs, gain_db, whole))
+        if whole:
+            self.whole.set()
 
 
 class Stalls(Frozen):
@@ -50,7 +54,7 @@ class Stalls(Frozen):
 
 def fed(deck: Measures, decoder: Tape, feed: Feed) -> None:
     deck.switch(feed.generation, feed.seconds)
-    feeder = Feeder(deck, opener(decoder), 3100, 3100)
+    feeder = Feeder(deck, opener(decoder), 3100, 3100, {})
     with feeding(feeder):
         feeder.ask(feed)
         assert decoder.closed.wait(1)
@@ -81,17 +85,18 @@ def test_a_read_from_another_second_or_one_that_fails_only_guesses(
     ]
 
 
-def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
+def test_a_read_that_does_not_measure_is_silent_or_halts_marks_nothing() -> None:
     deck = Measures(3100)
     fed(deck, Tape(tone(1.0, 0.5), None), Feed(1, "https://a", 0.0, False, False))
     deck.switch(2, 0.0)
     stalls = Stalls(tone(1.0, 0.5))
-    feeder = Feeder(deck, opener(stalls), 3100, 3100)
+    feeder = Feeder(deck, opener(stalls), 3100, 3100, {})
     with feeding(feeder):
         feeder.ask(Feed(2, "https://b", 0.0, True, False))
         assert stalls.reading.wait(1)
         feeder.halt()
         assert stalls.closed.wait(1)
+    fed(deck, Tape(tone(1.0, 0.0), None), Feed(3, "https://c", 0.0, True, False))
     assert deck.measures == []
 
 
@@ -101,7 +106,7 @@ def test_a_new_reading_starts_at_the_last_measure_of_its_track() -> None:
         Tape(tone(1.0, 0.5), None),
         *(Tape(tone(9.0, 0.01), None) for _ in range(5)),
     ]
-    feeder = Feeder(deck, opener(*tapes), 3100, 3100)
+    feeder = Feeder(deck, opener(*tapes), 3100, 3100, {})
     reads = [
         ("https://a", 0.0, "youtube:a"),
         ("https://a?again", 0.0, "youtube:a"),

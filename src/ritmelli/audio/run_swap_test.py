@@ -67,7 +67,7 @@ class Mixed(Recorded):
         self.mixer = Mixer(
             [self.deck], Splice(0), levels, self.inbox, self.outbox, {}, *TUNING
         )
-        self.feeder = Feeder(self.deck, clicks, 4, 4)
+        self.feeder = Feeder(self.deck, clicks, 4, 4, {})
         self.posted: list[Event] = []
         run.attach(self, self.posted.append, self.measure)
 
