@@ -8,6 +8,7 @@ from ritmelli.sources import children, run
 from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
     AlbumTrack,
+    AlbumTrackFailed,
     AlbumTrackFound,
     FindAlbumTrack,
     FindSimilar,
@@ -82,7 +83,7 @@ def test_similar_tracks_come_from_a_one_shot_child_after_the_executor_returns(
 
 
 def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_returns(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     onced = plant_once(monkeypatch)
     effect = FindAlbumTrack(HIT, "video")
@@ -93,10 +94,29 @@ def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_retur
     (name, request, timeout, _, done), (*_, none) = onced
     sent = {"op": "album_track", "hit": SENT, "kind": "video"}
     assert (name, request, timeout) == ("planted", sent, 30.0)
-    track = AlbumTrack("youtube:bcdefghijkl", "Paper Moons", "Lumen Vale", None, 180.0)
+    track = AlbumTrack("youtube:bcdefghijkl", "Paper Moons", "Lumen Vale", None, 180)
     done(asdict(track))
     none(None)
     assert events == [AlbumTrackFound(effect, track), AlbumTrackFound(effect, None)]
+    assert capsys.readouterr().err.splitlines() == [
+        "audio: 'Paper Moons': the audio version youtube:bcdefghijkl (180 s)",
+        "audio: 'Paper Moons': only the video",
+    ]
+
+
+def test_a_failed_lookup_of_an_album_track_writes_its_reason_on_stderr(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    onced = plant_once(monkeypatch)
+    effect = FindAlbumTrack(HIT, "video")
+    events: list[Event] = []
+    run.find_album_track(effect, events.append)
+    [(*_, done)] = onced
+    done(SourceFailed("Sign in to confirm you're not a bot"))
+    assert events == [AlbumTrackFailed(effect, "Sign in to confirm you're not a bot")]
+    assert capsys.readouterr().err.splitlines() == [
+        "audio: couldn't look up 'Paper Moons': Sign in to confirm you're not a bot"
+    ]
 
 
 def test_a_ref_whose_prefix_has_no_source_fails_without_a_child(

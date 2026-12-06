@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -140,13 +141,23 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
 
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
-    def found(track: Mapping[str, Any] | None) -> Event:
-        return AlbumTrackFound(effect, None if track is None else AlbumTrack(**track))
+    title = effect.hit.title
+
+    def found(answer: Mapping[str, Any] | None) -> Event:
+        track = None if answer is None else AlbumTrack(**answer)
+        version = "only the video"
+        if track is not None:
+            version = f"the audio version {track.ref} ({track.duration} s)"
+        print(f"audio: {title!r}: {version}", file=sys.stderr)
+        return AlbumTrackFound(effect, track)
+
+    def failed(reason: str) -> Event:
+        print(f"audio: couldn't look up {title!r}: {reason}", file=sys.stderr)
+        return AlbumTrackFailed(effect, reason)
 
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    failed = partial(AlbumTrackFailed, effect)
     _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 
