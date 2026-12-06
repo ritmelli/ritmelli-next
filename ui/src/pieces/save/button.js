@@ -3,10 +3,11 @@
  * says it is on the shelf, and the ⊕ comes back when its download failed.
  * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
  * shelf is found by the record_id of its download.
- * The piece places the button, sends save on a click, and paints it again on each change of the mirror.
+ * The piece places the button, sends save on a click, and paints it again on each change of the mirror. A piece whose ✓
+ * takes the record off the shelf paints it with removes, and sends delete on a click of the ✓.
  */
 
-/** @import { State } from "../../contract.js" */
+/** @import { LibraryRecord, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const SAVE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
@@ -47,30 +48,32 @@ export function saveArgs(button) {
 /**
  * @param {State} state
  * @param {string | undefined} video
- * @returns {{look: keyof typeof ICONS, percent: number}}
+ * @returns {{look: keyof typeof ICONS, percent: number, kept: LibraryRecord | undefined}}
  */
 export function saveLook(state, video) {
   const download = state.library?.downloads.find((each) => each.id === `youtube:${video}`);
-  const kept = state.library?.shelf.some((record) => record.youtube_id === video || record.id === download?.record_id);
+  const kept = state.library?.shelf.find((record) => record.youtube_id === video || record.id === download?.record_id);
   const look = kept ? "saved" : download?.status === "running" ? "downloading" : download?.status === "error" ? "retry" : "save";
-  return { look, percent: look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0 };
+  return { look, percent: look === "downloading" ? Math.round((download?.progress ?? 0) * 100) : 0, kept };
 }
 
 /**
  * @param {HTMLButtonElement} button
  * @param {State} state
  * @param {Tools["t"]} t
+ * @param {boolean} [removes] whether a click on the ✓ takes the record off the shelf
  */
-export function paintSave(button, state, t) {
+export function paintSave(button, state, t, removes = false) {
   const { video, title = "", drawn = "" } = button.dataset;
   const { look, percent } = saveLook(state, video);
   if (drawn === `${look} ${percent} ${title}`) return;
   if (!drawn.startsWith(`${look} `)) {
     button.className = `save ${look}`;
-    button.disabled = look === "saved" || look === "downloading";
+    button.disabled = (look === "saved" && !removes) || look === "downloading";
     button.innerHTML = ICONS[look];
   }
   button.dataset.drawn = `${look} ${percent} ${title}`;
   button.style.setProperty("--p", `${percent}%`);
-  button.setAttribute("aria-label", t(`save.button.${look}`, { title, percent }));
+  const key = look === "saved" && removes ? "remove" : look;
+  button.setAttribute("aria-label", t(`save.button.${key}`, { title, percent }));
 }

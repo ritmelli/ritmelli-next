@@ -1,8 +1,11 @@
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
+from ritmelli.features.autoplay.state import TempoAsked
+from ritmelli.features.playback.ops.record_track import record_track
 from ritmelli.features.playback.ops.resumed import resumed
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -74,9 +77,9 @@ def _chosen(
 def _picked(state: State, hit: Hit, /) -> Track:
     record = shelved(state, hit.ref.removeprefix("youtube:"))
     if record is None:
-        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
-    ref = f"shelf:{record.id}"
-    return Track(ref, record.title, record.duration, record.channel, record.thumb)
+        tempo = tempo_of(state, hit.ref)
+        return Track(hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, tempo)
+    return record_track(state, record)
 
 
 def _asked(state: State, track: Track, title: str, /) -> Outcome[Requested]:
@@ -93,11 +96,12 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     entry = Entry(
         "", track.ref, track.title, track.duration, track.channel, track.thumb
     )
-    counted, entry = numbered(state, entry)
+    counted, entry = numbered(state, replace(entry, tempo=track.tempo))
     placed, at = place(counted, entry, False)
     ordered = order_by_tempo(placed)
     said = Requested("queued", track.title, at + 1)
-    return Outcome(ordered, events=next_changed(state, ordered), result=said)
+    events = (*next_changed(state, ordered), TempoAsked())
+    return Outcome(ordered, events=events, result=said)
 
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:

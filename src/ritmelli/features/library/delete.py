@@ -2,22 +2,45 @@
 keeps playing it, or the next deck holds it for a transition, and the file goes when
 the sound lets go of it, unless the record is saved again first or the library of
 v0.7.0 lists the file. The file of a record under analysis waits for the end of the
-analysis first. The record leaves the queue and the history, and stays out of
-both when it leaves the deck. A record off the shelf refuses, and so does a delete
-while the shelf file did not open. As the DELETE /api/library/{iid} in
-`server.py:2090-2099` of `v0.7.0`."""
+analysis first. The record and the entries of its video leave the queue and the
+history; the record stays out of both when it leaves the deck. A record off the
+shelf refuses, and so does a delete while the shelf file did not open. As the
+DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
-from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
+from ritmelli.features.queue.ops.retire import played_with
+from ritmelli.features.queue.ops.video_of import video_of
+from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
+
+
+def _tempo_to_video(state: State, record: Record, /) -> State:
+    if record.tempo is None or record.youtube_id is None:
+        return state
+    video = f"youtube:{record.youtube_id}"
+    autoplay = state[AutoplayState]
+    others = (each for each in autoplay.analyzed if each.ref != video)
+    analyzed = (*others, VideoTempo(video, record.tempo))
+    return state.put(replace(autoplay, analyzed=analyzed))
+
+
+def _deck_video_played(state: State, ref: str, /) -> State:
+    deck, queue = state[PlaybackState].track, state[QueueState]
+    if deck is None or deck.ref != ref:
+        return state
+    played = played_with(queue.played, video_of(state, ref))
+    return state.put(replace(queue, played=played))
 
 
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
@@ -35,14 +58,18 @@ class Delete(Command):
         if shelf == library.shelf:
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
-        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
+        record = next(each for each in library.shelf if each.id == self.id)
+        counted = _deck_video_played(state, ref)
+        off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
+        kept = forget(off_shelf, video_of(state, ref))
+        left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
-        record = next(each for each in library.shelf if each.id == self.id)
         if record.lufs is not None and record.youtube_id is not None:
             video = f"youtube:{record.youtube_id}"
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        return Outcome(left, effects=effects, events=next_changed(state, left))
+        events = (*next_changed(state, left), TempoAsked())
+        return Outcome(left, effects=effects, events=events)

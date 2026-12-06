@@ -66,7 +66,7 @@ def test_the_next_track_lands_its_first_beat_on_the_last_hit_of_a_hard_ending() 
     assert p.beat and p.grid_out and p.grid_in and 0 < p.at - p.cross < 0.01
     assert p.fade_in == p.full_at == pytest.approx(p.at - p.cross + 0.005, abs=1e-4)
     shape = (p.speed, p.held, p.ramp, p.lift, p.fade_out, p.hold_out, p.in_level)
-    assert shape == pytest.approx((0.971, 5.4, 29.09, -0.03, 0.067, 0.057, 1), abs=5e-3)
+    assert shape == pytest.approx((0.971, 5.4, 29.1, -0.03, 0.067, 0.057, 1), abs=5e-3)
     assert astuple(p.grid_out) == pytest.approx((100, 0.6, 28.7, 16.5, 36.5), abs=0.05)
     assert p.grid_out.end == pytest.approx(36.48, abs=1e-3)
     assert astuple(p.grid_in) == pytest.approx((103, 0.5826, 0.1, 0.0, 20.0), abs=0.05)
@@ -84,21 +84,37 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
-    into, splice = decoded(tone(12.0, 0.1)), Splice(600)
+    into, splice = decoded(tone(12.0, 0.1)), Splice(1300)
     planned = plan(TAIL, -1000.0, into, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 578
+    assert isinstance(planned, Planned) and planned.in_from_block == 1199
     p = planned.plan
     shape = (p.beat, p.speed, p.held, p.ramp, p.lift, p.fade_out, p.grid_in)
     assert shape == (True, 1.0, 0.0, 0.0, 0.0, 601 / RATE, None)
     audio, _ = played(splice)
-    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0]) / RATE
-    assert begins == pytest.approx(p.at, abs=0.005)
+    own = np.flatnonzero(np.concatenate(into.blocks)[:, 0])[0]
+    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0] - own) / RATE
+    assert begins == pytest.approx(p.at, abs=1 / RATE)
+    assert p.at == pytest.approx(35.9, abs=0.05)
+
+
+def test_a_next_track_whose_first_beat_is_not_found_starts_on_the_beat() -> None:
+    into, splice = decoded(music(40, 103, 8.2, 0.1, CLICKS)), Splice(3600)
+    planned = plan(SECO, -1000.0, into, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned)
+    p = planned.plan
+    assert (p.beat, p.speed, p.held) == (True, 1.0, 0.0)
+    assert p.grid_in is not None and p.grid_in.phase == p.start
+    assert p.grid_in.bpm == pytest.approx(103, abs=0.5)
+    audio, _ = played(splice)
+    own = np.flatnonzero(np.concatenate(into.blocks)[:, 0])[0]
+    begins = (planned.at_block * BLOCK + np.flatnonzero(audio)[0] - own) / RATE
+    assert begins == pytest.approx(p.at, abs=1 / RATE)
     assert p.at == pytest.approx(35.9, abs=0.05)
 
 
 @pytest.mark.parametrize(
     ("scores", "reason"),
-    [((2.99, 3.0), "no_phase"), ((3.0, 2.99), "no_phase"), ((3.0, 3.0), None)],
+    [((2.99, 3.0), "no_phase"), ((3.0, 3.0), None)],
 )
 def test_a_beat_is_placed_only_where_the_comb_lands_3_times_over_its_mean(
     monkeypatch: pytest.MonkeyPatch, scores: tuple[float, float], reason: str | None

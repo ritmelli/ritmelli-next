@@ -52,8 +52,9 @@
 #mix .meter[data-muted]::after { opacity: 1; }
 #mix .meter[data-muted] .name { color: var(--signal); }
 @media (prefers-reduced-motion: reduce) { #mix .meter::after { transition: none; } }
-/* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver. */
-@media (max-height: 699.98px) {
+/* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver, but on the two-deck
+   desk, which keeps its height of 1026 px in any window (ui/src/layouts/desk.css). */
+@media (max-height: 699.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
   #mix:has(> canvas) .meters { position: absolute; grid-row: 1; top: 0; right: 0; width: 11.75rem; }
   #mix:has(> canvas) .meter .name { font-stretch: 62%; }
 }

@@ -4,6 +4,7 @@ from ritmelli.features.autoplay.ops.take_tempos import take_tempos
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.ops.positioned import positioned
+from ritmelli.features.playback.ops.record_track import record_track
 from ritmelli.features.playback.state import Anchor, PlaybackState, SwapAsked, Track
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import Outcome, Result, State, on
@@ -29,7 +30,7 @@ def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
     )
     state = state.put(replace(library, shelf=shelf, downloads=downloads))
     saved = SaveShelf(shelf, (AudioFile(video, event.file),))
-    track = Track(f"shelf:{video}", hit.title, hit.duration, hit.channel, hit.thumb)
+    track = record_track(state, record)
     on_air = positioned(state)
     if on_air is not None and on_air.ref == event.of.ref:
         return Outcome(state, effects=(saved,), events=(SwapAsked(video),))

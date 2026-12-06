@@ -2,6 +2,38 @@
 en = "No record on the platter"
 pt = "Nenhum disco no prato"
 
+["deck.screen.no_record"]
+en = "No record"
+pt = "Nada no prato"
+
+["deck.hint"]
+en = "Choose a cover on the shelf to play it."
+pt = "Escolha uma capa da prateleira para tocar."
+
+["deck.hint_empty"]
+en = "The shelf is empty. Use the search at the top of the screen."
+pt = "A prateleira está vazia. Use a busca no topo da tela."
+
+["deck.screen.hint"]
+en = "Choose a cover"
+pt = "Escolha uma capa"
+
+["deck.screen.hint_empty"]
+en = "Find a sound"
+pt = "Busque um som"
+
+["deck.no_channel"]
+en = "Unknown channel"
+pt = "Canal desconhecido"
+
+["deck.removed"]
+en = "Removed from the shelf."
+pt = "Removido da prateleira."
+
+["deck.undo"]
+en = "Undo"
+pt = "Desfazer"
+
 ["deck.status.idle"]
 en = "Stopped"
 pt = "Parado"

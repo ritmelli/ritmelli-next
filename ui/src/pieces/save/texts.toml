@@ -10,6 +10,10 @@ pt = "Baixando para a prateleira, {percent}%: {title}"
 en = "On the shelf: {title}"
 pt = "Na prateleira: {title}"
 
+["save.button.remove"]
+en = "On the shelf. Remove from the shelf: {title}"
+pt = "Na prateleira. Remover da prateleira: {title}"
+
 ["save.button.retry"]
 en = "Retry download: {title}"
 pt = "Tentar baixar novamente: {title}"

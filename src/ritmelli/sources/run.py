@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -55,7 +56,7 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     except SourceFailed as error:
         emit(ResolveFailed(effect, str(error)))
     else:
-        emit(Resolved(effect, found["stream"]))
+        emit(Resolved(effect, found["stream"], found["id"]))
 
 
 @runs(SearchTracks, rail="sources")
@@ -138,15 +139,31 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
     _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 
+def _answered(cover: bool, track: AlbumTrack | None) -> str:
+    if track is None:
+        return "keeping the video one" if cover else "only the video"
+    if cover:
+        return f"the album one ({track.artist} - {track.title})"
+    return f"the audio version {track.ref.partition(':')[2]} ({track.duration} s)"
+
+
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
-    def found(track: Mapping[str, Any] | None) -> Event:
-        return AlbumTrackFound(effect, None if track is None else AlbumTrack(**track))
+    title, cover = effect.hit.title, effect.tag == "cover"
+    prefix = "cover" if cover else "audio"
+
+    def found(answer: Mapping[str, Any] | None) -> Event:
+        track = None if answer is None else AlbumTrack(**answer)
+        print(f"{prefix}: {title!r}: {_answered(cover, track)}", file=sys.stderr)
+        return AlbumTrackFound(effect, track)
+
+    def failed(reason: str) -> Event:
+        print(f"{prefix}: couldn't look up {title!r}: {reason}", file=sys.stderr)
+        return AlbumTrackFailed(effect, reason)
 
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    failed = partial(AlbumTrackFailed, effect)
     _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 

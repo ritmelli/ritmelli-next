@@ -14,6 +14,7 @@ See `automatico.py:76-83` of `v0.7.0`, `automatico.py:114-129` of `v0.7.0`,
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
+from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.queue.ops.drop_similar import drop_similar
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -33,4 +34,6 @@ class Autoplay(Command):
         left = switched if self.on else drop_similar(switched)
         saved = SaveSettings("autoplay.on", self.on)
         changed = next_changed(state, left)
-        return Outcome(left, effects=(saved, *ask_similar(left)), events=changed)
+        looked = look_again(left)
+        effects = (saved, *ask_similar(left), *looked.effects)
+        return Outcome(looked.state, effects=effects, events=changed)

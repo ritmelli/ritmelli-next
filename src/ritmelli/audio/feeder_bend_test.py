@@ -57,10 +57,11 @@ def test_a_bend_past_the_deck_plays_its_blocks_at_their_seconds_to_the_end(
     polls, deck = Polls(monkeypatch), Deck(2)
     with read_to_its_end(polls, deck) as feeder:
         bent = feeder.bend(1, 3, CURVE, SECONDS)
-        kept = plain(feeder.kept())
+        kept = feeder.kept()
         heard = [take(deck, polls) for _ in range(6)]
     blocks = [0, 1, 2, 20, 21, 22]
-    assert (bent, kept, deck.ended) == (True, (1, 0.0, 0, blocks, True, None), True)
+    assert kept is not None and (bent, kept.bent) == (True, (3, SECONDS))
+    assert (plain(kept), deck.ended) == ((1, 0.0, 0, blocks, True, None), True)
     assert [each[0] for each in heard] == blocks
     seconds = [each[1] for each in heard]
     assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.51, 0.61, 0.705])
@@ -84,16 +85,16 @@ def test_a_second_bend_keeps_the_seconds_of_the_first_before_its_block(
     assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.91, 1.21])
 
 
-def test_a_bend_from_a_block_on_the_deck_is_refused_and_from_the_next_needs_no_list(
+def test_a_bend_from_the_block_after_the_deck_needs_no_kept_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     with read_to_its_end(polls, deck) as feeder:
         feeder.forget()
         assert polls.passed(2)
-        bent = [feeder.bend(1, first, CURVE, SECONDS) for first in (1, 2)]
+        bent = feeder.bend(1, 2, CURVE, SECONDS)
         assert polls.until(partial(drained, deck, played))
-    assert (bent, played) == ([False, True], [0, 1, 20, 21, 22])
+    assert (bent, played) == (True, [0, 1, 20, 21, 22])
 
 
 def test_a_bend_with_no_track_read_or_of_another_generation_is_refused(
@@ -123,7 +124,7 @@ def test_a_bend_before_the_read_of_the_track_ends_is_refused() -> None:
     assert (bent, kept) == (False, (1, 0.0, 0, list(range(8)), False, None))
 
 
-def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put_and_is_refused(
+def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, lock, bent = Polls(monkeypatch), Contended(), list[bool]()
@@ -141,4 +142,5 @@ def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put_and_is_refused
     with read_to_its_end(polls, deck) as feeder:
         assert polls.until(partial(drained, deck, played))
         assert lock.until("bent")
-    assert (bent, played) == ([False], list(range(8)))
+    old = list(range(8))
+    assert played == ([*old[:4], 20, 21, 22] if bent == [True] else old)

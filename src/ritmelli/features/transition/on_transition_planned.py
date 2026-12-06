@@ -15,4 +15,5 @@ def transition_planned(state: State, event: TransitionPlanned, /) -> Outcome[Res
         case _:
             return Outcome(state, effects=(DropTransition(),))
     kept = replace(transition, coming=event.plan, stage="armed", armed=armed)
-    return Outcome(state.put(kept), effects=(ArmTransition(entry.qid),))
+    arm = ArmTransition(entry.qid, event.of.load.tag)
+    return Outcome(state.put(kept), effects=(arm,))

@@ -28,13 +28,15 @@ RECORD = Record("two", "Two", 180.0, None, None, "Mock", ADDED)
 def test_the_record_and_its_file_go_on_the_shelf_and_the_deck_loading_it_asks() -> None:
     running = Download(VIDEO, "download", "x", "running", 0.5, None, None, True, 0.0)
     other = replace(running, id="mock:one")
+    tempo = Tempo(127.46, None)
     deck = PlaybackState(Track(VIDEO, "x"), "loading", None, True, AT)
     start = State().put(LibraryState(downloads=(running, other))).put(deck)
+    start = start.put(AutoplayState(analyzed=(VideoTempo(VIDEO, tempo),)))
     hit = Hit(VIDEO, "Two", 180.0, "Channel", "thumb")
     event = Downloaded(DownloadAudio(VIDEO, VIDEO), f"{ID}.webm", hit, ADDED)
-    record = Record(ID, "Two", 180.0, ID, "thumb", "Channel", ADDED)
+    record = Record(ID, "Two", 180.0, ID, "thumb", "Channel", ADDED, tempo=tempo)
     done = replace(running, status="done", progress=1.0, record_id=ID, label="Two")
-    track = Track(f"shelf:{ID}", "Two", 180.0, "Channel", "thumb")
+    track = Track(f"shelf:{ID}", "Two", 180.0, "Channel", "thumb", tempo)
     assert downloaded(start, event) == Outcome(
         start.put(LibraryState(shelf=(record,), downloads=(done, other))),
         effects=(SaveShelf((record,), (AudioFile(ID, f"{ID}.webm"),)),),

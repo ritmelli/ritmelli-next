@@ -27,9 +27,9 @@ def noise(frames: int) -> NDArray[np.float32]:
 def test_vinyl_reads_two_cosines_at_three_quarters_of_their_speed() -> None:
     x = cosines(np.arange(3 * RATE, dtype=np.float64))
     count = (len(x) - 3) * 4 // 3 + 2
-    y = vinyl(x, np.full(count, 0.75))
-    assert y.dtype == np.float32
     read = np.arange(count, dtype=np.float64) * 0.75
+    y = vinyl(x, read)
+    assert y.dtype == np.float32
     assert np.abs(y - cosines(read)).max() < 2e-5
 
 
@@ -38,7 +38,7 @@ def test_clicks_stretched_at_0_95_land_where_the_speed_puts_them() -> None:
     starts = np.arange(RATE // 5, round(SLOW * HELD) - RATE // 10, RATE // 4)
     for start in starts:
         x[start : start + len(CLICK)] += CLICK[:, None]
-    out = stretch(x, SLOW, HELD, RAMP, TARGET)
+    out, _ = stretch(x, SLOW, HELD, RAMP, TARGET, 0)
     for start in starts:
         put = round(start / SLOW) - RATE // 100
         heard = np.correlate(out[put : put + RATE // 50 + len(CLICK), 0], CLICK)
@@ -49,14 +49,14 @@ def test_a_steady_tone_comes_back_at_its_own_pitch() -> None:
     ramp = RATE // 10
     target = round(SLOW * HELD + ramp * (1 + SLOW) / 2)
     tone = np.sin(2 * np.pi * 1201 * np.arange(target) / RATE).astype(np.float32)
-    out = stretch(np.stack([tone, tone], axis=1), SLOW, HELD, ramp, target)
+    out, _ = stretch(np.stack([tone, tone], axis=1), SLOW, HELD, ramp, target, 0)
     heard = np.abs(np.fft.rfft(out[RATE : 2 * RATE, 0]))
     assert abs(int(np.argmax(heard)) - 1201) <= 2
 
 
 def test_the_stretch_has_no_gap_after_its_silent_start() -> None:
     x = noise(TARGET)
-    out = stretch(x, SLOW, HELD, RAMP, TARGET)
+    out, _ = stretch(x, SLOW, HELD, RAMP, TARGET, 0)
     windows = out[RATE * 6 // 100 :].reshape(-1, RATE // 200, 2)
     quietest = np.sqrt(np.mean(windows * windows, axis=1)).min(axis=0)
     assert (20 * np.log10(quietest / np.sqrt(np.mean(x * x, axis=0))) > -6).all()
@@ -75,8 +75,8 @@ def test_the_lag_comes_out_and_the_last_20_ms_cross_back_to_the_track(
 
     monkeypatch.setattr(module, "pitch_back", late)
     held = ramp = RATE // 2
-    out = stretch(
-        noise(RATE), SLOW, held, ramp, round(SLOW * held + ramp * (1 + SLOW) / 2)
+    out, _ = stretch(
+        noise(RATE), SLOW, held, ramp, round(SLOW * held + ramp * (1 + SLOW) / 2), 0
     )
     join = RATE // 50
     back = np.linspace(0.5, 1.0, join)[:, None]
@@ -90,20 +90,22 @@ def unchanged(
     return y
 
 
-def test_the_head_eases_back_to_1_on_a_block_start_or_is_not_stretched(
+def test_the_head_keeps_the_whole_ramp_and_plays_on_at_1_to_a_block_start(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(module, "pitch_back", unchanged)
-    speed, held, start, end, pad = 0.9915, RATE + 100, 3, 949, 258
-    blocks = [np.zeros((BLOCK, 2), np.float32)] * (end + 1)
+    speed, held, start, end, pad = 0.9995, RATE - 200, 3, 903, 300
+    track = cosines(
+        np.arange(-start * BLOCK, (end + 1 - start) * BLOCK, dtype=np.float64)
+    )
+    blocks = np.split(track, end + 1)
     assert stretch_head(blocks[:end], start, speed, held, pad) is None
+    fitted = stretch_head(blocks, start, 0.9935, 40150, pad)
+    assert fitted is not None
+    assert (fitted.ramp, fitted.from_block) == (8 * RATE + 240, 884)
     head = stretch_head(blocks, start, speed, held, pad)
-    assert head is not None
-    assert head.audio.shape == (held + head.ramp, 2)
-    assert (pad + held + head.ramp) % BLOCK == 0
-    assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK)
-    went = np.diff(head.positions)
-    quarter = np.arange(4) * (head.ramp - 1) // 4
-    eased = 1 + (speed - 1) * (1 + np.cos(np.pi * quarter / (head.ramp - 1))) / 2
-    assert np.abs(went[held + quarter] - eased).max() < 1e-5
-    assert abs(went[-1] - 1) < 1e-9
+    assert head is not None and (head.ramp, head.from_block) == (8 * RATE, end)
+    assert len(head.audio) == len(head.positions) == held + head.ramp + 380
+    assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK, abs=1e-3)
+    assert (np.diff(head.positions[held + head.ramp - 1 :]) == 1).all()
+    assert np.abs(head.audio - cosines(head.positions)).max() < 2e-5

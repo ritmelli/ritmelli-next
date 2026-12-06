@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
 from ritmelli.features.library.ops.analysis_if_due import (
     analysis_if_due,
@@ -25,7 +26,8 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
         each for each in library.analyzed if event.of.lane != f"library.failed:{each}"
     )
     if kept != library.analyzed:
-        return deck_analysis_if_due(state.put(replace(library, analyzed=kept)), ())
+        freed = deck_analysis_if_due(state.put(replace(library, analyzed=kept)), ())
+        return replace(freed, events=(TempoAsked(),))
     if event.of.lane == "library.analyze" and library.analyzing is not None:
         return _look_again(state, library.analyzing)
     match deck:
@@ -71,4 +73,4 @@ def _next_cover(state: State, /) -> Outcome[Result]:
         return Outcome(state, effects=(Wait(COVER_STEP, lane="library.covers"),))
     ref = f"youtube:{record.youtube_id}"
     hit = Hit(ref, record.title, record.duration, record.channel, record.thumb)
-    return Outcome(state, effects=(FindAlbumTrack(hit, None),))
+    return Outcome(state, effects=(FindAlbumTrack(hit, None, tag="cover"),))
