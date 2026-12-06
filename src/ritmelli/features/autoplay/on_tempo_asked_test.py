@@ -17,7 +17,12 @@ LOADING = PlaybackState(DECK.track, "loading", starting=True)
 
 def test_an_entry_added_once_the_measures_ended_is_measured_at_once() -> None:
     start = START.put(AutoplayState(analyzed=MEASURED, settled=True))
-    after = AutoplayState(analyzed=MEASURED, analyzing=ADDED.ref, settled=True)
+    after = AutoplayState(
+        analyzed=MEASURED,
+        analyzing=ADDED.ref,
+        analyzing_duration=ADDED.duration,
+        settled=True,
+    )
     resolve = Resolve(ADDED.ref, lane="autoplay.tempo")
     assert tempo_asked(start, TempoAsked()) == Outcome(
         start.put(after), effects=(resolve,)
