@@ -9,8 +9,9 @@ DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
@@ -25,14 +26,10 @@ from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, com
 from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
 
 
-def _tempo_to_video(state: State, record: Record, /) -> State:
+def _tempo_to_video(state: State, record: Record, /) -> Outcome[Result]:
     if record.tempo is None or record.youtube_id is None:
-        return state
-    video = f"youtube:{record.youtube_id}"
-    autoplay = state[AutoplayState]
-    others = (each for each in autoplay.analyzed if each.ref != video)
-    analyzed = (*others, VideoTempo(video, record.tempo))
-    return state.put(replace(autoplay, analyzed=analyzed))
+        return Outcome(state)
+    return keep_tempo(state, f"youtube:{record.youtube_id}", record.tempo)
 
 
 def _deck_video_played(state: State, ref: str, /) -> State:
@@ -78,10 +75,11 @@ class Delete(Command):
         counted = _deck_video_played(state, ref)
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
         kept = _forget_video(off_shelf, video_of(state, ref), state)
-        left = order_by_tempo(_tempo_to_video(kept, record))
-        saved = SaveShelf(shelf)
+        handed = _tempo_to_video(kept, record)
+        left = order_by_tempo(handed.state)
+        saved = (SaveShelf(shelf), *handed.effects)
         deleted = DeleteAudio(self.id, in_use(state, ref))
-        effects = (saved,) if library.analyzing == self.id else (saved, deleted)
+        effects = saved if library.analyzing == self.id else (*saved, deleted)
         if record.lufs is not None and record.youtube_id is not None:
             video = f"youtube:{record.youtube_id}"
             loudness = loudness_for(library, video, record.lufs)
