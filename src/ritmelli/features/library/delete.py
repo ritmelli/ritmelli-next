@@ -43,6 +43,15 @@ def _deck_video_played(state: State, ref: str, /) -> State:
     return state.put(replace(queue, played=played))
 
 
+def _forget_video(state: State, video: str, /) -> State:
+    kept = forget(state, video)
+    if kept[QueueState].items == state[QueueState].items:
+        return kept
+    autoplay = kept[AutoplayState]
+    found = tuple(each for each in autoplay.found if each.hit.ref != video)
+    return kept.put(replace(autoplay, found=found))
+
+
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
 @dataclass(frozen=True)
 class Delete(Command):
@@ -61,7 +70,7 @@ class Delete(Command):
         record = next(each for each in library.shelf if each.id == self.id)
         counted = _deck_video_played(state, ref)
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
-        kept = forget(off_shelf, video_of(state, ref))
+        kept = _forget_video(off_shelf, video_of(state, ref))
         left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
