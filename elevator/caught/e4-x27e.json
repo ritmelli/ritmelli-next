@@ -2,5 +2,5 @@
   "caught": [
     {"file": "src/ritmelli/features/autoplay/on_waited_planning_test.py", "rule": "reportUnknownVariableType", "time": "2026-12-06T03:21:22+00:00", "tool": "pyright"}
   ],
-  "fingerprint": "b9ee32e0d5eae8d96c6ebe2fb69dd8e6c861665e0a06c9039c5eb5e13437aa1b"
+  "fingerprint": "32f27f5e1b3f8baa379404e8ac5e5d4f07773c5f98ebaabec7d39a73a4d8870f"
 }
