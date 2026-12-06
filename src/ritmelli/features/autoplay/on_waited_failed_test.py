@@ -9,9 +9,9 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.clock.effects import Wait, Waited
-from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar
 
-DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "playing")
+DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
 FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True)
 FLAT = Entry("q2", "youtube:similar0002", "Flat", 200.0, similar=True)
 NEXT = Entry("q3", "youtube:similar0003", "Next", 220.0, similar=True)
@@ -21,30 +21,34 @@ KEPT = (
 )
 HELD = (KEPT[0], VideoTempo(FAILED.ref, None), KEPT[1])
 START = State().put(DECK).put(QueueState(items=(FAILED,)))
-TEN_MINUTES = Waited(Wait(600.0, lane="autoplay.failed"), "2026-01-01T00:10:00+00:00")
+TEN_MINUTES = Waited(
+    Wait(600.0, lane=f"autoplay.failed:{FAILED.ref}"), "2026-01-01T00:10:00+00:00"
+)
 CLIP = Similar(Hit("youtube:clip0000001", "Clip", 275.0, "Someone", None), "upload")
 LATER = Similar(Hit("youtube:clip0000002", "Later", 200.0, "Channel", None), "video")
 LOOKUP = Waited(Wait(600.0), "2026-01-01T00:10:00+00:00")
 QUEUED = Entry("q4", CLIP.hit.ref, "Clip", 275.0, similar=True)
 
 
-def test_ten_minutes_after_a_failure_the_video_waits_31_s_to_be_asked_again() -> None:
-    start = START.put(AutoplayState(analyzed=HELD, settled=True))
-    look = Wait(31.0, lane="autoplay.tempo")
-    freed = START.put(AutoplayState(analyzed=KEPT, settled=True))
-    assert waited(start, TEN_MINUTES) == Outcome(freed, effects=(look,))
+def test_ten_minutes_after_its_failure_a_video_alone_is_asked_at_once() -> None:
+    later = VideoTempo(NEXT.ref, None)
+    queue = START.put(QueueState(items=(FAILED, NEXT)))
+    start = queue.put(AutoplayState(analyzed=(*HELD, later), settled=True))
+    freed = AutoplayState(analyzed=(*KEPT, later), analyzing=FAILED.ref, settled=True)
+    resolve = Resolve(FAILED.ref, lane="autoplay.tempo")
+    assert waited(start, TEN_MINUTES) == Outcome(queue.put(freed), effects=(resolve,))
 
 
 @pytest.mark.parametrize(
     ("items", "analyzing"),
     [((FAILED,), NEXT.ref), ((), None)],
 )
-def test_no_wait_with_a_measure_in_flight_or_no_video_left_to_measure(
+def test_nothing_is_asked_with_a_measure_in_flight_or_no_video_left_to_measure(
     items: tuple[Entry, ...], analyzing: str | None
 ) -> None:
     queue = START.put(QueueState(items=items))
-    start = queue.put(AutoplayState(analyzed=HELD, analyzing=analyzing))
-    freed = queue.put(AutoplayState(analyzed=KEPT, analyzing=analyzing))
+    start = queue.put(AutoplayState(analyzed=HELD, analyzing=analyzing, settled=True))
+    freed = queue.put(AutoplayState(analyzed=KEPT, analyzing=analyzing, settled=True))
     assert waited(start, TEN_MINUTES) == Outcome(freed)
 
 
