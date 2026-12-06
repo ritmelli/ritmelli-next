@@ -28,7 +28,7 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
 ) -> None:
     linked = f"{WATCH}&list=PLabcdefghijk"
     listed = "https://www.youtube.com/playlist?list=PLabcdefghijk"
-    video = {"id": VIDEO, "url": STREAM}
+    video = {"id": VIDEO, "url": STREAM, "duration": 213}
     other = {"id": OTHER, "url": "https://media.example/other"}
 
     def by_list(options: dict[str, Any]) -> object:
@@ -38,7 +38,7 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
         monkeypatch, {linked: by_list, listed: {"entries": [video, other]}}
     )
     resolved = [address.resolve(linked), address.resolve(listed)]
-    assert resolved == [{"stream": STREAM, "id": VIDEO}] * 2
+    assert resolved == [{"stream": STREAM, "id": VIDEO, "duration": 213}] * 2
     youtube = {
         "player_client": ["visionos"],
         "player_skip": ["webpage", "configs", "initial_data", "js"],
@@ -53,6 +53,16 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
         "compat_opts": set[str](),
     }
     assert [(fake.options, fake.downloaded) for fake in made] == [(fast, [])]
+
+
+def test_a_duration_of_0_or_none_from_youtube_is_no_duration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    other = f"https://www.youtube.com/watch?v={OTHER}"
+    zero = {"url": STREAM, "duration": 0}
+    plant_youtube_dl(monkeypatch, {WATCH: zero, other: {"url": STREAM}})
+    durations = [address.resolve(video)["duration"] for video in (VIDEO, OTHER)]
+    assert durations == [None, None]
 
 
 def test_the_usual_stream_answers_a_failed_fast_one_and_two_in_a_row_turn_it_off(

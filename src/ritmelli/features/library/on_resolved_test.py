@@ -29,15 +29,18 @@ def test_no_analysis_while_planning_or_for_a_record_that_left_the_shelf(
 
 
 @pytest.mark.parametrize(
-    ("track", "items", "duration"),
+    ("track", "items", "given", "duration"),
     [
-        (Track("youtube:video000001", "One", 300.0), (), 300.0),
-        (None, (Entry("q1", "youtube:video000001", "One", 250.0),), 250.0),
-        (Track("youtube:video000002", "Two", 300.0), (), None),
+        (Track("youtube:video000001", "One", 300.0), (), 213.0, 300.0),
+        (None, (Entry("q1", "youtube:video000001", "One", 250.0),), None, 250.0),
+        (Track("youtube:video000002", "Two", 300.0), (), 213.0, 213.0),
     ],
 )
-def test_a_record_with_no_duration_takes_the_duration_of_its_video_on_deck_or_queue(
-    track: Track | None, items: tuple[Entry, ...], duration: float | None
+def test_a_record_with_no_duration_takes_the_one_of_its_video_queued_or_resolved(
+    track: Track | None,
+    items: tuple[Entry, ...],
+    given: float | None,
+    duration: float | None,
 ) -> None:
     start = (
         State()
@@ -45,8 +48,9 @@ def test_a_record_with_no_duration_takes_the_duration_of_its_video_on_deck_or_qu
         .put(PlaybackState(track))
         .put(QueueState(items))
     )
+    answer = Resolved(ANSWER.of, ANSWER.stream, duration=given)
     analyze = AnalyzeTrack("r1", "https://s", duration, lane="library.analyze")
-    assert resolved(start, ANSWER) == Outcome(start, effects=(analyze,))
+    assert resolved(start, answer) == Outcome(start, effects=(analyze,))
 
 
 def test_a_record_and_its_video_of_0_s_are_analyzed_with_no_duration() -> None:
