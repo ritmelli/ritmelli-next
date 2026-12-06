@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.features.autoplay.on_track_analyzed import track_analyzed
 from ritmelli.features.autoplay.on_track_analyzed_test import ANALYZE, BEFORE, BOTH
 from ritmelli.features.autoplay.ops.swap import swapped
@@ -30,22 +32,25 @@ def titles(state: State, /) -> str:
 def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() -> None:
     bpms = (140.0, 141.0, 142.0, 143.0, 144.0, 121.0, 120.5, *[150.0] * 13)
     under = (None, 600.0, 600.0, 600.0, 600.0, 1199.0, *[600.0] * 14)
-    cases = (([600.0] * 20, True), ([720.0] * 20, True), (under, True))
-    after: list[tuple[str, bool]] = []
-    for lengths, on in (*cases, ([600.0] * 20, False)):
+    cases = (([600.0] * 20, True, 0), ([720.0] * 20, True, 0), (under, True, 0))
+    qids, after = ("q0", "q1", "q2", "q3", "q4"), list[tuple[str, bool]]()
+    for lengths, on, pin in (*cases, ([600.0] * 20, False, 0), ([600.0] * 20, True, 1)):
         kinds = ("video" if n in (0, 5) else "song" for n in range(20))
         found = tuple(map(listed, map(str, range(20)), lengths, kinds))
         pairs = zip(found, bpms, strict=True)
         tempos = (VideoTempo(each.hit.ref, Tempo(bpm, bpm)) for each, bpm in pairs)
         autoplay = AutoplayState(on, found=found, analyzed=(*BEFORE, *tempos))
-        items = tuple(entry(f"q{n}", each) for n, each in enumerate(found[:5]))
-        done = ordered(BOTH.put(QueueState(items=items, next_qid=5)).put(autoplay))
+        first, *rest = map(entry, qids, found)
+        items = (replace(first, pinned=bool(pin)), *rest)
+        queue = QueueState(items, shuffle=True, built_order=qids, next_qid=5)
+        done = ordered(BOTH.put(queue).put(autoplay))
         asked = done.effects == (FindAlbumTrack(found[5].hit, "video"),)
         after.append((titles(done.state), asked))
+        assert len(done.state[QueueState].built_order) == 5
         back = ordered(done.state.put(PlaybackState(Track("youtube:deck0000002", "D"))))
         assert titles(back.state) == "01234"
-    expected = [("50123", True), ("01234", False), ("65012", True), ("01234", False)]
-    assert after == expected
+    kept = ("01234", False)
+    assert after == [("50123", True), kept, ("65012", True), kept, kept]
 
 
 def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() -> None:
