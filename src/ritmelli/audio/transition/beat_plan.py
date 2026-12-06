@@ -102,12 +102,32 @@ def on_beat(
     if in_grid.firm and low_intro(levels(into), start, period):
         return dj(out, into, end, start, starts, found)
     beat = placed(out, end.end - PHASE_S, end.end, period, out_at + out_grid.phase)
-    first = first_beat(into, start, *coming)
-    if beat is None or first is None:
+    if beat is None:
         return "no_phase"
+    first = first_beat(into, start, *coming)
     speed = ratio(period, in_grid.period)
-    stretched = in_grid.firm and abs(speed - 1) <= TEMPO_MAX
-    speed = speed if stretched else 1.0
+    if first is not None and in_grid.firm and abs(speed - 1) <= TEMPO_MAX:
+        held = int((in_grid.period / speed + HELD_BEATS * period) * RATE)
+        drafted = landed(
+            out, into, end, start, starts, found, (beat, first), (speed, held)
+        )
+        if isinstance(drafted, Draft):
+            return drafted
+    return landed(out, into, end, start, starts, found, (beat, first or 0.0), (1.0, 0))
+
+
+def landed(
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    sides: Measured,
+    beats: tuple[float, float],
+    shape: tuple[float, int],
+) -> Draft | str:
+    (out_at, out_grid), (_, in_grid) = sides
+    (beat, first), (speed, held), period = beats, shape, out_grid.period
     lead = first / speed
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
     heard = excerpt(out, after - USUAL_BEATS * period, after)
@@ -120,8 +140,6 @@ def on_beat(
     if found is not None:
         played = in_grid.period / speed
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
-    held_s = in_grid.period / speed + HELD_BEATS * period
-    held = int(held_s * RATE) if stretched else 0
     blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
     shaped = head(into, start, speed, held, hand, blocks)
     if shaped is None:
