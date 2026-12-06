@@ -19,32 +19,38 @@ from ritmelli.ports.process.child import (
 
 FRAME_BYTES = CHANNELS * np.dtype(np.float32).itemsize
 INTEGRATED = re.compile(rb"I:\s+(-?[\d.]+) LUFS")
+DURATION = re.compile(rb"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)")
 GATE_LUFS = -70.0
 
 
+def over_http(stream: str) -> bool:
+    return stream.startswith("http")
+
+
+def network(stream: str) -> list[str]:
+    if not over_http(stream):
+        return []
+    return [
+        "-reconnect",
+        "1",
+        "-reconnect_streamed",
+        "1",
+        "-reconnect_delay_max",
+        "4",
+        "-reconnect_max_retries",
+        "1",
+        "-rw_timeout",
+        str(int(FREEZE_S * 1e6)),
+    ]
+
+
 def command(ffmpeg: Path, stream: str, seconds: float) -> list[str]:
-    network = (
-        [
-            "-reconnect",
-            "1",
-            "-reconnect_streamed",
-            "1",
-            "-reconnect_delay_max",
-            "4",
-            "-reconnect_max_retries",
-            "1",
-            "-rw_timeout",
-            str(int(FREEZE_S * 1e6)),
-        ]
-        if stream.startswith("http")
-        else []
-    )
     return [
         str(ffmpeg),
         "-nostdin",
         "-v",
         "error",
-        *network,
+        *network(stream),
         "-ss",
         str(seconds),
         "-i",
@@ -86,6 +92,15 @@ def decoder(ffmpeg: Path) -> OpenDecoder:
         return FfmpegDecoder(spawn(command(ffmpeg, stream, seconds)))
 
     return open_decoder
+
+
+def duration_of(ffmpeg: Path, stream: str, limit: float) -> float | None:
+    argv = [str(ffmpeg), "-nostdin", "-hide_banner", *network(stream), "-i", stream]
+    found = DURATION.search(spawn_below_normal_with_stderr(argv, limit).stdout.read())
+    if found is None:
+        return None
+    hours, minutes, seconds = map(float, found.groups())
+    return hours * 3600 + minutes * 60 + seconds
 
 
 def waveform_decoder(ffmpeg: Path) -> Callable[[str], Decoder]:
