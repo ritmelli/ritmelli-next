@@ -104,7 +104,9 @@ def test_an_error_keeps_the_child_unless_it_says_not_to_and_a_gone_child_is_repl
     with pytest.raises(SourceFailed, match=r"^bad$"):
         asked("bad")
     assert first.wait(1.0) is not None
-    with pytest.raises(SourceFailed, match=r"^the fake source quit without an answer$"):
+    with pytest.raises(
+        ChildProcessError, match=r"^the fake source quit without an answer$"
+    ):
         asked("gone")
     assert place == {}
     pid = asked("quit")[0]

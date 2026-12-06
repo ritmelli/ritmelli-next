@@ -4,7 +4,7 @@
  * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
  * shelf is found by the record_id of its download.
  * The piece places the button and paints it again on each change of the mirror. A click on the ⊕ sends save, and a click
- * on the ✓ sends delete, with Undo in the notice.
+ * on the ✓ sends delete, with Undo in the notice. A click while it downloads says that it is already downloading.
  * The deck and the queue show the button off the shelf. On the shelf, the queue shows it for a similar entry, the deck
  * for a track it plays from YouTube, and both for a video the page showed off it. The page keeps one memory of the
  * videos it showed off the shelf, filled by both.
@@ -95,7 +95,11 @@ export function pressSave(button, { send, mirror, t }) {
   const args = saveArgs(button);
   const keep = () =>
     send("save", args).then((reply) => (reply.ok ? noticeDone(t("save.started")) : notice(reply.error)));
-  const { kept } = saveLook(mirror.state, button.dataset.video);
+  const { look, kept } = saveLook(mirror.state, button.dataset.video);
+  if (look === "downloading") {
+    noticeDone(t("save.already_downloading"));
+    return;
+  }
   if (!kept) {
     keep();
     return;
@@ -117,7 +121,6 @@ export function paintSave(button, state, t) {
   if (drawn === `${look} ${percent} ${title}`) return;
   if (!drawn.startsWith(`${look} `)) {
     button.className = `save ${look}`;
-    button.disabled = look === "downloading";
     button.innerHTML = ICONS[look];
   }
   button.dataset.drawn = `${look} ${percent} ${title}`;

@@ -10,28 +10,38 @@ from ritmelli.kernel import Event
 from ritmelli.sources import children, run
 from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
+    FindSongs,
     Hit,
     Resolve,
     Resolved,
     ResolveFailed,
     SearchFailed,
     SearchTracks,
+    SongsFailed,
     TracksFound,
     WarmSources,
 )
 
 STREAM = "https://stream.invalid/abcdefghijk"
 THUMB = "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"
+NOT_STARTED = "the planted source could not start"
 
 Asked = list[tuple[str, dict[str, Any], float]]
 
 
-def plant_ask(monkeypatch: pytest.MonkeyPatch, answer: object) -> Asked:
+def plant_ask(
+    monkeypatch: pytest.MonkeyPatch, *answers: object, takes: float = 0.5
+) -> Asked:
     asked: Asked = []
+    passed: list[float] = []
+    monkeypatch.setattr(children, "clock", lambda: sum(passed))
+    monkeypatch.setattr(run.time, "sleep", passed.append)
 
     def planted(name: str, request: Mapping[str, Any], timeout: float) -> object:
         asked.append((name, dict(request), timeout))
-        if isinstance(answer, SourceFailed):
+        passed.append(takes)
+        answer = answers[min(len(asked), len(answers)) - 1]
+        if isinstance(answer, Exception):
             raise answer
         return answer
 
@@ -64,9 +74,11 @@ def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
 ) -> None:
     plant_source(monkeypatch)
     found = {"stream": STREAM, "id": "1234567890", "duration": 213.0}
-    asked = plant_ask(monkeypatch, found)
+    named = {"title": "Paper Moons", "channel": "Lumen Vale", "thumb": THUMB}
+    asked = plant_ask(monkeypatch, found | named)
     effect, events = resolved("planted:abcdefghijk")
-    assert events == [Resolved(effect, STREAM, "1234567890", 213.0)]
+    given = ("Paper Moons", "Lumen Vale", THUMB)
+    assert events == [Resolved(effect, STREAM, "1234567890", 213.0, *given)]
     assert asked == [("planted", {"op": "resolve", "target": "abcdefghijk"}, 15.0)]
 
 
@@ -92,7 +104,7 @@ def test_the_hits_of_a_search_come_back_as_hits_after_asking_youtube_for_25_s(
 
 
 def test_a_failure_of_the_child_gives_its_reason_to_a_search_and_to_a_resolve(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     plant_source(monkeypatch)
     plant_ask(monkeypatch, SourceFailed("Sign in to confirm you're not a bot"))
@@ -100,6 +112,45 @@ def test_a_failure_of_the_child_gives_its_reason_to_a_search_and_to_a_resolve(
     resolve, failed = resolved("planted:abcdefghijk")
     assert found == [SearchFailed(search, "Sign in to confirm you're not a bot")]
     assert failed == [ResolveFailed(resolve, "Sign in to confirm you're not a bot")]
+    assert capsys.readouterr().err.splitlines() == [
+        (
+            "stream: attempt 1 of 3 failed for planted:abcdefghijk:"
+            " Sign in to confirm you're not a bot"
+        )
+    ]
+
+
+def test_a_child_that_cannot_start_fails_a_search_the_songs_and_three_tries_of_a_resolve(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant_source(monkeypatch)
+    found = {"stream": STREAM, "id": "1234567890", "duration": 213.0}
+    once = plant_ask(monkeypatch, OSError(NOT_STARTED), found)
+    second, played = resolved("planted:abcdefghijk")
+    always = plant_ask(monkeypatch, OSError(NOT_STARTED))
+    third, failed = resolved("planted:abcdefghijk")
+    search, hits = searched()
+    songs = FindSongs("paper moons", 3)
+    sung: list[Event] = []
+    run.find_songs(songs, sung.append)
+    slow = plant_ask(monkeypatch, OSError(NOT_STARTED), takes=6.5)
+    tight, stopped = resolved("planted:abcdefghijk")
+    monkeypatch.setattr(run, "RESOLVE_TIMEOUT", 2.0)
+    late = plant_ask(monkeypatch, OSError(NOT_STARTED))
+    short, cut = resolved("planted:abcdefghijk")
+    assert played == [Resolved(second, STREAM, "1234567890", 213.0)]
+    assert failed == [ResolveFailed(third, NOT_STARTED)]
+    assert stopped == [ResolveFailed(tight, NOT_STARTED)]
+    assert cut == [ResolveFailed(short, NOT_STARTED)]
+    assert hits == [SearchFailed(search, NOT_STARTED)]
+    assert sung == [SongsFailed(songs, NOT_STARTED)]
+    tries = (once, always, slow, late)
+    waited = [[timeout for *_, timeout in asked] for asked in tries]
+    assert waited == [[15, 14], [15, 14, 12, 25, 4], [15, 8], [2, 1]]
+    assert capsys.readouterr().err.splitlines() == [
+        f"stream: attempt {n} of 3 failed for planted:abcdefghijk: {NOT_STARTED}"
+        for n in (1, 1, 2, 3, 1, 2, 1, 2)
+    ]
 
 
 def test_warming_the_sources_warms_the_youtube_children(

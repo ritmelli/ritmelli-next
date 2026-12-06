@@ -13,6 +13,7 @@ class Track:
     channel: str | None = None
     thumb: str | None = None
     tempo: Tempo | None = None
+    video: str | None = None
 
 
 @dataclass(frozen=True)

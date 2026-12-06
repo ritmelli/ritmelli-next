@@ -19,6 +19,17 @@ def _resolve(request: Mapping[str, Any], _: Progress) -> object:
     return address.resolve(url)
 
 
+def _channel(request: Mapping[str, Any], _: Progress) -> object:
+    from ritmelli.sources.youtube import client
+
+    try:
+        song = client.music().get_song(request["target"])
+    except Exception:
+        return None
+    details: dict[str, Any] = song.get("videoDetails") or {}
+    return details.get("author")
+
+
 def _search(request: Mapping[str, Any], _: Progress) -> object:
     from ritmelli.sources.youtube import search
 
@@ -64,6 +75,7 @@ def _warm(_: Mapping[str, Any], __: Progress) -> None:
 
 ANSWERS: dict[str, Answer] = {
     "resolve": _resolve,
+    "channel": _channel,
     "search": _search,
     "songs": _songs,
     "similar": _similar,
