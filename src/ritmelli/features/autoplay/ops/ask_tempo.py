@@ -16,7 +16,8 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     ref = next(iter(unmeasured(state)), None)
     idle = state.put(replace(autoplay, analyzing=None))
-    if not (autoplay.on and ref and state[PlaybackState].track):
+    deck = state[PlaybackState]
+    if not (autoplay.on and autoplay.settled and ref and deck.track) or deck.starting:
         return Outcome(idle)
     library, transition = state[LibraryState], state[TransitionState]
     again = (Wait(RETRY, lane="autoplay.tempo"),)

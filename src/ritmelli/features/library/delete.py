@@ -10,7 +10,7 @@ while the shelf file did not open. As the DELETE /api/library/{iid} in
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
@@ -57,4 +57,5 @@ class Delete(Command):
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        return Outcome(left, effects=effects, events=next_changed(state, left))
+        events = (*next_changed(state, left), TempoAsked())
+        return Outcome(left, effects=effects, events=events)

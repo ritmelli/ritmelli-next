@@ -21,7 +21,7 @@ DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0, tempo=HEARD), "
 ONE = Entry("q1", "youtube:similar0001", "One", 180.0, similar=True)
 TWO = Entry("q2", "youtube:similar0002", "Two", 200.0, similar=True)
 BEFORE = (VideoTempo("youtube:deck0000001", HEARD),)
-MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref)
+MEASURING = AutoplayState(analyzed=BEFORE, analyzing=ONE.ref, settled=True)
 ANALYZE = AnalyzeTrack(ONE.ref, "https://a.example/s", 180.0, lane=LANE)
 ON_DECK = State().put(DECK).put(TransitionState())
 BOTH = ON_DECK.put(QueueState(items=(ONE, TWO))).put(MEASURING)
@@ -39,10 +39,9 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
     deck: PlaybackState, items: tuple[Entry, ...], asked: tuple[Resolve, ...]
 ) -> None:
     start = BOTH.put(deck).put(QueueState(items=items))
-    tempo = Tempo(120.47, None)
-    analyzed = (*BEFORE, VideoTempo(ONE.ref, tempo))
-    after = AutoplayState(analyzed=analyzed, analyzing=TWO.ref if asked else None)
-    queue = QueueState(items=(replace(ONE, tempo=tempo), *items[1:]))
+    analyzed = (*BEFORE, VideoTempo(ONE.ref, Tempo(120.47, None)))
+    after = replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref if asked else None)
+    queue = QueueState(items=(replace(ONE, tempo=analyzed[-1].tempo), *items[1:]))
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
     done = start.put(after).put(queue)
     assert track_analyzed(start, answer) == Outcome(done, effects=asked)
@@ -51,7 +50,7 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
 def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
     tempo = Tempo(140.0, None)
     analyzed = (*BEFORE, VideoTempo(ONE.ref, tempo))
-    measuring = AutoplayState(analyzed=analyzed, analyzing=TWO.ref)
+    measuring = replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref)
     after = BOTH.put(QueueState(items=(TWO, replace(ONE, tempo=tempo)))).put(measuring)
     answer = TrackAnalyzed(ANALYZE, None, 140.0, None)
     asked, changed = (Resolve(TWO.ref, lane=LANE),), (NextChanged(),)
@@ -60,7 +59,7 @@ def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
 
 def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
     analyzed = (*BEFORE, VideoTempo(ONE.ref, None))
-    after = BOTH.put(AutoplayState(analyzed=analyzed, analyzing=TWO.ref))
+    after = BOTH.put(replace(MEASURING, analyzed=analyzed, analyzing=TWO.ref))
     asked = (Resolve(TWO.ref, lane=LANE), Wait(600.0, lane="autoplay.failed"))
     failed = AnalysisFailed(ANALYZE, "RuntimeError: ffmpeg did not exit with code 0: 1")
     assert analysis_failed(BOTH, failed) == Outcome(after, effects=asked)

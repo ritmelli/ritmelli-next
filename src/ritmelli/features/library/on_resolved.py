@@ -11,11 +11,11 @@ from ritmelli.sources.effects import Resolved
 
 
 def _duration(state: State, record: Record, /) -> float | None:
-    if record.duration is not None:
+    if record.duration:
         return record.duration
     entries = (state[PlaybackState].track, *state[QueueState].items)
     ours = [e for e in entries if e is not None and played(state, e.ref) == record]
-    return ours[0].duration if ours else None
+    return (ours[0].duration or None) if ours else None
 
 
 @on(Resolved)

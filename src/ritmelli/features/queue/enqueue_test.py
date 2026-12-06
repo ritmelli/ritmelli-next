@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.state import DownloadAsked, LibraryState, Record, Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue, Queued
@@ -10,9 +10,12 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run, sent
 
+BPM = Tempo(127.46, None)
 R0 = Record("r0", "Zero", None, None, None, None, "2026-01-01T00:00:00+00:00")
-R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added)
-SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover")
+R1 = Record(
+    "r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", R0.added, tempo=BPM
+)
+SHELVED = Entry("q0", "shelf:r1", "One", 180.0, "Channel", "mock:cover", tempo=BPM)
 ALBUM = {"album_title": "Album", "album_artist": "Artist"}
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
@@ -21,7 +24,6 @@ WATCH = "https://www.youtube.com/watch?v=abcdefghijk"
 HTTP = "http://example.com/a.mp3"
 HTTPS = "https://example.com/b.mp3"
 VIDEO = "youtube:abcdefghijk"
-BPM = Tempo(127.46, None)
 
 
 def test_the_example_and_each_bad_target_or_duration_refuse_with_no_change() -> None:
@@ -45,6 +47,7 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
     entry = replace(SHELVED, qid="q5", **ALBUM)
     assert run(queued, Enqueue(id="r1")) == Outcome(
         queued.put(QueueState(items=(Q1, entry, S2), next_qid=6)),
+        events=(TempoAsked(),),
         result=Queued("q5", 2, playing=False),
     )
     asked = (
