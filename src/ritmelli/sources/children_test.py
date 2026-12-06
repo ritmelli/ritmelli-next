@@ -45,7 +45,7 @@ LATE = {"op": "late"}
 
 
 def fake_argv(_name: str) -> list[str]:
-    return [sys.executable, "-c", FAKE]
+    return [getattr(sys, "_base_executable", sys.executable), "-c", FAKE]
 
 
 def plant_child(monkeypatch: pytest.MonkeyPatch) -> children.Place:
