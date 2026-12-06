@@ -23,6 +23,12 @@ def test_a_loading_record_counts_as_its_video_and_a_mock_or_a_link_does_not() ->
     assert retire(short)[0][QueueState].played == ()
 
 
+def test_a_pasted_live_link_counts_as_the_video_its_stream_gave() -> None:
+    link = "youtube:https://www.youtube.com/live/abcdefghijk?si=deck"
+    live = PlaybackState(Track(link, "Live", video="abcdefghijk"), "playing")
+    assert retire(State().put(live))[0][QueueState].played == (VIDEO,)
+
+
 def test_the_same_video_twice_in_a_row_is_played_once() -> None:
     before = QueueState(played=("youtube:zyxwvutsrqp", VIDEO))
     start = SHELF.put(before).put(PlaybackState(ONE, "playing"))

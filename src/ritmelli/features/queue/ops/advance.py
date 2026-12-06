@@ -21,6 +21,6 @@ def advance(
     state, track = taken
     state, read = retire(state)
     if any(item.qid == qid and not item.similar for item in items):
-        state = follow(state, track.ref)
+        state = follow(state, track)
     state, resolve = load(state, track, 0.0, False)
     return state, read, resolve
