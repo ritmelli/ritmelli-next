@@ -1,3 +1,5 @@
+import pytest
+
 from ritmelli.features.autoplay.on_waited import waited
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState
@@ -11,7 +13,8 @@ VIDEO = "youtube:deck0000001"
 DECK = PlaybackState(Track(VIDEO, "Deck", 240.0), "paused")
 SIMILAR = Entry("q1", "youtube:similar0001", "Similar", 180.0, similar=True)
 START = State().put(DECK).put(QueueState(items=(SIMILAR,))).put(AutoplayState())
-TICK = Waited(Wait(31.0, lane="autoplay.tempo"), "2026-01-01T00:00:00+00:00")
+TICK = Waited(Wait(31.0, lane="autoplay.settle"), "2026-01-01T00:00:00+00:00")
+RETRY = Waited(Wait(1.0, lane="autoplay.tempo"), "2026-01-01T00:00:00+00:00")
 
 
 def test_the_wait_asks_for_the_stream_of_the_first_video_with_the_deck_paused() -> None:
@@ -35,3 +38,12 @@ def test_while_the_library_measures_it_looks_again() -> None:
     again = Wait(1.0, lane="autoplay.tempo")
     after = start.put(AutoplayState(settled=True))
     assert waited(start, TICK) == Outcome(after, effects=(again,))
+
+
+@pytest.mark.parametrize(("tick", "analyzing"), [(TICK, SIMILAR.ref), (RETRY, None)])
+def test_a_measure_in_flight_at_31_s_or_a_retry_before_them_asks_nothing(
+    tick: Waited, analyzing: str | None
+) -> None:
+    start = START.put(AutoplayState(analyzing=analyzing))
+    settled = AutoplayState(analyzing=analyzing, settled=tick is TICK)
+    assert waited(start, tick) == Outcome(start.put(settled))
