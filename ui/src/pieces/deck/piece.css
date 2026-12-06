@@ -14,7 +14,7 @@
   display: flex; align-items: center; gap: 10px; min-width: 0; color: #CDB99B; font-size: .9375rem;
   text-shadow: 0 2px 0 #000;
 }
-:is(#deck, #next_deck) .channel > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+:is(#deck, #next_deck) .channel > span { overflow-wrap: anywhere; }
 :is(#deck, #next_deck) .tempo {
   display: flex; place-self: start; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl);
   color: var(--ivory-2); font-size: .875rem; font-variant-numeric: tabular-nums;

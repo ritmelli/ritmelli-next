@@ -986,7 +986,7 @@ function fromNoon([x, y]) {
  */
 function saveOnGlass(brush, save, x0, y0) {
   const downloading = save.classList.contains("downloading");
-  const lit = downloading ? Math.round((SAVE_ROUND.length * parseFloat(save.style.getPropertyValue("--p"))) / 100) : 0;
+  const lit = Math.round((SAVE_ROUND.length * parseFloat(save.style.getPropertyValue("--p"))) / 100);
   const plus = downloading ? rgb(110, 98, 84) : save.classList.contains("retry") ? rgb(242, 115, 94) : rgb(251, 239, 217);
   const ring = SAVE_ROUND.map(([x, y], i) => [x, y, i < lit ? AMBER[1] : CHANNEL_TONE]);
   const cells = [...ring, ...SAVE_PLUS.map(([x, y]) => [x, y, plus])];

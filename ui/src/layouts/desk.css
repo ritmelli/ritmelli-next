@@ -84,11 +84,12 @@
 }
 
 /* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the desk
-   tighten, as the one-deck desk of v0.7.0 did under 700 px (its two-deck desk scaled the whole stage instead), and
-   the turntable column keeps no room for the cabinet. There --rest is the height of the top, of the strip under the
-   lid, of the visor and of the gaps, and about 10 px to spare, so each turntable keeps its art down to 565 px. */
+   tighten, as the one-deck desk of v0.7.0 did under 700 px, and further than its 12 and 14 px, as its two-deck desk
+   scaled the whole stage down there, and the turntable column keeps no room for the cabinet. There --rest is the
+   height of the top, of the strip under the lid, of the visor and of the gaps, and about 10 px to spare, so each
+   turntable keeps its art down to 553 px. */
 @media (min-width: 900px) and (max-height: 699.98px) {
-  .desk { --rest: 420px; --lid-side: 0px; padding-block: 12px; row-gap: 14px; }
+  .desk { --rest: 408px; --lid-side: 0px; padding-block: 8px; row-gap: 10px; }
 }
 
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk
