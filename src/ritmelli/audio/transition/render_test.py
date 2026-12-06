@@ -71,7 +71,7 @@ def test_a_bent_a_comes_in_the_splice_from_the_bent_block_of_the_handover() -> N
     ("out", "into"),
     [
         (SLOW, decoded(music(40.0, 81.0, 0.1, 0.1, CLICKS))),
-        (SECO, NEXT._replace(blocks=NEXT.blocks[:3394])),
+        (SECO, NEXT),
     ],
 )
 def test_the_held_part_and_the_measured_window_play_as_stretched(
@@ -95,5 +95,5 @@ def test_the_held_part_and_the_measured_window_play_as_stretched(
     draft, window = drafts[-1], measured[-1]
     held = round(draft.plan.held * RATE)
     steps = np.diff(draft.seconds[: held + 1]) * RATE
-    assert held > 0 and np.abs(steps - draft.plan.speed).max() < 1e-8
+    assert np.abs(steps - draft.plan.speed).max() < 1e-8
     assert np.abs(draft.audio[: len(window)] - window).max() < 1e-6

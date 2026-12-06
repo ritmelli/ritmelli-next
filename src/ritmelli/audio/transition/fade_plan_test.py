@@ -80,7 +80,9 @@ LONG_INTRO = decoded(
 
 def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
     splice = Splice(3600)
-    planned = plan(OUT, -1000.0, NEXT, 0.0, splice, GENERATION)
+    silent = [np.zeros_like(NEXT.blocks[0])] * 7
+    later = NEXT._replace(blocks=[*silent, *NEXT.blocks])
+    planned = plan(OUT, -1000.0, later, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned)
     audio = played(splice)[0]
     beats = [30.5 + 0.6 * n for n in range(4)]
@@ -93,7 +95,10 @@ def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
     assert astuple(p.grid_out) == pytest.approx(
         (100, 0.6, 26.86, 12.83, 32.83), abs=0.05
     )
-    assert astuple(p.grid_in) == pytest.approx((102.5, 0.5854, 0.06, 0, 20), abs=0.05)
+    assert astuple(p.grid_in) == pytest.approx(
+        (102.5, 0.5854, 0.13, 0.07, 20.07), abs=0.05
+    )
+    assert p.start == pytest.approx(0.07)
     assert beats_off_the_grid(p) == pytest.approx(0.0, abs=1e-6)
 
 
