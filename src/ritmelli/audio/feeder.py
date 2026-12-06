@@ -116,6 +116,7 @@ class Feed(NamedTuple):
     seconds: float
     measure: bool
     repeat: bool
+    tag: str | None = None
 
 
 class Kept(NamedTuple):
@@ -137,16 +138,20 @@ def relabel(
 
 
 class Measuring:
-    def __init__(self, deck: Deck, feed: Feed, whole_lufs: dict[str, float]) -> None:
+    def __init__(
+        self, deck: Deck, feed: Feed, measured: dict[str, tuple[float, bool]]
+    ) -> None:
         self._deck = deck
         self._feed = feed
-        self._whole_lufs = whole_lufs
-        self.lufs = whole_lufs.get(feed.stream) if feed.measure else None
-        self.on = feed.measure and self.lufs is None
+        self._measured = measured
+        self._key = feed.tag or feed.stream
+        lufs, whole = measured.get(self._key, (None, False))
+        self.lufs = lufs if feed.measure else None
+        self.on = feed.measure and not whole
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
         if self.lufs is not None:
-            deck.measured(feed.generation, self.lufs, gain_db(self.lufs), True)
+            deck.measured(feed.generation, self.lufs, gain_db(self.lufs), whole)
 
     def hear(self, block: NDArray[np.float32]) -> None:
         if not self.on:
@@ -164,17 +169,20 @@ class Measuring:
         lufs = self._loudness.lufs()
         if lufs is not None:
             self.lufs = lufs
-            if whole:
-                self._whole_lufs[self._feed.stream] = lufs
+            self._measured[self._key] = (lufs, whole)
             self._deck.measured(self._feed.generation, lufs, gain_db(lufs), whole)
 
 
 class Reading:
     def __init__(
-        self, deck: Deck, feed: Feed, prepared: int | None, whole_lufs: dict[str, float]
+        self,
+        deck: Deck,
+        feed: Feed,
+        prepared: int | None,
+        measured: dict[str, tuple[float, bool]],
     ) -> None:
         self.feed = feed
-        self.measuring = Measuring(deck, feed, whole_lufs)
+        self.measuring = Measuring(deck, feed, measured)
         self.waiting = deque[NDArray[np.float32]]()
         self.count = 0
         self.kept: tuple[int, list[NDArray[np.float32]]] | None = None
@@ -209,7 +217,7 @@ class Feeder:
         self._prepared: dict[int, int] = {}
         self._cued: tuple[int, int] | None = None
         self._swaps: dict[int, tuple[str, float]] = {}
-        self._whole_lufs: dict[str, float] = {}
+        self._measured: dict[str, tuple[float, bool]] = {}
         self._bending = Lock()
 
     def ask(self, feed: Feed) -> None:
@@ -327,7 +335,7 @@ class Feeder:
             self._deck,
             feed,
             self._prepared.pop(feed.generation, None),
-            self._whole_lufs,
+            self._measured,
         )
         try:
             decoder = Swappable(self._open(feed.stream, feed.seconds))
