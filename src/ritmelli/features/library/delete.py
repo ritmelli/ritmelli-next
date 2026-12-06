@@ -18,7 +18,7 @@ from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
-from ritmelli.features.queue.ops.retire import PLAYED
+from ritmelli.features.queue.ops.retire import played_with
 from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
@@ -35,12 +35,11 @@ def _tempo_to_video(state: State, record: Record, /) -> State:
     return state.put(replace(autoplay, analyzed=analyzed))
 
 
-def _deck_video_played(state: State, record: Record, /) -> State:
-    deck = state[PlaybackState].track
-    if deck is None or deck.ref != f"shelf:{record.id}" or record.youtube_id is None:
+def _deck_video_played(state: State, ref: str, /) -> State:
+    deck, queue = state[PlaybackState].track, state[QueueState]
+    if deck is None or deck.ref != ref:
         return state
-    queue = state[QueueState]
-    played = (*queue.played, f"youtube:{record.youtube_id}")[-int(PLAYED) :]
+    played = played_with(queue.played, video_of(state, ref))
     return state.put(replace(queue, played=played))
 
 
@@ -60,8 +59,9 @@ class Delete(Command):
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
         record = next(each for each in library.shelf if each.id == self.id)
-        off_shelf = forget(state.put(replace(library, shelf=shelf)), ref)
-        kept = _deck_video_played(forget(off_shelf, video_of(state, ref)), record)
+        counted = _deck_video_played(state, ref)
+        off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
+        kept = forget(off_shelf, video_of(state, ref))
         left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))

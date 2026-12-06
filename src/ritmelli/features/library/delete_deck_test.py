@@ -31,5 +31,7 @@ def test_only_a_record_with_a_video_on_the_deck_joins_the_videos_played() -> Non
     off_deck = run(_deck("shelf:r1", OLD), Delete("r2")).state
     no_video = run(_deck("shelf:r1", OLD), Delete("r1")).state
     on_deck = run(_deck("shelf:r2", OLD), Delete("r2")).state
+    again = run(_deck("shelf:r2", (VIDEO,)), Delete("r2")).state
     assert off_deck[QueueState].played == no_video[QueueState].played == OLD
     assert on_deck[QueueState].played == (*OLD[1:], VIDEO)
+    assert again[QueueState].played == (VIDEO,)
