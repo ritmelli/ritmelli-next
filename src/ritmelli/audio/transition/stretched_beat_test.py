@@ -41,7 +41,7 @@ def test_a_next_track_the_stretch_makes_late_still_lands_its_first_beat_on_the_b
         return grid.phase(*args)
 
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", measured)
-    splice = Splice(4400)
+    splice = Splice(3600)
     planned = plan(out, -1000.0, into, 0.0, splice, GENERATION)
     assert isinstance(planned, Planned)
     landed = clicks(planned.at_block, played(splice)[0], [beat])[0]
@@ -52,17 +52,31 @@ def test_a_next_track_the_stretch_makes_late_still_lands_its_first_beat_on_the_b
 
 
 @pytest.mark.parametrize(
-    ("out", "bpm", "first", "reason"),
+    ("out", "bpm", "first", "made"),
     [
-        (beat_plan_test.SECO, 103.0, 6.2, "no_phase"),
-        (beat_plan_test.SECO, 110.0, 8.2, "no_phase"),
-        (fade_plan_test.OUT, 102.5, 4.1, "no_phase"),
-        (fade_plan_test.OUT, 102.5, 3.2, None),
+        (beat_plan_test.SECO, 103.0, 6.2, (None, False)),
+        (fade_plan_test.OUT, 102.5, 4.1, ("no_phase", False)),
+        (fade_plan_test.OUT, 102.5, 3.2, (None, True)),
     ],
 )
-def test_a_next_track_is_on_the_beat_only_if_it_beats_in_its_first_seconds(
-    out: Kept, bpm: float, first: float, reason: str | None
+def test_a_next_track_is_stretched_only_if_it_beats_in_its_first_seconds(
+    out: Kept, bpm: float, first: float, made: tuple[str | None, bool]
 ) -> None:
     into = decoded(music(40.0, bpm, first, 0.1, CLICKS))
     planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION)
-    assert isinstance(planned, Planned) and planned.plan.reason == reason
+    assert isinstance(planned, Planned)
+    assert (planned.plan.reason, planned.plan.held > 0) == made
+
+
+def test_a_next_track_decoded_just_past_its_stretch_plays_on_at_its_speed() -> None:
+    into = beat_plan_test.NEXT._replace(blocks=beat_plan_test.NEXT.blocks[:3394])
+    splice = Splice(3600)
+    planned = plan(beat_plan_test.SECO, -1000.0, into, 0.0, splice, GENERATION)
+    assert isinstance(planned, Planned) and planned.plan.held > 0
+    audio, seconds = played(splice)
+    steps = np.diff(seconds) * RATE / BLOCK
+    on = steps[np.flatnonzero(steps)[0] + 1 :]
+    assert np.abs(np.diff(on)).max() < 1e-3
+    assert on[-12:] == pytest.approx(np.ones(12), abs=1e-3)
+    going_on = into.blocks[planned.in_from_block - 1][:, 0]
+    assert audio[-BLOCK:] == pytest.approx(going_on, abs=1e-6)

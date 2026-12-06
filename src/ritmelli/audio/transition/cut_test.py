@@ -30,13 +30,13 @@ def test_a_next_track_with_more_than_0_35_s_before_its_first_beat_has_no_cut(
     out: Kept, fall: float
 ) -> None:
     into = decoded(music(40.0, 103.0, 0.5, 0.1, CLICKS))
-    planned = plan(out, 0.0, into, 0.0, Splice(4400), GENERATION)
+    planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION)
     assert isinstance(planned, Planned)
     assert (planned.plan.hold_out, planned.plan.fade_out) == (0.0, fall)
 
 
 def test_the_track_on_air_closes_before_its_last_hit_and_echoes_its_last_beat() -> None:
-    splice = Splice(4400)
+    splice = Splice(3600)
     planned = plan(SECO, 0.0, NEXT, -1000.0, splice, GENERATION)
     assert isinstance(planned, Planned)
     a, p = played(splice)[0], planned.plan

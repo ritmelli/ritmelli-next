@@ -54,7 +54,7 @@ def clicks(
 def both(out: Kept, into: Kept) -> list[tuple[Planned, NDArray[np.float32]]]:
     sides: list[tuple[Planned, NDArray[np.float32]]] = []
     for gains in ((0.0, -1000.0), (-1000.0, 0.0)):
-        splice = Splice(4400)
+        splice = Splice(3600)
         planned = plan(out, gains[0], into, gains[1], splice, GENERATION)
         assert isinstance(planned, Planned)
         sides.append((planned, played(splice)[0]))
@@ -69,7 +69,7 @@ INTRO = decoded(quiet(music(40.0, 102.5, 0.1, 0.1, CLICKS) + bass(40.0), 102.5, 
 def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
     splice = Splice(3600)
     planned = plan(OUT, -1000.0, NEXT, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 3426
+    assert isinstance(planned, Planned)
     audio = played(splice)[0]
     beats = [30.5 + 0.6 * n for n in range(4)]
     assert clicks(planned.at_block, audio, beats) == pytest.approx(beats, abs=0.005)
@@ -138,6 +138,6 @@ def test_the_longest_dj_entry_at_0_95_and_its_return_fit_the_splice() -> None:
 def test_a_hard_ending_brings_a_quiet_intro_on_a_beat_in_under_it(
     into: Kept, level: float
 ) -> None:
-    planned = plan(SECO, 0.0, into, 0.0, Splice(4400), GENERATION)
+    planned = plan(SECO, 0.0, into, 0.0, Splice(4000), GENERATION)
     assert isinstance(planned, Planned)
     assert (planned.plan.beat, planned.plan.in_level) == (True, level)

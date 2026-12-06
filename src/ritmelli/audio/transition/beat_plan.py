@@ -14,7 +14,7 @@ from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.hit import cut, last_hit
 from ritmelli.audio.transition.levels import block_at, second
-from ritmelli.audio.transition.render import Coming, Draft, eased
+from ritmelli.audio.transition.render import Coming, Draft, eased, fit_ramp
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
     CUT_LEAD_MAX_S,
@@ -81,7 +81,7 @@ def lead_in(
     start: float,
     shape: tuple[float, int, float],
     coming: tuple[float, BeatGrid],
-) -> tuple[float, Stretched] | str:
+) -> tuple[float, tuple[Stretched, int]] | str:
     speed, held, seconds = shape
     stretched = stretch_head(into.blocks, block_at(into, start), speed, held)
     if stretched is None:
@@ -89,17 +89,19 @@ def lead_in(
     at, beats = coming
     period = beats.period / speed
     near = (at + beats.phase - start) / speed % period
-    found, score = phase(stretched.audio[: int(seconds * RATE)], RATE, period, near)
+    window = int(seconds * RATE)
+    found, score = phase(stretched.audio[:window], RATE, period, near)
     if score < COMB_MIN:
         return "no_phase"
-    return (found + EARLY_BEAT_S) % period - EARLY_BEAT_S, stretched
+    lead = (found + EARLY_BEAT_S) % period - EARLY_BEAT_S
+    return lead, (stretched, max(window, held))
 
 
 def head(
     into: Kept,
     start: float,
     speed: float,
-    stretched: Stretched | None,
+    stretched: tuple[Stretched, int] | None,
     hand: Handover,
     blocks: int,
 ) -> tuple[Coming, tuple[float, float, float, float]]:
@@ -107,14 +109,14 @@ def head(
     begins = lead + hand.silent_frames
     if stretched is None:
         return eased(into, entry, blocks, begins), (speed, 0.0, 0.0, 0.0)
-    held = len(stretched.audio) - stretched.ramp
-    went = stretched.positions[held + 1] - stretched.positions[held]
-    shape = (speed, held / RATE, stretched.ramp / RATE, went - 1)
-    ends = begins + len(stretched.audio)
-    _, tail, after, from_block = eased(into, stretched.from_block, 0, ends)
-    moved = second(into, entry) + stretched.positions / RATE
-    audio = np.concatenate([stretched.audio, tail])
-    return (begins, audio, np.append(moved, after), from_block), shape
+    made, window = stretched
+    held = len(made.audio) - made.ramp
+    went = made.positions[held + 1] - made.positions[held]
+    audio, positions = fit_ramp(made, window, begins)
+    shape = (speed, held / RATE, (len(audio) - held) / RATE, went - 1)
+    moved = second(into, entry) + positions / RATE
+    seconds = np.append(moved, second(into, made.from_block))
+    return (begins, audio, seconds, made.from_block), shape
 
 
 def on_beat(
@@ -155,7 +157,7 @@ def landed(
     starts: NDArray[np.float64],
     sides: Measured,
     beats: tuple[float, float],
-    taken: tuple[float, Stretched | None],
+    taken: tuple[float, tuple[Stretched, int] | None],
 ) -> Draft:
     (out_at, out_grid), (_, in_grid) = sides
     (beat, speed), (lead, stretch), period = beats, taken, out_grid.period
