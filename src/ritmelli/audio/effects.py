@@ -139,7 +139,10 @@ class SwapStream(Effect):
     what the deck holds, with no DeckStarted, and a SeekDeck after it opens `stream`.
     Near the end of `duration`, once the stream before was read to its end, or when
     `stream` gives no audio there, the track plays on from the stream before. On an
-    empty deck, nothing changes."""
+    empty deck, nothing changes. When the sound measures the stream before and
+    `stream` is a file, it also aims the deck at the loudness of the whole file, as
+    after a LoadDeck: a measure it already holds, or a new one. It stops measuring
+    the stream before once it plays from `stream`."""
 
     stream: str
     duration: float | None
@@ -268,8 +271,9 @@ class GainAimed(Event, feature="playback"):
     which the music takes while SetAutoLevel is on. It comes right after the
     DeckStarted when the load brought a loudness or the stream was measured before the
     start, or right after the DeckHandedOver that put it on air, at the gain of its
-    loudness or else of the plan, then at each new measure. After an AdoptDeck, `of`
-    is the AdoptDeck."""
+    loudness or else of the plan, then at each new measure but a guess of the stream
+    that comes once the deck has the loudness of the whole track. After an AdoptDeck,
+    `of` is the AdoptDeck."""
 
     of: LoadDeck | AdoptDeck
     db: float

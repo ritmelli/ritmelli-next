@@ -8,7 +8,9 @@ from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.deck_test import value
 from ritmelli.audio.feeder import Feed, Feeder
 from ritmelli.audio.feeder_keep_test import Polls, drained
-from ritmelli.audio.feeder_test import Tape, feeding, music
+from ritmelli.audio.feeder_test import Tape, feeding, music, opener
+from ritmelli.audio.loudness.meter_test import tone
+from ritmelli.audio.loudness_level_test import Measures
 from ritmelli.audio.messages import BLOCK, RATE
 
 
@@ -114,3 +116,20 @@ def test_a_swap_once_the_stream_was_read_to_its_end_changes_nothing_on_repeat(
         deck.rewind()
         assert polls.until(lambda: len(clicks.opened) == 5) and polls.passed(1)
     assert clicks.opened == [("https://a", 0)] * 5
+
+
+def test_a_swap_ends_the_measure_of_the_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck = Polls(monkeypatch), Measures(1000)
+    deck.switch(1, 0.0)
+    stream, file = Tape(tone(12.0, 0.01), None), Tape(tone(31.0, 0.5), None)
+    feeder = Feeder(deck, opener(stream, file), 1000, 1000)
+    with feeding(feeder):
+        feeder.ask(Feed(1, "https://a", 0.0, True, False))
+        assert polls.until(partial(full, deck))
+        feeder.swap(Feed(1, "a.webm", 0.0, False, False), math.inf)
+        assert polls.until(partial(drained, deck, []))
+    assert [(n, gain, whole) for n, _, gain, whole in deck.measures] == [
+        (800, 9.0, False)
+    ]
