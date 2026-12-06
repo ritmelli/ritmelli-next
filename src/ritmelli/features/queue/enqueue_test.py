@@ -74,17 +74,17 @@ def test_a_video_on_the_shelf_goes_as_its_record_and_any_other_link_as_itself() 
 def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -> None:
     queue = QueueState((Q1, S2), shuffle=True, built_order=("q1", "q2"), next_qid=3)
     video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
-    track = Track("youtube:abcdefghijk", "X", 200.0)
+    track = Track("youtube:abcdefghijk", "X", 200.0, video="abcdefghijk")
     loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(
         (Q1,), shuffle=True, built_order=("q1",), next_qid=4, seed=6912158355717386040
     )
     assert run(queue, video) == Outcome(
-        State().put(left).put(loading),
+        State().put(left).put(loading).put(AutoplayState()),
         effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),
         events=(DownloadAsked(VIDEO, "X", False), DeckChanged(moved=True)),
         result=Queued("q3", 1, playing=True),
     )
     ended = State().put(queue).put(PlaybackState(ZERO, "ended"))
     after = State().put(replace(left, history=(ZERO,))).put(loading)
-    assert run(ended, video).state == after
+    assert run(ended, video).state == after.put(AutoplayState())

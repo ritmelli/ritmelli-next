@@ -12,5 +12,6 @@ def test_a_similar_entry_that_fills_an_empty_queue_is_the_new_first() -> None:
     found = SimilarFound(ASKED, (similar("fits0000001"),))
     filled = QueueState(items=(entry("q5", "fits0000001"),), next_qid=6)
     assert similar_found(start, found) == Outcome(
-        start.put(filled), events=(NextChanged(),)
+        start.put(filled).put(AutoplayState(found=found.tracks)),
+        events=(NextChanged(),),
     )

@@ -14,23 +14,28 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     start = State().put(deck).put(queue).put(AutoplayState(settled=True))
     added = entry("q5", "fits0000001")
     filled = start.put(QueueState(items=(MINE, added), next_qid=6))
-    asked = AutoplayState(analyzing=added.ref, analyzing_duration=200.0, settled=True)
-    after = filled.put(asked)
     found = SimilarFound(ASKED, (similar("fits0000001"),))
+    measuring = AutoplayState(
+        found=found.tracks, analyzing=added.ref, analyzing_duration=200.0, settled=True
+    )
+    after = filled.put(measuring)
     resolve = Resolve(added.ref, lane="autoplay.tempo")
     assert similar_found(start, found) == Outcome(after, effects=(resolve,))
     clip = similar("fits0000001", "video")
     asked = (FindAlbumTrack(clip.hit, "video"),)
     clips = SimilarFound(ASKED, (clip,))
     video = entry("q5", "fits0000001", "video")
-    queued = start.put(QueueState(items=(MINE, video), next_qid=6))
+    listed = start.put(AutoplayState(found=clips.tracks, settled=True))
+    queued = listed.put(QueueState(items=(MINE, video), next_qid=6))
     assert similar_found(start, clips) == Outcome(queued, effects=asked)
+    both = SimilarFound(ASKED, (clip, similar("fits0000002")))
+    assert similar_found(start, both).effects == asked
 
 
 def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
-    deck = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0, "Alpha"))
+    deck = PlaybackState(Track("youtube:seed0000000", "Deck", 240.0, "Alpha"))
     analyzed = (
-        VideoTempo("youtube:deck0000001", Tempo(100.0, 100.0)),
+        VideoTempo("youtube:seed0000000", Tempo(100.0, 100.0)),
         VideoTempo("youtube:near0000001", Tempo(101.0, 101.0)),
     )
     start = State().put(deck).put(AutoplayState(analyzed=analyzed, settled=True))
@@ -39,5 +44,11 @@ def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
     tracks = tuple(Similar(hit, "song") for hit in hits)
     done = similar_found(start, SimilarFound(ASKED, tracks))
     order = [each.title for each in done.state[QueueState].items]
-    asked = (Resolve("youtube:beta0000001", lane="autoplay.tempo"),)
+    asked = (Resolve("youtube:alfa0000001", lane="autoplay.tempo"),)
     assert (order, done.effects) == (["beta", "near", "alfa"], asked)
+
+
+def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> None:
+    answer = SimilarFound(ASKED, (similar("new00000000"),))
+    video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
+    assert similar_found(video, answer).state[QueueState].items == ()

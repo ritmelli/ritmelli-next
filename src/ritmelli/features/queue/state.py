@@ -45,6 +45,10 @@ class DeckAsked(Event, feature="queue"):
 
 
 @dataclass(frozen=True)
+class ChannelWanted(Event, feature="queue"): ...
+
+
+@dataclass(frozen=True)
 class DownloadLost(Event, feature="queue"):
     ref: str
     reason: str

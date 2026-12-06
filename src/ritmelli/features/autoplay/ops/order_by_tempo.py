@@ -2,13 +2,18 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
+from ritmelli.features.autoplay.ops.next_hour import next_hour
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
-from ritmelli.features.autoplay.tuning import REACH, SAME_ARTIST
+from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.next_changed import next_changed
+from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import TransitionState
-from ritmelli.kernel import State
+from ritmelli.kernel import Outcome, Result, State
+from ritmelli.sources.effects import FindAlbumTrack
 
 
 def _cost(tempo: Tempo | None, cursor: float | None, no_beat: bool, /) -> float:
@@ -35,7 +40,9 @@ def _tempo(state: State, ref: str, /) -> Tempo | None:
     return tempo_of(state, ref)
 
 
-def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list[Entry]:
+def _climb(
+    state: State, left: list[Entry], before: list[Entry | Track], room: int, /
+) -> list[Entry]:
     tempos = [_tempo(state, each.ref) for each in before]
     nearest = next(iter(tempos), None)
     sides = [each.end or each.start for each in tempos if each is not None]
@@ -44,7 +51,7 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     no_beat = nearest is not None and nearest.end is None
     last = next((artists(each) for each in before), frozenset[str]())
     chosen: list[Entry] = []
-    for _ in range(len(left)):
+    while left and len(chosen) < room:
         costs = [
             _cost(_tempo(state, each.ref), cursor, no_beat)
             + SAME_ARTIST * bool(artists(each) & last)
@@ -59,7 +66,7 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     return chosen
 
 
-def order_by_tempo(state: State, /) -> State:
+def _ordered(state: State, hour: bool, /) -> State:
     queue, track = state[QueueState], state[PlaybackState].track
     items, start = queue.items, len(queue.items)
     first = items[0].qid if items else None
@@ -67,9 +74,34 @@ def order_by_tempo(state: State, /) -> State:
     while start and _free(items[start - 1], held):
         start -= 1
     deck = [track] if track is not None else []
-    chosen = _climb(state, list(items[start:]), [*reversed(items[:start]), *deck])
-    moved = {each.qid for each in chosen}
+    room = int(AT_END) - sum(each.similar for each in items[:start])
+    pool = next_hour(state, items[start:], room) if hour else [*items[start:]]
+    before = [*reversed(items[:start]), *deck]
+    filled, chosen = state, list[Entry]()
+    for each in _climb(state, pool, before, room if hour else len(pool)):
+        filled, entry = (filled, each) if each.qid else numbered(filled, each)
+        chosen.append(entry)
+    moved = {each.qid for each in items[start:]}
     kept = tuple(qid for qid in queue.built_order if qid not in moved)
     order = (*kept, *(each.qid for each in chosen)) if queue.shuffle else ()
-    left = replace(queue, items=(*items[:start], *chosen), built_order=order)
-    return state.put(left)
+    left = replace(filled[QueueState], items=(*items[:start], *chosen))
+    return filled.put(replace(left, built_order=order))
+
+
+def order_by_tempo(state: State, /) -> State:
+    return _ordered(state, False)
+
+
+def order_with_next_hour(state: State, /) -> Outcome[Result]:
+    autoplay = state[AutoplayState]
+    ordered = _ordered(state, autoplay.on)
+    queued = {each.ref for each in state[QueueState].items}
+    came = {each.ref for each in ordered[QueueState].items} - queued
+    known = {each.ref for each in autoplay.looked_up}
+    failed = {each.hit.ref for each in autoplay.failed_lookups}
+    asked = tuple(
+        FindAlbumTrack(each.hit, each.kind)
+        for each in autoplay.found
+        if each.kind != "song" and each.hit.ref in came - known - failed
+    )
+    return Outcome(ordered, effects=asked, events=next_changed(state, ordered))

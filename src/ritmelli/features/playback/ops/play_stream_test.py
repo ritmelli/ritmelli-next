@@ -36,7 +36,7 @@ def test_a_deck_with_no_anchor_loads_the_stream_from_second_0() -> None:
     ("track", "found", "lufs", "tag"),
     [
         (Track("shelf:r1", "One"), FILE, -9.5, "youtube:dQw4w9WgXcQ"),
-        (Track("youtube:zyxwvutsrqp", "Other"), STREAM, -7.1, None),
+        (Track("youtube:zyxwvutsrqp", "Other", channel="Vale"), STREAM, -7.1, None),
         (None, RESOLVED, None, None),
     ],
 )
