@@ -10,7 +10,8 @@
 #welcome li:nth-child(n+3) { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; }
 #welcome li:nth-child(n+3) h3 { grid-column: 1 / -1; }
 #welcome h3 { font-size: 18.667px; line-height: 1.1; }
-#welcome li p { font-size: .875rem; color: var(--ink-2); }
+#welcome li p { font-size: .875rem; color: #3f2f24; }
+#welcome .tip { font-size: .8125rem; color: var(--ink-2); }
 #welcome span { display: block; font-weight: 600; color: var(--ink); }
 #welcome .found { display: flex; gap: 8px; }
 #welcome .lamp {

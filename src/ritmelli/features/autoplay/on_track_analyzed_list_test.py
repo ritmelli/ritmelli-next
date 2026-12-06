@@ -50,7 +50,7 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
         back = ordered(done.state.put(PlaybackState(Track("youtube:deck0000002", "D"))))
         assert titles(back.state) == "01234"
     kept = ("01234", False)
-    assert after == [("50123", True), kept, ("65012", True), kept, kept]
+    assert after == [("50123", True), kept, ("65012", True), kept, ("01234", True)]
 
 
 def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() -> None:
