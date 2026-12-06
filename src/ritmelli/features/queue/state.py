@@ -20,6 +20,7 @@ class Entry:
     kind: str | None = None
     pinned: bool = False
     tempo: Tempo | None = None
+    video: str | None = None
 
 
 @slice_

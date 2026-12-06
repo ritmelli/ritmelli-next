@@ -36,7 +36,7 @@
 #search .queue, #search .back { color: var(--ivory-2); }
 #search li svg, #search .back svg { width: 22px; height: 22px; }
 @media (hover: hover) {
-  #search button.line:hover, #search .save:not(:disabled):hover, #search .queue:hover, #search .back:hover {
+  #search button.line:hover, #search .save:hover, #search .queue:hover, #search .back:hover {
     background: rgba(255, 240, 220, .06);
   }
 }
