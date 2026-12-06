@@ -405,7 +405,7 @@ class Feeder:
     ) -> NDArray[np.float32] | None:
         feed = reading.feed
         swap = self._swaps.pop(feed.generation, None)
-        seconds = feed.seconds + frames / RATE
+        seconds = feed.seconds + (frames - decoder.again) / RATE
         if swap is not None and seconds < swap[1]:
             opened = max(seconds - SWAP_PREROLL_S, 0.0)
             try:

@@ -143,7 +143,9 @@ def test_a_swap_right_after_a_cue_inside_a_block_goes_on_from_the_same_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, taken = Polls(monkeypatch), Deck(4), list[NDArray[np.float32]]()
-    audio = numbered(12 * BLOCK + 100)
+    audio, played = numbered(12 * BLOCK + 100), from_inside(12 * BLOCK + 100)
+    audio[2000:3500] = 0.0
+    played[2000 - INSIDE : 3500 - INSIDE] = [0.0] * 1500
     feeder = Feeder(deck, opener(Tape(audio, None), Tape(audio, None)), 4, 4, {})
     with feeding(feeder):
         feeder.prepare(next_track(), 6)
@@ -152,4 +154,4 @@ def test_a_swap_right_after_a_cue_inside_a_block_goes_on_from_the_same_frame(
         feeder.cue(1, INSIDE / RATE)
         deck.switch(1, INSIDE / RATE)
         assert polls.until(partial(heard, deck, taken))
-    assert np.concatenate(taken).tolist() == from_inside(12 * BLOCK + 100)
+    assert np.concatenate(taken).tolist() == played
