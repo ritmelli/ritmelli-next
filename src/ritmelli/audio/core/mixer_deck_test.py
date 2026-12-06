@@ -8,6 +8,7 @@ from ritmelli.audio.messages import (
     Hold,
     Jump,
     Load,
+    Measured,
     Moved,
     MusicGain,
     Started,
@@ -36,6 +37,19 @@ def test_a_hold_while_loading_keeps_the_first_block_until_continue() -> None:
         Continued(3, 2 * BLOCK, 7.0),
         Started(1, 2 * BLOCK, 7.0),
     ]
+
+
+def test_a_jump_that_reads_the_whole_measure_again_says_it_once() -> None:
+    parts = Parts(Load(1, 0, 1, 0.0))
+    parts.deck.measured(1, -14.0, 3.0, True)
+    parts.mixer.render()
+    parts.inbox.append(Jump(2, 0, 2, 16.0))
+    parts.deck.measured(2, -14.0, 3.0, True)
+    parts.mixer.render()
+    parts.deck.measured(2, -40.0, 9.0, False)
+    parts.mixer.render()
+    measured = [event for event in parts.outbox if isinstance(event, Measured)]
+    assert measured == [Measured(1, -14.0, True), Measured(1, -40.0, False)]
 
 
 def test_a_held_deck_answers_a_bend_as_its_take_does() -> None:

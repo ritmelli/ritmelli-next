@@ -96,6 +96,19 @@ LEVELS_MAX = Constant(
 GRID_S = Constant(20.0, "s", why="Each track's beat grid is measured on this much.")
 GRID_MIN_S = Constant(12.0, "s", why="With less kept of a track, the beat is not used.")
 PHASE_S = Constant(8.0, "s", why="A long grid drifts: its beat is placed on this much.")
+PHASE_IN_S = Constant(
+    6.0,
+    "s",
+    why="Where the next track comes in as a hard ending stops, its first beat is"
+    " placed on this much of it as it plays, stretched: a long grid drifts.",
+)
+PHASE_RAMP_S = Constant(
+    1.0,
+    "s",
+    why="Where the next track comes in before the bass swap, its first beat is placed"
+    " on what it plays at the tempo of the outgoing one and this much of its"
+    " return ramp.",
+)
 COMB_MIN = Constant(3.0, "times", why="A comb under this over its mean finds no beat.")
 EARLY_BEAT_S = Constant(0.06, "s", why="A phase this short of a period is the start.")
 TEMPO_MAX = Constant(0.05, "ratio", why="6.4% sounded unlike the track; 4.9% did not.")
@@ -111,8 +124,9 @@ PHASE_BEFORE_S = Constant(
 PHASE_MIN_S = Constant(
     4.0,
     "s",
-    why="The beat of an outgoing track that changed speed is placed on at least this"
-    " much of its changed audio, up to the bass swap.",
+    why="A beat placed on audio that changed speed gets at least this much of it: the"
+    " outgoing track's up to the bass swap, the next track's where it comes in"
+    " before the bass swap.",
 )
 OUT_SPEED_MAX = Constant(
     0.02,

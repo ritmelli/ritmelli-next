@@ -12,7 +12,8 @@ def keep_tempo(state: State, video: str, tempo: Tempo | None, /) -> Outcome[Resu
     others = (each for each in autoplay.analyzed if each.ref != video)
     now = VideoTempo(video, tempo)
     analyzed = (*others, now)
-    saved = SaveTempos(tuple(each for each in analyzed if each.tempo is not None))
+    by_id = (each for each in analyzed if "://" not in each.ref)
+    saved = SaveTempos(tuple(each for each in by_id if each.tempo is not None))
     kept = state.put(replace(autoplay, analyzed=analyzed))
     shelf = take_tempos(library.shelf, (now,))
     if shelf == library.shelf:
