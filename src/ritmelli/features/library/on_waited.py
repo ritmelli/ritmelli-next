@@ -70,4 +70,4 @@ def _next_cover(state: State, /) -> Outcome[Result]:
         return Outcome(state, effects=(Wait(COVER_STEP, lane="library.covers"),))
     ref = f"youtube:{record.youtube_id}"
     hit = Hit(ref, record.title, record.duration, record.channel, record.thumb)
-    return Outcome(state, effects=(FindAlbumTrack(hit, None),))
+    return Outcome(state, effects=(FindAlbumTrack(hit, None, tag="cover"),))
