@@ -14,7 +14,7 @@
 #welcome span { display: block; font-weight: 600; color: var(--ink); }
 #welcome .found { display: flex; gap: 8px; }
 #welcome .lamp {
-  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px #1A0B04;
+  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--outline);
   background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
 }
 #welcome .lamp.alert { background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20); }

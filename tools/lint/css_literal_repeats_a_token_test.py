@@ -36,7 +36,7 @@ BASE = """:root {
   --ink: #2a1812;
   --ink-2: #5C4A3C;
 }
-#notice .lamp { box-shadow: 0 0 0 2px var(--outline); --shade: #2A1812; }
+#notice .lamp { --shade: #2A1812; }
 """
 
 
