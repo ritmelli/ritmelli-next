@@ -64,3 +64,11 @@ def test_an_album_track_that_left_comes_back_in_the_place_of_its_clip() -> None:
     assert (titles(left), titles(back)) == ("12345", "Song1234")
     assert left[QueueState].built_order == ("q1", "q2", "q3", "q4", "q5")
     assert back[QueueState].items[0] == replace(swapped, qid="q6", kind="song")
+
+
+def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() -> None:
+    clip = listed("clip", 600.0, "video")
+    analyzed = (*BEFORE, VideoTempo(clip.hit.ref, Tempo(121.0, 121.0)))
+    autoplay = AutoplayState(found=(clip,), analyzed=analyzed, failed_lookups=(clip,))
+    back = ordered(BOTH.put(QueueState()).put(autoplay))
+    assert (titles(back.state), back.effects) == ("clip", ())

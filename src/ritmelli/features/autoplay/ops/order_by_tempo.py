@@ -93,9 +93,10 @@ def order_by_tempo(state: State, /) -> Outcome[Result]:
     ordered = filled.put(replace(left, built_order=order))
     came = {each.ref for each in chosen} - {each.ref for each in items}
     known = {each.ref for each in autoplay.looked_up}
+    failed = {each.hit.ref for each in autoplay.failed_lookups}
     asked = tuple(
         FindAlbumTrack(each.hit, each.kind)
         for each in autoplay.found
-        if each.kind != "song" and each.hit.ref in came - known
+        if each.kind != "song" and each.hit.ref in came - known - failed
     )
     return Outcome(ordered, effects=asked, events=next_changed(state, ordered))
