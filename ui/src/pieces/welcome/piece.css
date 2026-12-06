@@ -5,11 +5,19 @@
 #welcome h2 { font-size: 37.333px; line-height: 36px; }
 #welcome h2:focus { outline: none; }
 #welcome ol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
-#welcome li { counter-increment: step; position: relative; display: grid; gap: 6px; align-content: start; margin: 2px; padding: 6px 12px 9px 44px; background: #E2D3B3; border-image: var(--mold-tag); }
+#welcome li { counter-increment: step; position: relative; display: grid; gap: 6px; justify-items: start; align-content: start; margin: 2px; padding: 6px 12px 9px 44px; background: #E2D3B3; border-image: var(--mold-tag); }
 #welcome li::before { content: counter(step); position: absolute; left: 14px; top: 4px; font-size: 37.333px; line-height: 36px; color: var(--ink-2); }
-#welcome li:nth-child(n+3) { grid-column: 1 / -1; }
+#welcome li:nth-child(n+3) { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; }
+#welcome li:nth-child(n+3) h3 { grid-column: 1 / -1; }
 #welcome h3 { font-size: 18.667px; line-height: 1.1; }
 #welcome li p { font-size: .875rem; color: var(--ink-2); }
 #welcome span { display: block; font-weight: 600; color: var(--ink); }
+#welcome .found { display: flex; gap: 8px; }
+#welcome .lamp {
+  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px #1A0B04;
+  background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
+}
+#welcome .lamp.alert { background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20); }
+#welcome li button { min-height: 1.875rem; padding: .125rem .75rem; font-size: .8125rem; }
 #welcome .close { justify-self: end; min-height: 2.75rem; padding: 0 1rem; }
-@media (max-width: 759.98px) { #welcome ol { grid-template-columns: 1fr; } }
+@media (max-width: 759.98px) { #welcome ol, #welcome li:nth-child(n+3) { grid-template-columns: 1fr; } }

@@ -14,6 +14,10 @@ pt = "Verifique o microfone e o fone"
 en = "The microphone must be the one you speak into. The headphones are where you'll hear the music."
 pt = "O microfone precisa ser o que você usa para falar. Você ouve a música no fone."
 
+["welcome.devices.change"]
+en = "Change"
+pt = "Trocar"
+
 ["welcome.devices.mic"]
 en = "Microphone: {name}"
 pt = "Microfone: {name}"
@@ -58,6 +62,10 @@ pt = "Toque a primeira música"
 en = "In the search field at the top of the screen, type a song name or paste a YouTube link."
 pt = "No campo de busca, no topo da tela, digite o nome da música ou cole um link do YouTube."
 
+["welcome.first.search"]
+en = "Go to search"
+pt = "Ir para a busca"
+
 ["welcome.phone.title"]
 en = "Connect your phone (optional)"
 pt = "Conecte o celular (opcional)"
@@ -65,6 +73,10 @@ pt = "Conecte o celular (opcional)"
 ["welcome.phone.text"]
 en = "Control Ritmelli from your phone. Your phone must be connected to Wi-Fi on the same network as the computer. You can also connect it later with the Phone button."
 pt = "Controle o Ritmelli pelo celular. O celular precisa estar conectado ao Wi-Fi, na mesma rede do computador. Também é possível conectá-lo depois pelo botão Celular."
+
+["welcome.phone.connect"]
+en = "Connect your phone"
+pt = "Conectar o celular"
 
 ["welcome.start"]
 en = "Get started"
