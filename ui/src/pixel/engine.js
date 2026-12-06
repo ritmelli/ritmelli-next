@@ -7,6 +7,7 @@
  * The canvas takes no click and screen readers skip it: the real elements of the piece stay under it, with the click,
  * the focus, the state and the text. The piece.css makes them transparent once the canvas has data-drawn.
  * The canvas sits at the top left corner of the host, so the piece.css positions the host.
+ * A sheet measures the parts of its piece with boxOf, in the px of the page as laid out, before the scale of the desk.
  * Paint again when what the sheet shows changes. The engine paints again by itself when the host changes size, and
  * when the browser gives the canvas back blank: on contextrestored, and when the page shows again with no color in
  * the first cell the last paint colored, as after a long time hidden, with no event.
@@ -17,6 +18,21 @@
 
 export const CELL = 2;
 const CANVAS = "position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated";
+
+/**
+ * The scale of the desk and where its corner sits in the window: the layout of the desk sets them when it lays the
+ * two-deck desk out at one size and scales it to the window, as the stage of v0.7.0. Elsewhere 1 at 0, 0.
+ */
+export const scale = { factor: 1, left: 0, top: 0 };
+
+/**
+ * The box of an element in the px of the page as laid out, from the corner of the scaled desk, as rectP of v0.7.0.
+ * @param {Element} element
+ */
+export function boxOf(element) {
+  const { left, top, width, height } = element.getBoundingClientRect(), { factor } = scale;
+  return new DOMRect((left - scale.left) / factor, (top - scale.top) / factor, width / factor, height / factor);
+}
 
 /**
  * @param {number} r

@@ -269,16 +269,36 @@ class Feeder:
                 return False
             ended, waiting = reading.ended, reading.waiting
             stays = first - (reading.count - len(waiting))
-            if not ended or stays < 0:
+            if not ended or not self._reaches(reading, -stays, blocks, seconds):
                 return False
-            while len(waiting) > stays:
+            while len(waiting) > max(stays, 0):
                 waiting.pop()
-            waiting.extend(blocks)
+            waiting.extend(blocks[max(-stays, 0) :])
             reading.count = first + len(blocks)
             reading.bent = relabel(reading.bent, first, seconds)
             if reading.kept is not None:
                 reading.kept[1][first - reading.kept[0] :] = blocks
+            if not waiting:
+                self._deck.end(generation, reading.sent)
             return True
+
+    def _reaches(
+        self,
+        reading: Reading,
+        on_deck: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> bool:
+        if on_deck <= 0:
+            return True
+        offer = self._deck.offer(on_deck, blocks[:on_deck], seconds[:on_deck])
+        self._until(reading.feed, lambda: self._deck.answer(offer) is not None)
+        accepted = self._deck.answer(offer) is True
+        self._deck.withdraw()
+        if accepted:
+            before = math.ceil(reading.sent / BLOCK) - on_deck
+            reading.sent = before * BLOCK + sum(map(len, blocks[:on_deck]))
+        return accepted
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -411,6 +431,8 @@ class Feeder:
 
     def _rewound(self, reading: Reading) -> bool:
         self._serve(reading)
+        if reading.waiting and self._drained(reading):
+            self._deck.end(reading.feed.generation, reading.sent)
         return self._deck.clear_end()
 
     def _serve(self, reading: Reading) -> None:

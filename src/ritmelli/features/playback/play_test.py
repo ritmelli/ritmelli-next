@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.play import Play, Played
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import DeckAsked
@@ -9,6 +9,7 @@ from ritmelli.testing import run
 
 R1 = Record("r1", "One", 200.0, None, "cover", "Channel", "", last_position=42.0)
 DECK = Played(on_top=False)
+BPM = Tempo(98.0, None)
 
 
 def test_a_record_the_shelf_lacks_is_refused() -> None:
@@ -26,7 +27,8 @@ def test_resume_plays_from_the_last_position_and_the_same_record_keeps_repeat() 
 
 
 def test_a_record_of_no_length_plays_on_the_deck_from_0_with_the_repeat_asked() -> None:
-    start = State().put(LibraryState(shelf=(replace(R1, duration=None),)))
-    asked = DeckAsked(Track("shelf:r1", "One", None, "Channel", "cover"), 0.0, True)
+    start = State().put(LibraryState(shelf=(replace(R1, duration=None, tempo=BPM),)))
+    track = Track("shelf:r1", "One", None, "Channel", "cover", BPM)
+    asked = DeckAsked(track, 0.0, True)
     played = run(start, Play("r1", repeat=True))
     assert played == Outcome(start, events=(asked,), result=DECK)
