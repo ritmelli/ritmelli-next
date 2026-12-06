@@ -32,8 +32,8 @@ def test_the_tempo_of_its_video_goes_to_the_map_once_and_outlives_the_record() -
 
 def test_a_record_that_left_keeps_its_video_tempo_for_the_queue_and_the_deck() -> None:
     record, track = "video000001", Track(ROW.ref, "One", 200.0)
-    entry = Entry("q1", ROW.ref, "One", 200.0, similar=True)
-    left = LibraryState(shelf=(TWO,), analyzing=record)
+    entry = Entry("q1", ROW.ref, "One", 200.0)
+    left = LibraryState(analyzing=record)
     start = ON_AIR.put(left).put(PlaybackState(track, "playing"))
     start = start.put(QueueState(items=(entry,)))
     asked = AnalyzeTrack(record, f"memory:shelf:{record}", lane="library.analyze")
