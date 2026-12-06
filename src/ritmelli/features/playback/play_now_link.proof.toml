@@ -1,0 +1,9 @@
+[seed.library]
+unread = ["library/shelf.json"]
+
+[[step]]
+role = "phone"
+command = "play_now"
+args = {url = "https://youtu.be/abcdefghijk"}
+reply = {ok = true}
+state = {"playback.track" = {thumb = "https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg"}}
