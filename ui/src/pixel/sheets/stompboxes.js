@@ -19,8 +19,8 @@
  * The footswitch is in the grid of 1 px, as v0.7.0 drew it over its cells of 2 px: a canvas of its own, after the
  * canvas of the stompbox in the button, one pixel to a px of the desk, or, where the scale of the desk would show a
  * pixel on part of a screen px, at whole screen px, as v0.7.0 did (see onScreen()). The sheet puts it under the LED
- * each time the engine paints the stompbox and when the window changes size, so it moves with the cells and comes back
- * when the browser gives the canvases back blank.
+ * each time the engine paints the stompbox, so it moves with the cells and comes back when the browser gives the
+ * canvases back blank.
  * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
  * The voice changer pedal fills the box the piece.css gives it, as in v0.7.0, with the same wall, screws, LED and
  * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
@@ -1259,7 +1259,7 @@ function screenImage(board, s) {
    */
   const cellsAt = (n, px) => {
     const at = new Int32Array(px);
-    for (let i = 0; i < n; i++) for (let p = Math.round(i * s); p < Math.min(px, Math.round((i + 1) * s)); p++) at[p] = i;
+    for (let i = 0; i < n; i++) for (let p = Math.round(i * s); p < Math.round((i + 1) * s); p++) at[p] = i;
     return at;
   };
   const cellX = cellsAt(board.width, width), cellY = cellsAt(board.height, height);
@@ -1336,7 +1336,7 @@ function screenImage(board, s) {
  * number of screen px, and shows it after the canvas of the engine, in place of it; elsewhere it takes the canvas out
  * and shows the canvas of the engine again. The canvas sits from the whole screen px nearest to the corner of the
  * button, with the slack of slack(), so each of its px shows on one screen px (pintaTela of v0.7.0, as it laid it off
- * the grid of a quarter screen px); again() lays it once more, after the scale of the desk changed.
+ * the grid of a quarter screen px).
  */
 function screenCanvas() {
   const canvas = document.createElement("canvas");
@@ -1355,7 +1355,6 @@ function screenCanvas() {
   };
   canvas.addEventListener("contextrestored", () => painted && pen.putImageData(painted[1], 0, 0));
   return {
-    again,
     /**
      * @param {HTMLElement} button
      * @param {Board} board
@@ -1375,7 +1374,7 @@ function screenCanvas() {
 /**
  * A canvas of the grid of 1 px in a button, showing one of its frames: the drawings of the desk, or the small ones
  * where onScreen() takes them. lay(button, x, y) puts the middle of the drawing at x, y px of the button, as drawn or at
- * whole screen px (pecaNaTela of v0.7.0); again() lays it there once more, after the scale of the desk changed.
+ * whole screen px (pecaNaTela of v0.7.0).
  * show(frame) paints a frame, as contextrestored does with the one shown.
  * @param {readonly Drawing[]} large
  * @param {readonly Drawing[]} small
@@ -1387,8 +1386,6 @@ function fine(large, small) {
   const pen = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   let frames = large;
   let shown = 0;
-  /** @type {[HTMLElement, number, number] | null} */
-  let place = null;
   /** @param {number} frame */
   const show = (frame) => {
     shown = frame;
@@ -1400,7 +1397,6 @@ function fine(large, small) {
    * @param {number} y
    */
   const lay = (button, x, y) => {
-    place = [button, x, y];
     const { ratio, small: smaller, times } = onScreen();
     frames = smaller ? small : large;
     const width = frames[0].rows[0].length, height = frames[0].rows.length;
@@ -1411,7 +1407,7 @@ function fine(large, small) {
     show(shown);
   };
   canvas.addEventListener("contextrestored", () => show(shown));
-  return { canvas, lay, again: () => place && lay(...place), show };
+  return { canvas, lay, show };
 }
 
 /**
@@ -1526,14 +1522,7 @@ export function dress(root, effects) {
   }
 
   new MutationObserver(update).observe(root, { subtree: true, childList: true, attributeFilter: ["aria-pressed"] });
-  addEventListener("resize", () => {
-    update();
-    for (const button of root.querySelectorAll("button")) {
-      feet.get(button)?.again();
-      facesOf.get(button)?.again();
-      screens.get(button)?.again();
-    }
-  });
+  addEventListener("resize", update);
   root.addEventListener("pointerover", (event) => hover(event.target));
   root.addEventListener("pointerout", (event) => hover(event.relatedTarget));
   reducedMotion.addEventListener("change", update);
