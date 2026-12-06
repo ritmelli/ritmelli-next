@@ -1,4 +1,5 @@
 from ritmelli.features.autoplay.ops.left_out import left_out
+from ritmelli.features.autoplay.ops.songs import held_songs, songs
 from ritmelli.features.autoplay.ops.swap import swapped
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import AutoplayState
@@ -34,10 +35,12 @@ def places(state: State, /) -> dict[str, int]:
 
 
 def next_hour(state: State, block: tuple[Entry, ...], room: int, /) -> list[Entry]:
-    out, free = left_out(state), list[Entry]()
+    out, held, free = left_out(state), held_songs(state), list[Entry]()
     for video, entry in _listed(state):
-        if not {video, entry.ref} & out:
+        keys = songs(entry)
+        if not {video, entry.ref} & out and held.isdisjoint(keys):
             free.append(entry)
+            held.update(keys)
         out |= {video, entry.ref}
     place = places(state)
     pool = sorted([*block, *free], key=lambda each: place.get(each.ref, -1))
