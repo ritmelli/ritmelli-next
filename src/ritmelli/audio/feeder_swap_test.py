@@ -2,12 +2,16 @@ import math
 import threading
 from functools import partial
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.deck_test import value
 from ritmelli.audio.feeder import Feed, Feeder
+from ritmelli.audio.feeder_cue_test import next_track
 from ritmelli.audio.feeder_keep_test import Polls, drained
+from ritmelli.audio.feeder_order_test import INSIDE, from_inside, heard, numbered
 from ritmelli.audio.feeder_test import Tape, feeding, music, opener
 from ritmelli.audio.loudness.meter_test import tone
 from ritmelli.audio.loudness_level_test import Measures
@@ -133,3 +137,19 @@ def test_a_swap_ends_the_measure_of_the_stream(
     assert [(n, gain, whole) for n, _, gain, whole in deck.measures] == [
         (800, 9.0, False)
     ]
+
+
+def test_a_swap_right_after_a_cue_inside_a_block_goes_on_from_the_same_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck, taken = Polls(monkeypatch), Deck(4), list[NDArray[np.float32]]()
+    audio = numbered(12 * BLOCK + 100)
+    feeder = Feeder(deck, opener(Tape(audio, None), Tape(audio, None)), 4, 4, {})
+    with feeding(feeder):
+        feeder.prepare(next_track(), 6)
+        assert polls.began.wait(1)
+        feeder.swap(Feed(1, "c.webm", 0.0, False, False), math.inf)
+        feeder.cue(1, INSIDE / RATE)
+        deck.switch(1, INSIDE / RATE)
+        assert polls.until(partial(heard, deck, taken))
+    assert np.concatenate(taken).tolist() == from_inside(12 * BLOCK + 100)

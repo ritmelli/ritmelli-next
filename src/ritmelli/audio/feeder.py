@@ -83,6 +83,7 @@ class Swappable:
     def __init__(self, decoder: Decoder) -> None:
         self._decoder = decoder
         self._held = self._tail = np.zeros((0, CHANNELS), np.float32)
+        self.again = 0
 
     def read(self, frames: int) -> NDArray[np.float32] | None:
         more = self._decoder.read(frames)
@@ -96,6 +97,7 @@ class Swappable:
     def unread(self, frames: NDArray[np.float32]) -> None:
         self._tail = self._tail[: len(self._tail) - len(frames)]
         self._held = np.concatenate([frames, self._held])
+        self.again = len(frames)
 
     def swap(self, decoder: Decoder, lead: float) -> None:
         tail, skip = self._tail, round(lead * RATE)
@@ -379,12 +381,13 @@ class Feeder:
                 self._wants(feed)
                 and (block := self._next(reading, decoder, frames)) is not None
             ):
+                new, decoder.again = block[decoder.again :], 0
                 if accumulator is not None:
-                    accumulator.add(block)
+                    accumulator.add(new)
                 self._hold(reading, block)
                 self._until(feed, partial(self._may_read, reading, limit))
-                frames += len(block)
-                reading.measuring.hear(block)
+                frames += len(new)
+                reading.measuring.hear(new)
         except Exception as error:
             reason = str(error)
             whole = False
