@@ -1,5 +1,6 @@
 import { notice } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
+import { since } from "../deck/air.js";
 import { bpmText, speedText, tempoOf } from "../tempo.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -62,9 +63,9 @@ function outgoing(mirror) {
   const status = playback?.status ?? "idle";
   if (status !== "playing" && status !== "paused") return null;
   const now = status === "playing" && heard !== null && heard.frame >= frame ? heard.seconds : seconds;
-  const since = (now - plan.start) / plan.speed;
-  if (since > plan.cross - plan.at + plan.fade_out) return null;
-  return { track, status, seconds: Math.min(plan.at + Math.max(0, since), track.duration ?? Infinity) };
+  const out = since(plan, now);
+  if (out > plan.cross - plan.at + plan.fade_out) return null;
+  return { track, status, seconds: Math.min(plan.at + Math.max(0, out), track.duration ?? Infinity) };
 }
 
 /**

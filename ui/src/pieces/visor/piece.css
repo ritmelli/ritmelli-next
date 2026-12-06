@@ -3,7 +3,7 @@
   background: #0B0807; cursor: grab; touch-action: none; user-select: none;
 }
 #visor.dragging { cursor: grabbing; }
-#visor span {
+#visor > span {
   position: absolute; z-index: 1; top: 0; left: 0; padding: 1px 4px 0 3px;
   font: 1rem/13px "Jersey 10", monospace; letter-spacing: .05em; color: var(--ivory); background: rgba(11, 8, 7, .82);
 }
@@ -14,3 +14,24 @@
 #visor > .cabinet { position: absolute; inset: -30px -68px -34px -26px; pointer-events: none; }
 #visor .badge { top: auto; bottom: 0; color: #7FE3F5; }
 #visor .badge.fade { color: var(--ivory-2); }
+/* The line of readouts under the screen, only where the two decks show (ui/src/layouts/desk.css), as v0.7.0 showed it
+   only under the screen of its two-deck desk: the cabinet grows by its height, and the sheet takes it into the glass.
+   The letter of each deck sits on its color, amber on air and cyan for the next deck, and the transition and the
+   tempos go to the right. It takes no click, so a click under the screen does not seek. */
+#visor > .readouts { display: none; }
+@media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  #visor > .cabinet { bottom: -56px; }
+  #visor > .readouts {
+    position: absolute; z-index: 1; top: 100%; left: 0; right: 0; display: flex; gap: 10px;
+    height: 22px; padding-top: 4px; overflow: hidden; pointer-events: none;
+    font: 18.667px/1 "Jersey 10", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--ivory-2);
+    background: #0B0807; border-top: 2px solid #2E2219;
+  }
+  #visor > .readouts > span { display: flex; align-items: center; gap: 4px; }
+  #visor > .readouts > span:nth-child(3) { margin-left: auto; }
+  #visor > .readouts b { width: 14px; height: 16px; font-weight: 400; line-height: 17px; text-align: center; color: #0B0807; }
+  #visor > .readouts .air { color: var(--amber); }
+  #visor > .readouts .air b { background: var(--amber); }
+  #visor > .readouts .next { color: #7FE3F5; }
+  #visor > .readouts .next b { background: #7FE3F5; }
+}
