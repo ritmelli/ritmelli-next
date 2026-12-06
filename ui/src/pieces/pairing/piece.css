@@ -17,7 +17,7 @@
 #pairing p { font-size: .9375rem; color: #3f2f24; }
 #pairing form button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 7px; font-weight: 600; justify-self: end; }
 #pairing .pair { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-#pairing .qr { margin: 2px; box-shadow: 0 0 0 2px #1A0B04, 0 2px 0 2px rgba(20,8,2,.45); }
+#pairing .qr { margin: 2px; box-shadow: 0 0 0 2px var(--outline), 0 2px 0 2px rgba(20,8,2,.45); }
 #pairing .steps { flex: 1 1 220px; display: grid; gap: 8px; justify-items: start; }
 #pairing .steps button { justify-self: start; }
 #pairing .code { font-size: 56px; line-height: .85714; letter-spacing: .08em; color: var(--ink); }
