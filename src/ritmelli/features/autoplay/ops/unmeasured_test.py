@@ -1,5 +1,7 @@
 from dataclasses import replace
 
+import pytest
+
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
@@ -67,6 +69,23 @@ def test_the_deck_record_then_the_last_chosen_record_then_a_similar_one() -> Non
     state = State().put(library).put(deck).put(queue)
     found = ["shelf:r1", "shelf:r2", "youtube:onshelf0003"]
     assert list(unmeasured(state)) == found
+
+
+@pytest.mark.parametrize(
+    ("ref", "found"),
+    [
+        ("youtube:https://a.example/deck", ["youtube:https://a.example/deck"]),
+        ("shelf:gone", []),
+    ],
+)
+def test_a_link_on_the_deck_is_measured_and_one_in_the_queue_is_not(
+    ref: str, found: list[str]
+) -> None:
+    deck = PlaybackState(Track(ref, "Deck", 240.0), "playing")
+    queue = QueueState(
+        items=(Entry("q1", "youtube:https://a.example/b", "One", 150.0),)
+    )
+    assert list(unmeasured(State().put(deck).put(queue))) == found
 
 
 def test_the_next_hour_of_the_list_and_at_least_five_none_past_them() -> None:

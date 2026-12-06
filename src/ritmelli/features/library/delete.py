@@ -45,14 +45,12 @@ def _forget_video(state: State, video: str, before: State, /) -> State:
     if kept[QueueState].items == before[QueueState].items:
         return kept
     autoplay = kept[AutoplayState]
-    clips = {
+    gone = {
         each.ref
         for each in autoplay.looked_up
         if each.track and each.track.ref == video
     }
-    found = tuple(
-        each for each in autoplay.found if each.hit.ref not in {video, *clips}
-    )
+    found = tuple(each for each in autoplay.found if each.hit.ref not in {video, *gone})
     return kept if found == autoplay.found else kept.put(replace(autoplay, found=found))
 
 

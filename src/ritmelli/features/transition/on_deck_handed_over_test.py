@@ -39,7 +39,7 @@ def test_the_next_track_takes_the_deck_and_the_overlap_keeps_the_plan() -> None:
         effects=(ADOPTED,),
         events=(
             DeckHeard("youtube:bbbbbbbbbbb", 0.5, True),
-            SimilarAsked(new_track=True),
+            SimilarAsked(new_track=True, track=two.ref),
         ),
         result=NowPlaying("youtube:bbbbbbbbbbb", "Two"),
     )
