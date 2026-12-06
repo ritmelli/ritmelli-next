@@ -249,9 +249,9 @@ class Feeder:
             reading = self._reading
             if reading is None or reading.feed.generation != generation:
                 return False
-            waiting = reading.waiting
+            ended, waiting = reading.ended, reading.waiting
             stays = first - (reading.count - len(waiting))
-            if not reading.ended or stays < 0:
+            if not ended or stays < 0:
                 return False
             while len(waiting) > stays:
                 waiting.pop()
