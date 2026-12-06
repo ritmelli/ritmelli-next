@@ -124,6 +124,10 @@
 #deck .toggle .pause, #deck[data-pausing] .toggle .play { display: none; }
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
+#deck:not(.desk *) .error {
+  padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); border-radius: 8px;
+  background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--ivory); font-size: .875rem;
+}
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
    5 by 4, as wide as the column, or as the height that --rest leaves in the window, or in the --desk-height of the
    two-deck desk (ui/src/layouts/desk.css), less --lid-side, and none when that is under 181 px, one cell above the 72
