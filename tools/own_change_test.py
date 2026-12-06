@@ -21,7 +21,7 @@ LOST = b"lost\n"
 MERGES: tuple[tuple[str, dict[str, str]], ...] = (
     ("resolved", {}),
     ("outside", {"c.py": "gone = 1\n"}),
-    ("added", {"c.py": "clips = 1\nnew = 2\n"}),
+    ("added", {"b.py": SORTED + "new = 2\n"}),
     ("binary", {"e.bin": "\0"}),
     ("unreadable", {"u.py": LOST.decode()}),
 )
@@ -51,7 +51,9 @@ def history(root: Path) -> None:
     git(root, "switch", "-qc", "changed")
     committed(root, {"a.py": "x = 3 + y\n"})
     blob = hashlib.sha1(b"blob %d\0%b" % (len(LOST), LOST)).hexdigest()
-    (root / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+    lost = root / ".git" / "objects" / blob[:2] / blob[2:]
+    lost.chmod(0o644)
+    lost.unlink()
 
 
 @pytest.mark.timeout(10)

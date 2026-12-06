@@ -1,22 +1,16 @@
 import subprocess
 import sys
+from pathlib import Path
 
-from check import GIT_TIMEOUT, PR_FILES
+from check import PR_FILES, git
 
 HEADERS = ("remerge ", "index ", "--- ", "+++ ")
 
 
-def git(*args: str) -> list[str]:
-    done = subprocess.run(
-        ["git", *args], capture_output=True, check=True, timeout=GIT_TIMEOUT
-    )
-    return done.stdout.decode().splitlines()
-
-
 def only_resolves(commit: str) -> bool:
-    shown = git("show", "--remerge-diff", "--format=", "-U0", commit, *PR_FILES)
+    shown = git(Path(), "show", "--remerge-diff", "--format=", "-U0", commit, *PR_FILES)
     hunk = inside = replaced = False
-    for line in shown:
+    for line in shown.splitlines():
         if line.startswith(("diff --git ", "@@ ")):
             hunk, replaced = line.startswith("@@ "), False
         elif not hunk:
@@ -34,9 +28,8 @@ def only_resolves(commit: str) -> bool:
 
 def own_change(base: str, head: str) -> str:
     try:
-        listed = [
-            line.split() for line in git("rev-list", "--parents", head, f"^{base}")
-        ]
+        rows = git(Path(), "rev-list", "--parents", head, f"^{base}").splitlines()
+        listed = [line.split() for line in rows]
         graph = {commit: parents for commit, *parents in listed}
         commit = listed[0][0] if listed else head
         while commit in graph:

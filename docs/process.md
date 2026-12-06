@@ -152,7 +152,7 @@ checks the body with the tools of `main`, not those of the PR.
 | The plan and the council | nothing |
 | The Budget of the PR itself | it runs the version of the PR, so a core PR that changes `.github/workflows/budget.yml` changes its own check; the gate marks each file of the group "Checks" of `REVIEW.md` |
 | The Budget and the Mutation in the merge queue | both run only on `pull_request`; in the queue the jobs are skipped |
-| The 3 pushes | `tools/own_change.py` gives each head an id: its last commit that changes a file of the PR, past the merges of the base whose `git show --remerge-diff` changes only the regions of their conflicts; the Pushes step counts the distinct ids, and the Proof step takes a verdict on an earlier head with the id of the head. A new PR starts the count again; nothing checks that its plan is smaller |
+| The 3 pushes | `tools/own_change.py` gives each head an id, which a push that only merges the base keeps, also when it resolves a conflict, and a change of the merge outside its conflicts does not; the Pushes step counts the distinct ids, and the Proof step takes a verdict on an earlier head with the id of the head. A new PR starts the count again; nothing checks that its plan is smaller |
 
 ## Measure the cycle
 
