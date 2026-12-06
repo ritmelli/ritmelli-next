@@ -10,13 +10,24 @@ while the shelf file did not open. As the DELETE /api/library/{iid} in
 from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.read_only import read_only
-from ritmelli.features.library.state import LibraryState
+from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 from ritmelli.storage.effects import DeleteAudio, SaveShelf
+
+
+def _tempo_to_video(state: State, record: Record, /) -> State:
+    if record.tempo is None or record.youtube_id is None:
+        return state
+    video = f"youtube:{record.youtube_id}"
+    autoplay = state[AutoplayState]
+    others = tuple(each for each in autoplay.analyzed if each.ref != video)
+    analyzed = (*others, VideoTempo(video, record.tempo))
+    return state.put(replace(autoplay, analyzed=analyzed))
 
 
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
@@ -34,7 +45,9 @@ class Delete(Command):
         if shelf == library.shelf:
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
-        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
+        record = next(each for each in library.shelf if each.id == self.id)
+        kept = forget(state.put(replace(library, shelf=shelf)), ref)
+        left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
