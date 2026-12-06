@@ -1,4 +1,5 @@
 import { notice, noticeDone } from "../../notice.js";
+import { scale } from "../../pixel/engine.js";
 import { cover } from "../cover.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
 import { tempoOf } from "../tempo.js";
@@ -131,7 +132,7 @@ export function mount(root, { send, mirror, t }) {
   };
   const onCross = (/** @type {Element} */ pressed) => {
     const { left, top, width, height } = pressed.getBoundingClientRect();
-    const near = (/** @type {number} */ off) => Math.abs(off) <= DRAWN_CROSS_PX / 2;
+    const near = (/** @type {number} */ off) => Math.abs(off) <= (DRAWN_CROSS_PX * scale.factor) / 2;
     return !touched || (near(touched.clientX - left - width / 2) && near(touched.clientY - top - height / 2));
   };
   const move = async (/** @type {HTMLElement} */ li, /** @type {number} */ to) => {
@@ -165,15 +166,15 @@ export function mount(root, { send, mirror, t }) {
     dragging = true;
     li.classList.add("dragged");
     handle.addEventListener("pointermove", (moving) => {
-      let dy = moving.clientY - start;
+      let dy = (moving.clientY - start) / scale.factor;
       const { previousElementSibling: before, nextElementSibling: after } = li;
       if (before instanceof HTMLElement && dy < -before.offsetHeight / 2) {
         li.after(before);
-        start -= before.offsetHeight;
+        start -= before.offsetHeight * scale.factor;
         dy += before.offsetHeight;
       } else if (after instanceof HTMLElement && dy > after.offsetHeight / 2) {
         li.before(after);
-        start += after.offsetHeight;
+        start += after.offsetHeight * scale.factor;
         dy -= after.offsetHeight;
       }
       li.style.transform = `translateY(${dy}px)`;
