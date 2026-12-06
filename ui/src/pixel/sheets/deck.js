@@ -17,8 +17,10 @@
  * piece.css makes them transparent once the canvas has data-drawn, and leaves room for the lid. The sheet reads their
  * place and their text, the record, its cover and the state from what shown() gives, and where the arm sits from
  * tonearm.js of the deck piece.
- * dress(root, shown) draws it on the desk only, and again when the piece changes or when the function it returns
- * runs. shown() gives the track and the status the turntable shows: the playback of the mirror on the deck piece.
+ * dress(root, shown) draws it on the desk, and again when the piece changes or when the function it returns runs. On
+ * the phone it draws the turntable alone, in its case, on a lid of its own above the title, as the stage of v0.7.0
+ * drew it, and only while the lid is in view. shown() gives the track and the status the turntable shows: the playback
+ * of the mirror on the deck piece.
  */
 
 import { needle } from "../../pieces/deck/tonearm.js";
@@ -1350,7 +1352,8 @@ function angleFor(g, rho) {
  * @returns {() => void}
  */
 export function dress(root, shown) {
-  if (!root.closest(".desk")) return () => {};
+  const desk = Boolean(root.closest(".desk"));
+  const host = desk ? root : Object.assign(document.createElement("div"), { className: "lid" });
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
@@ -1373,6 +1376,7 @@ export function dress(root, shown) {
   let turnStart = -1;
   let step = -1;
   let spinning = 0;
+  let seen = desk;
   /** @type {Cover} */
   let cover = { src: "", image: null, readable: false };
   /** @type {Label | null} */
@@ -1422,7 +1426,7 @@ export function dress(root, shown) {
    * @param {boolean} again
    */
   function show(now, again) {
-    if (!label || document.hidden) return;
+    if (!label || document.hidden || !seen) return;
     const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
     if (at === step && !again) return;
     step = at;
@@ -1442,8 +1446,46 @@ export function dress(root, shown) {
 
   function spin() {
     const now = performance.now();
-    spinning = turnStart >= 0 && label ? requestAnimationFrame(spin) : 0;
+    spinning = turnStart >= 0 && label && seen ? requestAnimationFrame(spin) : 0;
     show(now, false);
+  }
+
+  /**
+   * The cover on its canvas over the label of the record of g, and its turn; the cells of g are `zoom` cells of the
+   * canvas of the engine.
+   * @param {Turntable | null} g
+   * @param {number} zoom
+   * @returns {Box | null} the canvas of the cover, in cells of the turntable
+   */
+  function turnLabel(g, zoom) {
+    const thumb = shown()?.track?.thumb || "";
+    if (thumb !== cover.src) load(thumb);
+    /** @type {Box | null} */
+    let hole = null;
+    if (g?.record && cover.image) {
+      if (label?.image !== cover.image || label.radius !== g.Ri) label = labelOf(cover.image, cover.readable, g.Ri);
+      const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
+      [hole, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
+      if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
+      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
+    } else label = null;
+    labelCanvas.hidden = !label;
+    const now = performance.now();
+    steer(now);
+    show(now, true);
+    if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
+    return hole;
+  }
+
+  /**
+   * The arm of g where its needle sits for the time of the bar.
+   * @param {Brush} brush
+   * @param {Turntable | null} g
+   * @param {number} zoom
+   */
+  function tonearm(brush, g, zoom) {
+    const reach = needle(shown(), parts.bar.valueAsNumber);
+    if (g) zoomed(brush, zoom, (big) => arm(big, g, reach === null ? 0 : angleFor(g, reach * (g.Rr - 3))));
   }
 
   function snap() {
@@ -1467,22 +1509,7 @@ export function dress(root, shown) {
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
-    const thumb = deck?.track?.thumb || "";
-    if (thumb !== cover.src) load(thumb);
-    /** @type {Box | null} */
-    let box = null;
-    if (g?.record && cover.image) {
-      if (label?.image !== cover.image || label.radius !== g.Ri) label = labelOf(cover.image, cover.readable, g.Ri);
-      const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
-      [box, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
-      if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
-      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
-    } else label = null;
-    labelCanvas.hidden = !label;
-    const now = performance.now();
-    steer(now);
-    show(now, true);
-    if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
+    const box = turnLabel(g, zoom);
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
@@ -1510,21 +1537,45 @@ export function dress(root, shown) {
       if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
       else woodKey(brush, R, down, key);
     }
-    const reach = needle(deck, parts.bar.valueAsNumber);
-    if (g) zoomed(brush, zoom, (big) => arm(big, g, reach === null ? 0 : angleFor(g, reach * (g.Rr - 3))));
+    tonearm(brush, g, zoom);
     const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
     if (every === pace) return;
     clearInterval(ticker);
     [pace, ticker] = [every, every && setInterval(redraw, every)];
   }
 
+  /**
+   * The turntable alone, on the lid of the phone: the case fills the lid, and the turntable fills its plate but for 4
+   * cells above and under it.
+   * @param {Brush} brush
+   */
+  function turntable(brush) {
+    const W = brush.width, H = brush.height, lidY1 = H - CASE_SHADOW - LID_TOP;
+    const lidW = (lidY1 - LID_TOP) * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
+    const g = turntableOf({ x0: lidX0, y0: LID_TOP, x1: lidX0 + lidW, y1: lidY1 }, Boolean(shown()?.track));
+    const hole = turnLabel(g, 1);
+    const layout = [W, H, g.record, Boolean(hole)].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, 1, true, hole, "")];
+    brush.cells.set(base);
+    tonearm(brush, g, 1);
+  }
+
   function redraw() {
-    paint(root, sheet);
+    if (seen) paint(host, desk ? sheet : turntable);
   }
 
   const watcher = new MutationObserver(redraw);
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
-  root.prepend(labelCanvas);
+  host.prepend(labelCanvas);
+  if (!desk) {
+    host.setAttribute("aria-hidden", "true");
+    root.prepend(host);
+    new IntersectionObserver((entries) => {
+      seen = entries[entries.length - 1].isIntersecting;
+      redraw();
+    }).observe(host);
+    return redraw;
+  }
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   document.fonts.load(GRID.font).then(() => {
