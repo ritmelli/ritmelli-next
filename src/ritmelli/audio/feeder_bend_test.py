@@ -71,13 +71,17 @@ def test_a_second_bend_keeps_the_seconds_of_the_first_before_its_block(
 ) -> None:
     polls, deck = Polls(monkeypatch), Deck(2)
     with read_to_its_end(polls, deck) as feeder:
-        again = [block(30.0), block(31.0)]
-        bent = [feeder.bend(1, 3, CURVE, SECONDS), feeder.bend(1, 4, again, [0.9, 1.0])]
-        heard = [take(deck, polls) for _ in range(6)]
-    assert bent == [True, True]
-    assert [each[0] for each in heard] == [0, 1, 2, 20, 30, 31]
+        again, last = [block(30.0), block(31.0)], [block(40.0)]
+        bent = [
+            feeder.bend(1, 4, CURVE, SECONDS),
+            feeder.bend(1, 3, again, [0.9, 1.0]),
+            feeder.bend(1, 4, last, [1.2]),
+        ]
+        heard = [take(deck, polls) for _ in range(5)]
+    assert bent == [True, True, True]
+    assert [each[0] for each in heard] == [0, 1, 2, 30, 40]
     seconds = [each[1] for each in heard]
-    assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.51, 0.91, 1.01])
+    assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.91, 1.21])
 
 
 def test_a_bend_from_a_block_on_the_deck_is_refused_and_from_the_next_needs_no_list(
