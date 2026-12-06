@@ -117,14 +117,14 @@ def on_beat(
     if in_grid.firm and low_intro(levels(into), start, period):
         return dj(out, into, end, start, starts, found)
     beat = placed(out, end.end - PHASE_S, end.end, period, out_at + out_grid.phase)
+    if beat is None:
+        return "no_phase"
     speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
     if abs(speed - 1) > TEMPO_MAX:
         return "far_tempos"
     held_s = in_grid.period / speed + HELD_BEATS * period
     held = int(held_s * RATE) if in_grid.firm else 0
     lead = first_beat(into, start, (speed, held, PHASE_IN_S), coming)
-    if beat is None:
-        return "no_phase"
     if isinstance(lead, str):
         return lead
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
@@ -184,12 +184,12 @@ def dj(
     if block_at(out, turn - PHASE_BEFORE_S) < 0:
         return "short_end"
     beat = placed(out, turn - PHASE_BEFORE_S, end.drop, period, out_at + out_grid.phase)
+    if beat is None:
+        return "no_phase"
     fading = DJ_OUT_BEATS * period * RATE
     held = int(beats * period * RATE + fading)
     seconds = max(PHASE_MIN_S, held / RATE + PHASE_RAMP_S)
     lead = first_beat(into, begins, (speed, held, seconds), (in_at, in_grid))
-    if beat is None:
-        return "no_phase"
     if isinstance(lead, str):
         return lead
     at = on_grid(beat, period, turn, lead)

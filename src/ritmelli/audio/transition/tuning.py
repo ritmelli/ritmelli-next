@@ -99,14 +99,15 @@ PHASE_S = Constant(8.0, "s", why="A long grid drifts: its beat is placed on this
 PHASE_IN_S = Constant(
     6.0,
     "s",
-    why="In a hard ending, the first beat of the next track is placed on this much"
-    " of it as it plays, stretched: a long grid drifts.",
+    why="Where the next track comes in as a hard ending stops, its first beat is"
+    " placed on this much of it as it plays, stretched: a long grid drifts.",
 )
 PHASE_RAMP_S = Constant(
     1.0,
     "s",
-    why="Under a fade-out, the first beat of the next track is placed on what it plays"
-    " at the tempo of the outgoing one and this much of its return ramp.",
+    why="Where the next track comes in before the bass swap, its first beat is placed"
+    " on what it plays at the tempo of the outgoing one and this much of its"
+    " return ramp.",
 )
 COMB_MIN = Constant(3.0, "times", why="A comb under this over its mean finds no beat.")
 EARLY_BEAT_S = Constant(0.06, "s", why="A phase this short of a period is the start.")
@@ -124,7 +125,8 @@ PHASE_MIN_S = Constant(
     4.0,
     "s",
     why="A beat placed on audio that changed speed gets at least this much of it: the"
-    " outgoing track's up to the bass swap, the next track's under a fade-out.",
+    " outgoing track's up to the bass swap, the next track's where it comes in"
+    " before the bass swap.",
 )
 OUT_SPEED_MAX = Constant(
     0.02,

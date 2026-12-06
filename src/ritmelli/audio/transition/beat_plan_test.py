@@ -98,10 +98,10 @@ def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() 
 
 @pytest.mark.parametrize(
     ("scores", "reason"),
-    [((2.99, 3.0), "no_phase"), ((3.0, 2.99), "no_phase"), ((3.0, 3.0), None)],
+    [((2.99,), "no_phase"), ((3.0, 2.99), "no_phase"), ((3.0, 3.0), None)],
 )
 def test_a_beat_is_placed_only_where_the_comb_lands_3_times_over_its_mean(
-    monkeypatch: pytest.MonkeyPatch, scores: tuple[float, float], reason: str | None
+    monkeypatch: pytest.MonkeyPatch, scores: tuple[float, ...], reason: str | None
 ) -> None:
     given = iter(scores)
 
