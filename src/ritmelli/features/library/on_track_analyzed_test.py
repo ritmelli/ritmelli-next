@@ -45,9 +45,15 @@ def test_the_answer_goes_to_the_record_asked_with_another_one_on_the_deck(
     )
 
 
-def test_the_record_on_the_deck_whose_listen_came_meanwhile_is_asked_next() -> None:
-    listened = replace(ANALYZING, listen_ref="shelf:r2", listen_left=180.0)
-    start = ON_AIR.put(listened)
+@pytest.mark.parametrize(
+    ("left", "autoplay"),
+    [(180.0, AutoplayState()), (30.0, AutoplayState(settled=True, counted="shelf:r2"))],
+)
+def test_the_record_on_the_deck_listened_or_settled_meanwhile_is_asked_next(
+    left: float, autoplay: AutoplayState
+) -> None:
+    listened = replace(ANALYZING, listen_ref="shelf:r2", listen_left=left)
+    start = ON_AIR.put(listened).put(autoplay)
     measured = replace(ONE, lufs=-9.5, tempo=Tempo(98.0, 100.0))
     asked = replace(
         listened, shelf=(measured, TWO), analyzed=("r3", "r1"), analyzing="r2"
