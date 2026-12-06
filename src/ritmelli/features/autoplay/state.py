@@ -31,4 +31,9 @@ class AutoplayState:
 
 
 @dataclass(frozen=True)
-class SimilarAsked(Event, feature="autoplay"): ...
+class SimilarAsked(Event, feature="autoplay"):
+    new_track: bool = False
+
+
+@dataclass(frozen=True)
+class TempoAsked(Event, feature="autoplay"): ...

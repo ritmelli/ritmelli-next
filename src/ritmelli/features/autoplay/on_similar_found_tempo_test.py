@@ -1,0 +1,42 @@
+from ritmelli.features.autoplay.on_similar_found import similar_found
+from ritmelli.features.autoplay.on_similar_found_test import ASKED, MINE, entry, similar
+from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.library.state import Tempo
+from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar, SimilarFound
+
+
+def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> None:
+    deck = PlaybackState(Track("mock:deck", "Deck"), "playing")
+    queue = QueueState(items=(MINE,), next_qid=5)
+    start = State().put(deck).put(queue).put(AutoplayState(settled=True))
+    added = entry("q5", "fits0000001")
+    filled = start.put(QueueState(items=(MINE, added), next_qid=6))
+    after = filled.put(AutoplayState(analyzing=added.ref, settled=True))
+    found = SimilarFound(ASKED, (similar("fits0000001"),))
+    resolve = Resolve(added.ref, lane="autoplay.tempo")
+    assert similar_found(start, found) == Outcome(after, effects=(resolve,))
+    clip = similar("fits0000001", "video")
+    asked = (FindAlbumTrack(clip.hit, "video"),)
+    clips = SimilarFound(ASKED, (clip,))
+    video = entry("q5", "fits0000001", "video")
+    queued = start.put(QueueState(items=(MINE, video), next_qid=6))
+    assert similar_found(start, clips) == Outcome(queued, effects=asked)
+
+
+def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
+    deck = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0, "Alpha"))
+    analyzed = (
+        VideoTempo("youtube:deck0000001", Tempo(100.0, 100.0)),
+        VideoTempo("youtube:near0000001", Tempo(101.0, 101.0)),
+    )
+    start = State().put(deck).put(AutoplayState(analyzed=analyzed, settled=True))
+    names = (("alfa", "Alpha"), ("beta", "Beta"), ("near", "Alpha"))
+    hits = (Hit(f"youtube:{n}0000001", n, 200.0, c, None) for n, c in names)
+    tracks = tuple(Similar(hit, "song") for hit in hits)
+    done = similar_found(start, SimilarFound(ASKED, tracks))
+    order = [each.title for each in done.state[QueueState].items]
+    asked = (Resolve("youtube:beta0000001", lane="autoplay.tempo"),)
+    assert (order, done.effects) == (["beta", "near", "alfa"], asked)

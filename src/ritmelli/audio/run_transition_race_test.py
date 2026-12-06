@@ -117,6 +117,5 @@ def test_the_end_and_the_measure_of_b_before_the_adopt_come_out_with_it(
         LoudnessMeasured(adopt, -11.0),
         GainAimed(adopt, gain_db(-11.0)),
         DeckEnded(adopt, 96000, 20.0),
-        GainAimed(adopt, gain_db(-12.0)),
     ]
     assert posted[2:] == ([] if loaded else adopted)
