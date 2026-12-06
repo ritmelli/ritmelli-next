@@ -35,12 +35,18 @@ jobs:
             echo "mutate attempt $i exit $rc after $(( $(date +%s) - start )) s"
             grep -q "fail with no change" "$RUNNER_TEMP/mutate$i.txt" || break
           done
-      - name: The youtube child in a fresh copy, five times
+      - name: The youtube child in a fresh copy, on the merge base and on the head in turn, five times each
         if: always()
         shell: bash
         run: |
+          set +e
+          base=8d10292c1012f02923227ea85b57909e2a37dc6b
           for i in 1 2 3 4 5; do
-            dir="$RUNNER_TEMP/fresh$i"
-            git worktree add -q --detach "$dir" HEAD
-            (cd "$dir" && "$GITHUB_WORKSPACE/.venv/Scripts/python.exe" -B -m pytest -x --timeout=10 -p no:cacheprovider --durations=0 src/ritmelli/sources/conformance_test.py 2>&1 | grep -E "passed|failed|call |Empty" || true)
+            for tree in base head; do
+              dir="$RUNNER_TEMP/fresh-$tree-$i"
+              if [ "$tree" = base ]; then rev=$base; else rev=HEAD; fi
+              git worktree add -q --detach "$dir" "$rev"
+              line=$(cd "$dir" && "$GITHUB_WORKSPACE/.venv/Scripts/python.exe" -B -m pytest -x --timeout=10 -p no:cacheprovider --durations=0 src/ritmelli/sources/conformance_test.py 2>&1 | grep -E "^[0-9.]+s call .*youtube|[0-9]+ (passed|failed) in" | tr '\n' ' ')
+              echo "$tree $i: $line"
+            done
           done
