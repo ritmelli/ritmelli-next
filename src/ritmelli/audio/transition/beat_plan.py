@@ -14,7 +14,7 @@ from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.hit import cut, last_hit
 from ritmelli.audio.transition.levels import block_at, second
-from ritmelli.audio.transition.render import Coming, Draft, unstretched
+from ritmelli.audio.transition.render import Coming, Draft, eased
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
     CUT_LEAD_MAX_S,
@@ -78,8 +78,8 @@ def head(
 ) -> tuple[Coming, tuple[float, float, float, float]] | None:
     entry, lead = block_at(into, start), hand.silent_blocks * BLOCK
     if not held:
-        pad = round(hand.silent_frames / BLOCK) * BLOCK
-        return unstretched(into, entry, blocks, lead + pad), (speed, 0.0, 0.0, 0.0)
+        begins = lead + hand.silent_frames
+        return eased(into, entry, blocks, begins), (speed, 0.0, 0.0, 0.0)
     stretched = stretch_head(into.blocks, entry, speed, held, hand.silent_frames)
     if stretched is None:
         return None
@@ -110,9 +110,9 @@ def on_beat(
     first = first_beat(into, start, *coming)
     if beat is None or first is None:
         return "no_phase"
-    speed = ratio(period, in_grid.period) if in_grid.firm else 1.0
-    if abs(speed - 1) > TEMPO_MAX:
-        return "far_tempos"
+    speed = ratio(period, in_grid.period)
+    stretched = in_grid.firm and abs(speed - 1) <= TEMPO_MAX
+    speed = speed if stretched else 1.0
     lead = first / speed
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
     heard = excerpt(out, after - USUAL_BEATS * period, after)
@@ -126,7 +126,7 @@ def on_beat(
         played = in_grid.period / speed
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     held_s = in_grid.period / speed + HELD_BEATS * period
-    held = int(held_s * RATE) if in_grid.firm else 0
+    held = int(held_s * RATE) if stretched else 0
     blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
     shaped = head(into, start, speed, held, hand, blocks)
     if shaped is None:

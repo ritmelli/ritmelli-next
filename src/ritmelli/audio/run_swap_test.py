@@ -141,7 +141,7 @@ def test_a_swap_from_a_stream_aims_the_deck_at_the_file_over_a_later_guess() -> 
     run.on_event(Measured(3, -40.0, False))
     played = [DeckStarted(load, 0, 0.0), LoudnessMeasured(load, -14.0)]
     aimed = [c for c in sound.calls if isinstance(c, DeckGain)]
-    assert ([s for s, _ in sound.asked], aimed) == (["a.webm"], [DeckGain(0, 3.0)] * 3)
+    assert ([s for s, _ in sound.asked], aimed) == (["a.webm"], [DeckGain(0, 3.0)] * 2)
     assert posted == [*played, GainAimed(load, 3.0)] * 2
 
 

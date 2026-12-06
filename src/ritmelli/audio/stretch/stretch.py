@@ -24,7 +24,7 @@ class Stretched(NamedTuple):
     ramp: int
 
 
-def _positions(speed: NDArray[np.float64]) -> NDArray[np.float64]:
+def positions(speed: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.concatenate([[0.0], np.cumsum(speed)[:-1]])
 
 
@@ -59,7 +59,7 @@ def stretch(
     x: NDArray[np.float32], speed: float, held: int, ramp: int, target: int
 ) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
     curve = _curve(speed, held, ramp, target)
-    at = _positions(curve)
+    at = positions(curve)
     y = vinyl(x, at)
     z = pitch_back(y, curve)
     m, window = len(y), int(LAG_WINDOW_S * RATE)
@@ -82,7 +82,7 @@ def stretch_out(
     lift = 0.5 * (1 - np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False)))
     rest = len(x) - 2 - (ramp + (speed - 1) * lift.sum())
     curve = np.concatenate([1 + (speed - 1) * lift, np.full(int(rest / speed), speed)])
-    at = _positions(curve)
+    at = positions(curve)
     y = vinyl(x, at)
     m, join = len(y), int(WARM_JOIN_S * RATE)
     z = pitch_back(y, curve)[:m]
