@@ -3,7 +3,7 @@ from typing import Literal
 import pytest
 
 from ritmelli.audio.effects import SwapStream
-from ritmelli.features.library.state import Download, LibraryState, Record
+from ritmelli.features.library.state import Download, LibraryState, Record, Tempo
 from ritmelli.features.playback.on_audio_found import audio_found
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.transition.state import DeckChanged, TransitionState
@@ -11,7 +11,10 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import AudioFound, FindAudio
 
 ONE = Record("one", "One", 180.0, None, None, "Mock", "2000-01-01T00:00:00")
-TWO = Record("two", "Two", 180.0, None, "thumb", "Mock", "2000-01-01T00:00:00")
+BPM = Tempo(98.0, None)
+TWO = Record(
+    "two", "Two", 180.0, None, "thumb", "Mock", "2000-01-01T00:00:00", tempo=BPM
+)
 DOWNLOADS = tuple(
     Download(f"mock:{each}", "download", each, "done", 1.0, None, each, True, 0.0)
     for each in ("one", "two")
@@ -28,7 +31,7 @@ def _start(deck: PlaybackState, /) -> State:
 
 def test_the_deck_on_the_stream_goes_on_from_the_file_with_its_anchor() -> None:
     start = _start(PlaybackState(STREAM, "playing", anchor=AT))
-    track = Track("shelf:two", "Two", 180.0, "Mock", "thumb")
+    track = Track("shelf:two", "Two", 180.0, "Mock", "thumb", BPM)
     deck = PlaybackState(track, "playing", anchor=AT)
     heard = LibraryState((ONE, TWO), DOWNLOADS, listen_ref="shelf:two")
     assert audio_found(start, FOUND) == Outcome(

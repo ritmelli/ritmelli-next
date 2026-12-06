@@ -46,6 +46,9 @@ def test_the_case_of_v070_climbs_from_the_end_of_the_record_on_the_deck() -> Non
     assert ordered(start.put(LibraryState(shelf=(record,)))) == order
     saved = replace(record, youtube_id="0000000deck", tempo=None)
     assert ordered(start.put(LibraryState(shelf=(saved,)))) == order
+    measured = queued(tuple(map(similar, names)), {**tempos, "deck": CLIMB["s1"]}, deck)
+    both = replace(saved, tempo=end)
+    assert ordered(measured.put(LibraryState(shelf=(both,)))) == order
 
 
 def test_each_pick_moves_the_cursor_to_its_end_and_an_end_with_no_beat_leaps() -> None:
