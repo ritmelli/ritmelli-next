@@ -18,6 +18,6 @@
   background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
 }
 #welcome .lamp.alert { background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20); }
-#welcome li button { min-height: 1.875rem; padding: .125rem .75rem; font-size: .8125rem; }
+#welcome li button { min-height: 1.875rem; padding: .125rem .75rem; font-size: .8125rem; font-weight: 600; font-stretch: 104%; line-height: 1.1; }
 #welcome .close { justify-self: end; min-height: 2.75rem; padding: 0 1rem; }
 @media (max-width: 759.98px) { #welcome ol, #welcome li:nth-child(n+3) { grid-template-columns: 1fr; } }
