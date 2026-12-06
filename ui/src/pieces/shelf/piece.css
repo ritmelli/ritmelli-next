@@ -9,7 +9,7 @@
 #shelf .quick { display: grid; gap: 8px; }
 #shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
 #shelf .sound {
-  display: grid; grid-template-columns: 8px auto; align-items: center; gap: 0 8px; padding: 6px 14px;
+  display: grid; align-items: center; gap: 0 8px; padding: 6px 14px;
   border: 1px solid var(--aluminium-dark); border-radius: 999px; background: var(--rosewood-2);
 }
 #shelf .sound .time {
