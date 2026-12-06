@@ -246,6 +246,7 @@ export function mount(root, { send, mirror, t }) {
   let nudge = 0;
   /** @type {number | null} */
   let farSince = null;
+  let followed = false;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
@@ -586,7 +587,9 @@ export function mount(root, { send, mirror, t }) {
     const now = position();
     const gap = heard.seconds - now;
     const near = Math.abs(gap) < LEAP_S;
-    farSince = near ? null : (farSince ?? performance.now());
+    const handover = followed && Boolean(mirror.state.transition?.coming);
+    followed = true;
+    farSince = near || !handover ? null : (farSince ?? performance.now());
     if (farSince !== null && performance.now() - farSince < LEAP_WAIT_MS) return;
     const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
     [base, since, nudge] = [near ? now : heard.seconds, performance.now(), pull];
