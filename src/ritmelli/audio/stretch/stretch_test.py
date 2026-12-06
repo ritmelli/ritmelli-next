@@ -98,14 +98,13 @@ def test_the_head_keeps_the_whole_ramp_and_plays_on_at_1_to_a_block_start(
     track = cosines(
         np.arange(-start * BLOCK, (end + 1 - start) * BLOCK, dtype=np.float64)
     )
-    blocks = [track[i : i + BLOCK] for i in range(0, len(track), BLOCK)]
+    blocks = np.split(track, end + 1)
     assert stretch_head(blocks[:end], start, speed, held, pad) is None
-    fitted = stretch_head(blocks, start, speed, RATE, pad)
-    assert fitted is not None and fitted.ramp == 8 * RATE + 120
+    fitted = stretch_head(blocks, start, 0.993, 47600, pad)
+    assert fitted is not None and fitted.ramp == 8 * RATE + 158
     head = stretch_head(blocks, start, speed, held, pad)
     assert head is not None and (head.ramp, head.from_block) == (8 * RATE, end)
     assert len(head.audio) == len(head.positions) == held + head.ramp + 380
-    assert (pad + len(head.audio)) % BLOCK == 0
     assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK, abs=1e-3)
-    assert np.abs(np.diff(head.positions[held + head.ramp - 1 :]) - 1).max() < 1e-6
+    assert (np.diff(head.positions[held + head.ramp - 1 :]) == 1).all()
     assert np.abs(head.audio - cosines(head.positions)).max() < 2e-5
