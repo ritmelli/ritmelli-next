@@ -2,24 +2,13 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
-from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.tuning import REACH, SAME_ARTIST
-from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import State
-
-
-def _tempo(state: State, ref: str, /) -> Tempo | None:
-    record = played(state, ref)
-    if record is not None and record.tempo is not None:
-        return record.tempo
-    ref = video_of(state, ref)
-    analyzed = state[AutoplayState].analyzed
-    return next((each.tempo for each in analyzed if each.ref == ref), None)
 
 
 def _cost(tempo: Tempo | None, cursor: float | None, no_beat: bool, /) -> float:
@@ -40,7 +29,7 @@ def _free(entry: Entry, held: str | None, /) -> bool:
 
 
 def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list[Entry]:
-    tempos = [_tempo(state, each.ref) for each in before]
+    tempos = [tempo_of(state, each.ref) for each in before]
     nearest = next(iter(tempos), None)
     sides = [each.end or each.start for each in tempos if each is not None]
     known = next((bpm for bpm in sides if bpm is not None), None)
@@ -50,13 +39,13 @@ def _climb(state: State, left: list[Entry], before: list[Entry | Track]) -> list
     chosen: list[Entry] = []
     for _ in range(len(left)):
         costs = [
-            _cost(_tempo(state, each.ref), cursor, no_beat)
+            _cost(tempo_of(state, each.ref), cursor, no_beat)
             + SAME_ARTIST * bool(artists(each) & last)
             for each in left
         ]
         pick = left.pop(costs.index(min(costs)))
         chosen.append(pick)
-        last, tempo = artists(pick), _tempo(state, pick.ref)
+        last, tempo = artists(pick), tempo_of(state, pick.ref)
         if tempo is not None:
             cursor = tempo.end or tempo.start or cursor
             no_beat = tempo.end is None
