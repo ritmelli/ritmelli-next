@@ -134,6 +134,24 @@ def test_a_failed_lookup_of_an_album_track_writes_its_reason_on_stderr(
     ]
 
 
+def test_an_album_track_lookup_whose_child_cannot_start_fails_with_its_reason(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant_source(monkeypatch)
+
+    def once(*_call: Any) -> None:
+        raise OSError("the planted source could not start")
+
+    monkeypatch.setattr(children, "once", once)
+    effect = FindAlbumTrack(HIT, "video")
+    events: list[Event] = []
+    run.find_album_track(effect, events.append)
+    assert events == [AlbumTrackFailed(effect, "the planted source could not start")]
+    assert capsys.readouterr().err.splitlines() == [
+        "audio: couldn't look up 'Paper Moons': the planted source could not start"
+    ]
+
+
 def test_a_ref_whose_prefix_has_no_source_fails_without_a_child(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
