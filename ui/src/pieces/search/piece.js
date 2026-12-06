@@ -60,8 +60,9 @@ function told(reply) {
  * @returns {Hit}
  */
 function pasted(link) {
-  const video = LINK.exec(link)?.[1] ?? link;
-  return { ref: `youtube:${video}`, title: link, duration: null, channel: null, thumb: null };
+  const video = LINK.exec(link)?.[1];
+  const thumb = video ? `https://i.ytimg.com/vi/${video}/mqdefault.jpg` : null;
+  return { ref: `youtube:${video ?? link}`, title: link, duration: null, channel: null, thumb };
 }
 
 /**
