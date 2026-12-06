@@ -11,6 +11,7 @@ SAID = "Input #0, matroska,webm, from '{}':\n  Duration: {}, start: 0.0, bitrate
 TAGGED = (
     "Input #0, wav, from '{}':\r\n  Metadata:\r\n"
     "    comment         : Duration: 00:59:59.00\r\n"
+    "                    :   Duration: 00:59:58.00\r\n"
     "  Duration: {}, bitrate: 1411 kb/s\r\n"
 )
 Opened = list[tuple[list[str], float]]
