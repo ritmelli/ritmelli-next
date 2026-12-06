@@ -586,12 +586,18 @@ function screw(brush, x, y) {
 
 /**
  * The plaque of the side, as v0.7.0 drew it at the corner of the plate: peach, 23 by 19 cells, with its corners in steps
- * of 2 and its shadow, a line inside its edge, and the letter in the middle.
+ * of 2 and its shadow, a line inside its edge, and the letter in the middle. Where the platter of a lid that fills a
+ * narrow deck comes within a cell of its shadow, it sits 3 cells further into the corner, so a cell of the plate or
+ * more stays between them, as the stage of v0.7.0 kept them apart.
  * @param {Brush} brush
  * @param {string} letter A or B
+ * @param {Turntable} g
+ * @param {number} zoom
  */
-function plaque(brush, letter) {
-  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + 5, y0 = CASE + 4, x1 = x0 + 23, y1 = y0 + 19;
+function plaque(brush, letter, g, zoom) {
+  const near = Math.hypot(g.cx * zoom - CASE - 28, g.cy * zoom - CASE - 24) < (g.Rp + 1) * zoom + 1;
+  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 2 : 5), y0 = CASE + (near ? 1 : 4);
+  const x1 = x0 + 23, y1 = y0 + 19;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, face, light, shade, 2);
   fill(brush, x0 + 3, y0 + 2, x1 - 3, y0 + 3, line);
@@ -765,7 +771,7 @@ function still(W, H, g, zoom, corners, hole, letter) {
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
   woodCase(brush, cw, ch);
   const x1 = cw - CASE, y1 = ch - CASE;
-  if (g && letter) plaque(brush, letter);
+  if (g && letter) plaque(brush, letter, g, zoom);
   else if (g) screw(brush, CASE + 4, CASE + 4);
   if (corners) {
     screw(brush, x1 - 11, y1 - 12);
@@ -1397,6 +1403,7 @@ export function dress(root, shown) {
     const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
     root.toggleAttribute("data-corners", corners);
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
+    root.toggleAttribute("data-plaque", Boolean(g && letter));
     const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
     if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter)];
     brush.cells.set(base);
