@@ -61,17 +61,13 @@ def test_a_stream_measured_whole_is_swapped_with_no_measure_and_planned_at_it() 
     assert (sound.asked, sound.calls[-1]) == ([], planned)
 
 
-@pytest.mark.parametrize(
-    ("tag", "read", "key"), [(VIDEO, True, VIDEO), (None, False, "a.webm")]
-)
-def test_a_file_reads_the_measures_of_its_video_and_its_own_measure_joins_them(
-    tag: str | None, read: bool, key: str
-) -> None:
+def test_the_measure_of_a_next_track_file_is_kept_under_its_video_off_air() -> None:
     sound, posted = attached()
-    run.load_deck(LoadDeck("a.webm", 0.0, False, None, tag), posted.append)
-    sound.asked[0][1](-14.0)
-    fed = Feed(1, "a.webm", 0.0, read, False, tag)
-    assert (sound.calls[0], sound.remembered) == (fed, {key: -14.0})
+    run.load_deck(STREAM, posted.append)
+    next_file = LoadDeck("n.webm", 0.0, False, None, "youtube:n")
+    run.prepare_transition(PrepareTransition(next_file), posted.append)
+    sound.asked[0][1](-9.0)
+    assert sound.remembered == {"youtube:n": -9.0}
 
 
 def test_the_file_of_a_streamed_record_starts_at_its_guess_and_its_measure_is_kept(

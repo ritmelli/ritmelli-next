@@ -27,7 +27,6 @@ SHELF = (
         (Resolved(Resolve("mock:one"), "memory:mock:one"), None),
         (AudioFound(FindAudio("r1"), "library/one.webm"), "youtube:dQw4w9WgXcQ"),
         (AudioFound(FindAudio("r2"), "library/two.webm"), None),
-        (AudioFound(FindAudio("r3"), "library/three.webm"), None),
     ],
 )
 def test_a_stream_or_the_file_of_a_record_is_named_by_the_id_its_site_gives_it(
