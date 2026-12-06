@@ -12,6 +12,8 @@ from ritmelli.kernel import Effect, Event
 @dataclass(frozen=True)
 class Resolve(Effect):
     ref: str
+    attempt: int = 1
+    until: float | None = None
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,7 @@ class Resolved(Event):
 class ResolveFailed(Event):
     of: Resolve
     reason: str
+    again: Resolve | None = None
 
 
 @dataclass(frozen=True)
