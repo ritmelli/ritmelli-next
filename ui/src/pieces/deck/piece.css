@@ -137,6 +137,6 @@
 :is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; border-image: none; box-shadow: none; }
 /* On the phone, the lid where the sheet draws the turntable, where the stage of v0.7.0 drew it: 22 px under the header
    of the stage, 6 px past the gap of the stage, as wide as the stage within its sides up to 340 px, 5 by 4, in the
-   middle, and 18 px above the glass. */
+   middle, and 18 px above the wooden frame of the glass. */
 #deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(6px + min(100%, 340px) * .8 + 18px); }
 #deck:not(.desk *) > .lid { position: absolute; top: 6px; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }
