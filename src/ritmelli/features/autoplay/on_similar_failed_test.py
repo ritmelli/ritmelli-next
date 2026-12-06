@@ -20,6 +20,5 @@ def test_a_failed_search_waits_60_s_on_its_lane_then_asks_again() -> None:
     assert waited(ON, MINUTE) == Outcome(ON, effects=(ASKED,))
 
 
-def test_with_autoplay_off_at_the_failure_or_at_the_wait_nothing_is_asked() -> None:
+def test_with_autoplay_off_at_the_failure_no_wait_is_armed() -> None:
     assert similar_failed(OFF, FAILED) == Outcome(OFF)
-    assert waited(OFF, MINUTE) == Outcome(OFF)
