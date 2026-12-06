@@ -594,8 +594,12 @@ export function mount(root, { send, mirror, t }) {
     const now = position(heardAt);
     const gap = heard.seconds - now;
     const near = Math.abs(gap) < LEAP_S;
-    const at = mirror.state.transition?.coming?.at;
-    const atHandover = followed && at !== undefined && now > Math.min(at, length() || Infinity) - HANDOVER_S;
+    const coming = mirror.state.transition?.coming;
+    const atHandover =
+      followed &&
+      coming &&
+      now > Math.min(coming.at, length() || Infinity) - HANDOVER_S &&
+      Math.abs(heard.seconds - coming.start) < HANDOVER_S;
     followed = true;
     farSince = near || !atHandover ? null : (farSince ?? performance.now());
     if (farSince !== null && performance.now() - farSince < LEAP_WAIT_MS) return;
@@ -633,7 +637,6 @@ export function mount(root, { send, mirror, t }) {
   mirror.subscribe(sync);
   mirror.hear(() => {
     heardAt = performance.now();
-    wake();
   });
   sync();
   dress(root, mirror);
