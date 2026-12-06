@@ -65,7 +65,8 @@ def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
         MEASURING, analyzed=analyzed, analyzing=TWO.ref, analyzing_duration=TWO.duration
     )
     after = BOTH.put(measuring)
-    asked = (Resolve(TWO.ref, lane=LANE), Wait(600.0, lane="autoplay.failed"))
+    again = Wait(600.0, lane=f"autoplay.failed:{ONE.ref}")
+    asked = (Resolve(TWO.ref, lane=LANE), again)
     failed = AnalysisFailed(ANALYZE, "RuntimeError: ffmpeg did not exit with code 0: 1")
     assert analysis_failed(BOTH, failed) == Outcome(after, effects=asked)
     gone = ResolveFailed(Resolve(ONE.ref, lane=LANE), "Video unavailable")
