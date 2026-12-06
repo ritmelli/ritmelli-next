@@ -17,8 +17,9 @@
 @media (min-width: 900px) {
   .desk {
     /* the turntable column is as wide as the lid of its art can be in the height that the top, the strip under the
-       lid and the gaps leave */
-    --rest: calc(360px + 6.75dvh);
+       lid and the gaps leave; the strip holds the line of the tempo under the title, 4 px under it and as high as its
+       text, .875rem at the line height of 1.45 */
+    --rest: calc(364px + 6.75dvh + .875rem * 1.45);
     --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
     height: 100dvh; position: relative;
     grid-template-columns: var(--deck-w) minmax(0, 1fr);

@@ -1,7 +1,7 @@
 import pytest
 
 from ritmelli.audio.effects import LoadDeck
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.state import LibraryState, Record, VideoLoudness
 from ritmelli.features.playback.ops.play_stream import play_stream
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.kernel import Outcome, State
@@ -12,8 +12,9 @@ RESOLVED = Resolved(Resolve("mock:one", lane="deck.load"), "memory:mock:one")
 ONE = Record(
     "r1", "One", 200.0, "dQw4w9WgXcQ", None, None, "2000-01-01T00:00:00", lufs=-9.5
 )
-TWO = Record("r2", "Two", 180.0, None, None, None, "2000-01-01T00:00:00")
-VIDEO = Resolve("youtube:dQw4w9WgXcQ", lane="deck.load")
+KEPT = (VideoLoudness("youtube:zyxwvutsrqp", -7.1),)
+FILE = AudioFound(FindAudio("r1"), "library/one.webm")
+STREAM = Resolved(Resolve("youtube:zyxwvutsrqp", lane="deck.load"), "https://e.com/2")
 
 
 def test_play_stream_loads_from_the_anchor_with_repeat_in_the_deck_lane() -> None:
@@ -32,17 +33,17 @@ def test_a_deck_with_no_anchor_loads_the_stream_from_second_0() -> None:
 
 
 @pytest.mark.parametrize(
-    ("ref", "found", "lufs"),
+    ("track", "found", "lufs"),
     [
-        ("shelf:r1", AudioFound(FindAudio("r1"), "library/one.webm"), -9.5),
-        ("youtube:dQw4w9WgXcQ", Resolved(VIDEO, "https://example.com/one"), -9.5),
-        ("shelf:r2", AudioFound(FindAudio("r2"), "library/two.webm"), None),
+        (Track("shelf:r1", "One"), FILE, -9.5),
+        (Track("youtube:zyxwvutsrqp", "Other"), STREAM, -7.1),
+        (None, RESOLVED, None),
     ],
 )
-def test_the_deck_loads_with_the_loudness_kept_on_its_record(
-    ref: str, found: Resolved | AudioFound, lufs: float | None
+def test_the_deck_loads_with_the_loudness_of_its_record_or_of_its_video(
+    track: Track | None, found: Resolved | AudioFound, lufs: float | None
 ) -> None:
-    deck = PlaybackState(Track(ref, "One"), "loading")
-    state = State().put(LibraryState(shelf=(ONE, TWO))).put(deck)
+    library = LibraryState(shelf=(ONE,), loudness=KEPT)
+    state = State().put(library).put(PlaybackState(track, "loading"))
     load_deck = LoadDeck(found.stream, 0.0, False, lufs, lane="deck.load")
     assert play_stream(state, found) == Outcome(state, reply_on=load_deck)

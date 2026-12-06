@@ -21,6 +21,7 @@ def swap(state: State, video: str, track: AlbumTrack | None, /) -> State:
         duration=track.duration,
         channel=track.artist,
         thumb=track.cover or entry.thumb,
+        kind="song",
     )
     items = tuple(swapped if each is entry else each for each in queue.items)
     return refuse(state.put(replace(queue, items=items)), (entry,))
