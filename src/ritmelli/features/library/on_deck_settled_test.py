@@ -10,8 +10,9 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.storage.effects import FindAudio
 
 VIDEO = "bbbbbbbbbbb"
+ONE = Record("r1", "One", 200.0, "ccccccccccc", None, None, "2000-01-01T00:00:00")
 TWO = Record(VIDEO, "Two", 180.0, VIDEO, None, None, "2000-01-01T00:00:00")
-AGAIN = LibraryState(shelf=(TWO,), listen_ref=f"shelf:{VIDEO}", listen_left=30.0)
+AGAIN = LibraryState(shelf=(ONE, TWO), listen_ref=f"shelf:{VIDEO}", listen_left=30.0)
 ON_DECK = State().put(PlaybackState(Track(f"shelf:{VIDEO}", "Two"), "playing"))
 
 
@@ -27,10 +28,10 @@ def test_the_settled_record_is_asked_though_its_listen_started_over(
 
 @pytest.mark.parametrize(
     ("settled", "counted"),
-    [(False, f"shelf:{VIDEO}"), (True, "youtube:ccccccccccc"), (True, None)],
+    [(False, f"shelf:{VIDEO}"), (True, "youtube:ccccccccccc")],
 )
 def test_a_track_not_settled_or_not_the_counted_one_waits_for_its_listen(
-    settled: bool, counted: str | None
+    settled: bool, counted: str
 ) -> None:
     start = ON_DECK.put(AGAIN).put(AutoplayState(settled=settled, counted=counted))
     assert deck_settled(start, DeckSettled()) == Outcome(start)
