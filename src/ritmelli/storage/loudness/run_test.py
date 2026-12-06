@@ -29,8 +29,10 @@ def test_the_old_and_the_new_file_open_together_and_a_save_writes_the_new_one(
     later = (*found, VideoLoudness("youtube:fixture0016", -6.3))
     run.save_loudness(SaveLoudness(later), list[Event]().append)
     again, _ = run.opened(tmp_path, State())
-    old = (tmp_path / "library" / "sonoridades.json").read_text(encoding="utf-8")
-    assert (again[LibraryState].loudness, old) == (later, OLD)
+    here = tmp_path / "library"
+    old = (here / "sonoridades.json").read_text(encoding="utf-8")
+    version = json.loads((here / "loudness.json").read_bytes())["version"]
+    assert (again[LibraryState].loudness, old, version) == (later, OLD, 1)
 
 
 def test_a_new_file_that_does_not_open_blocks_every_save_over_it(

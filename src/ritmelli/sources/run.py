@@ -135,7 +135,13 @@ def find_similar(effect: FindSimilar, emit: Emit, /) -> None:
             "longest": effect.longest,
         }
 
-    failed = partial(SimilarFailed, effect)
+    def failed(reason: str) -> Event:
+        print(
+            f"auto: couldn't find similar tracks for {effect.ref!r}: {reason}",
+            file=sys.stderr,
+        )
+        return SimilarFailed(effect, reason)
+
     _once(effect.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 

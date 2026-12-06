@@ -10,6 +10,7 @@ from ritmelli.storage.effects import (
     SavePhones,
     SaveSettings,
     SaveShelf,
+    SaveTempos,
 )
 
 saved: dict[str, float | bool | str | None] = {}
@@ -19,6 +20,7 @@ released: list[AudioReleased] = []
 phones: list[SavePhones] = []
 album_tracks: list[SaveAlbumTracks] = []
 loudness: list[SaveLoudness] = []
+tempos: list[SaveTempos] = []
 
 
 @runs(SaveSettings, rail="storage")
@@ -62,3 +64,8 @@ def save_album_tracks(effect: SaveAlbumTracks, _emit: Emit, /) -> None:
 @runs(SaveLoudness, rail="storage")
 def save_loudness(effect: SaveLoudness, _emit: Emit, /) -> None:
     loudness.append(effect)
+
+
+@runs(SaveTempos, rail="storage")
+def save_tempos(effect: SaveTempos, _emit: Emit, /) -> None:
+    tempos.append(effect)

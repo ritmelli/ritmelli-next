@@ -12,7 +12,7 @@ from ritmelli.storage.legacy.folder import LIBRARY
 NAME = "album_tracks.json"
 VERSION = 1
 
-memory: list[tuple[Path, str | None]] = []
+memory: dict[str, tuple[Path, str | None]] = {}
 
 
 def read_old(path: Path, what: str, notes: list[str], /) -> dict[str, Json]:
@@ -33,13 +33,13 @@ def read_old(path: Path, what: str, notes: list[str], /) -> dict[str, Json]:
 
 
 def read_new[T](
-    path: Path, kind: type[T], field: str, what: str, notes: list[str], /
+    path: Path, version: int, kind: type[T], field: str, what: str, notes: list[str], /
 ) -> tuple[T, str | None]:
     data = disk.read(path)
     if data is None:
         return kind(), None
     if not isinstance(data, disk.Unreadable):
-        data = disk.versioned(data, VERSION, {})
+        data = disk.versioned(data, version, {})
     if isinstance(data, dict):
         found = decode(kind, {field: data.get(field)})
         if not isinstance(found, Rejected):
@@ -59,17 +59,17 @@ def opened(folder: Path, state: State, /) -> tuple[State, tuple[str, ...]]:
     notes: list[str] = []
     old = legacy.looked_up(read_old(here / legacy.NAME, "album tracks", notes))
     new, blocked = read_new(
-        here / NAME, AutoplayState, "looked_up", "album tracks", notes
+        here / NAME, VERSION, AutoplayState, "looked_up", "album tracks", notes
     )
     found = {each.ref: each for each in (*old, *new.looked_up)}
-    memory[:] = [(here / NAME, blocked)]
+    memory[NAME] = (here / NAME, blocked)
     autoplay = replace(state[AutoplayState], looked_up=tuple(found.values()))
     return state.put(autoplay), tuple(notes)
 
 
 @runs(SaveAlbumTracks, rail="storage")
 def save_album_tracks(effect: SaveAlbumTracks, _emit: Emit, /) -> None:
-    [(path, blocked)] = memory
+    path, blocked = memory[NAME]
     if blocked:
         raise RuntimeError(blocked)
     rows: list[Json] = [asdict(each) for each in effect.looked_up]
