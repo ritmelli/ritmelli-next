@@ -36,7 +36,7 @@
   border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='6' y='0' width='14' height='3'/%3E%3Crect x='6' y='23' width='14' height='3'/%3E%3Crect x='3' y='3' width='6' height='3'/%3E%3Crect x='3' y='20' width='6' height='3'/%3E%3Crect x='17' y='3' width='6' height='3'/%3E%3Crect x='17' y='20' width='6' height='3'/%3E%3Crect x='0' y='6' width='6' height='3'/%3E%3Crect x='0' y='17' width='6' height='3'/%3E%3Crect x='20' y='6' width='6' height='3'/%3E%3Crect x='20' y='17' width='6' height='3'/%3E%3Crect x='0' y='9' width='3' height='8'/%3E%3Crect x='23' y='9' width='3' height='8'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.55'%3E%3Crect x='9' y='3' width='8' height='3'/%3E%3Crect x='6' y='6' width='6' height='1'/%3E%3Crect x='14' y='6' width='6' height='1'/%3E%3Crect x='7' y='7' width='5' height='1'/%3E%3Crect x='14' y='7' width='5' height='1'/%3E%3Crect x='8' y='8' width='4' height='1'/%3E%3Crect x='14' y='8' width='4' height='1'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.4'%3E%3Crect x='6' y='7' width='1' height='1'/%3E%3Crect x='6' y='19' width='1' height='1'/%3E%3Crect x='6' y='8' width='2' height='1'/%3E%3Crect x='6' y='18' width='2' height='1'/%3E%3Crect x='3' y='9' width='6' height='3'/%3E%3Crect x='3' y='14' width='6' height='3'/%3E%3Crect x='3' y='12' width='3' height='2'/%3E%3Crect x='6' y='17' width='3' height='1'/%3E%3C/g%3E%3C/svg%3E") 12 / 12px / 3px;
 }
 #deck:not(.desk *)::after {
-  content: ""; order: -1; grid-area: 2 / 1 / 4; background: #74391A;
+  content: ""; order: -1; grid-area: 2 / 1 / 4; background: var(--grain, none), #74391A;
   border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='32' viewBox='0 0 28 32' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='6' y='0' width='16' height='3'/%3E%3Crect x='6' y='25' width='16' height='3'/%3E%3Crect x='3' y='3' width='6' height='3'/%3E%3Crect x='3' y='22' width='6' height='3'/%3E%3Crect x='19' y='3' width='6' height='3'/%3E%3Crect x='19' y='22' width='6' height='3'/%3E%3Crect x='0' y='6' width='6' height='3'/%3E%3Crect x='0' y='19' width='6' height='3'/%3E%3Crect x='22' y='6' width='6' height='3'/%3E%3Crect x='22' y='19' width='6' height='3'/%3E%3Crect x='0' y='9' width='3' height='10'/%3E%3Crect x='25' y='9' width='3' height='10'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.62'%3E%3Crect x='9' y='3' width='10' height='2'/%3E%3Crect x='9' y='5' width='2' height='1'/%3E%3Crect x='17' y='5' width='2' height='1'/%3E%3Crect x='6' y='6' width='5' height='2'/%3E%3Crect x='17' y='6' width='5' height='1'/%3E%3Crect x='17' y='7' width='4' height='1'/%3E%3Crect x='6' y='8' width='2' height='1'/%3E%3Crect x='6' y='19' width='2' height='2'/%3E%3Crect x='3' y='9' width='5' height='2'/%3E%3Crect x='3' y='17' width='5' height='2'/%3E%3Crect x='3' y='11' width='2' height='6'/%3E%3Crect x='6' y='21' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.3'%3E%3Crect x='21' y='7' width='1' height='1'/%3E%3Crect x='20' y='8' width='2' height='1'/%3E%3Crect x='20' y='19' width='2' height='1'/%3E%3Crect x='20' y='9' width='5' height='2'/%3E%3Crect x='20' y='17' width='5' height='2'/%3E%3Crect x='23' y='11' width='2' height='6'/%3E%3Crect x='8' y='20' width='3' height='1'/%3E%3Crect x='17' y='20' width='5' height='2'/%3E%3Crect x='7' y='21' width='4' height='1'/%3E%3Crect x='9' y='22' width='2' height='1'/%3E%3Crect x='17' y='22' width='2' height='1'/%3E%3Crect x='9' y='23' width='10' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.2'%3E%3Crect x='19' y='9' width='1' height='1'/%3E%3Crect x='19' y='18' width='1' height='1'/%3E%3Crect x='18' y='10' width='2' height='1'/%3E%3Crect x='18' y='17' width='2' height='1'/%3E%3Crect x='18' y='11' width='5' height='2'/%3E%3Crect x='18' y='15' width='5' height='2'/%3E%3Crect x='21' y='13' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23000000' fill-opacity='0.24'%3E%3Crect x='10' y='18' width='3' height='1'/%3E%3Crect x='15' y='18' width='4' height='1'/%3E%3Crect x='9' y='19' width='4' height='1'/%3E%3Crect x='15' y='19' width='5' height='1'/%3E%3Crect x='11' y='20' width='2' height='1'/%3E%3Crect x='15' y='20' width='2' height='1'/%3E%3Crect x='11' y='21' width='6' height='2'/%3E%3C/g%3E%3Cg fill='%23140802' fill-opacity='0.62'%3E%3Crect x='0' y='22' width='3' height='3'/%3E%3Crect x='25' y='22' width='3' height='3'/%3E%3Crect x='0' y='25' width='6' height='1'/%3E%3Crect x='22' y='25' width='6' height='1'/%3E%3Crect x='3' y='26' width='3' height='2'/%3E%3Crect x='22' y='26' width='3' height='2'/%3E%3Crect x='3' y='28' width='22' height='1'/%3E%3Crect x='6' y='29' width='16' height='3'/%3E%3C/g%3E%3C/svg%3E") 13 13 17 13 / 13px 13px 17px 13px / 3px 3px 7px 3px;
 }
 #deck:not(.desk *) > :is(.title, .channel) { margin-inline: 7px; padding-inline: 11px; }
@@ -55,6 +55,32 @@
 }
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
 #deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); }
+/* On the phone, the bar is 44 px tall on every engine, the touch target of v0.7.0, with its cursors, the hand and the
+   arrow on a disabled bar, and its focus ring 2 px off, as there. */
+#deck:not(.desk *) .bar { height: 44px; cursor: pointer; }
+#deck:not(.desk *) .bar:disabled { cursor: default; }
+#deck:not(.desk *) .bar:focus-visible { outline-offset: 2px; }
+/* On the phone, the bar of the time is the slide switch of v0.7.0: the sunken rail of its mold, the unlit and the amber
+   in bands of one cell, the amber up to the middle of the cream pin, at the share of the time that piece.js writes in
+   --f, and the pin as the thumb, as wide as --thumb-width, which the touch guard of piece.js reads. With no time to
+   seek, the bar fades and the pin hides. A browser that reads no -webkit- part, such as Firefox, keeps the bar of the
+   browser. */
+@supports selector(::-webkit-slider-thumb) {
+  #deck:not(.desk *) .bar { --thumb-width: 24px; appearance: none; background: none; }
+  #deck:not(.desk *) .bar::-webkit-slider-runnable-track {
+    box-sizing: content-box; height: 8px; border: calc(8px / 3) solid transparent; border-bottom-width: 4px;
+    border-image: var(--mold-rail);
+    background: var(--rail-lit) 0 0 / calc(var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--f, 0)) 100% no-repeat,
+      var(--rail-unlit);
+    background-clip: padding-box;
+  }
+  #deck:not(.desk *) .bar::-webkit-slider-thumb {
+    appearance: none; width: var(--thumb-width); height: calc(92px / 3); margin-top: calc(-25px / 3);
+    background: var(--rail-pin) 0 0 / 100% 100% no-repeat;
+  }
+  #deck:not(.desk *) .bar:disabled { opacity: .5; }
+  #deck:not(.desk *) .bar:disabled::-webkit-slider-thumb { opacity: 0; }
+}
 #deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
 #deck .buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: var(--rosewood-2); }
 #deck .buttons svg { width: 24px; height: 24px; }

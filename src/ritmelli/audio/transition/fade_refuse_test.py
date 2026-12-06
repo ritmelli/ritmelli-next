@@ -40,7 +40,7 @@ def test_a_fade_out_crosses_on_the_beat_only_when_its_beat_can_be_used(
 def test_a_fade_out_crosses_by_volume_when_either_comb_lands_under_3(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    scores = [3.0, 2.99, 2.99, 3.0]
+    scores = [2.99, 2.99, 3.0]
 
     def scored(*args: Any) -> tuple[float, float]:
         return grid.phase(*args)[0], scores.pop()

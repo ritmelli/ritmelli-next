@@ -69,7 +69,7 @@ def test_no_analysis_while_in_flight_off_the_shelf_or_once_measured(
         (TransitionState(), AutoplayState(analyzing="youtube:similar0001")),
     ],
 )
-def test_a_listen_while_planning_or_measuring_a_similar_track_asks_once_free(
+def test_a_listen_while_planning_or_measuring_asks_once_free_unless_it_took_a_tempo(
     transition: TransitionState, autoplay: AutoplayState
 ) -> None:
     start = _start("shelf:r1", SHELF, transition).put(autoplay)
@@ -80,3 +80,6 @@ def test_a_listen_while_planning_or_measuring_a_similar_track_asks_once_free(
     free = busy.state.put(TransitionState()).put(AutoplayState())
     find = FindAudio("r1", lane="library.analyze")
     assert waited(free, LOOKED) == Outcome(free, effects=(find,))
+    took = replace(free[LibraryState], shelf=MEASURED.shelf)
+    ended = replace(took, analyzed=("r1",), analyzing=None)
+    assert waited(free.put(took), LOOKED) == Outcome(free.put(ended))

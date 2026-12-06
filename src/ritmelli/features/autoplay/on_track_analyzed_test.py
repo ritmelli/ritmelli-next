@@ -14,6 +14,7 @@ from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalysisFailed, AnalyzeTrack, TrackAnalyzed
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import Resolve, ResolveFailed
+from ritmelli.storage.effects import SaveTempos
 
 LANE = "autoplay.tempo"
 HEARD = Tempo(118.0, 120.0)
@@ -37,7 +38,7 @@ BOTH = ON_DECK.put(QueueState(items=(ONE, TWO))).put(MEASURING)
         (PlaybackState(), (ONE, TWO), ()),
     ],
 )
-def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
+def test_the_tempo_is_kept_and_saved_and_the_next_video_asked_with_a_track_on_deck(
     deck: PlaybackState, items: tuple[Entry, ...], asked: tuple[Resolve, ...]
 ) -> None:
     start = BOTH.put(deck).put(QueueState(items=items))
@@ -51,7 +52,8 @@ def test_the_tempo_is_kept_and_the_next_video_is_asked_with_a_track_on_the_deck(
     queue = QueueState(items=(replace(ONE, tempo=analyzed[-1].tempo), *items[1:]))
     answer = TrackAnalyzed(ANALYZE, None, 120.47, None)
     done = start.put(after).put(queue)
-    assert track_analyzed(start, answer) == Outcome(done, effects=asked)
+    saved = SaveTempos(analyzed)
+    assert track_analyzed(start, answer) == Outcome(done, effects=(saved, *asked))
 
 
 def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
@@ -62,7 +64,8 @@ def test_a_tempo_out_of_reach_goes_after_the_one_not_measured_yet() -> None:
     )
     after = BOTH.put(QueueState(items=(TWO, replace(ONE, tempo=tempo)))).put(measuring)
     answer = TrackAnalyzed(ANALYZE, None, 140.0, None)
-    asked, changed = (Resolve(TWO.ref, lane=LANE),), (NextChanged(),)
+    saved = SaveTempos((BEFORE[0], analyzed[-1]))
+    asked, changed = (saved, Resolve(TWO.ref, lane=LANE)), (NextChanged(),)
     assert track_analyzed(BOTH, answer) == Outcome(after, effects=asked, events=changed)
 
 
