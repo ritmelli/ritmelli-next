@@ -94,10 +94,12 @@
 #shelf .menu button { display: block; width: 100%; padding: 8px 14px; border: 0; text-align: left; background: none; }
 #shelf .delete { color: var(--signal); }
 #shelf dialog {
-  max-width: min(28rem, calc(100vw - 32px)); border: 0; border-radius: 6px;
-  color: var(--ivory); background: var(--rosewood);
+  max-width: min(28rem, calc(100vw - 32px)); border: 8px solid transparent; border-radius: 4px; border-image: var(--mold-case);
+  color-scheme: light; color: var(--ink); background: var(--case-background); box-shadow: var(--case-shadow);
 }
-#shelf dialog :focus-visible { outline-color: var(--amber); }
+#shelf dialog h2 { font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px; overflow-wrap: anywhere; }
+#shelf dialog button { min-height: 2.75rem; padding: .5rem 1rem; border-radius: 7px; font-weight: 600; }
+#shelf dialog .delete { color: #fff; background: #97301F; }
 #shelf form { display: grid; gap: 12px; }
 #shelf label { display: grid; gap: 4px; }
 #shelf input { padding: 6px 8px; }
