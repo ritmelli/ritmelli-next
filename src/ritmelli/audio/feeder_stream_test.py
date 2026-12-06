@@ -28,7 +28,7 @@ def test_a_stream_waits_with_3000_blocks_kept(monkeypatch: pytest.MonkeyPatch) -
     deck.switch(1, 0.0)
     waits = Waits(monkeypatch)
     tape = Tape(music(*range(3001)), None)
-    feeder = Feeder(deck, opener(tape), 200, int(STREAM_AHEAD))
+    feeder = Feeder(deck, opener(tape), 200, int(STREAM_AHEAD), {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
         assert waits.began.wait(1)
@@ -40,7 +40,7 @@ def test_a_stream_read_to_its_end_keeps_on_the_deck_only_what_a_file_keeps(
 ) -> None:
     polls, deck = Polls(monkeypatch), Deck(8)
     deck.switch(1, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(12)), None)), 2, 8)
+    feeder = Feeder(deck, opener(Tape(music(*range(12)), None)), 2, 8, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
         feeder.keep(1)
@@ -55,7 +55,7 @@ def test_a_halt_frees_a_stuck_read_and_marks_nothing() -> None:
     deck = Deck(2)
     deck.switch(1, 0.0)
     frozen = Frozen()
-    feeder = Feeder(deck, opener(frozen), 2, 2)
+    feeder = Feeder(deck, opener(frozen), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "https://a", 0.0, False, False))
         assert frozen.reading.wait(1)
@@ -68,7 +68,7 @@ def test_a_decoder_that_does_not_open_fails_and_the_next_request_plays() -> None
     deck = Failing(2)
     deck.switch(1, 0.0)
     after = Tape(music(2.0), None)
-    feeder = Feeder(deck, opener(FileNotFoundError("no ffmpeg"), after), 2, 2)
+    feeder = Feeder(deck, opener(FileNotFoundError("no ffmpeg"), after), 2, 2, {})
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         assert deck.failing.wait(1)

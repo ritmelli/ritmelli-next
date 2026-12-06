@@ -369,7 +369,7 @@ def _stop_measure_going_off_air(attached: Attached, coming: str | None) -> None:
 def _feed(attached: Attached, load: LoadDeck) -> Feed:
     measure = load.lufs is None and load.stream.startswith("http")
     generation = next(attached.generations)
-    return Feed(generation, load.stream, load.start, measure, load.repeat)
+    return Feed(generation, load.stream, load.start, measure, load.repeat, load.tag)
 
 
 @runs(LoadDeck, rail="sound")
