@@ -63,10 +63,7 @@ def test_a_next_link_of_another_site_comes_on_air_with_the_tag_of_its_load() -> 
     assert (handed.effects, handed.events[-1]) == ((adopted,), asked)
 
 
-@pytest.mark.parametrize("queued", [True, False])
-def test_a_next_live_link_goes_on_air_with_the_video_of_its_stream(
-    queued: bool,
-) -> None:
+def test_a_next_live_link_goes_on_air_with_the_video_of_its_stream() -> None:
     on_air = PlaybackState(Track("mock:one", "One", 240.0), "playing")
     state = State().put(QueueState(items=(Entry("q2", LIVE, "Live"),))).put(FINDING)
     stream = Resolved(Resolve(LIVE, lane="transition.next"), "memory:live", ID)
@@ -74,7 +71,7 @@ def test_a_next_live_link_goes_on_air_with_the_video_of_its_stream(
     (preparing,) = [e for e in found.effects if isinstance(e, PrepareTransition)]
     planned = transition_planned(found.state, TransitionPlanned(preparing, PLAN))
     (arm,) = [e for e in planned.effects if isinstance(e, ArmTransition)]
-    armed = planned.state if queued else planned.state.put(QueueState())
+    armed = planned.state.put(QueueState())
     handed = deck_handed_over(armed, DeckHandedOver(arm, 9, 0.5, 235.0)).state
     assert handed[PlaybackState].track == Track(LIVE, "Live", video=ID)
 

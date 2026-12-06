@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.features.playback.state import PlaybackState, Track
@@ -13,6 +15,9 @@ VIDEO = "youtube:abcdefghijk"
 NEXT = "youtube:bcdefghijkl"
 LIVE = Entry(
     "q2", "youtube:https://www.youtube.com/live/bcdefghijkl", "Two", video="bcdefghijkl"
+)
+ON_AIR = Track(
+    "youtube:https://www.youtube.com/live/abcdefghijk", "One", video="abcdefghijk"
 )
 WAIT = Wait(3.0, lane="queue.channel")
 MOCK = Entry("q1", "mock:two", "Two")
@@ -40,7 +45,7 @@ def test_3_s_after_a_track_wants_its_channel_the_deck_and_the_next_ask_theirs(
 
 @pytest.mark.parametrize(
     ("deck", "shown"),
-    [(Track(VIDEO, "One"), Track(VIDEO, "One", channel="Vale")), (None, None)],
+    [(ON_AIR, replace(ON_AIR, channel="Vale")), (None, None)],
 )
 def test_a_channel_found_names_the_tracks_of_its_video_that_have_none(
     deck: Track | None, shown: Track | None
