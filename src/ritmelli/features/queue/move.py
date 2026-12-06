@@ -1,11 +1,12 @@
 """Move: the entry goes to a new place in the queue. With shuffle on, the built order
-stays as it was. A similar entry of autoplay that a person moved is pinned: autoplay
-leaves it where it was put. An entry that already left refuses.
-See `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.7.0`.
+of the entries a person put stays as it was. A similar entry of autoplay that a person
+moved is pinned: autoplay leaves it where it was put. An entry that already left
+refuses. See `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.7.0`.
 """
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
@@ -30,5 +31,5 @@ class Move(Command):
             entry = replace(entry, pinned=True)
         items = [item for item in queue.items if item.qid != self.qid]
         items.insert(max(0, min(self.to, len(items))), entry)
-        moved = state.put(replace(queue, items=tuple(items)))
-        return Outcome(moved, events=next_changed(state, moved))
+        moved = order_by_tempo(state.put(replace(queue, items=tuple(items))))
+        return replace(moved, events=next_changed(state, moved.state))

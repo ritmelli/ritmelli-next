@@ -96,7 +96,7 @@ def test_the_cursor_is_the_last_tempo_known_and_none_just_before_keeps_the_radio
     assert ordered(queued(items, blank)) == ["m", "s2", "s1"]
 
 
-def test_the_first_held_by_the_transition_a_pinned_and_a_mine_stay() -> None:
+def test_only_the_first_held_by_the_transition_a_pinned_and_a_mine_stay() -> None:
     stays = Tempo(130.0, 100.0)
     tempos = {**CLIMB, "h": stays, "p": stays, "m": stays}
     tail = (similar("s1"), similar("s2"))
@@ -109,6 +109,8 @@ def test_the_first_held_by_the_transition_a_pinned_and_a_mine_stay() -> None:
     pinned = replace(similar("p"), pinned=True)
     assert ordered(queued((pinned, *tail), tempos)) == ["p", "s2", "s1"]
     mine = replace(similar("m"), similar=False)
+    behind = queued((mine, similar("h"), similar("s2")), tempos).put(armed)
+    assert ordered(behind) == ["m", "s2", "h"]
     start = queued((mine, *tail), tempos)
     built = replace(start[QueueState], shuffle=True, built_order=("m", "s1", "s2"))
     after = replace(built, items=(mine, *tail[::-1]), built_order=("m", "s2", "s1"))

@@ -1,10 +1,14 @@
+from dataclasses import replace
+
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
-from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
 from ritmelli.sources.effects import Hit, Similar
+
+RECORD = Record("r1", "One", 200.0, "onshelf0001", None, None, "2026-01-01")
 
 
 def similar(qid: str, ref: str, duration: float | None = 200.0, /) -> Entry:
@@ -28,19 +32,38 @@ def test_the_deck_then_the_last_chosen_entry_then_the_similar_ones() -> None:
     ]
 
 
-def test_no_shelf_record_no_measured_video_no_link_and_no_unknown_length() -> None:
-    shelf = (Record("r1", "One", 200.0, "onshelf0001", None, None, "2026-01-01"),)
+def test_no_measured_video_or_record_no_link_and_no_unknown_length() -> None:
+    shelf = (
+        replace(RECORD, tempo=Tempo(120.0, 120.0)),
+        replace(RECORD, id="r2", youtube_id="onshelf0002"),
+    )
     items = (
         similar("q1", "youtube:nolength001", None),
         similar("q2", "youtube:https://a.example/b"),
         similar("q3", "youtube:measured001"),
         similar("q4", "youtube:onshelf0001"),
-        similar("q5", "youtube:similar0001"),
+        similar("q5", "youtube:onshelf0002"),
+        similar("q6", "youtube:similar0001"),
     )
     measured = AutoplayState(analyzed=(VideoTempo("youtube:measured001", None),))
-    start = State().put(LibraryState(shelf=shelf)).put(measured)
-    state = start.put(QueueState(items=items))
+    library = LibraryState(shelf=shelf, analyzed=("r2",))
+    state = State().put(library).put(measured).put(QueueState(items=items))
     assert unmeasured(state) == {"youtube:similar0001": 200.0}
+
+
+def test_the_deck_record_then_the_last_chosen_record_then_a_similar_one() -> None:
+    two = replace(RECORD, id="r2", youtube_id=None)
+    three = replace(RECORD, id="r3", youtube_id="onshelf0003")
+    deck = PlaybackState(Track("shelf:r1", "One", 200.0), "playing")
+    items = (
+        Entry("q1", "shelf:r2", "Two", 200.0),
+        similar("q3", "youtube:onshelf0003"),
+    )
+    queue = QueueState(items=items)
+    library = LibraryState(shelf=(RECORD, two, three))
+    state = State().put(library).put(deck).put(queue)
+    found = ["shelf:r1", "shelf:r2", "youtube:onshelf0003"]
+    assert list(unmeasured(state)) == found
 
 
 def test_the_next_hour_of_the_list_and_at_least_five_none_past_them() -> None:
