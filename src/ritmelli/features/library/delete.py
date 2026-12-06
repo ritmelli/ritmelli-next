@@ -2,10 +2,10 @@
 keeps playing it, or the next deck holds it for a transition, and the file goes when
 the sound lets go of it, unless the record is saved again first or the library of
 v0.7.0 lists the file. The file of a record under analysis waits for the end of the
-analysis first. The record leaves the queue and the history, and stays out of
-both when it leaves the deck. A record off the shelf refuses, and so does a delete
-while the shelf file did not open. As the DELETE /api/library/{iid} in
-`server.py:2090-2099` of `v0.7.0`."""
+analysis first. The record and the entries of its video leave the queue and the
+history; the record stays out of both when it leaves the deck. A record off the
+shelf refuses, and so does a delete while the shelf file did not open. As the
+DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 
@@ -16,6 +16,7 @@ from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import LibraryState
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
+from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
 
@@ -35,7 +36,8 @@ class Delete(Command):
         if shelf == library.shelf:
             return Outcome(state, rejected=Rejected("library.missing"))
         ref = f"shelf:{self.id}"
-        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), ref))
+        refs = (ref, video_of(state, ref))
+        left = order_by_tempo(forget(state.put(replace(library, shelf=shelf)), *refs))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = (saved,) if library.analyzing == self.id else (saved, deleted)
