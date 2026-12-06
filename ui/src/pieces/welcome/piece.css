@@ -9,7 +9,8 @@
 #welcome li::before { content: counter(step); position: absolute; left: 14px; top: 4px; font-size: 37.333px; line-height: 36px; color: var(--ink-2); }
 #welcome li:nth-child(n+3) { grid-column: 1 / -1; }
 #welcome h3 { font-size: 18.667px; line-height: 1.1; }
-#welcome li p { font-size: .875rem; color: var(--ink-2); }
+#welcome li p { font-size: .875rem; color: #3f2f24; }
+#welcome .tip { font-size: .8125rem; color: var(--ink-2); }
 #welcome span { display: block; font-weight: 600; color: var(--ink); }
 #welcome .close { justify-self: end; min-height: 2.75rem; padding: 0 1rem; }
 @media (max-width: 759.98px) { #welcome ol { grid-template-columns: 1fr; } }
