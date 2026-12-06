@@ -28,7 +28,7 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
         for each in clips
         if each.hit.ref not in known
     )
-    filled = add_similar(state, tuple(each.hit for each in added))
+    filled = add_similar(state, tuple(added))
     for each in clips:
         filled = swap(filled, each.hit.ref, known.get(each.hit.ref))
     filled = order_by_tempo(filled)

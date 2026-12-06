@@ -15,7 +15,8 @@ def _folded(text: str, /) -> str:
 
 def artists(item: Entry | Track, /) -> frozenset[str]:
     title = _folded(item.title)
-    names = [_folded(item.channel or "")]
+    upload = isinstance(item, Entry) and item.kind == "upload"
+    names = [] if upload else [_folded(item.channel or "")]
     parts = re.split(r"\s[-\u2012\u2013\u2014]\s", title, maxsplit=1)
     if len(parts) == 2:
         names.append(parts[0])
@@ -23,7 +24,7 @@ def artists(item: Entry | Track, /) -> frozenset[str]:
     names += re.findall(r"\s(?:feat\.|ft\.|featuring)\s+([^(\[]+)", title)
     found: set[str] = set()
     for name in names:
-        bare = re.sub(r"[(\[].*?[)\]]", " ", re.sub(r"\s-\stopic$", "", name))
+        bare = re.sub(r"[(\[].*?[)\]]", " ", re.sub(r"\s-\stopic$", "", name.strip()))
         for each in SEPARATOR.split(bare):
             word = re.sub(r"vevo$", "", re.sub(r"[^a-z0-9]", "", each))
             if len(word) >= 2:

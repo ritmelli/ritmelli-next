@@ -20,4 +20,6 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     clip = similar("fits0000001", "video")
     asked = (FindAlbumTrack(clip.hit, "video"),)
     clips = SimilarFound(ASKED, (clip,))
-    assert similar_found(start, clips) == Outcome(filled, effects=asked)
+    video = entry("q5", "fits0000001", "video")
+    queued = start.put(QueueState(items=(MINE, video), next_qid=6))
+    assert similar_found(start, clips) == Outcome(queued, effects=asked)
