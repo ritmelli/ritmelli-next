@@ -19,7 +19,8 @@ LOOKUP = Waited(Wait(600.0), "2026-01-01T00:10:00+00:00")
 
 
 def test_the_wait_asks_for_the_stream_of_the_first_video_with_the_deck_paused() -> None:
-    asked = START.put(AutoplayState(analyzing=VIDEO, settled=True))
+    measuring = AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
+    asked = START.put(measuring)
     resolve = Resolve(VIDEO, lane="autoplay.tempo")
     assert waited(START, TICK) == Outcome(asked, effects=(resolve,))
 

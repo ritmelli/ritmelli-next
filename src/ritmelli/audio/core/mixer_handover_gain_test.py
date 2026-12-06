@@ -17,10 +17,10 @@ from ritmelli.audio.messages import (
 ARM = StartTransition(2, 0, 1, 8, 2, 0, 30.0, -6.0, 1, 1, 9)
 
 
-def handed_over(*commands: AudioCommand) -> TwoDecks:
+def handed_over(*commands: AudioCommand, whole: bool = False) -> TwoDecks:
     rig = TwoDecks(*commands, Load(1, 0, 1, 0.0), ARM)
     rig.write((0.375, 29.98))
-    rig.decks[1].measured(2, -20.0, -3.0, False)
+    rig.decks[1].measured(2, -20.0, -3.0, whole)
     rig.mixer.render()
     rig.put(0, 0.125)
     rig.put(1, 0.25, 0.25, 0.25)
@@ -40,6 +40,16 @@ def test_the_next_deck_goes_on_at_the_gain_of_the_splice_then_ramps() -> None:
     done = SpliceDone(2, 3 * BLOCK, 30.0, True)
     measured = Measured(8, -14.0, True)
     assert list(rig.outbox) == [Started(1, BLOCK, 0.0), handed, done, measured]
+
+
+def test_a_whole_measure_before_the_arm_goes_out_at_the_handover_and_holds() -> None:
+    rig = handed_over(whole=True)
+    rig.decks[1].measured(2, -2.0, -12.0, False)
+    assert db(rig, 2) == [-6, -5.94]
+    handed = HandedOver(2, 2 * BLOCK, 29.98, BLOCK / RATE)
+    done = SpliceDone(2, 3 * BLOCK, 30.0, True)
+    whole, guess = Measured(8, -20.0, True), Measured(8, -2.0, False)
+    assert list(rig.outbox) == [Started(1, BLOCK, 0.0), handed, whole, done, guess]
 
 
 def test_with_auto_gain_off_it_goes_on_at_0_db_then_ramps_to_the_splice_gain() -> None:
