@@ -7,6 +7,7 @@ from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.ports.clock.effects import Wait
+from ritmelli.storage.effects import SaveTempos
 
 LANE = "autoplay.tempo"
 VIDEO = "youtube:deck0000001"
@@ -26,6 +27,7 @@ def test_after_the_deck_the_last_chosen_record_goes_to_the_library() -> None:
     after = start.put(heard).put(AutoplayState(analyzed=measured, settled=True))
     analyze = AnalyzeTrack(VIDEO, "https://a.example/d", 240.0, lane=LANE)
     answer = TrackAnalyzed(analyze, None, 118.0, 120.0)
+    saved = SaveTempos(after[AutoplayState].analyzed)
     assert track_analyzed(start, answer) == Outcome(
-        after, effects=(Wait(1.0, lane=LANE),), events=(AnalysisAsked(MINE),)
+        after, effects=(saved, Wait(1.0, lane=LANE)), events=(AnalysisAsked(MINE),)
     )
