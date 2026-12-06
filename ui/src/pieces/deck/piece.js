@@ -156,7 +156,7 @@ export function mount(root, { send, mirror, t }) {
     const ref = deck?.track?.ref ?? "";
     const found = videoOn(mirror.state, ref);
     if (found) videos.set(ref, found);
-    const video = videos.get(ref) ?? "";
+    const video = videos.get(ref) ?? deck?.track?.video ?? "";
     Object.assign(save.dataset, { video, title });
     save.hidden = !showsSave(mirror.state, video, Boolean(videoOf(ref)));
     if (!save.hidden) paintSave(save, mirror.state, t);
