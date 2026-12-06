@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
+import { cover } from "../cover.js";
 import { noticeQueued } from "../queue/queued.js";
 import { paintSave, pressSave, saveButton, videoOf } from "../save/button.js";
 
@@ -194,12 +195,10 @@ export function mount(root, { send, mirror, t }) {
     const video = videoOf(ref);
     const li = document.createElement("li");
     const line = made(video ? "button" : "div", "line");
-    const cover = made("span", "cover");
-    if (thumb) cover.append(Object.assign(document.createElement("img"), { src: thumb, alt: "", loading: "lazy" }));
     const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
     const words = made("span", "words");
     words.append(made("span", "title", title), made("span", "sub", duration ? `${from} · ${clock(duration)}` : from));
-    line.append(cover, words);
+    line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
     li.append(line);
     if (!video) return li;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
