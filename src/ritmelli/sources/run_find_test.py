@@ -86,21 +86,30 @@ def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_retur
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     onced = plant_once(monkeypatch)
-    effect = FindAlbumTrack(HIT, "video")
+    effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
-    run.find_album_track(effect, events.append)
-    run.find_album_track(effect, events.append)
+    for asked in (effect, effect, cover, cover):
+        run.find_album_track(asked, events.append)
     assert events == []
-    (name, request, timeout, _, done), (*_, none) = onced
+    (name, request, timeout, _, done), (*_, none), (*_, art), (*_, kept) = onced
     sent = {"op": "album_track", "hit": SENT, "kind": "video"}
     assert (name, request, timeout) == ("planted", sent, 30.0)
     track = AlbumTrack("youtube:bcdefghijkl", "Paper Moons", "Lumen Vale", None, 180)
     done(asdict(track))
     none(None)
-    assert events == [AlbumTrackFound(effect, track), AlbumTrackFound(effect, None)]
+    art(asdict(track))
+    kept(None)
+    assert events == [
+        AlbumTrackFound(effect, track),
+        AlbumTrackFound(effect, None),
+        AlbumTrackFound(cover, track),
+        AlbumTrackFound(cover, None),
+    ]
     assert capsys.readouterr().err.splitlines() == [
-        "audio: 'Paper Moons': the audio version youtube:bcdefghijkl (180 s)",
+        "audio: 'Paper Moons': the audio version bcdefghijkl (180 s)",
         "audio: 'Paper Moons': only the video",
+        "cover: 'Paper Moons': the album one (Lumen Vale - Paper Moons)",
+        "cover: 'Paper Moons': keeping the video one",
     ]
 
 
@@ -108,14 +117,20 @@ def test_a_failed_lookup_of_an_album_track_writes_its_reason_on_stderr(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     onced = plant_once(monkeypatch)
-    effect = FindAlbumTrack(HIT, "video")
+    effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
     run.find_album_track(effect, events.append)
-    [(*_, done)] = onced
+    run.find_album_track(cover, events.append)
+    (*_, done), (*_, again) = onced
     done(SourceFailed("Sign in to confirm you're not a bot"))
-    assert events == [AlbumTrackFailed(effect, "Sign in to confirm you're not a bot")]
+    again(SourceFailed("no network"))
+    assert events == [
+        AlbumTrackFailed(effect, "Sign in to confirm you're not a bot"),
+        AlbumTrackFailed(cover, "no network"),
+    ]
     assert capsys.readouterr().err.splitlines() == [
-        "audio: couldn't look up 'Paper Moons': Sign in to confirm you're not a bot"
+        "audio: couldn't look up 'Paper Moons': Sign in to confirm you're not a bot",
+        "cover: couldn't look up 'Paper Moons': no network",
     ]
 
 
