@@ -1,7 +1,7 @@
 import { notice } from "../../notice.js";
 import { CELL, dot, paint, rgb, scale } from "../../pixel/engine.js";
 import { dress } from "../../pixel/sheets/visor.js";
-import { RATE, untilCross } from "../deck/air.js";
+import { deckSecond, untilCross } from "../deck/air.js";
 import { bpmText, tempoOf } from "../tempo.js";
 
 /** @import { EffectsGrid, EffectsPlan } from "../../contract.js" */
@@ -248,6 +248,7 @@ export function mount(root, { send, mirror, t }) {
   let otherSince = null;
   let read = mirror.meter;
   let heardAt = 0;
+  let lastAired = -1;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
@@ -588,20 +589,17 @@ export function mount(root, { send, mirror, t }) {
 
   function followMeter() {
     const heard = mirror.meter;
-    const { frame = 0, seconds = 0 } = mirror.state.playback?.anchor ?? {};
+    const frame = mirror.state.playback?.anchor?.frame ?? 0;
     if (!running || jumped || !heard || heard.frame < frame) return;
-    const other = heard.aired > frame;
-    if (!other) otherSince = null;
-    else if (otherSince === null) {
-      const anchoredAt = heardAt - ((heard.frame - frame) * 1000) / RATE;
-      [otherSince, base, since, nudge] = [performance.now(), seconds, anchoredAt, 0];
+    if (heard.aired > frame && otherSince === null) {
+      [otherSince, base, since, nudge] = [performance.now(), deckSecond(mirror), heardAt, 0];
     }
     if (otherSince !== null && performance.now() - otherSince < OTHER_WAIT_MS) return;
     const now = position(heardAt);
     const gap = heard.seconds - now;
-    const near = Math.abs(gap) < LEAP_S;
+    const near = Math.abs(gap) < LEAP_S && heard.aired === lastAired;
     const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
-    [base, since, nudge] = [near ? now : heard.seconds, heardAt, pull];
+    [base, since, nudge, lastAired] = [near ? now : heard.seconds, heardAt, pull, heard.aired];
   }
 
   /** @param {PointerEvent} event */
