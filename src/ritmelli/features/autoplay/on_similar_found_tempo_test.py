@@ -3,7 +3,7 @@ from dataclasses import replace
 from ritmelli.features.autoplay.on_similar_asked import similar_asked
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.on_similar_found_test import ASKED, MINE, entry, similar
-from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.autoplay.ops.refuse import refuse_with_songs
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
@@ -92,7 +92,7 @@ def test_a_song_queued_removed_or_played_stays_out_of_the_next_answers() -> None
     answer = SimilarFound(ASKED, (LYRICS, OTHER))
     first = similar_found(State().put(SEED).put(QueueState(items=(clip,))), answer)
     left = replace(first.state[QueueState], items=first.state[QueueState].items[1:])
-    second = similar_found(refuse(first.state.put(left), (clip,)), answer)
+    second = similar_found(refuse_with_songs(first.state.put(left), (clip,)), answer)
     played = Track("youtube:clipcc00001", "Cc - Dd (Official Video)", 200.0, "CcVEVO")
     deck = second.state.put(PlaybackState(played, "playing"))
     started = similar_asked(deck, SimilarAsked(new_track=True)).state

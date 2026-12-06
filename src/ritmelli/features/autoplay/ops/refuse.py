@@ -8,6 +8,11 @@ from ritmelli.kernel import State
 
 def refuse(state: State, entries: tuple[Entry, ...], /) -> State:
     autoplay = state[AutoplayState]
+    similar = [entry.ref for entry in entries if entry.similar]
+    refused = tuple(dict.fromkeys((*autoplay.refused, *similar)))
+    return state.put(replace(autoplay, refused=refused))
+
+
+def refuse_with_songs(state: State, entries: tuple[Entry, ...], /) -> State:
     similar = [entry for entry in entries if entry.similar]
-    refused = tuple(dict.fromkeys((*autoplay.refused, *(each.ref for each in similar))))
-    return leave_out_songs(state.put(replace(autoplay, refused=refused)), similar)
+    return leave_out_songs(refuse(state, entries), similar)

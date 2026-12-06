@@ -33,7 +33,6 @@ ASKED = FindAlbumTrack(Hit(CLIP, TITLE, 275.0, "ArtistVEVO", THUMB), "video")
 PLAYED = State().put(replace(QUEUE, played=(ALBUM,)))
 GONE = State().put(replace(QUEUE, items=(CHOSEN, OTHER, LAST)))
 EARLIER = VideoAlbumTrack("youtube:earlier0001", None)
-CLIP_SONGS = ("artist song", "artist artistvevo song")
 
 
 def found(cover: str | None, /) -> AlbumTrackFound:
@@ -52,9 +51,7 @@ def test_the_album_track_takes_the_place_of_the_similar_video_which_then_stays_o
     )
     swapped = replace(QUEUE, items=(CHOSEN, OTHER, replace(album, tempo=tempo), LAST))
     looked_up = (EARLIER, VideoAlbumTrack(CLIP, found(cover).track))
-    autoplay = replace(
-        measured, refused=(CLIP,), left_out_songs=CLIP_SONGS, looked_up=looked_up
-    )
+    autoplay = replace(measured, refused=(CLIP,), looked_up=looked_up)
     after = start.put(swapped).put(autoplay)
     saved = SaveAlbumTracks(looked_up)
     assert swap_for_album_track(start, found(cover)) == Outcome(after, effects=(saved,))
@@ -88,7 +85,6 @@ def test_the_first_album_track_tells_the_transition_and_is_measured() -> None:
     after = start.put(QueueState(items=(album, OTHER))).put(
         AutoplayState(
             refused=(CLIP,),
-            left_out_songs=CLIP_SONGS,
             analyzing=ALBUM,
             analyzing_duration=238.0,
             looked_up=looked_up,
