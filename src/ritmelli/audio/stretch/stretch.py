@@ -56,11 +56,11 @@ def pitch_back(
 
 
 def stretch(
-    x: NDArray[np.float32], speed: float, held: int, ramp: int, target: int, rest: int
+    x: NDArray[np.float32], speed: float, held: int, ramp: int, target: int
 ) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
     curve = _curve(speed, held, ramp, target)
-    at = _positions(np.append(curve, np.ones(rest)))
-    y = vinyl(x, at[: len(curve)])
+    at = _positions(curve)
+    y = vinyl(x, at)
     z = pitch_back(y, curve)
     m, window = len(y), int(LAG_WINDOW_S * RATE)
     fit = signal.correlate(z[m - window :, 0], y[m - window :, 0], "valid")
@@ -95,18 +95,17 @@ def stretch_out(
 
 
 def stretch_head(
-    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int, pad: int
+    blocks: Sequence[NDArray[np.float32]], start: int, speed: float, held: int
 ) -> Stretched | None:
     ramp = ramp_frames(speed)
     mean = (1 + speed) / 2
     goal = speed * held + ramp * mean
     target = round(goal / BLOCK) * BLOCK
     ramp = max(int(RAMP_MIN_S * RATE), ramp + round((target - goal) / mean))
-    rest = -(pad + held + ramp) % BLOCK
-    from_block = start + round((target + rest) / BLOCK)
-    if from_block >= len(blocks):
+    from_block = start + target // BLOCK
+    read = from_block + 1
+    if read >= len(blocks):
         return None
-    x = np.concatenate(blocks[start:from_block])
-    end = len(x) - rest
-    audio, at = stretch(x, speed, held, ramp, end, rest)
-    return Stretched(np.concatenate([audio, x[end:]]), at, from_block, ramp)
+    x = np.concatenate(blocks[start:read])
+    audio, at = stretch(x, speed, held, ramp, target)
+    return Stretched(audio, at, from_block, ramp)
