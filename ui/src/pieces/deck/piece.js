@@ -33,6 +33,7 @@ const MARKUP = `<p class="status"></p>
 <button class="next" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="5.5" width="2.4" height="13" rx="1" fill="currentColor"/><path d="M5 6.3v11.4a.9.9 0 0 0 1.4.73l8-5.7a.9.9 0 0 0 0-1.46l-8-5.7A.9.9 0 0 0 5 6.3z" fill="currentColor"/></svg></button>
 <button class="repeat" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12V9.8A3.3 3.3 0 0 1 7.3 6.5H19.5"/><path d="M17 4l2.5 2.5L17 9"/><path d="M20 12v2.2a3.3 3.3 0 0 1-3.3 3.3H4.5"/><path d="M7 20l-2.5-2.5L7 15"/></svg></button>
 </div>
+<span class="side" aria-hidden="true"></span>
 <p class="error" role="alert" hidden></p>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,6 +75,10 @@ export function mount(root, { send, mirror, t }) {
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
   part("channel").append(save);
+  /** @type {Set<string>} */
+  const offShelf = new Set();
+  /** @type {Map<string, string>} */
+  const videos = new Map();
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
   let named = "";
   let seen = "";
@@ -142,10 +147,15 @@ export function mount(root, { send, mirror, t }) {
     next.disabled = !mirror.state.queue?.items.length;
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
-    const video = videoOf(deck?.track?.ref ?? "");
+    const ref = deck?.track?.ref ?? "";
+    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
+    if (fetched) videos.set(ref, videoOf(fetched.id));
+    const video = videoOf(ref) || (videos.get(ref) ?? "");
+    const { look } = saveLook(mirror.state, video);
+    if (look !== "saved") offShelf.add(video);
     Object.assign(save.dataset, { video, title });
-    save.hidden = !video || saveLook(mirror.state, video).look === "saved";
-    if (!save.hidden) paintSave(save, mirror.state, t);
+    save.hidden = !video || (!videoOf(ref) && !offShelf.has(video));
+    if (!save.hidden) paintSave(save, mirror.state, t, true);
     const text = deck?.error ? said(deck.error) : "";
     if (error.textContent !== text) error.textContent = text;
     error.hidden = !text;
@@ -163,6 +173,11 @@ export function mount(root, { send, mirror, t }) {
     return Math.abs(x - box.left - THUMB_PX / 2 - share * (box.width - THUMB_PX)) <= FINGER_PX;
   }
 
+  /** The side of the deck on the two-deck desk, as the visor reads it: B while the next deck is on the left, else A. */
+  function readSide() {
+    part("side").textContent = root.parentElement?.querySelector("#next_deck[data-left]") ? "B" : "A";
+  }
+
   for (const name of ["previous", "next", "shuffle", "repeat"]) part(name).title = t(`deck.${name}`);
   part("unit").textContent = t("deck.bpm");
   tempo.hidden = !root.closest(".desk");
@@ -172,7 +187,19 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
-  save.addEventListener("click", () => send("save", saveArgs(save)).then((reply) => told(reply, t("save.started"))));
+  save.addEventListener("click", () => {
+    const args = saveArgs(save);
+    const keep = () => send("save", args).then((reply) => told(reply, t("save.started")));
+    const { kept } = saveLook(mirror.state, save.dataset.video);
+    if (!kept) {
+      keep();
+      return;
+    }
+    send("delete", { id: kept.id }).then((reply) => {
+      if (!reply.ok) notice(reply.error);
+      else noticeDone(t("deck.removed"), { label: t("deck.undo"), run: keep });
+    });
+  });
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });
@@ -208,6 +235,8 @@ export function mount(root, { send, mirror, t }) {
   new ResizeObserver(() => requestAnimationFrame(measure)).observe(heading);
   reducedMotion.addEventListener("change", measure);
   document.fonts.ready.then(measure);
+  new MutationObserver(readSide).observe(document, { subtree: true, attributeFilter: ["data-left"] });
+  readSide();
   mirror.subscribe(draw);
   mirror.hear(tick);
   draw();

@@ -3,7 +3,9 @@ from ritmelli.features.library.state import LibraryState
 from ritmelli.kernel import State
 
 
-def lufs_of(state: State, ref: str, /) -> float | None:
+def lufs_of(state: State, ref: str, by_id: str | None = None, /) -> float | None:
+    if by_id is not None and (lufs := lufs_of(state, by_id)) is not None:
+        return lufs
     record = played(state, ref)
     if record is not None and record.lufs is not None:
         return record.lufs

@@ -19,9 +19,9 @@ def test_the_next_track_plays_with_no_load_and_no_error_and_is_heard() -> None:
     playing = PlaybackState(ONE, "playing", error=refused, anchor=Anchor(3, 235.0))
     retrying = QueueState(retrying="mock:three", retries=2)
     state = State().put(playing).put(retrying)
-    assert handed(state, TWO, 9, 0.5) == Outcome(
+    assert handed(state, TWO, 9, 0.5, "youtube:1234567890") == Outcome(
         State().put(ON_AIR).put(QueueState()),
-        effects=(ADOPTED,),
+        effects=(AdoptDeck("youtube:1234567890", lane="deck.load"),),
         events=(HEARD,),
         result=NOW,
     )

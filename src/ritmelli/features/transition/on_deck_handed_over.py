@@ -28,7 +28,7 @@ def deck_handed_over(state: State, event: DeckHandedOver, /) -> Outcome[Result]:
     state, _ = retire(state)
     if not entry.similar:
         state = follow(state, track.ref)
-    played = handed(state, track, event.frame, event.seconds)
+    played = handed(state, track, event.frame, event.seconds, event.of.tag)
     overlap = TransitionState(done=plan, stage="overlap", armed=armed)
     return replace(
         played,
