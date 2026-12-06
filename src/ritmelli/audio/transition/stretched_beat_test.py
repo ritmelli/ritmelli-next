@@ -38,14 +38,16 @@ def test_a_next_track_the_stretch_makes_late_still_lands_its_first_beat_on_the_b
 
 
 @pytest.mark.parametrize(
-    ("out", "into"),
+    ("out", "bpm", "first", "reason"),
     [
-        (beat_plan_test.SECO, decoded(music(40.0, 103.0, 6.2, 0.1, CLICKS))),
-        (fade_plan_test.OUT, decoded(music(40.0, 102.5, 4.1, 0.1, CLICKS))),
+        (beat_plan_test.SECO, 103.0, 6.2, "no_phase"),
+        (fade_plan_test.OUT, 102.5, 4.1, "no_phase"),
+        (fade_plan_test.OUT, 102.5, 3.2, None),
     ],
 )
-def test_a_next_track_whose_beats_start_past_its_first_seconds_has_no_phase(
-    out: Kept, into: Kept
+def test_a_next_track_is_on_the_beat_only_if_it_beats_in_its_first_seconds(
+    out: Kept, bpm: float, first: float, reason: str | None
 ) -> None:
+    into = decoded(music(40.0, bpm, first, 0.1, CLICKS))
     planned = plan(out, 0.0, into, 0.0, Splice(3600), GENERATION)
-    assert isinstance(planned, Planned) and planned.plan.reason == "no_phase"
+    assert isinstance(planned, Planned) and planned.plan.reason == reason
