@@ -28,7 +28,7 @@ def test_with_autoplay_off_nothing_is_asked_and_the_wait_still_counts() -> None:
 
 
 def test_a_removed_similar_entry_or_a_clear_keeps_the_measure_and_the_wait() -> None:
-    deck = QUEUED.put(MEASURING)
+    deck = QUEUED.put(AutoplayState(analyzing=MEASURING.analyzing))
     assert similar_asked(deck, SimilarAsked()) == Outcome(deck, effects=(ASKED,))
 
 
