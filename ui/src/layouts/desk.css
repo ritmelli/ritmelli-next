@@ -126,6 +126,17 @@
     grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 24px);
     column-gap: 12px; padding-inline: 44px;
   }
+  /* The wood of the table of v0.7.0 lies under the pieces. Its image holds a cell in each px, drawn at the 2 px of a
+     cell and scaled with the desk, so a cell of the wood takes the screen px that a cell of the pieces takes. It runs
+     1746 px past each side of the desk and 1028 px past its top and its bottom, so the bands around the scaled desk are
+     wood too, up to a window about 5.2 times as wide as high. The lower half of the image is its upper half mirrored,
+     so the rows meet with no seam. The page takes the mean color of the wood, as in v0.7.0: it shows while the image
+     loads, and past the wood in a wider window. The line of that color and of the image turns the wood on: without it
+     the desk lies on the page. */
+  .desk::before {
+    content: ""; position: absolute; inset: -1028px -1746px; z-index: -1; pointer-events: none; image-rendering: pixelated;
+  }
+  body { background: #80380D; } .desk::before { background: url(desk-wood.png) 840px 1028px / 1746px 2056px; }
   .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
   .desk #mix { overflow: clip; }
   .desk #queue ol { max-height: calc(var(--desk-height) / 2); }

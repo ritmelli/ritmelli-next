@@ -9,8 +9,12 @@
 #shelf .quick { display: grid; gap: 8px; }
 #shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
 #shelf .sound {
-  display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+  display: grid; align-items: center; gap: 0 8px; padding: 6px 14px;
   border: 1px solid var(--aluminium-dark); border-radius: 999px; background: var(--rosewood-2);
+}
+#shelf .sound .time {
+  grid-column: 2; font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--cream);
+  text-shadow: 0 1.5px 0 #1A0B04;
 }
 #shelf .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
 #shelf [data-playing] .lamp { background: var(--amber-light); box-shadow: 0 0 6px var(--amber); }
@@ -114,6 +118,7 @@
   padding: 0; border: 0; border-radius: 0; background: none;
 }
 #shelf .quick:has(> canvas) .lamp { width: auto; height: auto; background: none; box-shadow: none; }
+#shelf .quick:has(> canvas) .time { display: none; }
 #shelf .quick:has(> canvas) .title {
   padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
   font-size: 12px; font-stretch: 70%; line-height: 20px; letter-spacing: -.01em; color: var(--ink);

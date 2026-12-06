@@ -20,7 +20,7 @@ def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
     key = ref_by_id(event) or video
     known = tempo_of(state, key)
     if known is not None:
-        return measured_and_ordered(state, video, known)
+        return measured_and_ordered(state, key, known)
     duration = autoplay.analyzing_duration or event.duration
     analyze = AnalyzeTrack(key, event.stream, duration, lane="autoplay.tempo")
     return Outcome(state, effects=(analyze,))

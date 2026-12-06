@@ -21,3 +21,9 @@ file = "src/ritmelli/features/autoplay/ops/measured.py"
 function = "measured"
 change = "autoplay.analyzing or video -> autoplay.analyzing"
 why = "A measure ends only in the answer to the newest effect of the lane autoplay.tempo, sent after ask_tempo set analyzing to the ref it measures, and nothing clears analyzing before that answer: look_again waits for it. The video only makes the type a str."
+
+[[mutant]]
+file = "src/ritmelli/features/autoplay/ops/measured_and_ordered.py"
+function = "measured_and_ordered"
+change = "state[AutoplayState].analyzing or video -> state[AutoplayState].analyzing"
+why = "Its callers run only while analyzing holds the ref in flight: resolved checks it is the ref it resolved, and a TrackAnalyzed answers the newest effect of the lane autoplay.tempo, as for measured above. The video only makes the type a str."

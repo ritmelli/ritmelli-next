@@ -24,7 +24,7 @@ class AutoplayState:
     refused: tuple[str, ...] = ()
     left_out_songs: tuple[str, ...] = ()
     found: tuple[Similar, ...] = ()
-    analyzed: tuple[VideoTempo, ...] = shown((), to={Role.PHONE})
+    analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
     analyzing_duration: float | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()

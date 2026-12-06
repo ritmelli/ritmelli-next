@@ -11,6 +11,7 @@ from ritmelli.features.transition.state import NextChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack
 from ritmelli.sources.effects import Resolve, Resolved
+from ritmelli.storage.effects import SaveTempos
 
 LANE = "autoplay.tempo"
 LINK = "youtube:https://soundcloud.com/artist/track"
@@ -45,8 +46,11 @@ def test_a_link_takes_the_tempo_its_id_has_and_the_queue_follows_it(
     deck = PlaybackState(Track(LINK, "Link", 240.0), "playing")
     queue = QueueState(items=(SLOW, NEAR))
     start = State().put(deck).put(library).put(queue).put(TransitionState())
-    after = AutoplayState(analyzed=(*analyzed, VideoTempo(LINK, TEMPO)), settled=True)
+    kept = (*MEASURED, VideoTempo(SITE, TEMPO))
+    after = AutoplayState(analyzed=(*kept, VideoTempo(LINK, TEMPO)), settled=True)
     shown = PlaybackState(Track(LINK, "Link", 240.0, tempo=TEMPO), "playing")
     ordered = start.put(QueueState(items=(NEAR, SLOW))).put(after).put(shown)
     asked = start.put(replace(ASKED, analyzed=analyzed))
-    assert resolved(asked, FOUND) == Outcome(ordered, events=(NextChanged(),))
+    assert resolved(asked, FOUND) == Outcome(
+        ordered, effects=(SaveTempos(kept),), events=(NextChanged(),)
+    )
