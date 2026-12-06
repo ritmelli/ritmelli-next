@@ -123,13 +123,54 @@ def test_the_file_of_a_streamed_record_starts_at_its_guess_and_its_measure_is_ke
         run.load_deck(LoadDeck("a.webm", 0.0, False, None, VIDEO), told)
         assert file.closed.wait(1)
         files[0](-14.0)
+        assert decks[0].whole.wait(1)
         run.load_deck(LoadDeck("https://a?again", 0.0, False, None, VIDEO), told)
         assert again.closed.wait(1)
     finally:
         sound.stop()
     measures = [(lufs, gain, whole) for _, lufs, gain, whole in decks[0].measures]
-    guess = measures[1]
-    assert (guess[1:], measures[1:]) == (
-        (9.0, False),
-        [guess, guess, (-14.0, 3.0, True)],
+    guess, whole = measures[1], (-14.0, 3.0, True)
+    assert (guess[1:], measures[1:]) == ((9.0, False), [guess, guess, whole, whole])
+
+
+def test_the_file_of_a_record_whose_stream_was_measured_whole_is_not_measured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    decks: list[Measures] = []
+    files: list[str] = []
+
+    def deck(capacity: int) -> Measures:
+        decks.append(Measures(capacity))
+        return decks[-1]
+
+    def measure_file(
+        stream: str, _done: Callable[[float | None], None]
+    ) -> Callable[[], None]:
+        files.append(stream)
+        return lambda: None
+
+    monkeypatch.setattr("ritmelli.audio.sound.Deck", deck)
+    stream, file = Tape(tone(1.0, 0.5), None), Tape(tone(1.0, 0.5), None)
+    sound = Sound(
+        lambda: None,
+        no_dll,
+        opener(stream, file),
+        drawer(),
+        12000,
+        Realtime(),
+        run.on_event,
+        None,
+        None,
     )
+    told = Told()
+    run.attach(sound, told, measure_file)
+    sound.start()
+    try:
+        run.load_deck(LoadDeck("https://a", 0.0, False, None, VIDEO), told)
+        assert decks[0].whole.wait(1)
+        run.load_deck(LoadDeck("a.webm", 0.0, False, None, VIDEO), told)
+        assert file.closed.wait(1)
+    finally:
+        sound.stop()
+    measures = [(lufs, whole) for _, lufs, _, whole in decks[0].measures]
+    assert (files, measures[0][1], measures[1:]) == ([], True, [measures[0]])

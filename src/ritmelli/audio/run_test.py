@@ -96,6 +96,9 @@ class Recorded:
     def remember(self, key: str, lufs: float) -> None:
         self.remembered[key] = lufs
 
+    def measured_whole(self, key: str) -> bool:
+        return key in self.remembered
+
 
 @pytest.fixture(autouse=True)
 def detached(monkeypatch: pytest.MonkeyPatch) -> None:
