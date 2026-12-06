@@ -36,6 +36,8 @@ class AutoplayState:
 @dataclass(frozen=True)
 class SimilarAsked(Event, feature="autoplay"):
     new_track: bool = False
+    track: str | None = None
+    video: str | None = None
 
 
 @dataclass(frozen=True)

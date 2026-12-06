@@ -7,10 +7,6 @@ en = "Downloading to the shelf, {percent}%: {title}"
 pt = "Baixando para a prateleira, {percent}%: {title}"
 
 ["save.button.saved"]
-en = "On the shelf: {title}"
-pt = "Na prateleira: {title}"
-
-["save.button.remove"]
 en = "On the shelf. Remove from the shelf: {title}"
 pt = "Na prateleira. Remover da prateleira: {title}"
 
@@ -21,3 +17,11 @@ pt = "Tentar baixar novamente: {title}"
 ["save.started"]
 en = "Downloading to the shelf."
 pt = "Baixando para a prateleira."
+
+["save.removed"]
+en = "Removed from the shelf."
+pt = "Removido da prateleira."
+
+["save.undo"]
+en = "Undo"
+pt = "Desfazer"

@@ -138,6 +138,7 @@ export function mount(root, { send, mirror, t }) {
     const paint = (gain) => {
       shown.textContent = `${range.value}%`;
       range.style.setProperty("--p", `${range.value}%`);
+      range.style.setProperty("--f", String(Number(range.value) / 100));
       if (cubed) range.setAttribute("aria-valuetext", `${range.value}%, ${gainDb(gain)}`);
     };
     const fromState = () => {
@@ -149,7 +150,8 @@ export function mount(root, { send, mirror, t }) {
       const box = range.getBoundingClientRect();
       const upright = box.height > box.width;
       const along = upright ? box.bottom - event.clientY : event.clientX - box.left;
-      const size = (upright ? UPRIGHT_THUMB_PX : THUMB_PX) * pixel.scale.factor;
+      const flatThumb = parseFloat(getComputedStyle(range).getPropertyValue("--thumb-width")) || THUMB_PX;
+      const size = (upright ? UPRIGHT_THUMB_PX : flatThumb) * pixel.scale.factor;
       const thumb = size / 2 + (Number(range.value) / 100) * ((upright ? box.height : box.width) - size);
       offThumb = event.pointerType === "touch" && Math.abs(along - thumb) > FINGER_PX;
     });
