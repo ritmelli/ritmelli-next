@@ -247,7 +247,6 @@ export function mount(root, { send, mirror, t }) {
   let nudge = 0;
   /** @type {number | null} */
   let farSince = null;
-  let followed = false;
   let read = mirror.meter;
   let heardAt = 0;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
@@ -596,11 +595,9 @@ export function mount(root, { send, mirror, t }) {
     const near = Math.abs(gap) < LEAP_S;
     const coming = mirror.state.transition?.coming;
     const atHandover =
-      followed &&
       coming &&
       now > Math.min(coming.at, length() || Infinity) - HANDOVER_S &&
       Math.abs(heard.seconds - coming.start) < HANDOVER_S;
-    followed = true;
     farSince = near || !atHandover ? null : (farSince ?? performance.now());
     if (farSince !== null && performance.now() - farSince < LEAP_WAIT_MS) return;
     const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
