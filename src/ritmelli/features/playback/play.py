@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from math import inf
 
 from ritmelli.features.library.state import LibraryState
-from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.playback.ops.record_track import record_track
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import DeckAsked
 from ritmelli.kernel import (
     Command,
@@ -70,6 +71,5 @@ class Play(Command):
         repeat = kept if self.repeat is None else self.repeat
         resumed = record.last_position if self.resume else 0.0
         start = resumed if self.start is None else self.start
-        track = Track(ref, record.title, record.duration, record.channel, record.thumb)
-        asked = DeckAsked(track, start, repeat)
+        asked = DeckAsked(record_track(state, record), start, repeat)
         return Outcome(state, events=(asked,), result=Played(on_top=False))

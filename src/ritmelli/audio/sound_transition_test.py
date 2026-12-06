@@ -13,6 +13,7 @@ from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Feed, Kept
+from ritmelli.audio.feeder_bend_deck_test import Offered
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.sound import Sound
@@ -181,12 +182,27 @@ def test_the_bend_of_a_plan_plays_on_the_deck_on_air_at_the_seconds_of_its_label
     assert handed.out_seconds == pytest.approx(after[-1])
 
 
-def test_a_bend_from_a_block_on_the_deck_is_refused_and_a_crosses_by_volume_as_it_was(
+def test_a_held_deck_takes_a_bend_from_a_block_on_it_once_the_music_goes_on(
     text: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    planned, handed, heard = bend_from(text, monkeypatch, 100)
-    assert (planned.at_block, handed.out_seconds) == (375, 63.75)
-    assert not planned.plan.beat and max(n for _, n in heard) == pytest.approx(0.25)
+    told, decks = Told(), list[Offered]()
+
+    def deck(capacity: int) -> Offered:
+        decks.append(Offered(capacity))
+        return decks[-1]
+
+    monkeypatch.setattr("ritmelli.audio.sound.Deck", deck)
+    bending(monkeypatch, 100, lambda: None)
+    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b)) as (sound, device):
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert decks[0].made.wait(1)
+        sound.send(messages.Continue(6, 0))
+        [planned] = told.wait(Planned)
+        assert told.wait(messages.Ended)
+    bent = [seconds for seconds, level in device.heard if level > 0.4]
+    after = [61.01 + n * 5 / 512 for n in range(100)]
+    assert (planned.at_block, bent) == (150, pytest.approx(after))
 
 
 def test_the_bend_of_a_plan_dropped_while_it_plans_leaves_a_as_it_was(

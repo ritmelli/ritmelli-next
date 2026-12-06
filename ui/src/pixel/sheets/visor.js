@@ -10,7 +10,7 @@
  * and draws it again when the light turns on or off.
  */
 
-import { OUTLINE, SHADOW, dot, paint, rgb } from "../engine.js";
+import { OUTLINE, SHADOW, boxOf, dot, paint, rgb } from "../engine.js";
 import { boxShadow, hash, rel } from "./deck.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -582,7 +582,7 @@ export function dress(root, mirror) {
   let lit = playing();
   const draw = () =>
     paint(host, (brush) => {
-      const box = host.getBoundingClientRect();
+      const box = boxOf(host);
       cabinet(brush, rel(root, box), rel(line.checkVisibility() ? line : root, box).y1, lit);
     });
   const fit = () => {

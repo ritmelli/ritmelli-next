@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
@@ -18,6 +19,7 @@ def add_similar(state: State, tracks: tuple[Similar, ...], /) -> State:
             hit.thumb,
             similar=True,
             kind=each.kind,
+            tempo=tempo_of(state, hit.ref),
         )
         state, entry = numbered(state, found)
         queue = state[QueueState]

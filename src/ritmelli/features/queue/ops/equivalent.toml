@@ -1,0 +1,11 @@
+[[mutant]]
+file = "src/ritmelli/features/queue/ops/spread_tempo.py"
+function = "spread_tempo.with_tempo"
+change = "(Entry, Track) -> (Track,)"
+why = "Only pyright reads the types T takes: with_tempo runs the same on an Entry and on a Track."
+
+[[mutant]]
+file = "src/ritmelli/features/queue/ops/spread_tempo.py"
+function = "spread_tempo.with_tempo"
+change = "(Entry, Track) -> (Entry,)"
+why = "Only pyright reads the types T takes: with_tempo runs the same on an Entry and on a Track."
