@@ -53,7 +53,8 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     try:
         name, target = children.split(effect.ref)
         found = children.ask(name, {"op": "resolve", "target": target}, RESOLVE_TIMEOUT)
-    except SourceFailed as error:
+    except Exception as error:
+        print(f"stream: couldn't resolve {effect.ref}: {error}", file=sys.stderr)
         emit(ResolveFailed(effect, str(error)))
     else:
         emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
@@ -69,7 +70,7 @@ def search_tracks(effect: SearchTracks, emit: Emit, /) -> None:
     }
     try:
         found = children.ask("youtube", asked, SEARCH_TIMEOUT)
-    except SourceFailed as error:
+    except Exception as error:
         emit(SearchFailed(effect, str(error)))
     else:
         emit(TracksFound(effect, tuple(map(children.hit, found))))
@@ -93,7 +94,7 @@ def find_songs(effect: FindSongs, emit: Emit, /) -> None:
     request = {"op": "songs", "text": effect.text, "count": effect.count}
     try:
         found = children.ask("youtube", request, SONGS_TIMEOUT)
-    except SourceFailed as error:
+    except Exception as error:
         emit(SongsFailed(effect, str(error)))
     else:
         emit(SongsFound(effect, tuple(map(children.hit, found))))
