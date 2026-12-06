@@ -17,9 +17,8 @@
 @media (min-width: 900px) {
   .desk {
     /* the turntable column is as wide as the lid of its art can be in the height that the top, the strip under the
-       lid and the gaps leave; the strip holds the line of the tempo under the title, 4 px under it and as high as its
-       text, .875rem at the line height of 1.45 */
-    --rest: calc(364px + 6.75dvh + .875rem * 1.45);
+       lid and the gaps leave; the strip holds the glass of the title, 88 px for its three lines */
+    --rest: calc(405px + 6.75dvh);
     --deck-w: clamp(344px, min(42vw, (100dvh - var(--rest)) * 1.25), 1100px);
     height: 100dvh; position: relative;
     grid-template-columns: var(--deck-w) minmax(0, 1fr);
@@ -79,6 +78,14 @@
     width: calc(366px + round(down, 100% - 366px, 20px)); min-height: 248px; padding: 28px 38px 42px 34px;
   }
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
+}
+
+/* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the desk
+   tighten, as v0.7.0 did under 700 px, and the turntable column keeps no room for the cabinet. There --rest is the
+   height of the top, of the strip under the lid, of the visor and of the gaps, so each turntable keeps its art down
+   to 556 px. */
+@media (min-width: 900px) and (max-height: 699.98px) {
+  .desk { --rest: 412px; padding-block: 12px; row-gap: 14px; }
 }
 
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the next deck sits beside the deck, as on the DJ desk

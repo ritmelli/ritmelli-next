@@ -19,6 +19,7 @@ const ACTIONS = {
 };
 const MARKUP = `<div class="head"><p class="status"></p></div>
 <h2 class="title"><span class="marquee"></span></h2>
+<p class="channel"></p>
 <p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
@@ -128,6 +129,8 @@ export function mount(root, { send, mirror, t }) {
       heading.title = deck?.track ? title : "";
       measure();
     }
+    const hint = mirror.state.library?.shelf.length ? "deck.hint" : "deck.hint_empty";
+    part("channel").textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
     const length = deck?.track?.duration ?? 0;
     bar.max = String(length);
     bar.disabled = !length || Boolean(deck?.starting);
