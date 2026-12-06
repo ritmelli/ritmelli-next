@@ -1,11 +1,13 @@
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
-from ritmelli.features.queue.on_similar_found_after_end import similar_found_after_end
-from ritmelli.features.queue.state import Entry, QueueState, SimilarFoundAfterEnd
+from ritmelli.features.queue.on_similar_ordered_after_end import (
+    similar_ordered_after_end,
+)
+from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import DeckChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve
 
-TOLD = SimilarFoundAfterEnd()
+TOLD = SimilarOrderedAfterEnd()
 DECK = Track("youtube:seed0000000", "Seed", 200.0)
 
 
@@ -22,8 +24,8 @@ def test_an_ended_deck_goes_on_to_the_first_entry_and_one_on_pause_waits() -> No
     left = QueueState(items=(second,), history=(DECK,), played=(DECK.ref,), next_qid=2)
     loaded, moved = (Resolve(first.ref, lane="deck.load"),), (DeckChanged(moved=True),)
     after = ended.put(loading).put(left)
-    assert similar_found_after_end(ended, TOLD) == Outcome(after, loaded, moved)
+    assert similar_ordered_after_end(ended, TOLD) == Outcome(after, loaded, moved)
     paused = queued.put(PlaybackState(DECK, "paused"))
-    assert similar_found_after_end(paused, TOLD) == Outcome(paused)
+    assert similar_ordered_after_end(paused, TOLD) == Outcome(paused)
     empty = State().put(PlaybackState(DECK, "ended"))
-    assert similar_found_after_end(empty, TOLD) == Outcome(empty)
+    assert similar_ordered_after_end(empty, TOLD) == Outcome(empty)
