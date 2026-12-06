@@ -90,7 +90,7 @@ def test_a_clip_whose_lookup_failed_goes_in_and_waits_to_be_asked_again() -> Non
     clip = similar("clip0000001", "video")
     queue = State().put(QueueState(items=TAIL, next_qid=5))
     start = queue.put(AutoplayState(failed_lookups=(clip,)))
-    filled = QueueState(items=(*TAIL, entry("q5", "clip0000001")), next_qid=6)
+    filled = QueueState(items=(*TAIL, entry("q5", "clip0000001", "video")), next_qid=6)
     found = SimilarFound(ASKED, (clip,))
     assert similar_found(start, found) == Outcome(start.put(filled))
 

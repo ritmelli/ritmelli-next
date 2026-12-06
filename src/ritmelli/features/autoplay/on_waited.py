@@ -35,6 +35,7 @@ def _failed_lookup_waited(state: State, /) -> Outcome[Result]:
     oldest, later = autoplay.failed_lookups[0], autoplay.failed_lookups[1:]
     left = state.put(replace(autoplay, failed_lookups=later))
     items = state[QueueState].items
+    known = any(each.ref == oldest.hit.ref for each in autoplay.looked_up)
     queued = any(each.similar and each.ref == oldest.hit.ref for each in items)
-    again = (FindAlbumTrack(oldest.hit, oldest.kind),) if queued else ()
+    again = (FindAlbumTrack(oldest.hit, oldest.kind),) if queued and not known else ()
     return Outcome(left, effects=again)
