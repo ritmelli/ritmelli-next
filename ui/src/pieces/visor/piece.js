@@ -234,6 +234,9 @@ export function mount(root, { send, mirror, t }) {
   let looping = false;
   /** @type {[number, number] | null} */
   let jumped = null;
+  /** @type {EffectsPlan | null} */
+  let bentBy = null;
+  let toggled = false;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
@@ -248,14 +251,14 @@ export function mount(root, { send, mirror, t }) {
   function position() {
     const [from, at] = jumped ?? [base, since];
     const run = running ? (performance.now() - at) / 1000 : 0;
-    const { coming, done } = mirror.state.transition ?? {};
+    const done = mirror.state.transition?.done;
     const u = done ? behind(done, from - done.start) : 0;
     let seconds = from + (done ? reach(done, u + run) - reach(done, u) : run);
-    if (coming && coming.speed_out !== 1 && seconds > coming.ramp_out_at) {
-      const start = Math.max(from, coming.ramp_out_at);
+    if (bentBy && seconds > bentBy.ramp_out_at) {
+      const start = Math.max(from, bentBy.ramp_out_at);
       const spent = done ? behind(done, start - done.start) - u : start - from;
-      const v = outputAt(coming, start);
-      seconds = start + (outgoing(coming, v + run - spent) - outgoing(coming, v));
+      const v = outputAt(bentBy, start);
+      seconds = start + (outgoing(bentBy, v + run - spent) - outgoing(bentBy, v));
     }
     return looping && length() ? seconds % length() : Math.min(seconds, length() || Infinity);
   }
@@ -533,9 +536,17 @@ export function mount(root, { send, mirror, t }) {
     const anchored = `${deck?.starting} ${deck?.anchor?.frame} ${deck?.anchor?.seconds}`;
     const go = deck?.status === "playing" && !deck.starting;
     const repeat = Boolean(deck?.repeat);
-    if (anchored !== mark) [mark, base, since, jumped] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null];
-    else if (go !== running || repeat !== looping) [base, since, jumped] = [position(), performance.now(), null];
+    const turned = toggled || go !== running;
+    if (anchored !== mark) {
+      if (!turned) bentBy = null;
+      [mark, base, since, jumped, toggled] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null, false];
+    } else if (go !== running || repeat !== looping) {
+      [base, since, jumped, toggled] = [position(), performance.now(), null, turned];
+    }
     [running, looping] = [go, repeat];
+    if (ref !== onDeck || repeat || !(go || deck?.status === "paused")) bentBy = null;
+    const coming = mirror.state.transition?.coming;
+    if (coming && coming.speed_out !== 1) bentBy = coming;
     const overlap = mirror.state.transition?.stage === "overlap";
     if (overlap && !overlapping) gone = wave;
     overlapping = overlap;
