@@ -251,11 +251,11 @@ class Feeder:
                 return False
             waiting = reading.waiting
             stays = first - (reading.count - len(waiting))
-            if not reading.ended or stays < 0:
+            if not reading.ended or not self._reaches(reading, -stays, blocks, seconds):
                 return False
-            while len(waiting) > stays:
+            while len(waiting) > max(stays, 0):
                 waiting.pop()
-            waiting.extend(blocks)
+            waiting.extend(blocks[max(-stays, 0) :])
             bent = reading.bent
             start = first if bent is None else min(bent[0], first)
             earlier = () if bent is None else bent[1][: first - start]
@@ -264,6 +264,23 @@ class Feeder:
             if reading.kept is not None:
                 reading.kept[1][first - reading.kept[0] :] = blocks
             return True
+
+    def _reaches(
+        self,
+        reading: Reading,
+        on_deck: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
+    ) -> bool:
+        if on_deck <= 0:
+            return True
+        if len(blocks) <= on_deck or not reading.waiting:
+            return False
+        offer = self._deck.offer(blocks[:on_deck], seconds[:on_deck])
+        self._until(reading.feed, lambda: self._deck.answer(offer) is not None)
+        accepted = self._deck.answer(offer)
+        self._deck.withdraw()
+        return accepted is True
 
     def close_current(self) -> None:
         decoder = self._decoder

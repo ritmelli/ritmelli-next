@@ -84,14 +84,17 @@ def test_a_second_bend_keeps_the_seconds_of_the_first_before_its_block(
     assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.91, 1.21])
 
 
-def test_a_bend_from_a_block_on_the_deck_is_refused_and_from_the_next_needs_no_list(
+def test_a_bend_that_ends_on_the_deck_is_refused_and_from_the_next_needs_no_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     with read_to_its_end(polls, deck) as feeder:
         feeder.forget()
         assert polls.passed(2)
-        bent = [feeder.bend(1, first, CURVE, SECONDS) for first in (1, 2)]
+        bent = [
+            feeder.bend(1, 1, CURVE[:1], SECONDS[:1]),
+            feeder.bend(1, 2, CURVE, SECONDS),
+        ]
         assert polls.until(partial(drained, deck, played))
     assert (bent, played) == ([False, True], [0, 1, 20, 21, 22])
 
@@ -130,7 +133,7 @@ def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put_and_is_refused
     monkeypatch.setattr("ritmelli.audio.feeder.Lock", lambda: lock)
 
     def bend() -> None:
-        bent.append(feeder.bend(1, 4, CURVE, SECONDS))
+        bent.append(feeder.bend(1, 4, CURVE[:1], SECONDS[:1]))
         lock.step("bent")
 
     def meanwhile() -> None:
