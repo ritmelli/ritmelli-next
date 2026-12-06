@@ -51,6 +51,17 @@ def test_a_load_amid_the_measure_of_the_track_before_does_not_aim_the_new_one() 
     ]
 
 
+def test_a_whole_measure_said_again_for_the_same_load_posts_nothing_new() -> None:
+    posted: list[Event] = []
+    run.attach(Recorded(), posted.append, lambda _stream, _done: lambda: None)
+    run.load_deck(NEW, posted.append)
+    run.on_event(Started(1, 0, 0.0))
+    run.on_event(Measured(1, -30.0, True))
+    run.on_event(Measured(1, -30.0, True))
+    measured = [DeckStarted(NEW, 0, 0.0), LoudnessMeasured(NEW, -30.0)]
+    assert posted == [*measured, GainAimed(NEW, 9.0)]
+
+
 def test_a_stream_measured_whole_is_swapped_with_no_measure_and_planned_at_it() -> None:
     sound, posted = attached()
     run.load_deck(STREAM, posted.append)

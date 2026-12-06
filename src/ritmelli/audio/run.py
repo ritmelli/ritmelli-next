@@ -222,6 +222,12 @@ def laps() -> Laps | None:
     return None if _attached is None else _attached.sound.laps
 
 
+def _says_nothing_new(attached: Attached, event: Measured) -> bool:
+    if event.whole:
+        return (event.token, event.lufs) == (attached.whole_token, attached.lufs)
+    return attached.whole_token in attached.loads
+
+
 def _of_load(
     attached: Attached,
     load: LoadDeck | AdoptDeck,
@@ -239,7 +245,7 @@ def _of_load(
             attached.post(DeckFailed(load, event.reason))
         case Ended():
             attached.post(DeckEnded(load, event.frame, event.seconds))
-        case Measured() if not event.whole and attached.whole_token in attached.loads:
+        case Measured() if _says_nothing_new(attached, event):
             pass
         case Measured():
             if event.whole:
