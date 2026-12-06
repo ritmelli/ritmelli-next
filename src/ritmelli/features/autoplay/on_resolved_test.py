@@ -3,7 +3,7 @@ import pytest
 from ritmelli.features.autoplay.on_resolved import resolved
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import QueueState
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack
@@ -23,6 +23,16 @@ def test_the_stream_of_the_video_is_analyzed_even_once_it_left_the_deck(
     start = DECK.put(QueueState(history=(LEFT,))).put(AutoplayState(analyzing=video))
     found = Resolved(Resolve(video, lane=LANE), "https://a.example/s")
     analyze = AnalyzeTrack(video, "https://a.example/s", duration, lane=LANE)
+    assert resolved(start, found) == Outcome(start, effects=(analyze,))
+
+
+def test_the_stream_of_a_queued_video_with_no_duration_is_analyzed_with_none() -> None:
+    queued = Entry("q1", "youtube:nolength001", "No length")
+    start = DECK.put(QueueState(items=(queued,))).put(
+        AutoplayState(analyzing=queued.ref)
+    )
+    found = Resolved(Resolve(queued.ref, lane=LANE), "https://a.example/s")
+    analyze = AnalyzeTrack(queued.ref, "https://a.example/s", None, lane=LANE)
     assert resolved(start, found) == Outcome(start, effects=(analyze,))
 
 

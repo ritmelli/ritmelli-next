@@ -11,8 +11,9 @@ from ritmelli.sources.effects import Resolved
 def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
     video = event.of.ref
     left = {each.ref: each.duration for each in state[QueueState].history}
-    duration = unmeasured(state).get(video) or left.get(video)
-    if duration is None or state[TransitionState].stage == "planning":
+    due = unmeasured(state)
+    duration = due.get(video) or left.get(video)
+    if video not in left | due or state[TransitionState].stage == "planning":
         return ask_tempo(state)
     analyze = AnalyzeTrack(video, event.stream, duration, lane="autoplay.tempo")
     return Outcome(state, effects=(analyze,))
