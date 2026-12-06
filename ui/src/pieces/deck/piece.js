@@ -103,7 +103,7 @@ export function mount(root, { send, mirror, t }) {
   function pace() {
     const deck = mirror.state.playback;
     const { coming, done } = mirror.state.transition ?? {};
-    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(mirror.state, deck?.track?.ref ?? "");
+    const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(deck?.track);
     const speed = speedText(done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0);
     const shown = bpmText(bpm);
     if (bpmPart.textContent !== shown) bpmPart.textContent = shown;

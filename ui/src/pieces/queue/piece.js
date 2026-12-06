@@ -71,7 +71,7 @@ function row(entry, t, video) {
     const { look, percent } = saveLook(state, video);
     save.hidden = !showsSave(state, video, entry.similar);
     if (!save.hidden) paintSave(save, state, t);
-    const bpm = tempoOf(state, entry.ref);
+    const bpm = tempoOf(entry);
     const usual = [entry.similar && t("queue.similar"), entry.channel, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
     const text = look === "downloading" ? t("queue.downloading", { percent })
       : look === "retry" ? t("queue.not_downloaded") : usual.filter(Boolean).join(" · ");

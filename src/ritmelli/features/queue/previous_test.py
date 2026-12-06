@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.audio.effects import ReadPosition, SeekDeck
+from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.ops.went_back import WentBack
 from ritmelli.features.queue.previous import Previous
@@ -11,7 +12,7 @@ from ritmelli.sources.effects import Resolve
 from ritmelli.testing import run
 
 ONE = Track("mock:one", "One")
-TWO = Track("mock:two", "Two")
+TWO = Track("mock:two", "Two", tempo=Tempo(127.46, None))
 LOADING = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
 RESOLVE = Resolve("mock:one", lane="deck.load")
 MOVED = (DeckChanged(moved=True),)
@@ -55,7 +56,8 @@ def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past()
 ):
     history = QueueState(history=(ONE,))
     two = PlaybackState(TWO, "loading", anchor=Anchor(0, 3.0), starting=True)
-    queue = QueueState(items=(Entry("q0", "mock:two", "Two"),), next_qid=1)
+    back = Entry("q0", "mock:two", "Two", tempo=TWO.tempo)
+    queue = QueueState(items=(back,), next_qid=1)
     assert run(State().put(history).put(two), Previous()) == Outcome(
         State().put(queue).put(LOADING),
         effects=(RESOLVE,),

@@ -12,7 +12,13 @@ from ritmelli.sources.effects import (
     DownloadFailed,
     DownloadProgressed,
 )
-from ritmelli.sources.run_find_test import HIT, SENT, plant_once
+from ritmelli.sources.run_find_test import (
+    HIT,
+    NOT_STARTED,
+    SENT,
+    plant_child_that_cannot_start,
+    plant_once,
+)
 
 
 def test_a_download_sends_progress_then_its_file_and_when_it_came(
@@ -48,3 +54,14 @@ def test_a_download_with_no_folder_fails_without_a_child(
     run.download_audio(effect, events.append)
     assert events == [DownloadFailed(effect, "no download folder")]
     assert onced == []
+
+
+def test_a_download_whose_child_cannot_start_fails_with_its_reason(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    plant_child_that_cannot_start(monkeypatch)
+    monkeypatch.setattr(run, "downloads", tmp_path)
+    effect = DownloadAudio("j1", "planted:abcdefghijk")
+    events: list[Event] = []
+    run.download_audio(effect, events.append)
+    assert events == [DownloadFailed(effect, NOT_STARTED)]
