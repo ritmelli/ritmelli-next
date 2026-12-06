@@ -147,7 +147,7 @@ export function mount(root, { send, mirror, t }) {
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
     const ref = deck?.track?.ref ?? "";
-    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref && videoOf(each.id));
+    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
     if (fetched) videos.set(ref, videoOf(fetched.id));
     const video = videoOf(ref) || (videos.get(ref) ?? "");
     const { look } = saveLook(mirror.state, video);
