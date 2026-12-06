@@ -8,6 +8,8 @@ const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" 
 sheet.href = new URL("piece.css", import.meta.url).href;
 document.head.append(sheet);
 for (const font of ['37.333px "Jersey 10"', ".9375rem Archivo"]) document.fonts.load(font);
+const grain = new Image();
+grain.src = new URL("../../grain.webp", import.meta.url).href;
 
 function phoneKey() {
   if (!browser.onLine) return "offline.phone.no_connection";

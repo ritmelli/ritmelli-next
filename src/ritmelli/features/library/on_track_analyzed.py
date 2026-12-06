@@ -16,6 +16,16 @@ def _measured(record: Record, event: TrackAnalyzed, /) -> Record:
     return replace(record, lufs=lufs, tempo=Tempo(event.start_bpm, event.end_bpm))
 
 
+def _left_the_shelf(
+    state: State, ended: Outcome[Result], event: TrackAnalyzed, /
+) -> Outcome[Result]:
+    video = f"youtube:{event.of.record}"
+    left = keep_tempo(ended.state, video, Tempo(event.start_bpm, event.end_bpm))
+    ordered = order_by_tempo(spread_tempo(left.state))
+    effects = (*ended.effects, *left.effects)
+    return Outcome(ordered, effects=effects, events=next_changed(state, ordered))
+
+
 @on(TrackAnalyzed)
 def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
     shelf = state[LibraryState].shelf
@@ -24,10 +34,7 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
         _measured(each, event) if each.id == event.of.record else each for each in shelf
     )
     if measured == shelf:
-        video = f"youtube:{event.of.record}"
-        left = keep_tempo(ended.state, video, Tempo(event.start_bpm, event.end_bpm))
-        effects = (*ended.effects, *left.effects)
-        return Outcome(spread_tempo(left.state), effects=effects)
+        return _left_the_shelf(state, ended, event)
     kept = ended.state.put(replace(ended.state[LibraryState], shelf=measured))
     effects = (SaveShelf(measured), *ended.effects)
     record = next(each for each in measured if each.id == event.of.record)

@@ -76,6 +76,13 @@ def test_an_answer_for_a_record_that_left_the_shelf_deletes_its_file() -> None:
     assert track_analyzed(start, TrackAnalyzed(link, -9.5, 98.0, 100.0)) == Outcome(
         start.put(done).put(AutoplayState(analyzed=(row,))), effects=gone
     )
+    idle = start.put(PlaybackState())
+    no_video = VideoTempo("youtube:r1", row.tempo)
+    ended = replace(left, analyzed=("r3", "r1"), analyzing=None)
+    assert track_analyzed(idle, TrackAnalyzed(ANALYZE, -9.5, 98.0, 100.0)) == Outcome(
+        idle.put(ended).put(AutoplayState(analyzed=(no_video,))),
+        effects=(DeleteAudio("r1", in_use=False), SaveTempos((no_video,))),
+    )
 
 
 def test_the_tempo_of_the_record_on_the_deck_orders_the_similar_entries() -> None:
