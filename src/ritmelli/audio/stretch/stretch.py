@@ -29,7 +29,7 @@ def _positions(speed: NDArray[np.float64]) -> NDArray[np.float64]:
 
 
 def _curve(speed: float, held: int, ramp: int, target: int) -> NDArray[np.float64]:
-    fall = 1 + np.cos(np.linspace(0.0, np.pi, ramp))
+    fall = 1 + np.cos(np.linspace(0.0, np.pi, ramp, endpoint=False))
     half_lift = (target - speed * held - ramp) / fall.sum()
     return np.concatenate([np.full(held, speed), 1 + half_lift * fall])
 
@@ -104,7 +104,7 @@ def stretch_head(
     ramp = max(int(RAMP_MIN_S * RATE), ramp + round((target - goal) / mean))
     from_block = start + target // BLOCK
     read = from_block + 1
-    if read >= len(blocks):
+    if read > len(blocks):
         return None
     x = np.concatenate(blocks[start:read])
     audio, at = stretch(x, speed, held, ramp, target)
