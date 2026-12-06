@@ -24,17 +24,19 @@ CLIP_ANSWERED = (VideoAlbumTrack(CLIP.ref, None),)
 @pytest.mark.parametrize(
     ("autoplay", "asked"),
     [
-        (AutoplayState(analyzed=CHOSEN_DONE), SONG.ref),
-        (AutoplayState(analyzed=CHOSEN_DONE, failed_lookups=CLIP_FAILED), CLIP.ref),
-        (AutoplayState(analyzed=CHOSEN_DONE, looked_up=CLIP_ANSWERED), CLIP.ref),
-        (AutoplayState(analyzed=DECK_DONE), CHOSEN.ref),
+        (AutoplayState(analyzed=CHOSEN_DONE), SONG),
+        (AutoplayState(analyzed=CHOSEN_DONE, failed_lookups=CLIP_FAILED), CLIP),
+        (AutoplayState(analyzed=CHOSEN_DONE, looked_up=CLIP_ANSWERED), CLIP),
+        (AutoplayState(analyzed=DECK_DONE), CHOSEN),
     ],
 )
 def test_the_chain_skips_a_similar_clip_whose_album_lookup_has_not_answered(
-    autoplay: AutoplayState, asked: str
+    autoplay: AutoplayState, asked: Entry
 ) -> None:
     settled = replace(autoplay, settled=True)
     start = State().put(DECK).put(QUEUE).put(settled)
-    after = start.put(replace(settled, analyzing=asked))
-    resolve = Resolve(asked, lane="autoplay.tempo")
+    after = start.put(
+        replace(settled, analyzing=asked.ref, analyzing_duration=asked.duration)
+    )
+    resolve = Resolve(asked.ref, lane="autoplay.tempo")
     assert ask_tempo(start) == Outcome(after, effects=(resolve,))
