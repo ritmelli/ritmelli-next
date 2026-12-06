@@ -80,3 +80,8 @@ class DeckHeard(Event, feature="library"):
 
 @dataclass(frozen=True)
 class CoversDue(Event, feature="library"): ...
+
+
+@dataclass(frozen=True)
+class AnalysisAsked(Event, feature="library"):
+    record: Record
