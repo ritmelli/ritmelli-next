@@ -9,7 +9,14 @@ from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.stretch.stretch_test import CLICK
-from ritmelli.audio.transition.beat_plan_test import CLICKS, SECO, decoded, music, tone
+from ritmelli.audio.transition.beat_plan_test import (
+    CLICKS,
+    SECO,
+    beats_off_the_grid,
+    decoded,
+    music,
+    tone,
+)
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, played
@@ -87,12 +94,13 @@ def test_the_next_track_puts_its_beats_on_those_of_a_fade_out() -> None:
         (100, 0.6, 26.86, 12.83, 32.83), abs=0.05
     )
     assert astuple(p.grid_in) == pytest.approx((102.5, 0.5854, 0.06, 0, 20), abs=0.05)
+    assert beats_off_the_grid(p) == pytest.approx(0.0, abs=1e-6)
 
 
 def test_a_quiet_intro_comes_in_12_beats_before_the_swap_at_half_its_level() -> None:
     [(_, a), (planned, b)] = both(OUT, INTRO)
     p = planned.plan
-    assert 30.5 - 7.5 - 0.01 <= p.at <= 30.5 - 7.2 and p.start == round(p.start, 2)
+    assert 30.5 - 7.5 - 0.01 <= p.at <= 30.5 - 7.2 and p.start == pytest.approx(0.66)
     assert clicks(planned.at_block, b, [30.5]) == pytest.approx([30.5], abs=0.005)
     swap, full = round(p.hold_out * RATE), round(p.full_at * RATE)
     intro = 0.1 * 10 ** (-30 / 20) * kept_low(300 * p.speed)
