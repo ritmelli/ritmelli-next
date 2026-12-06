@@ -114,10 +114,9 @@ def _once(
 
     try:
         name, target = children.split(ref)
-    except SourceFailed as error:
-        ended(error)
-    else:
         children.once(name, request(target), timeout, progress, ended)
+    except Exception as error:
+        emit(failed(str(error)))
 
 
 @runs(FindSimilar, rail="sources")
