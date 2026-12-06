@@ -65,9 +65,9 @@ export function mount(root, { send, mirror, t }) {
   /** @param {boolean} now */
   function lift(now) {
     clearTimeout(lifting);
-    const up = () => root.querySelector(".down")?.classList.remove("down");
-    if (now) up();
-    else lifting = setTimeout(up, PRESS_MS - (performance.now() - downAt));
+    const down = root.querySelector(".down");
+    if (now || !down) down?.classList.remove("down");
+    else lifting = setTimeout(() => down.classList.remove("down"), PRESS_MS - (performance.now() - downAt));
   }
 
   function drawTime() {
