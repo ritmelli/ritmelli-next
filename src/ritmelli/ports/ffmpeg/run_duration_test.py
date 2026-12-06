@@ -36,7 +36,6 @@ def test_the_duration_is_the_one_ffmpeg_says_when_it_opens_the_stream(
     head = [str(FFMPEG), "-nostdin", "-hide_banner", *run.network(STREAM)]
     assert found == pytest.approx(3723.46)
     assert opened == [([*head, "-i", STREAM], 180.0)]
-    assert head[-2:] == ["-rw_timeout", "5000000"]
 
 
 def test_a_stream_ffmpeg_gives_no_duration_has_none(

@@ -95,8 +95,8 @@ def analyzed_ends(
 
 
 def stream_duration(ffmpeg: Path, stream: str) -> float:
-    if (found := duration_of(ffmpeg, stream, ANALYZE_S)) is None:
-        raise ValueError("ffmpeg found no duration in the stream")
+    if not (found := duration_of(ffmpeg, stream, ANALYZE_S)):
+        raise ValueError("ffmpeg did not open the stream or found no duration in it")
     return found
 
 
