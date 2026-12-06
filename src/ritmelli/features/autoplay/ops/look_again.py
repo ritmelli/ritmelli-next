@@ -4,7 +4,6 @@ from ritmelli.kernel import Outcome, Result, State
 
 
 def look_again(state: State, /) -> Outcome[Result]:
-    autoplay = state[AutoplayState]
-    if not autoplay.settled or autoplay.analyzing is not None:
+    if state[AutoplayState].analyzing is not None:
         return Outcome(state)
     return ask_tempo(state)
