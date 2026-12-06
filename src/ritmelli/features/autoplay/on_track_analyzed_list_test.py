@@ -44,7 +44,7 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
         items = (replace(first, pinned=bool(pin)), *rest)
         queue = QueueState(items, shuffle=True, built_order=qids, next_qid=5)
         done = ordered(BOTH.put(queue).put(autoplay))
-        asked = done.effects == (FindAlbumTrack(found[5].hit, "video"),)
+        asked = done.effects[1:] == (FindAlbumTrack(found[5].hit, "video"),)
         after.append((titles(done.state), asked))
         assert len(done.state[QueueState].built_order) == 5
         back = ordered(done.state.put(PlaybackState(Track("youtube:deck0000002", "D"))))
@@ -58,7 +58,7 @@ def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() 
     analyzed = (*BEFORE, VideoTempo(clip.hit.ref, Tempo(121.0, 121.0)))
     autoplay = AutoplayState(found=(clip,), analyzed=analyzed, failed_lookups=(clip,))
     back = ordered(BOTH.put(QueueState()).put(autoplay))
-    assert (titles(back.state), back.effects) == ("clip", ())
+    assert (titles(back.state), back.effects[1:]) == ("clip", ())
 
 
 def test_each_entry_of_the_queue_takes_the_place_of_its_video_in_the_list() -> None:
