@@ -1506,7 +1506,7 @@ export function dress(root, shown) {
       image.src = url;
     };
     /** @type {[string, boolean][]} */
-    const tries = src === spare ? [[src, true]] : [[src, true], [src, false]];
+    const tries = [[src, true], [src, false]];
     if (spare && src !== spare) tries.push([spare, true]);
     if (src) take(tries);
   }
@@ -1605,7 +1605,8 @@ export function dress(root, shown) {
 
   /**
    * The angle the arm of the stage shows at `now`: on its way to the last angle it took, in 1 s, as the arm of v0.7.0
-   * slid. A step of the time of less than a cell at the needle draws at once, where the slide would not show.
+   * slid. A step of less than a cell at the needle, as the time of a playing track, moves only the end of the slide, as
+   * v0.7.0 started its slide again only on a step of 0.1 degree; once the slide is over, it draws at once.
    * @param {Turntable} g
    * @param {number} now
    */
@@ -1614,7 +1615,8 @@ export function dress(root, shown) {
     const at = (t) => t >= 1 ? swing.to : swing.from + (swing.to - swing.from) * eased(SWING, t);
     const to = aim(g), was = at((now - swing.since) / SWING_MS);
     if (settle || reducedMotion.matches) swing = { from: to, to, since: -Infinity };
-    else if (to !== swing.to) swing = { from: Math.abs(to - was) * g.L < 1 ? to : was, to, since: now };
+    else if (Math.abs(to - swing.to) * g.L >= 1) swing = { from: was, to, since: now };
+    else swing = { ...swing, to };
     return at((now - swing.since) / SWING_MS);
   }
 
