@@ -77,7 +77,7 @@ class Deck:
         self._again = generation
 
     def clear_end(self) -> bool:
-        if self._end is not self._rewind:
+        if self._end is None or self._end is not self._rewind:
             return False
         self._end = None
         return True
@@ -105,10 +105,16 @@ class Deck:
         self._rewind = self._end
 
     def offer(
-        self, blocks: Sequence[NDArray[np.float32]], seconds: Sequence[float]
+        self,
+        on_deck: int,
+        blocks: Sequence[NDArray[np.float32]],
+        seconds: Sequence[float],
     ) -> Offer:
-        first = self._head - len(blocks)
-        offer = self._offer = Offer(first, np.stack(blocks), np.array(seconds))
+        padded = np.zeros((len(blocks), BLOCK, CHANNELS), np.float32)
+        for each, bent in zip(padded, blocks, strict=True):
+            each[: len(bent)] = bent
+        first = self._head - on_deck
+        offer = self._offer = Offer(first, padded, np.array(seconds))
         return offer
 
     def answer(self, offer: Offer) -> bool | None:
@@ -147,6 +153,8 @@ class Deck:
         start = offer.first % len(self._tags)
         _wrapped(self._blocks, start, offer.blocks)
         _wrapped(self._at, start, offer.seconds)
+        self._head = offer.first + len(offer.blocks)
+        self._end = None
         return True
 
     @property

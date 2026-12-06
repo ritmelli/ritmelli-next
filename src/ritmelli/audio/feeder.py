@@ -263,6 +263,8 @@ class Feeder:
             reading.bent = (start, [*earlier, *seconds])
             if reading.kept is not None:
                 reading.kept[1][first - reading.kept[0] :] = blocks
+            if not waiting:
+                self._deck.end(generation, reading.sent)
             return True
 
     def _reaches(
@@ -274,13 +276,14 @@ class Feeder:
     ) -> bool:
         if on_deck <= 0:
             return True
-        if len(blocks) <= on_deck or not reading.waiting:
-            return False
-        offer = self._deck.offer(blocks[:on_deck], seconds[:on_deck])
+        offer = self._deck.offer(on_deck, blocks[:on_deck], seconds[:on_deck])
         self._until(reading.feed, lambda: self._deck.answer(offer) is not None)
-        accepted = self._deck.answer(offer)
+        accepted = self._deck.answer(offer) is True
         self._deck.withdraw()
-        return accepted is True
+        if accepted:
+            before = math.ceil(reading.sent / BLOCK) - on_deck
+            reading.sent = before * BLOCK + sum(map(len, blocks[:on_deck]))
+        return accepted
 
     def close_current(self) -> None:
         decoder = self._decoder
@@ -410,6 +413,9 @@ class Feeder:
 
     def _rewound(self, reading: Reading) -> bool:
         self._serve(reading)
+        with self._bending:
+            if reading.waiting and self._fill(reading, self._ahead):
+                self._deck.end(reading.feed.generation, reading.sent)
         return self._deck.clear_end()
 
     def _serve(self, reading: Reading) -> None:

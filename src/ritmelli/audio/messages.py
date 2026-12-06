@@ -8,7 +8,7 @@
 4. Feeder to sound: decoded audio, copied into blocks the deck allocated once and kept
    by their number. The feeder never hands over an array of its own to play. A bend
    of blocks already on the deck goes in one offer, and the sound thread copies it
-   into those blocks before it takes the first.
+   over those blocks, and drops the blocks after it, before it takes the first.
 5. Sound to headphones: a short queue that the thread of the device takes from.
 6. Fallback microphone to sound: the voice, pushed by the thread of the device when the
    microphone has no filter.

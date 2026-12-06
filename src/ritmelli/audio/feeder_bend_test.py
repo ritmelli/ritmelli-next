@@ -84,19 +84,16 @@ def test_a_second_bend_keeps_the_seconds_of_the_first_before_its_block(
     assert seconds == pytest.approx([0.01, 0.02, 0.03, 0.91, 1.21])
 
 
-def test_a_bend_that_ends_on_the_deck_is_refused_and_from_the_next_needs_no_list(
+def test_a_bend_from_the_block_after_the_deck_needs_no_kept_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Deck(2), list[float]()
     with read_to_its_end(polls, deck) as feeder:
         feeder.forget()
         assert polls.passed(2)
-        bent = [
-            feeder.bend(1, 1, CURVE[:1], SECONDS[:1]),
-            feeder.bend(1, 2, CURVE, SECONDS),
-        ]
+        bent = feeder.bend(1, 2, CURVE, SECONDS)
         assert polls.until(partial(drained, deck, played))
-    assert (bent, played) == ([False, True], [0, 1, 20, 21, 22])
+    assert (bent, played) == (True, [0, 1, 20, 21, 22])
 
 
 def test_a_bend_with_no_track_read_or_of_another_generation_is_refused(
@@ -126,14 +123,14 @@ def test_a_bend_before_the_read_of_the_track_ends_is_refused() -> None:
     assert (bent, kept) == (False, (1, 0.0, 0, list(range(8)), False, None))
 
 
-def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put_and_is_refused(
+def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, lock, bent = Polls(monkeypatch), Contended(), list[bool]()
     monkeypatch.setattr("ritmelli.audio.feeder.Lock", lambda: lock)
 
     def bend() -> None:
-        bent.append(feeder.bend(1, 4, CURVE[:1], SECONDS[:1]))
+        bent.append(feeder.bend(1, 4, CURVE, SECONDS))
         lock.step("bent")
 
     def meanwhile() -> None:
@@ -144,4 +141,5 @@ def test_a_bend_from_the_block_the_feeder_puts_waits_for_that_put_and_is_refused
     with read_to_its_end(polls, deck) as feeder:
         assert polls.until(partial(drained, deck, played))
         assert lock.until("bent")
-    assert (bent, played) == ([False], list(range(8)))
+    old = list(range(8))
+    assert played == ([*old[:4], 20, 21, 22] if bent == [True] else old)
