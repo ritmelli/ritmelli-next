@@ -1,3 +1,4 @@
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -19,6 +20,7 @@ class Deck:
         self._blocks = np.zeros((capacity + 1, BLOCK, CHANNELS), np.float32)
         self._tags = np.zeros(len(self._blocks), np.int64)
         self._from_zero = np.zeros(len(self._blocks), np.bool_)
+        self._at = np.full(len(self._blocks), math.nan)
         self._head = 0
         self._tail = 0
         self._played = 0
@@ -33,7 +35,9 @@ class Deck:
     def space(self) -> int:
         return self._capacity - (self._head - self._tail)
 
-    def put(self, generation: int, block: NDArray[np.float32]) -> bool:
+    def put(
+        self, generation: int, block: NDArray[np.float32], at: float = math.nan
+    ) -> bool:
         if generation != self.generation or self.space() == 0:
             return False
         slot = self._head % len(self._tags)
@@ -42,6 +46,7 @@ class Deck:
         self._blocks[slot, frames:] = 0.0
         self._tags[slot] = generation
         self._from_zero[slot] = self._again == generation
+        self._at[slot] = at
         self._again = None
         self._head += 1
         return True
@@ -96,6 +101,9 @@ class Deck:
         if self._from_zero[slot]:
             self._start = 0.0
             self._played = 0
+        at = float(self._at[slot])
+        if not math.isnan(at):
+            self._start = at - self._played / RATE
         self._tail += 1
         self._played += BLOCK
         return self._blocks[slot]
