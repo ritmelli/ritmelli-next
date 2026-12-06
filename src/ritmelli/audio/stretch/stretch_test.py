@@ -90,20 +90,22 @@ def unchanged(
     return y
 
 
-def test_the_head_eases_back_to_1_on_a_block_start_or_is_not_stretched(
+def test_the_head_keeps_the_whole_ramp_and_plays_on_at_1_to_a_block_start(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(module, "pitch_back", unchanged)
-    speed, held, start, end, pad = 0.9915, RATE + 100, 3, 949, 258
-    blocks = [np.zeros((BLOCK, 2), np.float32)] * (end + 1)
+    speed, held, start, end, pad = 0.9995, RATE - 200, 3, 903, 300
+    track = cosines(
+        np.arange(-start * BLOCK, (end + 1 - start) * BLOCK, dtype=np.float64)
+    )
+    blocks = [track[i : i + BLOCK] for i in range(0, len(track), BLOCK)]
     assert stretch_head(blocks[:end], start, speed, held, pad) is None
+    fitted = stretch_head(blocks, start, speed, RATE, pad)
+    assert fitted is not None and fitted.ramp == 8 * RATE + 120
     head = stretch_head(blocks, start, speed, held, pad)
-    assert head is not None
-    assert head.audio.shape == (held + head.ramp, 2)
-    assert (pad + held + head.ramp) % BLOCK == 0
-    assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK)
-    went = np.diff(head.positions)
-    quarter = np.arange(4) * (head.ramp - 1) // 4
-    eased = 1 + (speed - 1) * (1 + np.cos(np.pi * quarter / (head.ramp - 1))) / 2
-    assert np.abs(went[held + quarter] - eased).max() < 1e-5
-    assert abs(went[-1] - 1) < 1e-9
+    assert head is not None and (head.ramp, head.from_block) == (8 * RATE, end)
+    assert len(head.audio) == len(head.positions) == held + head.ramp + 380
+    assert (pad + len(head.audio)) % BLOCK == 0
+    assert head.positions[-1] + 1 == pytest.approx((end - start) * BLOCK, abs=1e-3)
+    assert np.abs(np.diff(head.positions[held + head.ramp - 1 :]) - 1).max() < 1e-6
+    assert np.abs(head.audio - cosines(head.positions)).max() < 2e-5
