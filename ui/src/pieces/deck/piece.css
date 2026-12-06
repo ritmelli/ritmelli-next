@@ -3,13 +3,18 @@
 #deck .status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--aluminium-dark); }
 #deck[data-status="playing"] .status::before, #deck[data-status="loading"] .status::before { background: var(--amber); }
 #deck[data-status="error"] .status::before { background: var(--signal); }
-#deck .head { display: flex; align-items: center; }
 #deck .save {
-  display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0; border: 0;
-  border-radius: 50%; background: none;
+  display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin: -12px 0 -12px auto; padding: 0;
+  border: 0; border-radius: 50%; background: none;
 }
 #deck .save svg { width: 22px; height: 22px; }
-/* The tempo under the title, on the deck and on the next deck. */
+/* The channel and the tempo under the title, on the deck and on the next deck. The channel has the color and the
+   shadow of v0.7.0, and the save of the deck on air at its end, as there. */
+:is(#deck, #next_deck) .channel {
+  display: flex; align-items: center; gap: 10px; min-width: 0; color: #CDB99B; font-size: .9375rem;
+  text-shadow: 0 2px 0 #000;
+}
+:is(#deck, #next_deck) .channel > span { overflow-wrap: anywhere; }
 :is(#deck, #next_deck) .tempo {
   display: flex; place-self: start; gap: 6px; padding: 0 8px; border-radius: 3px; background: var(--vinyl);
   color: var(--ivory-2); font-size: .875rem; font-variant-numeric: tabular-nums;
@@ -31,25 +36,32 @@
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
-   5 by 4, as wide as the column, or as the height that --rest of the desk leaves, and none when that is under 200 px.
+   5 by 4, as wide as the column, or as the height that --rest of the desk leaves less --lid-side, or as the cap of
+   the two-deck desk (ui/src/layouts/desk.css), and none when that is under 181 px, one cell above the 72 cells of the
+   smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
    While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its end.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
-  --lid: min(100%, (100dvh - var(--rest, 0px) - var(--error-room, 0px)) * 1.25);
+  --lid: min(100%, (100dvh - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
   position: relative; gap: 4px; padding: 26px 30px 28px 26px; background: none;
 }
 #deck:has(> canvas[data-drawn])::before {
   content: ""; justify-self: center; aspect-ratio: 5 / 4; margin-bottom: 8px;
-  width: min(var(--lid), max(0px, (var(--lid) - 199px) * 1000));
+  width: min(var(--lid), max(0px, (var(--lid) - 181px) * 1000));
 }
 #deck:has(> canvas[data-drawn]) > :not(canvas) { position: relative; z-index: 1; }
-#deck:has(> canvas[data-drawn]) :is(.status, .title, .tempo, .tempo *, .elapsed, .length, .buttons button) { color: transparent; background: none; }
+#deck:has(> canvas[data-drawn]) :is(.status, .title, .channel, .tempo, .tempo *, .elapsed, .length, .buttons button, .save) { color: transparent; background: none; text-shadow: none; }
 #deck:has(> canvas[data-drawn]) .status::before { visibility: hidden; }
-#deck:has(> canvas[data-drawn]) .title { padding: 4px 0; }
+/* The glass of the title, on both decks: its three lines, the title, the channel and the tempo, take 88 px with their
+   gaps, the 44 cells of the glass of v0.7.0. */
+:is(#deck, #next_deck):has(> canvas[data-drawn]) .title { line-height: 40px; }
+:is(#deck, #next_deck):has(> canvas[data-drawn]) :is(.channel, .tempo) { line-height: 20px; }
+:is(#deck, #next_deck):has(> canvas[data-drawn]) .channel > span { overflow: hidden; white-space: nowrap; }
 #deck:has(> canvas[data-drawn]) .bar { height: 26px; appearance: none; background: none; }
 #deck:has(> canvas[data-drawn]) .bar::-webkit-slider-thumb { appearance: none; width: 16px; height: 26px; }
 #deck:has(> canvas[data-drawn]) .error { color: var(--ink); }
-#deck:has(> canvas[data-drawn]) .save:not(.retry) { color: var(--ink-2); }
-#deck:has(> canvas[data-drawn]) .save .ring { background: conic-gradient(var(--amber) var(--p), color-mix(in srgb, var(--ink) 25%, transparent) 0); }
+/* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
+#deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
+#deck:has(> canvas[data-drawn]) .save .ring { visibility: hidden; }
 @media (max-height: 556px) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }

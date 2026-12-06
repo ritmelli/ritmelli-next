@@ -4,8 +4,10 @@
  * The case of wood around the cream plate, with two screws and the round knob of the corner. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
  * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
- * the screen of the title, the title and its tempo on the glass, the times, the bar and the keys. The texts are in a
- * 5x7 bitmap face, bold but for the tempo, and a letter the face lacks is read from VT323 on its grid.
+ * the screen of the title, the title, its channel and its tempo on the glass, the times, the bar and the keys. The texts
+ * are in a 5x7 bitmap face, bold but for the channel and the tempo, and a letter the face lacks is read from VT323 on
+ * its grid. On the glass, an empty deck shows the short form of its title and of its hint, and the save of the deck on
+ * air sits at the end of the channel line, as v0.7.0 did.
  * The label of the record is plain wine, or the cover of the track once its picture loads. The cover sits on a canvas
  * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
  * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
@@ -19,6 +21,7 @@
  */
 
 import { needle } from "../../pieces/deck/tonearm.js";
+import { t } from "../../texts.js";
 import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WOOD, dot, paint, rgb } from "../engine.js";
 
 /** @import { Shown } from "../../pieces/deck/tonearm.js" */
@@ -31,8 +34,8 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
  *   Px: number, Py: number, L: number, Rb: number, Dy: number}} Turntable
  */
 /**
- * @typedef {{status: HTMLElement, title: HTMLElement, tempo: HTMLElement, times: HTMLElement[], bar: HTMLInputElement,
- *   keys: HTMLButtonElement[]}} Parts
+ * @typedef {{status: HTMLElement, title: HTMLElement, channel: HTMLElement, tempo: HTMLElement, times: HTMLElement[],
+ *   bar: HTMLInputElement, keys: HTMLButtonElement[]}} Parts
  */
 /** @typedef {{src: string, image: HTMLImageElement | null, readable: boolean}} Cover */
 /**
@@ -43,8 +46,26 @@ import { CELL, CREAM, INK, OUTLINE, OUTLINE_SOFT, PLATE, SHADOW, SHADOW_SOFT, WO
 const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
 const GLASS = rgb(22, 17, 14);
 const TEMPO_TONES = [rgb(176, 154, 124), rgb(243, 167, 60), rgb(127, 227, 245)];
-const TEMPO_DOWN = 11;
+const TEMPO_DOWN = 21;
 const TEMPO_GAP = 3;
+const CHANNEL_TONE = rgb(176, 160, 138);
+const CHANNEL_DOWN = 10;
+const GLASS_LINES = 28;
+const ELLIPSIS = "...";
+const SAVE_SIZE = 9;
+const SAVE_GAP = 3;
+const SAVE_RING = [
+  "...###...", ".##...##.", ".#.....#.", "#.......#", "#.......#", "#.......#", ".#.....#.", ".##...##.", "...###...",
+];
+const SAVE_PLUS = [[4, 2], [4, 3], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [4, 5], [4, 6]];
+const SAVE_ROUND = SAVE_RING.flatMap((row, y) => [...row].flatMap((bit, x) => (bit === "#" ? [[x, y]] : [])))
+  .sort((a, b) => fromNoon(a) - fromNoon(b));
+const SHORT = new Map([
+  [t("deck.no_record"), t("deck.screen.no_record")],
+  [t("deck.hint"), t("deck.screen.hint")],
+  [t("deck.hint_empty"), t("deck.screen.hint_empty")],
+  [t("next_deck.hint"), t("next_deck.screen.hint")],
+]);
 const LABEL = rgb(94, 28, 37);
 const CASE = 9;
 const CASE_CORNER = 4;
@@ -926,17 +947,68 @@ function tempoLine(brush, texts, baseline, clip) {
 }
 
 /**
- * The screen of the title: the frame of 4 cells, the dark glass, and in it the title and, 11 cells under it, its
- * tempo, the two lines in the middle of the glass. A title wider than the glass scrolls, still 2 s at the start of
- * each turn and then 12 cells a second, its ends fading into the glass; with reduced motion it stays still.
+ * The channel on the line under the title, as on the glass of v0.7.0: in the regular face, in a faded cream, with the
+ * shadow of the letters, from the left of the glass. One wider than its room is cut with "...", at a space when the
+ * cut falls inside a word and a space lies in its second half.
+ * @param {Brush} brush
+ * @param {string} text
+ * @param {number} baseline
+ * @param {Box} clip the glass, less 3 cells on each side
+ * @param {number} room the cells the channel can take from the left of the clip
+ */
+function channelLine(brush, text, baseline, clip, room) {
+  let cut = text;
+  if (widthOf(cut, false, false) > room) {
+    while (widthOf(cut + ELLIPSIS, false, false) > room) cut = cut.slice(0, -1);
+    const space = cut.lastIndexOf(" ");
+    if (!/\s/.test(text[cut.length]) && space > cut.length / 2) cut = cut.slice(0, space);
+    cut = cut.trimEnd().replace(/[,.;:-]+$/, "") + ELLIPSIS;
+  }
+  write(brush, cut, false, clip.x0, baseline, CHANNEL_TONE, { shadow: OUTLINE, clip, bold: false });
+}
+
+/**
+ * The angle of a cell of the ring of the save from noon, clockwise.
+ * @param {number[]} cell
+ */
+function fromNoon([x, y]) {
+  return (Math.atan2(x + 0.5 - SAVE_SIZE / 2, SAVE_SIZE / 2 - y - 0.5) + 2 * Math.PI) % (2 * Math.PI);
+}
+
+/**
+ * The save of the deck on air at the end of the channel line, as v0.7.0 drew it on the glass: the ⊕ of the button in 9
+ * cells, with the shadow of the letters. While the record downloads, the ring lights in amber clockwise and the plus
+ * dims; once its download failed, the plus is red. The button stays over it, see through, with the click.
+ * @param {Brush} brush
+ * @param {HTMLElement} save
+ * @param {number} x0
+ * @param {number} y0
+ */
+function saveOnGlass(brush, save, x0, y0) {
+  const downloading = save.classList.contains("downloading");
+  const lit = Math.round((SAVE_ROUND.length * parseFloat(save.style.getPropertyValue("--p"))) / 100);
+  const plus = downloading ? rgb(110, 98, 84) : save.classList.contains("retry") ? rgb(242, 115, 94) : rgb(251, 239, 217);
+  const ring = SAVE_ROUND.map(([x, y], i) => [x, y, i < lit ? AMBER[1] : CHANNEL_TONE]);
+  const cells = [...ring, ...SAVE_PLUS.map(([x, y]) => [x, y, plus])];
+  for (const [x, y] of cells) dot(brush, x0 + x, y0 + y + 1, OUTLINE);
+  for (const [x, y, tone] of cells) dot(brush, x0 + x, y0 + y, tone);
+}
+
+/**
+ * The screen of the title: the frame of 4 cells, the dark glass, and in it three lines, as on v0.7.0: the title, 10
+ * cells under it its channel, with the save of the deck on air at its end, and 21 cells under it its tempo, the block
+ * of 28 cells in the middle of the glass. A title wider than the glass scrolls, still 2 s at the start of each turn and
+ * then 12 cells a second, its ends fading into the glass; with reduced motion it stays still.
  * @param {Brush} brush
  * @param {Box} screen
  * @param {string} title
  * @param {number} shift
+ * @param {string} channel
  * @param {string[]} tempo the word, the number and the speed
+ * @param {HTMLElement | null} save the save button, while it shows
  * @returns {boolean} whether the title scrolls
  */
-function titleScreen(brush, screen, title, shift, tempo) {
+function titleScreen(brush, screen, title, shift, channel, tempo, save) {
   const { x0, y0, x1, y1 } = screen;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, rgb(112, 58, 32), rgb(168, 100, 62), rgb(62, 30, 15), 2);
@@ -948,8 +1020,10 @@ function titleScreen(brush, screen, title, shift, tempo) {
   fill(brush, ix0, iy0, ix1, iy1, GLASS);
   fill(brush, ix0, iy0, ix1, iy0 + 1, rgb(10, 8, 6));
   fill(brush, ix0, iy0, ix0 + 1, iy1, rgb(14, 11, 9));
-  const baseline = iy0 + Math.max(2, Math.floor((iy1 - iy0 - 7 - TEMPO_DOWN) / 2)) + 7;
+  const baseline = iy0 + Math.floor((iy1 - iy0 - GLASS_LINES) / 2) + 7;
   const clip = { x0: ix0 + 3, y0: iy0, x1: ix1 - 3, y1: iy1 }, bright = rgb(251, 239, 217);
+  channelLine(brush, channel, baseline + CHANNEL_DOWN, clip, clip.x1 - clip.x0 - (save ? SAVE_SIZE + SAVE_GAP : 0));
+  if (save) saveOnGlass(brush, save, clip.x1 - SAVE_SIZE, baseline + 2);
   tempoLine(brush, tempo, baseline + TEMPO_DOWN, clip);
   const scrolls = widthOf(title, false) > clip.x1 - clip.x0 && !reducedMotion.matches;
   if (!scrolls) {
@@ -1238,8 +1312,8 @@ export function dress(root, shown) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   /** @type {Parts} */
   const parts = {
-    status: part("status"), title: part("title"), tempo: part("tempo"), times: [part("elapsed"), part("length")],
-    bar: /** @type {HTMLInputElement} */ (part("bar")),
+    status: part("status"), title: part("title"), channel: part("channel > span"), tempo: part("tempo"),
+    times: [part("elapsed"), part("length")], bar: /** @type {HTMLInputElement} */ (part("bar")),
     keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
   };
   let shiftX = 0;
@@ -1371,13 +1445,16 @@ export function dress(root, shown) {
     const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box)].join();
     if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box)];
     brush.cells.set(base);
-    const title = parts.title.querySelector(".marquee > span")?.textContent ?? "";
+    const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
+    const title = SHORT.get(written) ?? written;
     if (title !== named) [named, since] = [title, performance.now()];
     const turn = widthOf(title + SEPARATOR, false);
-    const t = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
-    const shift = t < SCROLL_PAUSE_S ? 0 : Math.floor((t - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
+    const inTurn = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
+    const shift = inTurn < SCROLL_PAUSE_S ? 0 : Math.floor((inTurn - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
+    const channel = parts.channel.textContent?.trim() ?? "";
     const tempo = [...parts.tempo.children].map((each) => each.textContent ?? "");
-    const scrolls = titleScreen(brush, screen, title, shift, tempo);
+    const save = /** @type {HTMLElement | null} */ (root.querySelector(".save:not([hidden])"));
+    const scrolls = titleScreen(brush, screen, title, shift, SHORT.get(channel) ?? channel, tempo, save);
     stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);

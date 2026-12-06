@@ -29,9 +29,9 @@ QUEUED = Entry("q4", CLIP.hit.ref, "Clip", 275.0, similar=True)
 
 
 def test_ten_minutes_after_a_failure_the_video_waits_31_s_to_be_asked_again() -> None:
-    start = START.put(AutoplayState(analyzed=HELD))
+    start = START.put(AutoplayState(analyzed=HELD, settled=True))
     look = Wait(31.0, lane="autoplay.tempo")
-    freed = START.put(AutoplayState(analyzed=KEPT))
+    freed = START.put(AutoplayState(analyzed=KEPT, settled=True))
     assert waited(start, TEN_MINUTES) == Outcome(freed, effects=(look,))
 
 

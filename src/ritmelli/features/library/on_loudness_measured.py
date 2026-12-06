@@ -1,8 +1,9 @@
 from dataclasses import replace
 
 from ritmelli.audio.effects import LoudnessMeasured
+from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.played import played
-from ritmelli.features.library.state import LibraryState, VideoLoudness
+from ritmelli.features.library.state import LibraryState
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.storage.effects import SaveLoudness, SaveShelf
@@ -15,8 +16,9 @@ def loudness_measured(state: State, event: LoudnessMeasured, /) -> Outcome[Resul
         return Outcome(state)
     record = played(state, track.ref)
     if record is None:
-        others = (each for each in library.loudness if each.ref != track.ref)
-        loudness = (*others, VideoLoudness(track.ref, round(event.lufs, 1)))
+        source, _, key = track.ref.partition(":")
+        video = f"youtube:{key}" if source == "shelf" else track.ref
+        loudness = loudness_for(library, video, event.lufs)
         kept = state.put(replace(library, loudness=loudness))
         return Outcome(kept, effects=(SaveLoudness(loudness),))
     shelf = tuple(
