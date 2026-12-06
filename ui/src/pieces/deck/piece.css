@@ -59,23 +59,14 @@
   mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent);
 }
 #deck .time { display: flex; align-items: center; gap: .75rem; font-variant-numeric: tabular-nums; }
-/* On both screens, the bar shows the hand, and the arrow when disabled, with its focus ring 2 px off, as v0.7.0 did. */
+/* On both screens, the bar shows the hand, and the arrow when disabled, with its focus ring 2 px off: the rules v0.7.0
+   set on every range. */
 #deck .bar { flex: 1; min-width: 0; margin: 0; accent-color: var(--amber); cursor: pointer; }
 #deck .bar:disabled { cursor: default; }
 #deck .bar:focus-visible { outline-offset: 2px; }
 /* On the phone, the bar is 44 px tall on every engine, the touch target of v0.7.0, and fades with no time to seek. */
 #deck:not(.desk *) .bar { height: 44px; }
 #deck:not(.desk *) .bar:disabled { opacity: .5; }
-/* On the phone, in a browser that reads the -moz- parts, such as Firefox, the bar of the time is the one v0.7.0 drew
-   there: the dark rail, the amber up to the thumb, and the thumb of aluminium, as wide as the 16 px the touch guard of
-   piece.js takes with no --thumb-width, hidden with no time to seek. */
-@supports selector(::-moz-range-thumb) {
-  #deck:not(.desk *) .bar { appearance: none; background: none; }
-  #deck:not(.desk *) .bar::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(0,0,0,.45); }
-  #deck:not(.desk *) .bar::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--amber); }
-  #deck:not(.desk *) .bar::-moz-range-thumb { width: 16px; height: 26px; border-radius: 4px; background: var(--aluminium-light); border: 1px solid #6f665a; }
-  #deck:not(.desk *) .bar:disabled::-moz-range-thumb { opacity: 0; }
-}
 /* On the phone, the bar of the time is the slide switch of v0.7.0: the sunken rail of its mold, the unlit and the amber
    in bands of one cell, the amber up to the middle of the cream pin, at the share of the time that piece.js writes in
    --f, and the pin as the thumb, as wide as --thumb-width, which the touch guard of piece.js reads. With no time to
@@ -94,6 +85,24 @@
     background: var(--rail-pin) 0 0 / 100% 100% no-repeat;
   }
   #deck:not(.desk *) .bar:disabled::-webkit-slider-thumb { opacity: 0; }
+}
+/* In a browser that reads the -moz- parts, such as Firefox, the bar of the phone is the same slide switch. Firefox lays
+   the rail and the pin each on the middle of the bar and takes no margin on the pin, so the pin moves down the 7/3 px
+   under that middle where the margin of the -webkit- pin sets it. */
+@supports selector(::-moz-range-thumb) {
+  #deck:not(.desk *) .bar { --thumb-width: 24px; appearance: none; background: none; }
+  #deck:not(.desk *) .bar::-moz-range-track {
+    box-sizing: content-box; height: 8px; border: calc(8px / 3) solid transparent; border-bottom-width: 4px;
+    border-image: var(--mold-rail);
+    background: var(--rail-lit) 0 0 / calc(var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--f, 0)) 100% no-repeat,
+      var(--rail-unlit);
+    background-clip: padding-box;
+  }
+  #deck:not(.desk *) .bar::-moz-range-thumb {
+    width: var(--thumb-width); height: calc(92px / 3); translate: 0 calc(7px / 3); border: 0; border-radius: 0;
+    background: var(--rail-pin) 0 0 / 100% 100% no-repeat;
+  }
+  #deck:not(.desk *) .bar:disabled::-moz-range-thumb { opacity: 0; }
 }
 #deck .buttons { display: flex; justify-content: center; align-items: center; gap: .75rem; }
 #deck .buttons button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: var(--rosewood-2); }
