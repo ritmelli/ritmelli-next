@@ -10,6 +10,8 @@ from ritmelli.kernel import Event
 from ritmelli.sources import children, run
 from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
+    ChannelFound,
+    FindChannel,
     Hit,
     Resolve,
     Resolved,
@@ -64,10 +66,29 @@ def test_a_ref_of_a_source_asks_its_child_for_the_stream_for_15_s(
 ) -> None:
     plant_source(monkeypatch)
     found = {"stream": STREAM, "id": "1234567890", "duration": 213.0}
-    asked = plant_ask(monkeypatch, found)
+    named = {"title": "Paper Moons", "channel": "Lumen Vale", "thumb": THUMB}
+    asked = plant_ask(monkeypatch, found | named)
     effect, events = resolved("planted:abcdefghijk")
-    assert events == [Resolved(effect, STREAM, "1234567890", 213.0)]
+    given = ("Paper Moons", "Lumen Vale", THUMB)
+    assert events == [Resolved(effect, STREAM, "1234567890", 213.0, *given)]
     assert asked == [("planted", {"op": "resolve", "target": "abcdefghijk"}, 15.0)]
+
+
+def test_the_channel_is_asked_of_the_child_for_10_s_and_a_failure_only_logged(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant_source(monkeypatch)
+    effect, events = FindChannel("planted:abcdefghijk"), list[Event]()
+    asked = plant_ask(monkeypatch, "Lumen Vale")
+    run.find_channel(effect, events.append)
+    plant_ask(monkeypatch, SourceFailed("the planted source didn't answer in 10 s"))
+    run.find_channel(effect, events.append)
+    assert events == [ChannelFound(effect, "Lumen Vale")]
+    assert asked == [("planted", {"op": "channel", "target": "abcdefghijk"}, 10.0)]
+    assert capsys.readouterr().err == (
+        "channel: couldn't look up planted:abcdefghijk:"
+        " the planted source didn't answer in 10 s\n"
+    )
 
 
 def test_a_prefix_with_no_source_fails_with_the_reason_and_asks_no_child(

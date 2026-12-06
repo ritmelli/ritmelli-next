@@ -28,8 +28,9 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
 ) -> None:
     linked = f"{WATCH}&list=PLabcdefghijk"
     listed = "https://www.youtube.com/playlist?list=PLabcdefghijk"
-    video = {"id": VIDEO, "url": STREAM, "duration": 213}
+    video = {"id": VIDEO, "url": STREAM, "duration": 213, "title": "Paper Moons"}
     other = {"id": OTHER, "url": "https://media.example/other"}
+    thumb = f"https://i.ytimg.com/vi/{VIDEO}/mqdefault.jpg"
 
     def by_list(options: dict[str, Any]) -> object:
         return video if options.get("noplaylist") else {"entries": [other, video]}
@@ -38,7 +39,8 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
         monkeypatch, {linked: by_list, listed: {"entries": [video, other]}}
     )
     resolved = [address.resolve(linked), address.resolve(listed)]
-    assert resolved == [{"stream": STREAM, "id": VIDEO, "duration": 213}] * 2
+    found = {"stream": STREAM, "id": VIDEO, "duration": 213, "title": "Paper Moons"}
+    assert resolved == [found | {"channel": None, "thumb": thumb}] * 2
     youtube = {
         "player_client": ["visionos"],
         "player_skip": ["webpage", "configs", "initial_data", "js"],
@@ -55,11 +57,19 @@ def test_the_fast_stream_of_a_video_also_of_a_link_with_a_list(
     assert [(fake.options, fake.downloaded) for fake in made] == [(fast, [])]
 
 
-def test_a_duration_of_0_from_youtube_is_no_duration(
+def test_a_duration_of_0_is_none_and_the_uploader_names_a_missing_channel(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    plant_youtube_dl(monkeypatch, {WATCH: {"url": STREAM, "duration": 0}})
-    assert address.resolve(VIDEO)["duration"] is None
+    monkeypatch.setattr(address, "breaker", int(address.TRIP))
+    given = {"url": STREAM, "id": "1234567890", "duration": 0, "uploader": "Vale"}
+    named = given | {"channel": "Lumen Vale"}
+    other = f"https://www.youtube.com/watch?v={OTHER}"
+    plant_youtube_dl(monkeypatch, {WATCH: given, other: named})
+    found = {"stream": STREAM, "id": "1234567890", "duration": None, "title": None}
+    assert [address.resolve(video) for video in (VIDEO, OTHER)] == [
+        found | {"channel": "Vale", "thumb": None},
+        found | {"channel": "Lumen Vale", "thumb": None},
+    ]
 
 
 def test_the_usual_stream_answers_a_failed_fast_one_and_two_in_a_row_turn_it_off(

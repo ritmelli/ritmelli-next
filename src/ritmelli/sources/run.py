@@ -13,11 +13,13 @@ from ritmelli.sources.effects import (
     AlbumTrack,
     AlbumTrackFailed,
     AlbumTrackFound,
+    ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
     FindAlbumTrack,
+    FindChannel,
     FindSimilar,
     FindSongs,
     Resolve,
@@ -46,6 +48,9 @@ SONGS_TIMEOUT = Constant(
 FIND_TIMEOUT = Constant(
     30, "s", why="Nobody waits on similar tracks or an album track: they come later."
 )
+CHANNEL_TIMEOUT = Constant(
+    10, "s", why="The channel only shows on the screen: nobody waits on it."
+)
 
 
 @runs(Resolve, rail="sources")
@@ -56,7 +61,18 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     except SourceFailed as error:
         emit(ResolveFailed(effect, str(error)))
     else:
-        emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
+        emit(Resolved(effect, **found))
+
+
+@runs(FindChannel, rail="sources")
+def find_channel(effect: FindChannel, emit: Emit, /) -> None:
+    try:
+        name, target = children.split(effect.ref)
+        found = children.ask(name, {"op": "channel", "target": target}, CHANNEL_TIMEOUT)
+    except SourceFailed as error:
+        print(f"channel: couldn't look up {effect.ref}: {error}", file=sys.stderr)
+    else:
+        emit(ChannelFound(effect, found))
 
 
 @runs(SearchTracks, rail="sources")

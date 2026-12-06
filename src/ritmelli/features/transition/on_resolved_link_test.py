@@ -19,7 +19,8 @@ from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve, Resolved
 
-LINK = "youtube:https://soundcloud.com/artist/track"
+URL = "https://soundcloud.com/artist/track"
+LINK = f"youtube:{URL}"
 SAVED = Record(
     "1234567890", "Three", 200.0, "1234567890", None, None, "2026-01-01", lufs=-6.0
 )
@@ -56,3 +57,11 @@ def test_a_next_link_of_another_site_comes_on_air_with_the_tag_of_its_load() -> 
     handed = deck_handed_over(planned.state, DeckHandedOver(arm, 9, 0.5, 235.0))
     adopted = AdoptDeck("youtube:1234567890", lane="deck.load")
     assert handed.effects == (adopted,)
+
+
+def test_a_next_pasted_link_takes_the_title_channel_and_length_of_its_stream() -> None:
+    pasted, after = Entry("q2", LINK, URL), Entry("q3", "youtube:abcdefghijk", "Four")
+    state = State().put(QueueState(items=(pasted, after))).put(FINDING)
+    found = Resolved(FOUND.of, "memory:three", None, 213.0, "Three", "Artist")
+    told = Entry("q2", LINK, "Three", 213.0, "Artist")
+    assert resolved(state, found).state[QueueState].items == (told, after)
