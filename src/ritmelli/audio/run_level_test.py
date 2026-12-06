@@ -31,7 +31,7 @@ from ritmelli.audio.run_test import detached as detached
 
 QUIET = LoadDeck("https://quiet", 0.0, False, -20.0)
 LOUD = LoadDeck("https://loud", 0.0, False, -5.0)
-NEW = LoadDeck("https://new", 0.0, False, None)
+NEW = LoadDeck("https://new", 0.0, False, None, "youtube:1234567890")
 
 
 def test_a_known_loudness_aims_the_deck_and_a_stream_with_none_is_measured() -> None:

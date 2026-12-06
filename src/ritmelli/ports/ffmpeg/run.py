@@ -19,7 +19,7 @@ from ritmelli.ports.process.child import (
 
 FRAME_BYTES = CHANNELS * np.dtype(np.float32).itemsize
 INTEGRATED = re.compile(rb"I:\s+(-?[\d.]+) LUFS")
-DURATION = re.compile(rb"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)")
+DURATION = re.compile(rb"^  Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", re.MULTILINE)
 GATE_LUFS = -70.0
 
 

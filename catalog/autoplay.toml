@@ -5,6 +5,7 @@ args.on = {type = "bool"}
 [slice]
 on = {type = "bool", default = "True", shown = ["phone"]}
 refused = {type = "tuple[str, ...]", default = "()"}
+left_out_songs = {type = "tuple[str, ...]", default = "()"}
 found = {type = "tuple[Similar, ...]", default = "()"}
 analyzed = {type = "tuple[VideoTempo, ...]", default = "()", shown = ["phone"]}
 analyzing = {type = "str | None", default = "None"}

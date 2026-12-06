@@ -12,7 +12,7 @@ from ritmelli.ports.clock.effects import Wait, Waited
 from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar
 
 DECK = PlaybackState(Track("youtube:deck0000001", "Deck", 240.0), "paused")
-FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True)
+FAILED = Entry("q1", "youtube:similar0001", "Failed", 180.0, similar=True, kind="song")
 FLAT = Entry("q2", "youtube:similar0002", "Flat", 200.0, similar=True)
 NEXT = Entry("q3", "youtube:similar0003", "Next", 220.0, similar=True)
 KEPT = (
@@ -37,7 +37,12 @@ QUEUED = Entry("q4", CLIP.hit.ref, "Clip", 275.0, similar=True)
 def test_ten_minutes_after_its_failure_a_video_alone_is_asked_at_once() -> None:
     later = VideoTempo(NEXT.ref, None)
     start = START.put(AutoplayState(analyzed=(*HELD, later), settled=True))
-    freed = AutoplayState(analyzed=(*KEPT, later), analyzing=FAILED.ref, settled=True)
+    freed = AutoplayState(
+        analyzed=(*KEPT, later),
+        analyzing=FAILED.ref,
+        analyzing_duration=FAILED.duration,
+        settled=True,
+    )
     resolve = Resolve(FAILED.ref, lane="autoplay.tempo")
     assert waited(start, TEN_MINUTES) == Outcome(START.put(freed), effects=(resolve,))
 
