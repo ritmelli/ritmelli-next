@@ -22,8 +22,10 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
         for each in state[QueueState].items
         if each.similar and each.kind != "song" and each.ref not in answered
     }
-    ref = next((each for each in unmeasured(state) if each not in unanswered), None)
-    idle = state.put(replace(autoplay, analyzing=None))
+    pending = unmeasured(state).items()
+    picked = ((each, seconds) for each, seconds in pending if each not in unanswered)
+    ref, duration = next(picked, (None, None))
+    idle = state.put(replace(autoplay, analyzing=None, analyzing_duration=None))
     deck = state[PlaybackState]
     if not (autoplay.on and autoplay.settled and ref and deck.track) or deck.starting:
         return Outcome(idle)
@@ -34,5 +36,5 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
     record = played(state, ref)
     if record is not None:
         return Outcome(idle, effects=again, events=(AnalysisAsked(record),))
-    asked = state.put(replace(autoplay, analyzing=ref))
+    asked = state.put(replace(autoplay, analyzing=ref, analyzing_duration=duration))
     return Outcome(asked, effects=(Resolve(ref, lane="autoplay.tempo"),))
