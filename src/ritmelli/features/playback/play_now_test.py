@@ -16,6 +16,8 @@ TWO = "youtube:bbbbbbbbbbb"
 HEARD = AutoplayState(analyzed=(VideoTempo(TWO, MEASURED),))
 START = State().put(LibraryState(shelf=(HORN,))).put(HEARD)
 LINK = "https://example.com/two"
+SHARED = "https://youtu.be/bbbbbbbbbbb"
+THUMB = "https://i.ytimg.com/vi/bbbbbbbbbbb/mqdefault.jpg"
 
 
 def test_no_video_or_a_bad_duration_refuses_and_any_other_text_searches_first() -> None:
@@ -45,6 +47,9 @@ def test_another_plays_its_stream_and_downloads_unless_the_shelf_did_not_open() 
     assert run(START, given) == Outcome(
         START, events=(DeckAsked(two, 0.0, False), DownloadAsked(TWO, "Two", True))
     )
+    pasted = Track(TWO, SHARED, thumb=THUMB, tempo=MEASURED, video="bbbbbbbbbbb")
+    played = (DeckAsked(pasted, 0.0, False), DownloadAsked(TWO, SHARED, True))
+    assert run(START, PlayNow(url=SHARED)) == Outcome(START, events=played)
     link, http = f"youtube:{LINK}", "http://example.com/three"
     asked = DeckAsked(Track(link, LINK, video=LINK), 0.0, False)
     downloaded = (asked, DownloadAsked(link, LINK, True))

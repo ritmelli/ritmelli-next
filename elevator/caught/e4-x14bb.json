@@ -1,5 +1,7 @@
 {
   "caught": [
+    {"file": "src/ritmelli/features/autoplay/on_similar_found_tempo_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-06T23:18:21+00:00", "tool": "python tools/lint/run.py"},
+    {"file": "src/ritmelli/features/library/delete_list_test.py", "rule": "scenarios-past-the-file-limit", "time": "2026-12-06T23:18:21+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "aeae1963d0a6de7da1c35526ba29ffb1199ee9a7d318ee41204bbecc2e27d35d"
+  "fingerprint": "0ea5092fa899d48422d4c6be6a7e916b4152378cd79c7f69720bae5cc56b9827"
 }

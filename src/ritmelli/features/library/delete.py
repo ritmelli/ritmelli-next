@@ -12,7 +12,8 @@ from dataclasses import dataclass, replace
 from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import AutoplayState, TempoAsked
+from ritmelli.features.autoplay.ops.refuse import refuse
+from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, TempoAsked
 from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
@@ -85,5 +86,11 @@ class Delete(Command):
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        events = (*next_changed(state, left), TempoAsked(), *ask_album_tracks(ordered))
+        kept = {each.qid for each in handed.state[QueueState].items}
+        gone = [each for each in state[QueueState].items if each.qid not in kept]
+        similar = tuple(each for each in gone if each.similar)
+        left = refuse(left, similar) if similar else left
+        asked = (SimilarAsked(),) if similar else ()
+        events = (*next_changed(state, left), TempoAsked(), *asked)
+        events = (*events, *ask_album_tracks(ordered))
         return Outcome(left, effects=effects, events=events)

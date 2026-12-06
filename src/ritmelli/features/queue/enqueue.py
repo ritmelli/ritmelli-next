@@ -20,6 +20,7 @@ from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.numbered import numbered
 from ritmelli.features.queue.ops.place import place
 from ritmelli.features.queue.ops.shelved import shelved
+from ritmelli.features.queue.ops.thumb import thumb
 from ritmelli.features.queue.ops.too_long import too_long
 from ritmelli.features.queue.ops.video_id import video_id
 from ritmelli.features.queue.state import Entry
@@ -106,4 +107,6 @@ class Enqueue(Command):
         ref = f"youtube:{video or target}"
         title = self.title or target
         job = None if read_only(state) else ref
-        return Entry("", ref, title, self.duration, self.channel, self.thumb, job)
+        return Entry(
+            "", ref, title, self.duration, self.channel, self.thumb or thumb(video), job
+        )

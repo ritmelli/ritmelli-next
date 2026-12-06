@@ -1,13 +1,18 @@
+import pytest
+
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import (
-    AlbumTracksAsked,
     AutoplayState,
+    SimilarAsked,
+    TempoAsked,
     VideoAlbumTrack,
 )
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.delete_order_test import SHELF, VIDEO
 from ritmelli.features.queue.state import Entry, QueueState
-from ritmelli.sources.effects import AlbumTrack, FindAlbumTrack, Hit, Similar
+from ritmelli.features.transition.state import NextChanged
+from ritmelli.kernel import Event
+from ritmelli.sources.effects import AlbumTrack, Hit, Similar
 from ritmelli.testing import run
 
 
@@ -31,7 +36,19 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     assert after == [[*refs[1:]], [*refs], [*refs[1:]]]
 
 
-def test_a_delete_brings_a_clip_of_the_list_and_asks_its_album_track() -> None:
-    clip = Similar(Hit("youtube:clip0000003", "Clip", 200.0, None, None), "video")
-    done = run(SHELF.put(AutoplayState(found=(clip,))), Delete("r1"))
-    assert done.events[-1] == AlbumTracksAsked((FindAlbumTrack(clip.hit, "video"),))
+@pytest.mark.parametrize(
+    ("record", "events", "refused"),
+    [
+        ("r2", (TempoAsked(), SimilarAsked()), (VIDEO,)),
+        ("r1", (NextChanged(), TempoAsked()), ()),
+    ],
+)
+def test_a_similar_entry_that_leaves_with_its_record_stays_out_and_asks_to_fill_its_place(
+    record: str, events: tuple[Event, ...], refused: tuple[str, ...]
+) -> None:
+    mine = Entry("q0", "shelf:r1", "File")
+    gone = Entry("q1", VIDEO, "Gone", 200.0, similar=True)
+    stays = Entry("q2", "youtube:stay0000001", "Stays", 200.0, similar=True)
+    queue = QueueState(items=(mine, gone, stays))
+    done = run(SHELF.put(queue), Delete(record))
+    assert (done.events, done.state[AutoplayState].refused) == (events, refused)
