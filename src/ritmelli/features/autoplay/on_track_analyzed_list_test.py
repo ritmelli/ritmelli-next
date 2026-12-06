@@ -1,11 +1,12 @@
 from ritmelli.features.autoplay.on_track_analyzed import track_analyzed
 from ritmelli.features.autoplay.on_track_analyzed_test import ANALYZE, BEFORE, BOTH
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.ops.swap import swapped
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.analysis.effects import TrackAnalyzed
-from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
+from ritmelli.sources.effects import AlbumTrack, FindAlbumTrack, Hit, Similar
 
 
 def listed(name: str, length: float | None, kind: str = "song", /) -> Similar:
@@ -50,3 +51,19 @@ def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() 
     autoplay = AutoplayState(found=(clip,), analyzed=analyzed, failed_lookups=(clip,))
     back = ordered(BOTH.put(QueueState()).put(autoplay))
     assert (titles(back.state), back.effects) == ("clip", ())
+
+
+def test_each_entry_of_the_queue_takes_the_place_of_its_video_in_the_list() -> None:
+    kinds = {"s0": "song", "c1": "video", "c2": "video", "s3": "song"}
+    found = tuple(listed(name, 200.0, kind) for name, kind in kinds.items())
+    albums = [
+        AlbumTrack(f"youtube:album00000{n}", f"a{n}", None, None, 200.0) for n in "12"
+    ]
+    clips = [each.hit.ref for each in found[1:3]]
+    looked_up = tuple(map(VideoAlbumTrack, clips, albums))
+    items = (swapped(entry("q1", found[1]), albums[0]), entry("q2", found[2]))
+    queue = QueueState(items, played=(albums[1].ref,), next_qid=3)
+    autoplay = AutoplayState(found=found, looked_up=looked_up)
+    after = ordered(BOTH.put(queue).put(autoplay)).state[QueueState].items
+    pairs = [(each.title, each.thumb) for each in after]
+    assert pairs == [("s0", "s0"), ("a1", "c1"), ("c2", "c2"), ("s3", "s3")]
