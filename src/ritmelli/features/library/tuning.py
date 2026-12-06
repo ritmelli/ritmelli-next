@@ -13,3 +13,10 @@ RETRY = Constant(
     " looks again this often for the record that played its listen, and measures it"
     " once both are done, as in v0.7.0.",
 )
+FAILED_AGAIN_AFTER = Constant(
+    600.0,
+    "s",
+    why="A record whose analysis failed waits this long before it can be asked again,"
+    " as v0.7.0 did. Sooner, a file that fails each time takes the one analysis child"
+    " of the app again and again.",
+)

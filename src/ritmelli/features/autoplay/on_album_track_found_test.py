@@ -17,7 +17,7 @@ COVER = "https://lh3.googleusercontent.com/album=w544-h544"
 ALBUM = "youtube:album000001"
 CHOSEN = Entry("q1", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB)
 OTHER = Entry("q2", "youtube:other000001", "Other", 200.0, "Channel", similar=True)
-VIDEO = Entry("q3", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB, similar=True)
+VIDEO = Entry("q3", CLIP, TITLE, 275.0, "ArtistVEVO", THUMB, similar=True, kind="video")
 LAST = Entry("q4", "youtube:last0000001", "Last", 200.0, "Channel", similar=True)
 QUEUE = QueueState(items=(CHOSEN, OTHER, VIDEO, LAST), next_qid=5)
 ASKED = FindAlbumTrack(Hit(CLIP, TITLE, 275.0, "ArtistVEVO", THUMB), "video")
@@ -35,7 +35,9 @@ def test_the_album_track_takes_the_place_of_the_similar_video_which_then_stays_o
     cover: str | None, thumb: str
 ) -> None:
     start = State().put(QUEUE).put(AutoplayState(looked_up=(EARLIER,)))
-    album = Entry("q3", ALBUM, "Song", 238.0, "Artist", thumb, similar=True)
+    album = Entry(
+        "q3", ALBUM, "Song", 238.0, "Artist", thumb, similar=True, kind="song"
+    )
     swapped = replace(QUEUE, items=(CHOSEN, OTHER, album, LAST))
     looked_up = (EARLIER, VideoAlbumTrack(CLIP, found(cover).track))
     autoplay = AutoplayState(looked_up=looked_up)
@@ -63,7 +65,9 @@ def test_no_album_track_one_that_played_or_an_entry_gone_leaves_the_queue_and_is
 
 def test_the_album_track_swapped_in_first_tells_the_transition() -> None:
     start = State().put(QueueState(items=(VIDEO, OTHER)))
-    album = Entry("q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True)
+    album = Entry(
+        "q3", ALBUM, "Song", 238.0, "Artist", COVER, similar=True, kind="song"
+    )
     looked_up = (VideoAlbumTrack(CLIP, found(COVER).track),)
     after = start.put(QueueState(items=(album, OTHER))).put(
         AutoplayState(looked_up=looked_up)

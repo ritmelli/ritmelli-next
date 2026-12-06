@@ -29,4 +29,5 @@ def swapped(entry: Entry, track: AlbumTrack | None, /) -> Entry:
         duration=track.duration,
         channel=track.artist,
         thumb=track.cover or entry.thumb,
+        kind="song",
     )

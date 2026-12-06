@@ -10,10 +10,10 @@ def _listed(state: State, /) -> list[tuple[str, Entry]]:
     autoplay = state[AutoplayState]
     known = {each.ref: each.track for each in autoplay.looked_up}
     listed: list[tuple[str, Entry]] = []
-    for hit in (each.hit for each in autoplay.found):
-        entry = Entry(
-            "", hit.ref, hit.title, hit.duration, hit.channel, hit.thumb, similar=True
-        )
+    for each in autoplay.found:
+        hit = each.hit
+        shown = (hit.ref, hit.title, hit.duration, hit.channel, hit.thumb)
+        entry = Entry("", *shown, similar=True, kind=each.kind)
         listed.append((hit.ref, swapped(entry, known.get(hit.ref))))
     return listed
 

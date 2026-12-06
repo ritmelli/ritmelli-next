@@ -63,4 +63,4 @@ def test_an_album_track_that_left_comes_back_in_the_place_of_its_clip() -> None:
     back = ordered(left.put(PlaybackState(Track("youtube:deck0000002", "D")))).state
     assert (titles(left), titles(back)) == ("12345", "Song1234")
     assert left[QueueState].built_order == ("q1", "q2", "q3", "q4", "q5")
-    assert back[QueueState].items[0] == replace(swapped, qid="q6")
+    assert back[QueueState].items[0] == replace(swapped, qid="q6", kind="song")
