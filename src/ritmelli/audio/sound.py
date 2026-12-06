@@ -468,9 +468,8 @@ class Sound:
         heard = (now["track"], now["mic"], now["out"])
         ring = (lap.ring, lap.readers, headroom.min_ms, headroom.dry_outs)
         mixer = self._mixer
-        self._meter = Meter(
-            mixer.frame, mixer.seconds, mixer.aired, *heard, *ring, self.laps.max_ms
-        )
+        timed = (mixer.frame, mixer.seconds, mixer.aired, mixer.out_seconds)
+        self._meter = Meter(*timed, *heard, *ring, self.laps.max_ms)
 
     def _pump(self) -> None:
         while not self._stopped.wait(1 / PUMP_HZ):

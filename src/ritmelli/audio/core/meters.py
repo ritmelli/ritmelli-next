@@ -50,6 +50,7 @@ class Meter:
     frame: int
     seconds: float
     aired: int
+    out_seconds: float
     track: float
     mic: float
     out: float

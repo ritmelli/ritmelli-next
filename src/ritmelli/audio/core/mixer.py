@@ -143,7 +143,7 @@ class Mixer:
         self._toned = len(self._tone)
         self.mute = False
         self.preset: Preset | None = None
-        self.frame, self.aired = 0, 0
+        self.frame, self.aired, self.out_seconds = 0, 0, 0.0
         self.on_air = 0
         self._armed: tuple[StartTransition, Loaded, Loaded] | None = None
         self._splicing: tuple[StartTransition, Loaded] | None = None
@@ -356,6 +356,7 @@ class Mixer:
         self._armed, self._splicing = None, (start, into)
         self._loaded[start.out_deck] = None
         self.on_air, self._loop, self.aired = start.in_deck, False, self.frame
+        self.out_seconds = deck.seconds
         self.splice.start(start.splice_generation)
         handed = HandedOver(start.token, self.frame, self.splice.seconds, deck.seconds)
         self._outbox.append(handed)

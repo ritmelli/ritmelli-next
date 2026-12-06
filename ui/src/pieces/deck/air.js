@@ -19,18 +19,17 @@ const RATE = 48000;
 /**
  * The second of the track on the deck: the meter's while the track plays, else the anchor's. A meter of a track that
  * came on air after the anchor reads the next one, before the state of its handover comes. The track on the deck is
- * then at the second where the plan coming hands it over, `cross`, moved on at `speed_out` by the frames since the next
- * one came on air. With no plan coming, it is at the anchor's second, moved on by the frames since the anchor.
+ * then at the second the sound handed it over at, `out_seconds` of the meter, moved on by the frames since the next one
+ * came on air, at `speed_out` of the plan coming, or at 1 with none.
  * @param {Tools["mirror"]} mirror
  */
 export function deckSecond(mirror) {
   const { playback, transition } = mirror.state;
   const { frame = 0, seconds = 0 } = playback?.anchor ?? {};
-  const heard = mirror.meter, coming = transition?.coming;
+  const heard = mirror.meter, speed = transition?.coming?.speed_out ?? 1;
   if (playback?.status !== "playing" || heard === null || heard.frame < frame) return seconds;
   if (heard.aired <= frame) return heard.seconds;
-  if (!coming) return seconds + (heard.frame - frame) / RATE;
-  return coming.cross + (coming.speed_out * (heard.frame - heard.aired)) / RATE;
+  return heard.out_seconds + (speed * (heard.frame - heard.aired)) / RATE;
 }
 
 /**

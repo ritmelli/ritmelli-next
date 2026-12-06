@@ -42,7 +42,7 @@ class Clock:
 
 
 def measured(seconds: float, /) -> Meter:
-    return Meter(0, seconds, 0, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
+    return Meter(0, seconds, 0, 0.0, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
 
 
 def by_query(request: web.Request, /) -> Role:

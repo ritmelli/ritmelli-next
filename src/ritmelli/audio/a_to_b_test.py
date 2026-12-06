@@ -101,14 +101,14 @@ class Clocked(Memory):
     def __init__(self, sound: Sound) -> None:
         super().__init__()
         self.sound, self.heard = sound, list[tuple[float, float]]()
-        self.aired = list[int]()
+        self.aired = list[tuple[int, float]]()
 
     @override
     def headphones(self, block: NDArray[np.float32]) -> None:
         meter = self.sound.meter()
         assert meter is not None
         self.heard.append((meter.seconds, float(block[96, 0])))
-        self.aired.append(meter.aired)
+        self.aired.append((meter.aired, meter.out_seconds))
 
 
 @contextmanager
@@ -168,7 +168,7 @@ def test_the_handover_comes_at_its_block_and_the_meter_runs_on_into_b(
     [turn] = [n for n in range(1, len(seconds)) if seconds[n] < seconds[n - 1]]
     after = [handed.seconds + n / 100 for n in range(140)]
     aired = ({*device.aired[:turn]}, {*device.aired[turn:]})
-    assert aired == ({0, began.frame}, {handed.frame})
+    assert aired == ({(0, 0.0), (began.frame, 0.0)}, {(handed.frame, 63.75)})
     assert (*planned[:4], round(planned.in_db, 4)) == (375, 345, 25, 0.25, -4.9794)
     assert (seconds[turn - 1], handed.out_seconds, done.whole) == (63.75, 63.75, True)
     assert seconds[turn : turn + 140] == pytest.approx(after)
