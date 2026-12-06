@@ -87,10 +87,16 @@
    The receiver keeps a half of the effect board on each side of the mixer, as the row "pedA mix mix pads pedB" of
    that desk: its column is never narrower than the 23rem of the mixer, 6rem for each half, where the longest group
    title fits, and their two gaps. The decks give up the width it lacks, with the 12 px gap of that desk between the
-   columns. */
+   columns. Where the height sets their width, they also give up the 22 px of height that the line of readouts under
+   the visor takes here (ui/src/pieces/visor/piece.css), so the cabinet of the visor still fits under them and each
+   lid still fills its deck. Where the floor of 344 px keeps them wider, each lid gives up at least that height in their
+   place, up to 67 px of it at 656 px high: it takes the width it would have if the height set the decks, while that is
+   200 px or more, the narrowest lid a deck draws. Under that, the lid reads the --rest of the desk, as before.
+   That line shows the countdown to the transition, as on that desk, so the plate of the automatic on the mixer keeps
+   its lamp and its label, and its title keeps the time. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
   .desk {
-    --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest)) * 1.25), 1100px);
+    --deck-w: clamp(344px, min(28vw, (100dvh - var(--rest) - 22px) * 1.25), 1100px);
     grid-template-columns: minmax(0, calc(2 * var(--deck-w) + 20px)) minmax(calc(35rem + 24px), 1fr);
     column-gap: 12px;
   }
@@ -102,6 +108,10 @@
   .desk #deck { grid-area: deck; }
   .desk #next_deck { grid-area: next; }
   .desk #visor { grid-area: visor; }
+  .desk #mix .countdown { display: none; }
+  .desk :is(#deck, #next_deck)::before {
+    max-width: max((100dvh - var(--rest) - 22px) * 1.25 - 56px, (256px - (100dvh - var(--rest) - 22px) * 1.25) * 1000);
+  }
 }
 /* From 1852 px wide and 740 px high on that desk, the effect board shows its stompboxes (ui/src/pieces/effects/
    piece.css), three in a row in each half: the receiver column is at least the mixer, two halves of three columns of

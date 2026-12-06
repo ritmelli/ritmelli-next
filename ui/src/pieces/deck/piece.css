@@ -31,7 +31,8 @@
 #deck[data-pausing] .toggle .pause { display: block; }
 #deck .error { color: var(--signal); }
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
-   5 by 4, as wide as the column, or as the height that --rest of the desk leaves, and none when that is under 200 px.
+   5 by 4, as wide as the column, or as the height that --rest of the desk leaves, or as the cap of the two-deck desk
+   (ui/src/layouts/desk.css), and none when that is under 200 px.
    While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its end.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
