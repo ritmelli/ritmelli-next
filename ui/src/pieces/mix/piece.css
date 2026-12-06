@@ -22,6 +22,8 @@
 #mix input::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(0,0,0,.45); }
 #mix input::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--amber); }
 #mix input::-moz-range-thumb { width: 16px; height: 26px; border-radius: 4px; background: var(--aluminium-light); border: 1px solid #6f665a; }
+/* On the phone, the faders are 44 px tall on every engine, the touch target of v0.7.0. */
+#mix:not(.desk *) input { height: 44px; }
 /* On the phone, the faders are the slide switch of v0.7.0, as the bar of the time is (ui/src/pieces/deck/piece.css):
    the rail of its mold, the amber up to the middle of the pin, at the share in --f that piece.js writes with --p, and
    the pin as the thumb, as wide as --thumb-width, which the touch guard of piece.js reads. */

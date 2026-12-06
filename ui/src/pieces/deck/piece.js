@@ -117,8 +117,7 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function fill() {
-    const shown = share().toFixed(4);
-    if (bar.style.getPropertyValue("--f") !== shown) bar.style.setProperty("--f", shown);
+    bar.style.setProperty("--f", share().toFixed(4));
   }
 
   function tick() {
