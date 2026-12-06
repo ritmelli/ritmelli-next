@@ -97,7 +97,6 @@ def test_a_read_that_does_not_measure_or_that_halts_marks_nothing() -> None:
 
 def test_a_read_measures_nothing_once_its_deck_marks_its_generation_whole() -> None:
     deck = Measures(1000)
-    deck.switch(1, 0.0)
     tape = Tape(tone(9.0, 0.5), None)
     feeder = Feeder(deck, opener(tape), 1000, 1000)
     with feeding(feeder):

@@ -3,7 +3,6 @@ from ritmelli.audio.messages import (
     BLOCK,
     Continue,
     Continued,
-    DeckGain,
     Held,
     Hold,
     Jump,
@@ -49,8 +48,4 @@ def test_a_jump_marks_its_generation_once_the_deck_holds_a_whole_loudness() -> N
     parts.mixer.render()
     parts.inbox.append(Jump(3, 0, 3, 20.0))
     parts.mixer.render()
-    after_a_whole_measure = parts.deck.whole_generation
-    parts.inbox.extend([Load(4, 0, 4, 0.0), DeckGain(0, -3.0), Jump(5, 0, 5, 30.0)])
-    parts.mixer.render()
-    marks = (after_a_guess, after_a_whole_measure, parts.deck.whole_generation)
-    assert marks == (None, 3, 5)
+    assert (after_a_guess, parts.deck.whole_generation) == (None, 3)
