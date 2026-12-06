@@ -61,12 +61,14 @@ def test_a_stream_measured_whole_is_swapped_with_no_measure_and_planned_at_it() 
     assert (sound.asked, sound.calls[-1]) == ([], planned)
 
 
-def test_the_measure_of_a_next_track_file_is_kept_under_its_video_off_air() -> None:
+def test_the_table_keeps_the_measure_of_a_file_by_its_video_even_off_air() -> None:
     sound, posted = attached()
-    run.load_deck(STREAM, posted.append)
+    run.load_deck(B, posted.append)
     next_file = LoadDeck("n.webm", 0.0, False, None, "youtube:n")
     run.prepare_transition(PrepareTransition(next_file), posted.append)
-    sound.asked[0][1](-9.0)
+    (_, on_air), (_, coming) = sound.asked
+    on_air(-14.0)
+    coming(-9.0)
     assert sound.remembered == {"youtube:n": -9.0}
 
 
