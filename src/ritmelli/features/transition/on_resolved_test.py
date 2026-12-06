@@ -2,7 +2,7 @@ import pytest
 
 from ritmelli.audio.effects import LoadDeck, PrepareTransition
 from ritmelli.features.library.state import LibraryState, Record, VideoLoudness
-from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.queue.state import ChannelWanted, Entry, QueueState
 from ritmelli.features.transition.on_resolved import resolved
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
@@ -33,7 +33,9 @@ def test_the_stream_found_prepares_the_next_track_with_its_loudness(
 ) -> None:
     state = State().put(library).put(QUEUE).put(FINDING)
     assert resolved(state, FOUND) == Outcome(
-        state.put(PLANNING), effects=(prepared("memory:two", lufs),)
+        state.put(PLANNING),
+        effects=(prepared("memory:two", lufs),),
+        events=(ChannelWanted(),),
     )
 
 

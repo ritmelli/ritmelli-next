@@ -51,11 +51,27 @@ def test_the_resolve_and_the_search_answer_with_the_fields_of_the_request(
     stream = f"https://media.example/{VIDEO}"
     info = {"url": stream, "id": VIDEO, "duration": 213}
     plant_youtube_dl(monkeypatch, {WATCH: info, page: {"entries": videos}})
-    answer = {"stream": stream, "id": VIDEO, "duration": 213}
-    assert asked("resolve", {"target": VIDEO}) == answer
+    thumb = f"https://i.ytimg.com/vi/{VIDEO}/mqdefault.jpg"
+    answer = {"stream": stream, "id": VIDEO, "duration": 213, "thumb": thumb}
+    unnamed = {"title": None, "channel": None}
+    assert asked("resolve", {"target": VIDEO}) == answer | unnamed
     assert asked("search", {"text": "paper moons", "count": 2, "start": 1}) == [
         client.hit(f"abcdefghij{n}", f"Lumen {n}", None, None) for n in (1, 2)
     ]
+
+
+def test_the_channel_is_the_author_youtube_music_gives_or_none_if_it_gives_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    songs = {
+        VIDEO: {"videoDetails": {"author": "Lumen Vale"}},
+        "bcdefghijkl": {"playabilityStatus": {"status": "ERROR"}},
+        "cdefghijklm": ConnectionError("Failed to resolve 'music.youtube.com'"),
+    }
+    plant_music(monkeypatch, FakeMusic("visitor-1", {"song": songs}))
+    targets = [VIDEO, "bcdefghijkl", "cdefghijklm"]
+    channels = [asked("channel", {"target": target}) for target in targets]
+    assert channels == ["Lumen Vale", None, None]
 
 
 def test_the_songs_and_the_similar_answer_and_a_link_reaches_the_radio_as_an_id(

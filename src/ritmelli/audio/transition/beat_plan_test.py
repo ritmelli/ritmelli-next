@@ -8,6 +8,7 @@ from numpy.typing import NDArray
 from ritmelli.audio.beat import grid
 from ritmelli.audio.beat.grid_test import BASS, KICK
 from ritmelli.audio.core.splice import Splice
+from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
 from ritmelli.audio.stretch.stretch_test import CLICK, unchanged
@@ -36,6 +37,13 @@ def decoded(*parts: NDArray[np.float64]) -> Kept:
 def first_click(at_block: int, splice: NDArray[np.float32]) -> float:
     peak = at_block * BLOCK + int(np.argmax(np.abs(splice[: RATE * 3 // 20])))
     return (peak - len(CLICK) // 2) / RATE
+
+
+def beats_off_the_grid(p: Plan) -> float:
+    assert p.grid_in is not None and p.grid_out is not None
+    first = p.at + (p.grid_in.phase - p.start) / p.speed
+    beats = (first - p.grid_out.phase) / p.grid_out.period
+    return beats - round(beats)
 
 
 np.set_printoptions(threshold=8)
@@ -81,6 +89,7 @@ def test_a_first_beat_after_the_file_of_a_opens_the_splice_with_silent_blocks() 
     audio, seconds = played(splice)
     assert first_click(planned.at_block, audio) == pytest.approx(36.5, abs=0.005)
     assert seconds[:3] == pytest.approx([0.0, 0.0, 0.0085], abs=1e-3)
+    assert beats_off_the_grid(planned.plan) == pytest.approx(0.0, abs=1e-6)
 
 
 def test_a_next_track_with_no_steady_beat_starts_on_the_beat_at_its_own_tempo() -> None:
