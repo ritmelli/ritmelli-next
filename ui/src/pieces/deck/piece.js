@@ -76,6 +76,8 @@ export function mount(root, { send, mirror, t }) {
   part("channel").append(save);
   /** @type {Set<string>} */
   const offShelf = new Set();
+  /** @type {Map<string, string>} */
+  const videos = new Map();
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
   let named = "";
   let seen = "";
@@ -145,12 +147,13 @@ export function mount(root, { send, mirror, t }) {
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
     const ref = deck?.track?.ref ?? "";
-    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
-    const video = videoOf(fetched?.id ?? ref);
+    const fetched = mirror.state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref && videoOf(each.id));
+    if (fetched) videos.set(ref, videoOf(fetched.id));
+    const video = videoOf(ref) || (videos.get(ref) ?? "");
     const { look } = saveLook(mirror.state, video);
     if (look !== "saved") offShelf.add(video);
     Object.assign(save.dataset, { video, title });
-    save.hidden = !video || (look === "saved" && !videoOf(ref) && !offShelf.has(video));
+    save.hidden = !video || (!videoOf(ref) && !offShelf.has(video));
     if (!save.hidden) paintSave(save, mirror.state, t, true);
     const text = deck?.error ? said(deck.error) : "";
     if (error.textContent !== text) error.textContent = text;
