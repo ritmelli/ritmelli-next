@@ -62,9 +62,8 @@ def test_a_failure_keeps_the_video_for_ten_minutes_and_asks_the_next() -> None:
     assert resolve_failed(BOTH, gone) == Outcome(after, effects=asked)
 
 
-def test_a_child_stopped_by_the_prepare_leaves_the_video_for_the_next_look() -> None:
+def test_a_child_stopped_by_the_prepare_keeps_its_video_while_planning() -> None:
     planning = BOTH.put(TransitionState(stage="planning"))
-    after = planning.put(replace(MEASURING, analyzing=None))
     stopped = AnalysisFailed(ANALYZE, "stopped")
     again = (Wait(1.0, lane=LANE),)
-    assert analysis_failed(planning, stopped) == Outcome(after, effects=again)
+    assert analysis_failed(planning, stopped) == Outcome(planning, effects=again)

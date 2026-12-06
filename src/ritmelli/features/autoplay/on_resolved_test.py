@@ -29,14 +29,15 @@ def test_the_stream_of_the_video_is_analyzed_even_once_it_left_the_deck(
 @pytest.mark.parametrize(
     ("video", "transition", "asked", "effect"),
     [
-        (VIDEO, TransitionState(stage="planning"), None, Wait(1.0, lane=LANE)),
+        (LEFT.ref, TransitionState(stage="planning"), LEFT.ref, Wait(1.0, lane=LANE)),
         ("youtube:gone0000001", TransitionState(), VIDEO, Resolve(VIDEO, lane=LANE)),
     ],
 )
-def test_no_analysis_while_planning_or_for_a_video_that_left_the_deck_and_queue(
+def test_no_analysis_while_planning_or_for_a_video_that_left_the_queue_and_history(
     video: str, transition: TransitionState, asked: str | None, effect: Wait | Resolve
 ) -> None:
-    start = DECK.put(AutoplayState(analyzing=video, settled=True)).put(transition)
+    measuring = AutoplayState(analyzing=video, settled=True)
+    start = DECK.put(QueueState(history=(LEFT,))).put(measuring).put(transition)
     found = Resolved(Resolve(video, lane=LANE), "https://a.example/s")
     after = start.put(AutoplayState(analyzing=asked, settled=True))
     assert resolved(start, found) == Outcome(after, effects=(effect,))
