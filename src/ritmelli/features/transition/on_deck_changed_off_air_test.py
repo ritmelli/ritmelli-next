@@ -14,6 +14,7 @@ from ritmelli.features.transition.on_deck_changed_test import (
 )
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 LOADING = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
 
@@ -41,3 +42,10 @@ def test_a_seek_frees_the_first_entry_held_and_orders_the_similar_entries() -> N
     state = state.put(TransitionState(stage="finding", qid="q1"))
     left = deck_changed(state, MOVED).state[QueueState].items
     assert [each.qid for each in left] == ["q2", "q1"]
+
+
+def test_a_stop_with_the_transition_armed_asks_the_album_of_a_listed_clip() -> None:
+    clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
+    state = EMPTY_QUEUE.put(ARMED).put(AutoplayState(found=(clip,)))
+    asked = (DropTransition(), FindAlbumTrack(clip.hit, "video"))
+    assert deck_changed(state, MOVED).effects == asked

@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
 from ritmelli.features.autoplay.on_track_analyzed import track_analyzed
 from ritmelli.features.autoplay.on_track_analyzed_test import ANALYZE, BEFORE, BOTH
 from ritmelli.features.autoplay.ops.swap import swapped
@@ -9,7 +10,13 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, Result, State
 from ritmelli.ports.analysis.effects import TrackAnalyzed
-from ritmelli.sources.effects import AlbumTrack, FindAlbumTrack, Hit, Similar
+from ritmelli.sources.effects import (
+    AlbumTrack,
+    AlbumTrackFound,
+    FindAlbumTrack,
+    Hit,
+    Similar,
+)
 
 
 def listed(name: str, length: float | None, kind: str = "song", /) -> Similar:
@@ -51,6 +58,22 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
         assert titles(back.state) == "01234"
     kept = ("01234", False)
     assert after == [("50123", True), kept, ("65012", True), kept, kept]
+
+
+def test_an_album_track_that_left_comes_back_in_the_place_of_its_clip() -> None:
+    album = AlbumTrack("youtube:album000001", "Song", "Artist", None, 600.0)
+    clip = listed("clip", 600.0, "video")
+    found = (clip, *(listed(str(n), 600.0) for n in range(1, 6)))
+    bpms = {each.hit.ref: 120.0 + n for n, each in enumerate(found) if n}
+    bpms |= {album.ref: 150.0, "youtube:deck0000002": 150.0}
+    analyzed = (*BEFORE, *(VideoTempo(r, Tempo(b, b)) for r, b in bpms.items()))
+    items = tuple(map(entry, ("q0", "q1", "q2"), found))
+    start = BOTH.put(QueueState(items, next_qid=3))
+    start = start.put(AutoplayState(found=found, analyzed=analyzed))
+    lookup = AlbumTrackFound(FindAlbumTrack(clip.hit, "video"), album)
+    left = ordered(swap_for_album_track(start, lookup).state).state
+    back = ordered(left.put(PlaybackState(Track("youtube:deck0000002", "D")))).state
+    assert (titles(left), titles(back)) == ("12345", "Song1234")
 
 
 def test_a_clip_whose_lookup_failed_comes_back_from_the_list_and_is_not_asked() -> None:

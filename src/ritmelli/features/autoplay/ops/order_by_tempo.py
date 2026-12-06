@@ -88,11 +88,7 @@ def _ordered(state: State, hour: bool, /) -> State:
     return filled.put(replace(left, built_order=order))
 
 
-def order_by_tempo(state: State, /) -> State:
-    return _ordered(state, False)
-
-
-def order_with_next_hour(state: State, /) -> Outcome[Result]:
+def order_by_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     ordered = _ordered(state, autoplay.on)
     queued = {each.ref for each in state[QueueState].items}

@@ -13,6 +13,7 @@ from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 from ritmelli.storage.effects import DeleteAudio, FindAudio, SaveShelf, SaveTempos
 
 ROW = VideoTempo("youtube:video000001", Tempo(98.0, 100.0))
@@ -73,3 +74,13 @@ def test_a_record_deleted_on_the_deck_keeps_its_late_tempo_and_is_not_measured_a
         events=(NextChanged(),),
     )
     assert unmeasured(late.state) == {fast.ref: 200.0}
+
+
+def test_a_measure_on_the_shelf_or_off_it_asks_the_album_of_a_clip_it_brings() -> None:
+    clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
+    listed = ON_AIR.put(AutoplayState(found=(clip,)))
+    for record in ("r1", "video000001"):
+        start = listed.put(LibraryState(shelf=(ONE, TWO), analyzing=record))
+        asked = AnalyzeTrack(record, f"memory:shelf:{record}", lane="library.analyze")
+        done = track_analyzed(start, TrackAnalyzed(asked, None, 98.0, 100.0))
+        assert done.effects[-1:] == (FindAlbumTrack(clip.hit, "video"),)

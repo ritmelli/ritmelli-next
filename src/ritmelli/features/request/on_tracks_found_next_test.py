@@ -8,6 +8,7 @@ from ritmelli.features.request.on_tracks_found import Requested
 from ritmelli.features.request.on_tracks_found_test import NEW, ONE, R1, ZERO, found
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 
 def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
@@ -34,3 +35,10 @@ def test_a_request_queued_before_the_similar_entries_orders_them_from_its_end() 
     )
     items = found(start, (ONE,), "queue").state[QueueState].items
     assert [each.qid for each in items] == ["q5", "q2", "q1"]
+
+
+def test_a_request_queued_brings_a_clip_of_the_list_and_asks_its_album_track() -> None:
+    clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
+    playing = State().put(PlaybackState(ZERO, "playing"))
+    done = found(playing.put(AutoplayState(found=(clip,))), (NEW,), "queue")
+    assert done.effects == (FindAlbumTrack(clip.hit, "video"),)

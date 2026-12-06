@@ -74,7 +74,8 @@ class Delete(Command):
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
         kept = _forget_video(off_shelf, video_of(state, ref), state)
         handed = _tempo_to_video(kept, record)
-        left = order_by_tempo(handed.state)
+        ordered = order_by_tempo(handed.state)
+        left = ordered.state
         saved = (SaveShelf(shelf), *handed.effects)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = saved if library.analyzing == self.id else (*saved, deleted)
@@ -84,4 +85,4 @@ class Delete(Command):
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
         events = (*next_changed(state, left), TempoAsked())
-        return Outcome(left, effects=effects, events=events)
+        return Outcome(left, effects=(*effects, *ordered.effects), events=events)

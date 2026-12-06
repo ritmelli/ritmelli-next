@@ -11,6 +11,7 @@ from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 
 def test_the_album_track_with_no_tempo_yet_goes_after_the_one_in_reach() -> None:
@@ -26,3 +27,11 @@ def test_the_album_track_with_no_tempo_yet_goes_after_the_one_in_reach() -> None
         ("q2", OTHER.ref),
         ("q3", ALBUM),
     ]
+
+
+def test_the_album_track_found_brings_a_clip_of_the_list_and_asks_its_own() -> None:
+    clip = Similar(Hit("youtube:clip0000002", "Clip", 200.0, None, None), "video")
+    start = State().put(QueueState(items=(VIDEO, OTHER), next_qid=4))
+    done = swap_for_album_track(start.put(AutoplayState(found=(clip,))), found(COVER))
+    assert done.effects[1:] == (FindAlbumTrack(clip.hit, "video"),)
+    assert done.state[QueueState].items[-1].ref == clip.hit.ref
