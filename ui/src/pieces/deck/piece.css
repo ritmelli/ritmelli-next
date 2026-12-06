@@ -92,7 +92,7 @@
 @supports selector(::-moz-range-thumb) {
   #deck:not(.desk *) .bar { --thumb-width: 24px; appearance: none; background: none; }
   #deck:not(.desk *) .bar::-moz-range-track {
-    box-sizing: content-box; height: 8px; border: calc(8px / 3) solid transparent; border-bottom-width: 4px;
+    height: 8px; border: calc(8px / 3) solid transparent; border-bottom-width: 4px;
     border-image: var(--mold-rail);
     background: var(--rail-lit) 0 0 / calc(var(--thumb-width) / 2 + (100% - var(--thumb-width)) * var(--f, 0)) 100% no-repeat,
       var(--rail-unlit);
