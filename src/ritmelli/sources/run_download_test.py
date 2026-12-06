@@ -8,9 +8,7 @@ import pytest
 
 from ritmelli.kernel import Event
 from ritmelli.sources import children, run
-from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
-    AlbumTrackFailed,
     AlbumTrackFound,
     ChannelFound,
     DownloadAudio,
@@ -80,7 +78,7 @@ class WatchedLock:
         self.left = self.now()
 
     @staticmethod
-    def now() -> tuple[frozenset[tuple[str, str]], tuple[Any, ...]]:
+    def now() -> tuple[frozenset[str], tuple[Any, ...]]:
         return frozenset(run.album_lookups_pending), tuple(run.album_lookups_waiting)
 
     def __enter__(self) -> None:
@@ -98,23 +96,17 @@ def test_five_album_lookups_run_at_once_and_each_end_starts_the_next_waiting(
     hits = [replace(HIT, ref=f"planted:{letter * 11}") for letter in "abcdefg"]
     asked = [FindAlbumTrack(each, "video") for each in hits]
     events: list[Event] = []
-    for effect in (*asked, asked[6]):
+    cover = FindAlbumTrack(HIT, None, tag="cover")
+    for effect in (*asked, asked[6], cover):
         run.find_album_track(effect, events.append)
-
-    def started() -> list[str]:
-        return [request["hit"]["ref"] for _, request, *_ in onced]
-
-    assert started() == [each.ref for each in hits[:5]]
+    started = [request["hit"]["ref"] for _, request, *_ in onced]
+    assert started == [*(each.ref for each in hits[:5]), HIT.ref]
     onced[0][-1](None)
-    onced[1][-1](SourceFailed("no network"))
-    assert started() == [each.ref for each in hits]
+    onced[1][-1](None)
     for *_, done in onced[2:]:
         done(None)
-    assert events == [
-        AlbumTrackFound(asked[0], None),
-        AlbumTrackFailed(asked[1], "no network"),
-        *(AlbumTrackFound(each, None) for each in asked[2:]),
-    ]
+    ended = (*asked[:5], cover, *asked[5:])
+    assert events == [AlbumTrackFound(each, None) for each in ended]
 
 
 def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_logged(

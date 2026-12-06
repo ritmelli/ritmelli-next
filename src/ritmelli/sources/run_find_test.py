@@ -30,7 +30,7 @@ SENT = asdict(HIT)
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     plant_source(monkeypatch)
     monkeypatch.setattr(run, "downloads", None)
-    monkeypatch.setattr(run, "album_lookups_pending", set[tuple[str, str]]())
+    monkeypatch.setattr(run, "album_lookups_pending", set[str]())
     monkeypatch.setattr(run, "album_lookups_waiting", deque[Any]())
     calls: list[tuple[Any, ...]] = []
 
@@ -100,7 +100,7 @@ def test_an_album_track_out_is_not_asked_again_and_comes_with_its_duration_or_no
     onced = plant_once(monkeypatch)
     effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
-    for asked in (effect, cover, effect, cover):
+    for asked in (effect, cover, effect):
         run.find_album_track(asked, events.append)
     assert events == []
     (name, request, timeout, _, done), (*_, art) = onced

@@ -209,28 +209,37 @@ def _answered(cover: bool, track: AlbumTrack | None) -> str:
 
 
 album_lookups_waiting: deque[tuple[FindAlbumTrack, Emit]] = deque()
-album_lookups_pending: set[tuple[str, str]] = set()
+album_lookups_pending: set[str] = set()
 album_lookups_lock = threading.Lock()
 
 
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
+    if effect.tag == "cover":
+        _look_up_album_track(effect, emit)
+        return
     with album_lookups_lock:
-        if (effect.hit.ref, effect.tag) in album_lookups_pending:
+        if effect.hit.ref in album_lookups_pending:
             return
-        album_lookups_pending.add((effect.hit.ref, effect.tag))
+        album_lookups_pending.add(effect.hit.ref)
         album_lookups_waiting.append((effect, emit))
     _start_album_lookups()
 
 
 def _start_album_lookups() -> None:
-    while True:
+    with album_lookups_lock:
+        running = len(album_lookups_pending) - len(album_lookups_waiting)
+        if running >= ALBUM_LOOKUPS_AT_ONCE or not album_lookups_waiting:
+            return
+        effect, emit = album_lookups_waiting.popleft()
+
+    def ended(event: Event) -> None:
         with album_lookups_lock:
-            running = len(album_lookups_pending) - len(album_lookups_waiting)
-            if running >= ALBUM_LOOKUPS_AT_ONCE or not album_lookups_waiting:
-                return
-            effect, emit = album_lookups_waiting.popleft()
-        _look_up_album_track(effect, emit)
+            album_lookups_pending.discard(effect.hit.ref)
+        emit(event)
+        _start_album_lookups()
+
+    _look_up_album_track(effect, ended)
 
 
 def _look_up_album_track(effect: FindAlbumTrack, emit: Emit) -> None:
@@ -249,13 +258,7 @@ def _look_up_album_track(effect: FindAlbumTrack, emit: Emit) -> None:
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    def ended(event: Event) -> None:
-        with album_lookups_lock:
-            album_lookups_pending.discard((effect.hit.ref, effect.tag))
-        emit(event)
-        _start_album_lookups()
-
-    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, ended, failed, found)
+    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
 
 
 @runs(DownloadAudio, rail="sources")
