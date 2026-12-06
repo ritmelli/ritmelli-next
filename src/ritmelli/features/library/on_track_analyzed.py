@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.library.ops.analysis_ended import analysis_ended
@@ -19,7 +20,9 @@ def _left_the_shelf(ended: Outcome[Result], event: TrackAnalyzed, /) -> Outcome[
     video = f"youtube:{event.of.record}"
     left = keep_tempo(ended.state, video, Tempo(event.start_bpm, event.end_bpm))
     ordered = order_by_tempo(spread_tempo(left.state))
-    return replace(ordered, effects=(*ended.effects, *left.effects, *ordered.effects))
+    effects = (*ended.effects, *left.effects)
+    events = (*ordered.events, *ask_album_tracks(ordered))
+    return Outcome(ordered.state, effects, events)
 
 
 @on(TrackAnalyzed)
@@ -38,4 +41,5 @@ def track_analyzed(state: State, event: TrackAnalyzed, /) -> Outcome[Result]:
         done = keep_tempo(kept, f"youtube:{record.youtube_id}", record.tempo)
         kept, effects = done.state, (*effects, *done.effects)
     ordered = order_by_tempo(spread_tempo(kept))
-    return replace(ordered, effects=(*effects, *ordered.effects))
+    events = (*ordered.events, *ask_album_tracks(ordered))
+    return Outcome(ordered.state, effects, events)

@@ -1,6 +1,6 @@
 import pytest
 
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AlbumTracksAsked, AutoplayState, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.enqueue import Enqueue
@@ -11,8 +11,9 @@ from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 from ritmelli.testing import run
 
 DECK = PlaybackState(Track("youtube:deck0000000", "Deck"), "playing")
+ENDED = PlaybackState(DECK.track, "ended")
 CLIP = Similar(Hit("youtube:clip0000000", "clip", 200.0, None, None), "video")
-ASKED = (FindAlbumTrack(CLIP.hit, "video"),)
+ASKED = AlbumTracksAsked((FindAlbumTrack(CLIP.hit, "video"),))
 LISTED = State().put(DECK).put(AutoplayState(found=(CLIP,)))
 
 
@@ -32,12 +33,12 @@ def test_a_removed_similar_entry_brings_the_one_that_fits_from_the_next_hour() -
     start = LISTED.put(QueueState(items, next_qid=5))
     done = run(start.put(AutoplayState(found=found, analyzed=rows)), Remove("q4"))
     after = [each.title for each in done.state[QueueState].items]
-    assert (after, done.effects) == (["aa", "bb", "cc", "dd", "clip"], ASKED)
+    assert (after, done.events[-1]) == (["aa", "bb", "cc", "dd", "clip"], ASKED)
 
 
-@pytest.mark.parametrize("deck", [DECK, PlaybackState(DECK.track, "ended")])
-def test_an_entry_queued_brings_a_clip_of_the_list_and_asks_its_album_track(
-    deck: PlaybackState,
+@pytest.mark.parametrize(("deck", "asked"), [(DECK, True), (ENDED, False)])
+def test_an_entry_queued_asks_the_album_of_a_clip_it_brings_not_of_one_it_drops(
+    deck: PlaybackState, asked: bool
 ) -> None:
     video = Enqueue(youtube_id="abcdefghijk", title="X", duration=200.0)
-    assert run(LISTED.put(deck), video).effects[-1:] == ASKED
+    assert (ASKED in run(LISTED.put(deck), video).events) is asked

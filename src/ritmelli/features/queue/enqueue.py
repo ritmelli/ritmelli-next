@@ -8,6 +8,7 @@ See `server.py:452-481` of `v0.7.0`, `server.py:1267-1350` of `v0.7.0` and
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import TempoAsked
@@ -69,19 +70,18 @@ class Enqueue(Command):
         before, tempo = state, tempo_of(state, found.ref)
         state, entry = numbered(state, replace(found, tempo=tempo))
         state, at = place(state, entry, self.next)
-        ordered = order_by_tempo(state)
-        state = ordered.state
         asked = (DownloadAsked(entry.ref, entry.title, False),) if entry.job else ()
         idle = state[PlaybackState].status in ("idle", "ended")
         played = advance(state, qid=entry.qid) if idle else None
+        ordered = order_by_tempo(state if played is None else played[0])
+        state, asked = ordered.state, (*asked, *ask_album_tracks(ordered))
         if played is None:
             queued = Queued(entry.qid, at + 1, playing=False)
             events = (*asked, *next_changed(before, state), TempoAsked())
-            return Outcome(state, ordered.effects, events, result=queued)
-        state, _, resolve = played
+            return Outcome(state, events=events, result=queued)
         queued = Queued(entry.qid, at + 1, playing=True)
         events = (*asked, DeckChanged(moved=True))
-        return Outcome(state, (resolve, *ordered.effects), events, result=queued)
+        return Outcome(state, (played[2],), events, result=queued)
 
     def _entry(self, state: State, /) -> Entry | Rejected:
         if self.id is not None:

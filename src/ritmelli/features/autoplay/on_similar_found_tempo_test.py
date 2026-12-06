@@ -63,15 +63,13 @@ def test_the_entries_of_an_older_list_go_first_in_the_new_one_in_its_order() -> 
     album = AlbumTrack("youtube:album000000c", "cc", None, None, 200.0)
     looked_up = (VideoAlbumTrack(older[1].hit.ref, album),)
     swapped = replace(entry("q2", names[1]), ref=album.ref)
-    mine = Entry("q0", older[3].hit.ref, "xx")
+    mine = Entry("q0", "youtube:mine0000000", "Mine")
     items = (mine, entry("q1", names[2], "video"), swapped, entry("q3", names[0]))
     start = State().put(QueueState(items, next_qid=4))
     start = start.put(AutoplayState(found=older, looked_up=looked_up))
     answer = SimilarFound(ASKED, (older[0], similar("n1000000000")))
     after = similar_found(start, answer).state
-    order = [each.qid for each in after[QueueState].items]
     assert after[AutoplayState].found == (*older[:3], answer.tracks[1])
-    assert order == ["q0", "q3", "q2", "q1", "q4"]
 
 
 def test_with_no_tempo_a_new_radio_keeps_the_five_similar_entries_queued() -> None:

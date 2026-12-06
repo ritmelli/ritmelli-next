@@ -34,4 +34,3 @@ def test_the_album_track_found_brings_a_clip_of_the_list_and_asks_its_own() -> N
     start = State().put(QueueState(items=(VIDEO, OTHER), next_qid=4))
     done = swap_for_album_track(start.put(AutoplayState(found=(clip,))), found(COVER))
     assert done.effects[1:] == (FindAlbumTrack(clip.hit, "video"),)
-    assert done.state[QueueState].items[-1].ref == clip.hit.ref

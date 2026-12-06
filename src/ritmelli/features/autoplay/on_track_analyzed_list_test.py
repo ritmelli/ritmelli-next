@@ -71,7 +71,7 @@ def test_an_album_track_that_left_comes_back_in_the_place_of_its_clip() -> None:
     start = BOTH.put(QueueState(items, next_qid=3))
     start = start.put(AutoplayState(found=found, analyzed=analyzed))
     lookup = AlbumTrackFound(FindAlbumTrack(clip.hit, "video"), album)
-    left = ordered(swap_for_album_track(start, lookup).state).state
+    left = swap_for_album_track(start, lookup).state
     back = ordered(left.put(PlaybackState(Track("youtube:deck0000002", "D")))).state
     assert (titles(left), titles(back)) == ("12345", "Song1234")
 

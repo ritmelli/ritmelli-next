@@ -6,6 +6,7 @@ refuses. See `server.py:1408-1426` of `v0.7.0` and `server.py:2125-2134` of `v0.
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -34,4 +35,4 @@ class Move(Command):
         items.insert(max(0, min(self.to, len(items))), entry)
         moved = order_by_tempo(state.put(replace(queue, items=tuple(items))))
         events = (*next_changed(state, moved.state), TempoAsked())
-        return replace(moved, events=events)
+        return Outcome(moved.state, events=(*events, *ask_album_tracks(moved)))

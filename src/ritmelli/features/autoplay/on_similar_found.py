@@ -17,7 +17,7 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     if not autoplay.on or (moved_on and not autoplay.found):
         return Outcome(state)
     place = places(state)
-    held = {place.get(each.ref) for each in state[QueueState].items if each.similar}
+    held = {place.get(each.ref) for each in state[QueueState].items}
     kept = [each for at, each in enumerate(autoplay.found) if at in held]
     refs = {each.hit.ref for each in kept}
     new = (each for each in event.tracks if each.hit.ref not in refs)

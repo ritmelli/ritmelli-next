@@ -9,6 +9,7 @@ DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import AutoplayState, TempoAsked
@@ -84,5 +85,5 @@ class Delete(Command):
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        events = (*next_changed(state, left), TempoAsked())
-        return Outcome(left, effects=(*effects, *ordered.effects), events=events)
+        events = (*next_changed(state, left), TempoAsked(), *ask_album_tracks(ordered))
+        return Outcome(left, effects=effects, events=events)

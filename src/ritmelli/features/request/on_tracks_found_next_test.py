@@ -1,6 +1,11 @@
 from dataclasses import replace
 
-from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
+from ritmelli.features.autoplay.state import (
+    AlbumTracksAsked,
+    AutoplayState,
+    TempoAsked,
+    VideoTempo,
+)
 from ritmelli.features.library.state import LibraryState, Tempo
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.state import Entry, QueueState
@@ -41,4 +46,4 @@ def test_a_request_queued_brings_a_clip_of_the_list_and_asks_its_album_track() -
     clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
     playing = State().put(PlaybackState(ZERO, "playing"))
     done = found(playing.put(AutoplayState(found=(clip,))), (NEW,), "queue")
-    assert done.effects == (FindAlbumTrack(clip.hit, "video"),)
+    assert done.events[-1] == AlbumTracksAsked((FindAlbumTrack(clip.hit, "video"),))

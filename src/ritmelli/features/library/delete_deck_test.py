@@ -1,10 +1,12 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.left_out import left_out
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
+from ritmelli.features.queue.ops.add_similar import add_similar
 from ritmelli.features.queue.ops.retire import retire
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
@@ -48,7 +50,8 @@ def test_the_similar_tracks_climb_from_the_deck_once_its_record_is_deleted() -> 
     tempos = (VideoTempo(hits[name].ref, Tempo(b, b)) for name, b in bpm.items())
     deck = PlaybackState(Track("shelf:r2", "Gone", tempo=tempo), "playing")
     shelf = LibraryState(shelf=(replace(GONE, tempo=tempo),))
+    start = State().put(shelf).put(deck).put(AutoplayState(analyzed=tuple(tempos)))
+    left = run(start, Delete("r2")).state
     radio = tuple(Similar(hit, "song") for hit in hits.values())
-    autoplay = AutoplayState(found=radio, analyzed=tuple(tempos))
-    left = run(State().put(shelf).put(deck).put(autoplay), Delete("r2")).state
-    assert [each.title for each in left[QueueState].items] == ["near", "far"]
+    found = order_by_tempo(add_similar(left, radio)).state
+    assert [each.title for each in found[QueueState].items] == ["near", "far"]

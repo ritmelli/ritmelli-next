@@ -1,5 +1,9 @@
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.autoplay.state import (
+    AlbumTracksAsked,
+    AutoplayState,
+    VideoAlbumTrack,
+)
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.delete_order_test import SHELF, VIDEO
 from ritmelli.features.queue.state import Entry, QueueState
@@ -30,4 +34,4 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
 def test_a_delete_brings_a_clip_of_the_list_and_asks_its_album_track() -> None:
     clip = Similar(Hit("youtube:clip0000003", "Clip", 200.0, None, None), "video")
     done = run(SHELF.put(AutoplayState(found=(clip,))), Delete("r1"))
-    assert done.effects[-1:] == (FindAlbumTrack(clip.hit, "video"),)
+    assert done.events[-1] == AlbumTracksAsked((FindAlbumTrack(clip.hit, "video"),))

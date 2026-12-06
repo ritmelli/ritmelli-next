@@ -37,4 +37,4 @@ def test_shuffle_on_and_off_order_the_similar_entries_from_the_new_last_one(
 
 def test_shuffle_brings_a_clip_of_the_list_and_asks_its_album_track() -> None:
     queue = QueueState((Entry("q1", "mock:one", "One"),), next_qid=2)
-    assert run(LISTED.put(queue), Shuffle(on=True)).effects == ASKED
+    assert run(LISTED.put(queue), Shuffle(on=True)).events[-1] == ASKED

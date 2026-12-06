@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AlbumTracksAsked, AutoplayState, VideoTempo
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.on_track_analyzed import track_analyzed
 from ritmelli.features.library.on_track_analyzed_test import ON_AIR, ONE, TWO
@@ -83,4 +83,4 @@ def test_a_measure_on_the_shelf_or_off_it_asks_the_album_of_a_clip_it_brings() -
         start = listed.put(LibraryState(shelf=(ONE, TWO), analyzing=record))
         asked = AnalyzeTrack(record, f"memory:shelf:{record}", lane="library.analyze")
         done = track_analyzed(start, TrackAnalyzed(asked, None, 98.0, 100.0))
-        assert done.effects[-1:] == (FindAlbumTrack(clip.hit, "video"),)
+        assert done.events[-1] == AlbumTracksAsked((FindAlbumTrack(clip.hit, "video"),))
