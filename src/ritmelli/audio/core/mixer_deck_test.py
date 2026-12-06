@@ -1,3 +1,4 @@
+from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.mixer_test import Parts
 from ritmelli.audio.messages import (
     BLOCK,
@@ -49,3 +50,18 @@ def test_a_jump_that_reads_the_whole_measure_again_says_it_once() -> None:
     parts.mixer.render()
     measured = [event for event in parts.outbox if isinstance(event, Measured)]
     assert measured == [Measured(1, -14.0, True), Measured(1, -40.0, False)]
+
+
+def test_a_held_deck_answers_a_bend_as_its_take_does() -> None:
+    parts = Parts(Load(1, 0, 1, 0.0))
+    parts.mixer.render()
+    parts.put(0.25, 0.25, 0.25)
+    parts.mixer.render()
+    parts.inbox.append(Hold(2, 0))
+    played = parts.deck.offer(3, [block(0.5)] * 3, [0.0, 0.01, 0.02])
+    parts.mixer.render()
+    refused = parts.deck.answer(played)
+    on_deck = parts.deck.offer(2, [block(0.5)] * 2, [0.01, 0.02])
+    parts.mixer.render()
+    accepted = parts.deck.answer(on_deck)
+    assert (refused, accepted) == (False, True)

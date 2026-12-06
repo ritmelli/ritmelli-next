@@ -170,6 +170,8 @@ class Mixer:
                 self._measured(self._decks[index], loaded)
                 if not (loaded.paused or loaded.cued):
                     self._play(self._decks[index], loaded)
+                else:
+                    self._decks[index].weigh_offer()
         self._limiter.limit(self._music, self._raw)
         self._on_top = [on_top for on_top in self._on_top if self._plays(on_top)]
         ducking = self._ducking
