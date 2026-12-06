@@ -203,3 +203,15 @@
    middle, and 18 px above the wooden frame of the glass. */
 #deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(6px + min(100%, 340px) * .8 + 18px); }
 #deck:not(.desk *) > .lid { position: absolute; top: 6px; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }
+/* Under the turntable, the two brass feet of v0.7.0, each with its hard shadow under it alone. As there, they hang from
+   1 px under the top of the outline at the bottom of the case, 25 px in from its sides: the case the sheet draws ends
+   4 px inside the right and the bottom of the lid, past its shadow, and its outline is 2 px tall. */
+#deck:not(.desk *) > .lid::after {
+  content: ""; position: absolute; left: 25px; right: 29px; bottom: -4px; height: 9px;
+  background:
+    linear-gradient(90deg, #160F0C 0 8px, #C89B54 8px 18px, #160F0C 18px 26px, transparent 26px calc(100% - 26px),
+      #160F0C calc(100% - 26px) calc(100% - 18px), #C89B54 calc(100% - 18px) calc(100% - 8px), #160F0C calc(100% - 8px))
+      0 0 / 100% 7px no-repeat,
+    linear-gradient(90deg, rgba(0, 0, 0, .45) 0 26px, transparent 26px calc(100% - 26px), rgba(0, 0, 0, .45) calc(100% - 26px))
+      0 100% / 100% 2px no-repeat;
+}
