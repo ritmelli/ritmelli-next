@@ -27,6 +27,10 @@ const LEVELS = 8;
 const PITCHED_PCT = 0.05;
 const SLOWEST = 0.9;
 const HALVINGS = 40;
+const STILL_S = 0.015;
+const LEAP_S = 0.25;
+const NUDGE = 0.1;
+const NUDGE_S = 1;
 /** @type {Color} */
 const DARK = [11, 8, 7];
 const BACKGROUND = rgb(...DARK);
@@ -237,6 +241,8 @@ export function mount(root, { send, mirror, t }) {
   /** @type {EffectsPlan | null} */
   let bentBy = null;
   let toggled = false;
+  let reread = false;
+  let nudge = 0;
   /** @type {{id: number, x: number, from: number, to: number | null} | null} */
   let drag = null;
   let page = 0;
@@ -250,7 +256,8 @@ export function mount(root, { send, mirror, t }) {
 
   function position() {
     const [from, at] = jumped ?? [base, since];
-    const run = running ? (performance.now() - at) / 1000 : 0;
+    const elapsed = running ? (performance.now() - at) / 1000 : 0;
+    const run = elapsed + nudge * Math.min(elapsed, NUDGE_S);
     const done = mirror.state.transition?.done;
     const u = done ? behind(done, from - done.start) : 0;
     let seconds = from + (done ? reach(done, u + run) - reach(done, u) : run);
@@ -520,7 +527,7 @@ export function mount(root, { send, mirror, t }) {
 
   /** @param {number} seconds */
   function jump(seconds) {
-    jumped = [seconds, performance.now()];
+    [jumped, nudge] = [[seconds, performance.now()], 0];
     wake();
     send("seek", { seconds }).then((reply) => {
       if (reply.ok) return;
@@ -538,15 +545,17 @@ export function mount(root, { send, mirror, t }) {
     const repeat = Boolean(deck?.repeat);
     const turned = toggled || go !== running;
     if (anchored !== mark) {
-      if (!turned) bentBy = null;
+      if (mark && !turned) [bentBy, reread] = [null, true];
       [mark, base, since, jumped, toggled] = [anchored, deck?.anchor?.seconds ?? 0, performance.now(), null, false];
+      nudge = 0;
     } else if (go !== running || repeat !== looping) {
-      [base, since, jumped, toggled] = [position(), performance.now(), null, turned];
+      [base, since, jumped, toggled, nudge] = [position(), performance.now(), null, turned, 0];
     }
     [running, looping] = [go, repeat];
     if (ref !== onDeck || repeat || !(go || deck?.status === "paused")) bentBy = null;
     const coming = mirror.state.transition?.coming;
-    if (coming && coming.speed_out !== 1) bentBy = coming;
+    if (!coming) reread = false;
+    if (coming && coming.speed_out !== 1 && !reread) bentBy = coming;
     const overlap = mirror.state.transition?.stage === "overlap";
     if (overlap && !overlapping) gone = wave;
     overlapping = overlap;
@@ -566,6 +575,16 @@ export function mount(root, { send, mirror, t }) {
       askNext(first);
     }
     wake();
+  }
+
+  function followMeter() {
+    const heard = mirror.meter;
+    if (!running || jumped || !heard || heard.frame < (mirror.state.playback?.anchor?.frame ?? 0)) return;
+    const now = position();
+    const gap = heard.seconds - now;
+    const near = Math.abs(gap) < LEAP_S;
+    const pull = near && Math.abs(gap) >= STILL_S ? Math.min(Math.max(gap, -NUDGE), NUDGE) : 0;
+    [base, since, nudge] = [near ? now : heard.seconds, performance.now(), pull];
   }
 
   /** @param {PointerEvent} event */
@@ -596,6 +615,7 @@ export function mount(root, { send, mirror, t }) {
   root.addEventListener("pointerup", drop);
   root.addEventListener("pointercancel", drop);
   mirror.subscribe(sync);
+  mirror.hear(followMeter);
   sync();
   dress(root, mirror);
 }
