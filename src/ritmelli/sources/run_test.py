@@ -29,7 +29,9 @@ NOT_STARTED = "the planted source could not start"
 Asked = list[tuple[str, dict[str, Any], float]]
 
 
-def plant_ask(monkeypatch: pytest.MonkeyPatch, *answers: object) -> Asked:
+def plant_ask(
+    monkeypatch: pytest.MonkeyPatch, *answers: object, takes: float = 0.5
+) -> Asked:
     asked: Asked = []
     passed: list[float] = []
     monkeypatch.setattr(children, "clock", lambda: sum(passed))
@@ -37,7 +39,7 @@ def plant_ask(monkeypatch: pytest.MonkeyPatch, *answers: object) -> Asked:
 
     def planted(name: str, request: Mapping[str, Any], timeout: float) -> object:
         asked.append((name, dict(request), timeout))
-        passed.append(0.5)
+        passed.append(takes)
         answer = answers[min(len(asked), len(answers)) - 1]
         if isinstance(answer, Exception):
             raise answer
@@ -129,19 +131,23 @@ def test_a_child_that_cannot_start_fails_a_search_the_songs_and_three_tries_of_a
     songs = FindSongs("paper moons", 3)
     sung: list[Event] = []
     run.find_songs(songs, sung.append)
+    slow = plant_ask(monkeypatch, OSError(NOT_STARTED), takes=6.5)
+    tight, stopped = resolved("planted:abcdefghijk")
     monkeypatch.setattr(run, "RESOLVE_TIMEOUT", 2.0)
     late = plant_ask(monkeypatch, OSError(NOT_STARTED))
     short, cut = resolved("planted:abcdefghijk")
     assert played == [Resolved(second, STREAM, "1234567890", 213.0)]
     assert failed == [ResolveFailed(third, NOT_STARTED)]
+    assert stopped == [ResolveFailed(tight, NOT_STARTED)]
     assert cut == [ResolveFailed(short, NOT_STARTED)]
     assert hits == [SearchFailed(search, NOT_STARTED)]
     assert sung == [SongsFailed(songs, NOT_STARTED)]
-    waited = [[timeout for *_, timeout in asked] for asked in (once, always, late)]
-    assert waited == [[15, 14], [15, 14, 12, 25, 4], [2, 1]]
+    tries = (once, always, slow, late)
+    waited = [[timeout for *_, timeout in asked] for asked in tries]
+    assert waited == [[15, 14], [15, 14, 12, 25, 4], [15, 8], [2, 1]]
     assert capsys.readouterr().err.splitlines() == [
         f"stream: attempt {n} of 3 failed for planted:abcdefghijk: {NOT_STARTED}"
-        for n in (1, 1, 2, 3, 1, 2)
+        for n in (1, 1, 2, 3, 1, 2, 1, 2)
     ]
 
 
