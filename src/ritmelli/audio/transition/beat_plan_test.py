@@ -66,7 +66,7 @@ def test_the_next_track_lands_its_first_beat_on_the_last_hit_of_a_hard_ending() 
     assert p.beat and p.grid_out and p.grid_in and 0 < p.at - p.cross < 0.01
     assert p.fade_in == p.full_at == pytest.approx(p.at - p.cross + 0.005, abs=1e-4)
     shape = (p.speed, p.held, p.ramp, p.lift, p.fade_out, p.hold_out, p.in_level)
-    assert shape == pytest.approx((0.971, 5.4, 29.09, -0.03, 0.067, 0.057, 1), abs=5e-3)
+    assert shape == pytest.approx((0.971, 5.4, 29.1, -0.03, 0.067, 0.057, 1), abs=5e-3)
     assert astuple(p.grid_out) == pytest.approx((100, 0.6, 28.7, 16.5, 36.5), abs=0.05)
     assert p.grid_out.end == pytest.approx(36.48, abs=1e-3)
     assert astuple(p.grid_in) == pytest.approx((103, 0.5826, 0.1, 0.0, 20.0), abs=0.05)

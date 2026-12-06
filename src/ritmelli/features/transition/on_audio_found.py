@@ -5,4 +5,4 @@ from ritmelli.storage.effects import AudioFound
 
 @on(AudioFound)
 def audio_found(state: State, event: AudioFound, /) -> Outcome[Result]:
-    return prepare(state, f"shelf:{event.of.record}", event.stream)
+    return prepare(state, f"shelf:{event.of.record}", event)
