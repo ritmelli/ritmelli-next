@@ -18,7 +18,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - arquivo antigo = old file (a data file that v0.3.0 to v0.7.0 wrote; the new line may read it and never writes it, except `janela.json`, which it writes in the shape of v0.7.0)
 - arranjo = layout (where each piece sits on the page of one role, in `ui/src/layouts/`)
 - automático = autoplay (while it is on, similar tracks sit at the end of the queue: those of the last YouTube video a person chose, and those of each similar track that starts after it)
-- biblioteca = library (the feature that holds the shelf, the downloads and the search)
+- biblioteca = library (the feature that holds the shelf, the downloads, the search, and the loudness measured for each video off the shelf)
 - bloco = block (480 frames at 48 kHz, 10 ms)
 - caixa de entrada = inbox
 - cartão de prova = proof card (the verifier's report under `## Proof`, ending with the Verdict line)
@@ -115,6 +115,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - pulso = heartbeat (the time the app writes in the ring; without it the filter gives the voice back within 1 s)
 - pulso da pista = voice track heartbeat (the time the voice changer writes in the ring at each turn; without it for 1 s the filter gives the raw voice back)
 - raia = lane (an effect label: an event older than the newest effect of its lane is dropped)
+- rampa da que sai = outgoing ramp (the slow way of the track on air from its own speed to the one it plays the overlap at, at most 2%, before the next one comes in)
 - rampa de volta = return ramp (the slow way back of the next track to its own tempo)
 - reação = reaction
 - rede do compasso = downbeat model (the model that finds the beats and the downbeats; without it the transition goes on without them)

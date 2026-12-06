@@ -1,4 +1,3 @@
-import ritmelli.features
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
@@ -6,11 +5,8 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.kernel.command import discover
 from ritmelli.sources.effects import (
     AlbumTrack,
-    AlbumTrackFailed,
-    AlbumTrackFound,
     FindAlbumTrack,
     FindSimilar,
     Hit,
@@ -90,13 +86,13 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
     assert similar_found(start, found) == Outcome(after, effects=asked)
 
 
-def test_a_failed_search_for_the_album_track_is_not_kept_as_looked_up() -> None:
-    reactions = discover(ritmelli.features).reactions
-    asked = FindAlbumTrack(similar("clip0000001", "video").hit, "video")
-    failed = AlbumTrackFailed(asked, "down")
-    left = reactions["autoplay", AlbumTrackFailed](State(), failed).state
-    found = ("autoplay", AlbumTrackFound) in reactions
-    assert (found, left[AutoplayState].looked_up) == (True, ())
+def test_a_clip_whose_lookup_failed_goes_in_and_waits_to_be_asked_again() -> None:
+    clip = similar("clip0000001", "video")
+    queue = State().put(QueueState(items=TAIL, next_qid=5))
+    start = queue.put(AutoplayState(failed_lookups=(clip,)))
+    filled = QueueState(items=(*TAIL, entry("q5", "clip0000001", "video")), next_qid=6)
+    found = SimilarFound(ASKED, (clip,))
+    assert similar_found(start, found) == Outcome(start.put(filled))
 
 
 def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:

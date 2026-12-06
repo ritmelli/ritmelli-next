@@ -12,6 +12,7 @@ ADDED = Entry("q1", "youtube:queued00001", "Queued", 200.0)
 MEASURED = (VideoTempo(VIDEO, None),)
 DECK = PlaybackState(Track(VIDEO, "Deck", 240.0), "playing")
 START = State().put(DECK).put(QueueState(items=(ADDED,)))
+LOADING = PlaybackState(DECK.track, "loading", starting=True)
 
 
 def test_an_entry_added_once_the_measures_ended_is_measured_at_once() -> None:
@@ -24,14 +25,14 @@ def test_an_entry_added_once_the_measures_ended_is_measured_at_once() -> None:
 
 
 @pytest.mark.parametrize(
-    "autoplay",
+    "start",
     [
-        AutoplayState(),
-        AutoplayState(analyzing=VIDEO, settled=True),
+        START.put(AutoplayState()),
+        START.put(AutoplayState(analyzing=VIDEO, settled=True)),
+        START.put(AutoplayState(settled=True)).put(LOADING),
     ],
 )
-def test_before_the_wait_ends_or_with_a_measure_in_flight_nothing_is_asked(
-    autoplay: AutoplayState,
+def test_before_the_wait_ends_with_a_measure_in_flight_or_a_load_nothing_is_asked(
+    start: State,
 ) -> None:
-    start = START.put(autoplay)
     assert tempo_asked(start, TempoAsked()) == Outcome(start)

@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.look_again import look_again
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.swap import swap
 from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
 from ritmelli.features.queue.state import QueueState
@@ -15,7 +16,7 @@ def swap_for_album_track(state: State, event: AlbumTrackFound, /) -> Outcome[Res
     autoplay, video = state[AutoplayState], event.of.hit.ref
     looked_up = (*autoplay.looked_up, VideoAlbumTrack(video, event.track))
     kept = state.put(replace(autoplay, looked_up=looked_up))
-    after = swap(kept, video, event.track)
+    after = order_by_tempo(swap(kept, video, event.track))
     head = state[QueueState].items[:1]
     again = (NextChanged(swapped=True),) if after[QueueState].items[:1] != head else ()
     saved = SaveAlbumTracks(looked_up)
