@@ -15,6 +15,8 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     if not autoplay.on or (moved_on and not autoplay.found):
         return Outcome(state)
     ordered = order_with_next_hour(state.put(replace(autoplay, found=event.tracks)))
-    looked = Outcome(ordered.state) if ordered.effects else look_again(ordered.state)
+    looked: Outcome[Result] = (
+        Outcome(ordered.state) if ordered.effects else look_again(ordered.state)
+    )
     effects = (*ordered.effects, *looked.effects)
     return replace(ordered, state=looked.state, effects=effects)

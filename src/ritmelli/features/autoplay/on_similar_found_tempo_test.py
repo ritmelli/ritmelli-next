@@ -40,5 +40,5 @@ def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
     tracks = tuple(Similar(hit, "song") for hit in hits)
     done = similar_found(start, SimilarFound(ASKED, tracks))
     order = [each.title for each in done.state[QueueState].items]
-    asked = (Resolve("youtube:beta0000001", lane="autoplay.tempo"),)
+    asked = (Resolve("youtube:alfa0000001", lane="autoplay.tempo"),)
     assert (order, done.effects) == (["beta", "near", "alfa"], asked)
