@@ -5,11 +5,14 @@ import mutate
 import pytest
 
 PYTEST_INI = Path(__file__).parents[2] / "pytest.ini"
-KINDS = Path(__file__).parents[2] / "kinds.toml"
+KINDS = (
+    '[[kind]]\nname = "catalog"\n'
+    'paths = ["planted/*/**", "src/ritmelli/audio/effects.py"]\n'
+)
 CATALOG_TEST = "src/ritmelli/features/catalog_test.py"
 PATHS = (
     "src/ritmelli/audio/effects.py",
-    "catalog/planted.py",
+    "planted/a/planted.py",
     "src/ritmelli/audio/device.py",
 )
 SAME = "def same(a, b):\n    for equal in [a == b]:\n        return int(equal)\n"
@@ -19,7 +22,7 @@ def test_a_survivor_shows_before_a_run_stopped_at_the_next_mutant(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
-    (tmp_path / "kinds.toml").write_bytes(KINDS.read_bytes())
+    (tmp_path / "kinds.toml").write_text(KINDS, "utf-8")
     (tmp_path / "same.py").write_text(SAME, "utf-8")
     passing: list[None] = [None, None]
 
@@ -41,7 +44,7 @@ def test_a_file_the_catalog_kind_covers_runs_the_catalog_tests_and_another_does_
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
-    (tmp_path / "kinds.toml").write_bytes(KINDS.read_bytes())
+    (tmp_path / "kinds.toml").write_text(KINDS, "utf-8")
     for path in (*PATHS, CATALOG_TEST):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text("X = 1\n", "utf-8")
