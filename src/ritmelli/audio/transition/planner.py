@@ -71,13 +71,16 @@ def plan(
     chosen = choice(end)
     starts = np.array([second(out, block) for block in range(len(out.blocks))])
     file_end = second(out, len(out.blocks))
-    start = beginning(levels(into))
+    in_levels = levels(into)
+    start = beginning(in_levels)
     entry = block_at(into, start)
     overlap = round(chosen.overlap * RATE / BLOCK)
     if len(into.blocks) <= entry + overlap:
         return replace(VOLUME, reason="short_start")
     try:
-        draft = (on_fade if chosen.fade else on_beat)(out, into, end, start, starts)
+        draft = (on_fade if chosen.fade else on_beat)(
+            out, into, end, start, starts, in_levels
+        )
     except Exception:
         traceback.print_exc()
         draft = "failed"
