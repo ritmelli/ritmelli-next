@@ -357,6 +357,10 @@ class Mixer:
         self.splice.start(start.splice_generation)
         handed = HandedOver(start.token, self.frame, self.splice.seconds, deck.seconds)
         self._outbox.append(handed)
+        measure = into.measure
+        if measure is not None and measure.whole:
+            into.goal_db, into.whole = measure.gain_db, True
+            self._outbox.append(Measured(into.token, measure.lufs, True))
 
     def _play_splice(self) -> None:
         if self._splicing is None:
