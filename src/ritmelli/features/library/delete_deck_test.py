@@ -41,12 +41,12 @@ def test_only_a_record_with_a_video_on_the_deck_joins_the_videos_played() -> Non
 
 
 def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() -> None:
-    refs = (VIDEO, NEXT.ref)
+    refs = (VIDEO, NEXT.ref, "youtube:last0000001")
     radio = tuple(Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in refs)
-    entries = tuple(Entry(ref, ref, ref, 200.0, similar=True) for ref in refs)
+    entries = tuple(Entry(ref, ref, ref, 200.0, similar=True) for ref in refs[:2])
     start = _deck("shelf:r1").put(AutoplayState(found=radio))
     queued = run(start.put(QueueState(items=entries)), Delete("r2")).state
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
     queues = [order_with_next_hour(each).state[QueueState] for each in (queued, listed)]
     after = [[each.ref for each in queue.items] for queue in queues]
-    assert after == [[NEXT.ref], [*refs]]
+    assert after == [[*refs[1:]], [*refs]]
