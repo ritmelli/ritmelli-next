@@ -12,10 +12,15 @@ import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
 import { mount as visor } from "../pieces/visor/piece.js";
 import { mount as welcome } from "../pieces/welcome/piece.js";
+import { CELL, scale } from "../pixel/engine.js";
 import { dress } from "./desk-pixel.js";
 
 /** @import { Tools } from "../main.js" */
 
+const FOOT_PX = 14;
+const PAST_MOST = 1.012;
+const KEPT_LEAST = 0.9;
+const ROUNDING = 1e-6;
 const AREAS = {
   top: ["search", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
@@ -34,6 +39,41 @@ await new Promise((done) => {
 });
 
 /**
+ * Scales the two-deck desk to the window, as v0.7.0 scaled its stage (desk-scale.js): desk.css lays that desk out at
+ * --desk-width x --desk-height, and this centers it at the scale that fits. When it can, the scale puts a whole number
+ * of screen pixels in each cell of the pixel art, so the art stays sharp: the number above, while the desk then passes
+ * the window by PAST_MOST at most, which cuts only its padding; else the number below, while the desk keeps KEPT_LEAST
+ * of its size; else the exact fit. The number below and the exact fit keep FOOT_PX of the window under the desk. The
+ * desk sits one cell left of the middle, as the shadows of its pieces fall to the right.
+ * @param {HTMLElement} desk
+ */
+function scaled(desk) {
+  const fit = () => {
+    const style = getComputedStyle(desk);
+    const width = parseFloat(style.getPropertyValue("--desk-width"));
+    const height = parseFloat(style.getPropertyValue("--desk-height"));
+    if (!width) {
+      Object.assign(scale, { factor: 1, left: 0, top: 0 });
+      return;
+    }
+    const ratio = devicePixelRatio || 1, exact = Math.min(innerWidth / width, innerHeight / height);
+    const footed = Math.min(innerWidth / width, innerHeight / (height + FOOT_PX));
+    const above = Math.ceil(CELL * exact * ratio - ROUNDING), below = Math.floor(CELL * footed * ratio + ROUNDING);
+    const factor = above >= 1 && above / (CELL * exact * ratio) <= PAST_MOST ? above / (CELL * ratio)
+      : below >= 1 && below / (CELL * footed * ratio) >= KEPT_LEAST ? below / (CELL * ratio) : footed;
+    const whole = (/** @type {number} */ px) => Math.round(px * ratio) / ratio;
+    const foot = Math.max(0, Math.min(FOOT_PX, innerHeight / factor - height));
+    const left = whole((innerWidth - width * factor) / 2 - CELL * factor);
+    Object.assign(scale, { factor, left, top: whole((innerHeight - (height + foot) * factor) / 2) });
+    desk.style.setProperty("--desk-scale", String(factor));
+    desk.style.setProperty("--desk-left", `${scale.left}px`);
+    desk.style.setProperty("--desk-top", `${scale.top}px`);
+  };
+  addEventListener("resize", fit);
+  fit();
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -47,6 +87,7 @@ export function mount(root, tools) {
     desk.append(area);
   }
   root.append(desk, ...OVER.map((id) => places[id]));
+  scaled(desk);
   deck(places.deck, tools);
   devices(places.devices, tools);
   effects(places.effects, tools);
