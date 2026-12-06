@@ -56,5 +56,5 @@ def test_a_next_link_of_another_site_comes_on_air_with_the_tag_of_its_load() -> 
     (arm,) = [e for e in planned.effects if isinstance(e, ArmTransition)]
     handed = deck_handed_over(planned.state, DeckHandedOver(arm, 9, 0.5, 235.0))
     adopted = AdoptDeck("youtube:1234567890", lane="deck.load")
-    asked = SimilarAsked(new_track=True, video="youtube:1234567890")
+    asked = SimilarAsked(new_track=True, track=LINK, video="youtube:1234567890")
     assert (handed.effects, handed.events[-1]) == ((adopted,), asked)

@@ -24,7 +24,7 @@ DECK = (
     .put(TransitionState())
 )
 SHOWN = PlaybackState(Track(LINK, "Link", 240.0, tempo=TEMPO), "playing")
-STARTED = SimilarAsked(new_track=True, video=SITE)
+STARTED = SimilarAsked(new_track=True, track=LINK, video=SITE)
 
 
 @pytest.mark.parametrize(
@@ -58,3 +58,20 @@ def test_a_link_with_its_own_tempo_or_a_video_with_none_keeps_the_tempos(
 ) -> None:
     start = DECK.put(library).put(AutoplayState(analyzed=analyzed))
     assert similar_asked(start, STARTED).state[AutoplayState].analyzed == analyzed
+
+
+def test_a_track_that_took_the_deck_before_the_start_was_read_takes_no_tempo() -> None:
+    other = PlaybackState(Track("youtube:BBBBBBBBBBB", "B", 200.0), "loading")
+    analyzed = (VideoTempo(SITE, TEMPO),)
+    start = DECK.put(other).put(AutoplayState(analyzed=analyzed))
+    done = similar_asked(start, STARTED).state
+    assert (done[AutoplayState].analyzed, done[PlaybackState]) == (analyzed, other)
+
+
+def test_a_link_with_a_failure_row_takes_the_tempo_of_its_video_in_that_row() -> None:
+    failed = AutoplayState(analyzed=(VideoTempo(LINK, None),))
+    once = similar_asked(DECK.put(LibraryState(shelf=(SAVED,))).put(failed), STARTED)
+    twice = similar_asked(once.state, STARTED)
+    row = (VideoTempo(LINK, TEMPO),)
+    shown = (once.state[AutoplayState].analyzed, once.state[PlaybackState])
+    assert (*shown, twice.state[AutoplayState].analyzed) == (row, SHOWN, row)

@@ -1,9 +1,10 @@
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
+from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
-from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.autoplay.tuning import MEASURE_AFTER
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.next_changed import next_changed
@@ -17,14 +18,14 @@ def _id_of(ref: str | None, /) -> str | None:
 
 
 def _with_tempo_of_video(state: State, event: SimilarAsked, /) -> State:
-    autoplay = state[AutoplayState]
     match state[PlaybackState].track, event.video:
-        case Track(ref=ref), str(video) if tempo_of(state, ref) is None:
+        case Track(ref=ref), str(video) if (
+            ref == event.track and tempo_of(state, ref) is None
+        ):
             tempo = tempo_of(state, video)
             if tempo is None:
                 return state
-            analyzed = (*autoplay.analyzed, VideoTempo(ref, tempo))
-            return spread_tempo(state.put(replace(autoplay, analyzed=analyzed)))
+            return spread_tempo(keep_tempo(state, ref, tempo).state)
         case _:
             return state
 
