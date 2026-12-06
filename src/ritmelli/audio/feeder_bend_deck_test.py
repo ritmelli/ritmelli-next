@@ -80,7 +80,7 @@ def test_a_bend_on_a_deck_that_holds_the_end_of_the_read_plays_to_the_bent_end(
 ) -> None:
     polls, deck, played = Polls(monkeypatch), Offered(4), list[float]()
     deck.switch(1, 0.0)
-    feeder = Feeder(deck, opener(Tape(music(*range(4)), None)), 4, 4)
+    feeder = Feeder(deck, opener(Tape(music(*range(4))[:-100], None)), 4, 4)
     with feeding(feeder):
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.keep(1)
@@ -160,7 +160,8 @@ def test_the_take_that_answers_an_offer_copies_it_into_the_ring_with_no_array() 
     assert all(deck.put(1, block(n)) for n in range(4))
     early = [value(deck) for _ in range(3)]
     assert all(deck.put(1, block(n)) for n in range(4, 7))
-    offer = deck.offer(4, [block(20.0 + n) for n in range(4)], [0.5, 0.6, 0.7, 0.8])
+    bent = [block(20.0), block(21.0), block(22.0), block(23.0)[:100]]
+    offer = deck.offer(4, bent, [0.5, 0.6, 0.7, 0.8])
     tracemalloc.start()
     try:
         taken = deck.take()
@@ -168,9 +169,11 @@ def test_the_take_that_answers_an_offer_copies_it_into_the_ring_with_no_array() 
     finally:
         tracemalloc.stop()
     answer = deck.answer(offer)
-    rest = [value(deck) for _ in range(3)]
+    rest = [value(deck) for _ in range(2)]
+    last = deck.take()
     again = deck.answer(offer)
     assert taken is not None and float(taken[0, 0]) == 20.0
     assert peak < block(0.0).nbytes
     assert (early, answer, again) == ([0.0, 1.0, 2.0], True, True)
-    assert rest == [21.0, 22.0, 23.0]
+    assert rest == [21.0, 22.0]
+    assert last is not None and (last[:100] == 23.0).all() and not last[100:].any()
