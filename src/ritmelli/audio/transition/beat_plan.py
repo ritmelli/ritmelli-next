@@ -171,7 +171,7 @@ def dj(
         return "no_phase"
     at = on_grid(beat, period, turn, first / speed)
     hand = handover(starts, second(out, len(out.blocks)), at)
-    _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames)
+    _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames, RATE)
     fading = DJ_OUT_BEATS * period * RATE
     fall = round((since + fading) / BLOCK)
     shaped = head(into, begins, speed, int(beats * period * RATE + fading), hand, fall)
