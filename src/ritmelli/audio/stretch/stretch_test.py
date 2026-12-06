@@ -100,8 +100,9 @@ def test_the_head_keeps_the_whole_ramp_and_plays_on_at_1_to_a_block_start(
     )
     blocks = np.split(track, end + 1)
     assert stretch_head(blocks[:end], start, speed, held, pad) is None
-    fitted = stretch_head(blocks, start, 0.993, 47600, pad)
-    assert fitted is not None and fitted.ramp == 8 * RATE + 158
+    fitted = stretch_head(blocks, start, 0.9935, 40150, pad)
+    assert fitted is not None
+    assert (fitted.ramp, fitted.from_block) == (8 * RATE + 240, 884)
     head = stretch_head(blocks, start, speed, held, pad)
     assert head is not None and (head.ramp, head.from_block) == (8 * RATE, end)
     assert len(head.audio) == len(head.positions) == held + head.ramp + 380
