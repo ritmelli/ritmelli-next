@@ -14,8 +14,8 @@ from ritmelli.sources.effects import Resolve
 
 def ask_tempo(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
-    ref = next(iter(unmeasured(state)), None)
-    idle = state.put(replace(autoplay, analyzing=None))
+    ref, duration = next(iter(unmeasured(state).items()), (None, None))
+    idle = state.put(replace(autoplay, analyzing=None, analyzing_duration=None))
     deck = state[PlaybackState]
     if not (autoplay.on and autoplay.settled and ref and deck.track) or deck.starting:
         return Outcome(idle)
@@ -26,5 +26,5 @@ def ask_tempo(state: State, /) -> Outcome[Result]:
     record = played(state, ref)
     if record is not None:
         return Outcome(idle, effects=again, events=(AnalysisAsked(record),))
-    asked = state.put(replace(autoplay, analyzing=ref))
+    asked = state.put(replace(autoplay, analyzing=ref, analyzing_duration=duration))
     return Outcome(asked, effects=(Resolve(ref, lane="autoplay.tempo"),))

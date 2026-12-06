@@ -77,3 +77,11 @@ pt = "Nada a seguir"
 ["visor.bpm"]
 en = "{a}/{b} BPM"
 pt = "{a}/{b} BPM"
+
+["visor.label"]
+en = "DJ display"
+pt = "Visor de DJ"
+
+["visor.by_volume"]
+en = "Volume transition"
+pt = "Transição pelo volume"
