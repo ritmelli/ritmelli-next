@@ -21,3 +21,21 @@ file = "src/ritmelli/audio/core/mixer.py"
 function = "Mixer.__init__"
 change = "np.float32 -> *()"
 why = "The app plays one deck at a time: each executor loads only the deck on air, so each block adds one deck to the music. Made float64, _raw holds its block and _lifted its lifted block unrounded, and each reaches the music only through a float32 buffer, the _size of the limiter or _music, added to zero, which rounds it as float32 did, so no sample changes. The key names no line, so it also skips the dtype of the buffers made here before this change."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/deck.py"
+function = "Deck.__init__"
+change = "self._accepted = False -> pass"
+why = "answer reads _accepted only when _answered is the offer it gets, and take writes _accepted before it sets _answered to an offer. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/deck.py"
+function = "Deck.__init__"
+change = "False -> True"
+why = "The only False of Deck.__init__ is the first value of _accepted, which answer never reads, as the entry above says."
+
+[[mutant]]
+file = "src/ritmelli/audio/core/deck.py"
+function = "Deck.offer"
+change = "np.float32 -> *()"
+why = "The padded blocks reach the sound only through the copy into _blocks, which is float32. Made float64, they hold the float32 samples of the bend and the zeros after a short block exactly, and the copy gives them back as float32, so no sample changes."
