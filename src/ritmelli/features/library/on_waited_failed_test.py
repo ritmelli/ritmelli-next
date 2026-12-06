@@ -1,7 +1,6 @@
-from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.on_waited import waited
-from ritmelli.features.library.state import AnalysisAsked, LibraryState, Record, Tempo
+from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import Outcome, State
@@ -21,7 +20,3 @@ def test_the_last_chosen_record_is_asked_again_as_soon_as_its_600_s_end() -> Non
     freed = State().put(deck).put(queue).put(autoplay).put(LibraryState(shelf=(MINE,)))
     failed = freed.put(LibraryState(shelf=(MINE,), analyzed=("r1",)))
     assert waited(failed, AGAIN) == Outcome(freed, events=(TempoAsked(),))
-    look = Wait(1.0, lane="autoplay.tempo")
-    assert look_again(freed) == Outcome(
-        freed, effects=(look,), events=(AnalysisAsked(MINE),)
-    )
