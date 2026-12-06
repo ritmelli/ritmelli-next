@@ -13,7 +13,6 @@ from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Feed, Kept
-from ritmelli.audio.feeder_bend_deck_test import Offered
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.sound import Sound
@@ -141,11 +140,14 @@ def test_a_volume_plan_1_s_past_its_handover_crosses_at_the_first_block_it_still
 
 
 def bending(
-    monkeypatch: pytest.MonkeyPatch, first: int, meanwhile: Callable[[], None]
+    monkeypatch: pytest.MonkeyPatch,
+    first: int,
+    meanwhile: Callable[[], None],
+    level: float = 0.5,
 ) -> None:
     labels = [60 + first / 100 + n * 5 / 512 for n in range(100)]
     beat = replace(volume(labels[50], 0.0, 0.25), beat=True)
-    bend = Bend(first, [block(0.5)] * 100, labels)
+    bend = Bend(first, [block(level)] * 100, labels)
 
     def drafted(out: Kept, into: Kept, *_: object) -> Draft:
         meanwhile()
@@ -182,27 +184,26 @@ def test_the_bend_of_a_plan_plays_on_the_deck_on_air_at_the_seconds_of_its_label
     assert handed.out_seconds == pytest.approx(after[-1])
 
 
-def test_a_held_deck_takes_a_bend_from_a_block_on_it_once_the_music_goes_on(
+def test_a_drop_and_a_prepare_in_a_pause_let_b_go_and_a_plays_the_new_bend(
     text: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    told, decks = Told(), list[Offered]()
-
-    def deck(capacity: int) -> Offered:
-        decks.append(Offered(capacity))
-        return decks[-1]
-
-    monkeypatch.setattr("ritmelli.audio.sound.Deck", deck)
-    bending(monkeypatch, 100, lambda: None)
-    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
-    with rigged(text, told, opener(a, b)) as (sound, device):
+    told, a = Told(), Tape(music(*[0.25] * 400), None)
+    b, c = (Tape(music(*[0.25] * 100), None) for _ in range(2))
+    with rigged(text, told, opener(a, b, c)) as (sound, device):
+        bending(monkeypatch, 100, lambda: None, 0.75)
         sound.prepare(next_track(2, "b.webm"), (None, None), told)
-        assert decks[0].made.wait(1)
+        assert told.wait(Planned)
+        sound.drop()
+        assert b.closed.wait(1)
+        bending(monkeypatch, 100, lambda: None)
+        sound.prepare(next_track(3, "c.webm"), (None, None), told)
+        [_, planned] = told.wait(Planned, 2)
         sound.send(messages.Continue(6, 0))
-        [planned] = told.wait(Planned)
         assert told.wait(messages.Ended)
     bent = [seconds for seconds, level in device.heard if level > 0.4]
     after = [61.01 + n * 5 / 512 for n in range(100)]
     assert (planned.at_block, bent) == (150, pytest.approx(after))
+    assert max(level for _, level in device.heard) == pytest.approx(0.5)
 
 
 def test_the_bend_of_a_plan_dropped_while_it_plans_leaves_a_as_it_was(

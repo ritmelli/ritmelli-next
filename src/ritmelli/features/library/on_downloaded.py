@@ -1,5 +1,7 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.take_tempos import take_tempos
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.ops.positioned import positioned
 from ritmelli.features.playback.ops.record_track import record_track
@@ -18,7 +20,8 @@ def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
     record = Record(
         video, hit.title, hit.duration, youtube_id, hit.thumb, hit.channel, event.added
     )
-    shelf = (*(each for each in library.shelf if each.id != video), record)
+    others = (each for each in library.shelf if each.id != video)
+    shelf = (*others, *take_tempos((record,), state[AutoplayState].analyzed))
     downloads = tuple(
         replace(each, status="done", progress=1.0, record_id=video, label=hit.title)
         if each.id == event.of.job

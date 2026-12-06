@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 
 import ritmelli.features
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.devices.state import DevicesState
-from ritmelli.features.library.state import LibraryState, Record, VideoLoudness
+from ritmelli.features.library.state import LibraryState, Record, Tempo, VideoLoudness
 from ritmelli.features.mix.state import MixState
 from ritmelli.features.pairing.state import PairingState, Phone
 from ritmelli.features.telemetry.state import TelemetryState
@@ -40,6 +40,11 @@ MEASURED = (
     VideoLoudness("youtube:fixture0008", -10.4),
     VideoLoudness("youtube:fixture0010", -7.9),
     VideoLoudness("youtube:fixture0013", -12.0),
+)
+ANALYZED = (
+    VideoTempo("youtube:fixture0008", Tempo(98.0, None)),
+    VideoTempo("youtube:fixture0010", Tempo(120.47, 121.03)),
+    VideoTempo("youtube:fixture0012", Tempo(None, None)),
 )
 
 
@@ -141,6 +146,7 @@ def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_h
             "https://i.ytimg.com/vi/fixture0008/mqdefault.jpg",
             "Outro Canal Inventado",
             "2026-11-29T22:48:51",
+            tempo=Tempo(98.0, None),
         ),
     )
     assert state[LibraryState].loudness == MEASURED
@@ -152,7 +158,7 @@ def test_a_v070_folder_opens_with_its_records_its_13_choices_and_the_phone_key_h
         ),
     )
     assert (state[AutoplayState], state[WindowState], state[TelemetryState]) == (
-        AutoplayState(on=True, looked_up=LOOKED_UP),
+        AutoplayState(on=True, analyzed=ANALYZED, looked_up=LOOKED_UP),
         WindowState(welcome_seen=True),
         TelemetryState(choice="on", text_version="2"),
     )
@@ -180,6 +186,7 @@ def test_a_cut_old_shelf_gives_its_note_between_the_others_and_the_rest_opens(
         b'{"version": 1, "values": {"mix.gone": 1}}'
     )
     old.with_name("sonoridades.json").write_bytes(b"[]")
+    old.with_name("andamentos.json").write_bytes(b"[]")
     before = {p: p.is_file() and p.read_bytes() for p in tmp_path.rglob("*")}
 
     state, notes = load(REGISTRY.slices, tmp_path / "Ritmelli")
@@ -198,6 +205,10 @@ def test_a_cut_old_shelf_gives_its_note_between_the_others_and_the_rest_opens(
         (
             "library/sonoridades.json does not open (it is not a JSON object): none"
             " of its loudness measures come in this run, and it is kept as it is"
+        ),
+        (
+            "library/andamentos.json does not open (it is not a JSON object): none"
+            " of its tempos come in this run, and it is kept as it is"
         ),
     )
     assert state[LibraryState].shelf == ()
