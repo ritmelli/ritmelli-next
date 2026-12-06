@@ -20,6 +20,7 @@ class Entry:
     kind: str | None = None
     pinned: bool = False
     tempo: Tempo | None = None
+    video: str | None = None
 
 
 @slice_
@@ -52,3 +53,7 @@ class ChannelWanted(Event, feature="queue"): ...
 class DownloadLost(Event, feature="queue"):
     ref: str
     reason: str
+
+
+@dataclass(frozen=True)
+class SimilarOrderedAfterEnd(Event, feature="queue"): ...

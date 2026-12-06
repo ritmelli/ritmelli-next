@@ -17,7 +17,7 @@ def resolved(state: State, event: Resolved, /) -> Outcome[Result]:
         return ask_tempo(state)
     if state[TransitionState].stage == "planning":
         return measure_after_planning(state, video)
-    key = ref_by_id(event) or video
+    key = ref_by_id(state, event) or video
     known = tempo_of(state, key)
     if known is not None:
         return measured_and_ordered(state, key, known)

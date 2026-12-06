@@ -2,12 +2,12 @@ import math
 import queue
 import sys
 import threading
-import time
 from collections.abc import Callable, Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from threading import Timer
 from typing import Any
 
 from ritmelli.kernel import Constant, Emit, Event, runs
@@ -63,24 +63,25 @@ CHANNEL_TIMEOUT = Constant(
 
 @runs(Resolve, rail="sources")
 def resolve(effect: Resolve, emit: Emit, /) -> None:
-    end = children.clock() + RESOLVE_TIMEOUT
-    tries = range(1, int(RESOLVE_TRIES) + 1)
-    for attempt in tries:
-        try:
-            name, target = children.split(effect.ref)
-            request = {"op": "resolve", "target": target}
-            found = children.ask(name, request, math.ceil(end - children.clock()))
-        except Exception as error:
-            tried = f"attempt {attempt} of {len(tries)}"
-            print(f"stream: {tried} failed for {effect.ref}: {error}", file=sys.stderr)
-            late = end - children.clock() <= RESOLVE_PAUSE
-            if isinstance(error, SourceFailed) or attempt == len(tries) or late:
-                emit(ResolveFailed(effect, str(error)))
-                return
-            time.sleep(RESOLVE_PAUSE)
-        else:
-            emit(Resolved(effect, **found))
+    end = effect.until
+    if end is None:
+        end = children.clock() + RESOLVE_TIMEOUT
+    try:
+        name, target = children.split(effect.ref)
+        request = {"op": "resolve", "target": target}
+        left = max(1, math.ceil(end - children.clock()))
+        found = children.ask(name, request, left)
+    except Exception as error:
+        tried = f"attempt {effect.attempt} of {int(RESOLVE_TRIES)}"
+        print(f"stream: {tried} failed for {effect.ref}: {error}", file=sys.stderr)
+        late = end - children.clock() <= RESOLVE_PAUSE
+        if isinstance(error, SourceFailed) or effect.attempt == RESOLVE_TRIES or late:
+            emit(ResolveFailed(effect, str(error)))
             return
+        again = replace(effect, attempt=effect.attempt + 1, until=end)
+        Timer(RESOLVE_PAUSE, emit, (ResolveFailed(effect, str(error), again),)).start()
+    else:
+        emit(Resolved(effect, **found))
 
 
 channels_asked: queue.SimpleQueue[tuple[FindChannel, Emit]] = queue.SimpleQueue()

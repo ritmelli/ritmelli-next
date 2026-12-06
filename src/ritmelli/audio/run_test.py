@@ -28,7 +28,7 @@ from ritmelli.audio.transition.planner import Planned
 from ritmelli.audio.waveform import Done
 from ritmelli.kernel import Event
 
-NOW = Meter(480, 1.5, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
+NOW = Meter(480, 1.5, 0, 0.0, 0.1, 0.0, 0.1, True, 1, 20.0, 0, 3.0)
 A = LoadDeck("a.webm", 1.5, True, None)
 B = LoadDeck("b.webm", 0.0, False, None)
 
@@ -42,6 +42,7 @@ class Recorded:
         self.dones: list[Callable[[Planned | Plan], None]] = []
         self.asked: list[tuple[str, Callable[[float | None], None]]] = []
         self.killed: list[str] = []
+        self.remembered: dict[str, float] = {}
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
@@ -91,6 +92,9 @@ class Recorded:
 
     def drop(self) -> None:
         self.calls.append("drop")
+
+    def remember(self, key: str, lufs: float) -> None:
+        self.remembered[key] = lufs
 
 
 @pytest.fixture(autouse=True)
