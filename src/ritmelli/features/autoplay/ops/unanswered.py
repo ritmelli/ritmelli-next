@@ -1,5 +1,5 @@
+from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState
-from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 
 
@@ -9,6 +9,6 @@ def unanswered(state: State, /) -> set[str]:
     answered |= {each.hit.ref for each in autoplay.failed_lookups}
     return {
         each.ref
-        for each in state[QueueState].items
-        if each.similar and each.kind != "song" and each.ref not in answered
+        for each in hour_ahead(state)
+        if each.kind != "song" and each.ref not in answered
     }

@@ -55,15 +55,18 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
     assert similar_found(deck, FOUND) == Outcome(deck.put(after))
 
 
-def test_each_entry_that_came_as_no_song_asks_for_its_album_track() -> None:
-    clip = similar("clip0000001", "video")
-    tracks = (clip, similar("song0000001"), similar("past0000003", "video"))
-    start = State().put(QueueState(items=TAIL, next_qid=5))
+def test_a_clip_that_came_in_or_waits_in_the_next_hour_asks_its_album_track() -> None:
+    clip, past = similar("clip0000001", "video"), similar("past0000003", "video")
+    known, failed = similar("known000001", "video"), similar("failed00001", "video")
+    tracks = (clip, similar("song0000001"), past, known, failed)
+    looked_up = (VideoAlbumTrack(known.hit.ref, None),)
+    answered = AutoplayState(looked_up=looked_up, failed_lookups=(failed,))
+    start = State().put(QueueState(items=TAIL, next_qid=5)).put(answered)
     added = (entry("q5", "clip0000001", "video"), entry("q6", "song0000001"))
     filled = start.put(QueueState(items=(*TAIL, *added), next_qid=7))
-    asked = (FindAlbumTrack(clip.hit, "video"),)
+    asked = (FindAlbumTrack(clip.hit, "video"), FindAlbumTrack(past.hit, "video"))
     found = SimilarFound(ASKED, tracks)
-    listed = filled.put(AutoplayState(found=tracks))
+    listed = filled.put(replace(answered, found=tracks))
     assert similar_found(start, found) == Outcome(listed, effects=asked)
 
 
