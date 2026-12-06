@@ -7,10 +7,12 @@ import pytest
 from ritmelli.kernel import Event
 from ritmelli.sources import run
 from ritmelli.sources.effects import (
+    ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
+    FindChannel,
 )
 from ritmelli.sources.run_find_test import (
     HIT,
@@ -18,7 +20,7 @@ from ritmelli.sources.run_find_test import (
     plant_child_that_cannot_start,
     plant_once,
 )
-from ritmelli.sources.run_test import NOT_STARTED
+from ritmelli.sources.run_test import NOT_STARTED, plant_ask, plant_source
 
 
 def test_a_download_sends_progress_then_its_file_and_when_it_came(
@@ -65,3 +67,19 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     events: list[Event] = []
     run.download_audio(effect, events.append)
     assert events == [DownloadFailed(effect, NOT_STARTED)]
+
+
+def test_the_channel_is_asked_of_the_child_for_10_s_and_a_failure_only_logged(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plant_source(monkeypatch)
+    effect, events = FindChannel("planted:abcdefghijk"), list[Event]()
+    asked = plant_ask(monkeypatch, "Lumen Vale")
+    run.find_channel(effect, events.append)
+    plant_ask(monkeypatch, ChildProcessError("the planted source quit"))
+    run.find_channel(effect, events.append)
+    assert events == [ChannelFound(effect, "Lumen Vale")]
+    assert asked == [("planted", {"op": "channel", "target": "abcdefghijk"}, 10.0)]
+    assert capsys.readouterr().err == (
+        "channel: couldn't look up planted:abcdefghijk: the planted source quit\n"
+    )
