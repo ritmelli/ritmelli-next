@@ -147,7 +147,7 @@ class Measuring:
         self._key = feed.tag or feed.stream
         lufs, whole = measures.get(self._key, (None, False))
         self.lufs = lufs if feed.measure else None
-        self.on = feed.measure and not whole
+        self.on = feed.measure and not whole and feed.stream.startswith("http")
         self._loudness = Loudness()
         self._guesses = [LOUDNESS_GUESS_S, LOUDNESS_LATE_GUESS_S]
         if self.lufs is not None:

@@ -42,6 +42,7 @@ class Recorded:
         self.dones: list[Callable[[Planned | Plan], None]] = []
         self.asked: list[tuple[str, Callable[[float | None], None]]] = []
         self.killed: list[str] = []
+        self.remembered: dict[str, float] = {}
 
     def send(self, command: AudioCommand) -> None:
         self.calls.append(command)
@@ -91,6 +92,9 @@ class Recorded:
 
     def drop(self) -> None:
         self.calls.append("drop")
+
+    def remember(self, key: str, lufs: float) -> None:
+        self.remembered[key] = lufs
 
 
 @pytest.fixture(autouse=True)

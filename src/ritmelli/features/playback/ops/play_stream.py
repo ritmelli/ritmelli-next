@@ -9,7 +9,7 @@ from ritmelli.storage.effects import AudioFound
 
 
 def play_stream(state: State, found: Resolved | AudioFound, /) -> Outcome[NowPlaying]:
-    deck, video = state[PlaybackState], ref_by_id(found)
+    deck, video = state[PlaybackState], ref_by_id(state, found)
     start = 0.0 if deck.anchor is None else deck.anchor.seconds
     lufs = None if deck.track is None else lufs_of(state, deck.track.ref, video)
     load_deck = LoadDeck(

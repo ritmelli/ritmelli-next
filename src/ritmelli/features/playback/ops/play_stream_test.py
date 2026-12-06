@@ -33,17 +33,20 @@ def test_a_deck_with_no_anchor_loads_the_stream_from_second_0() -> None:
 
 
 @pytest.mark.parametrize(
-    ("track", "found", "lufs"),
+    ("track", "found", "lufs", "tag"),
     [
-        (Track("shelf:r1", "One"), FILE, -9.5),
-        (Track("youtube:zyxwvutsrqp", "Other"), STREAM, -7.1),
-        (None, RESOLVED, None),
+        (Track("shelf:r1", "One"), FILE, -9.5, "youtube:dQw4w9WgXcQ"),
+        (Track("youtube:zyxwvutsrqp", "Other"), STREAM, -7.1, None),
+        (None, RESOLVED, None, None),
     ],
 )
 def test_the_deck_loads_with_the_loudness_of_its_record_or_of_its_video(
-    track: Track | None, found: Resolved | AudioFound, lufs: float | None
+    track: Track | None,
+    found: Resolved | AudioFound,
+    lufs: float | None,
+    tag: str | None,
 ) -> None:
     library = LibraryState(shelf=(ONE,), loudness=KEPT)
     state = State().put(library).put(PlaybackState(track, "loading"))
-    load_deck = LoadDeck(found.stream, 0.0, False, lufs, lane="deck.load")
+    load_deck = LoadDeck(found.stream, 0.0, False, lufs, tag, lane="deck.load")
     assert play_stream(state, found) == Outcome(state, reply_on=load_deck)
