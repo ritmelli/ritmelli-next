@@ -12,6 +12,7 @@ from ritmelli.features.transition.state import NextChanged, TransitionState
 from ritmelli.kernel import Outcome, State
 from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
 from ritmelli.sources.effects import Resolve
+from ritmelli.storage.effects import SaveTempos
 
 VIDEO = "youtube:deck0000001"
 ADDED = Entry("q1", "youtube:queued00001", "Queued", 200.0)
@@ -69,4 +70,6 @@ def test_the_video_of_a_record_deleted_on_the_deck_is_measured_and_followed() ->
     deck = PlaybackState(replace(track, tempo=heard), "playing")
     after = start.put(done).put(deck).put(QueueState(items=(near, far)))
     answer = TrackAnalyzed(analyze, None, 100.0, 100.0)
-    assert track_analyzed(asked, answer) == Outcome(after, events=(NextChanged(),))
+    assert track_analyzed(asked, answer) == Outcome(
+        after, effects=(SaveTempos(done.analyzed),), events=(NextChanged(),)
+    )

@@ -56,7 +56,7 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
     except SourceFailed as error:
         emit(ResolveFailed(effect, str(error)))
     else:
-        emit(Resolved(effect, found["stream"], found["id"]))
+        emit(Resolved(effect, found["stream"], found["id"], found["duration"]))
 
 
 @runs(SearchTracks, rail="sources")
@@ -114,10 +114,9 @@ def _once(
 
     try:
         name, target = children.split(ref)
-    except SourceFailed as error:
-        ended(error)
-    else:
         children.once(name, request(target), timeout, progress, ended)
+    except Exception as error:
+        emit(failed(str(error)))
 
 
 @runs(FindSimilar, rail="sources")
