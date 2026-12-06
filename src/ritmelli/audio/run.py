@@ -153,6 +153,8 @@ class Controls(Protocol):
 
     def drop(self) -> None: ...
 
+    def remember(self, key: str, lufs: float) -> None: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit, measure_file: MeasureFile) -> None:
@@ -220,6 +222,12 @@ def laps() -> Laps | None:
     return None if _attached is None else _attached.sound.laps
 
 
+def _says_nothing_new(attached: Attached, event: Measured) -> bool:
+    if event.whole:
+        return (event.token, event.lufs) == (attached.whole_token, attached.lufs)
+    return attached.whole_token in attached.loads
+
+
 def _of_load(
     attached: Attached,
     load: LoadDeck | AdoptDeck,
@@ -237,7 +245,7 @@ def _of_load(
             attached.post(DeckFailed(load, event.reason))
         case Ended():
             attached.post(DeckEnded(load, event.frame, event.seconds))
-        case Measured() if not event.whole and attached.whole_token in attached.loads:
+        case Measured() if _says_nothing_new(attached, event):
             pass
         case Measured():
             if event.whole:
@@ -341,19 +349,25 @@ def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
     _sound().sound.send(AutoGain(effect.on))
 
 
-def _measure(attached: Attached, stream: str, lufs: float | None) -> None:
+def _measure(
+    attached: Attached, stream: str, lufs: float | None, tag: str | None
+) -> None:
     if lufs is None and not stream.startswith("http"):
         if stream not in attached.measuring and stream not in attached.measured:
-            done = partial(_file_measured, attached, stream)
+            done = partial(_file_measured, attached, stream, tag)
             attached.measuring[stream] = attached.measure_file(stream, done)
 
 
 @_locked
-def _file_measured(attached: Attached, stream: str, lufs: float | None) -> None:
+def _file_measured(
+    attached: Attached, stream: str, tag: str | None, lufs: float | None
+) -> None:
     del attached.measuring[stream]
     on_air = attached.fed is not None and attached.fed.stream == stream
     if lufs is not None:
         attached.measured[stream] = lufs
+        if tag is not None:
+            attached.sound.remember(tag, lufs)
         if on_air:
             _aim(attached, lufs)
     _prepare(attached)
@@ -366,7 +380,9 @@ def _stop_measure_going_off_air(attached: Attached, coming: str | None) -> None:
 
 
 def _feed(attached: Attached, load: LoadDeck) -> Feed:
-    measure = load.lufs is None and load.stream.startswith("http")
+    measure = load.lufs is None and (
+        load.tag is not None or load.stream.startswith("http")
+    )
     generation = next(attached.generations)
     return Feed(generation, load.stream, load.start, measure, load.repeat, load.tag)
 
@@ -387,7 +403,7 @@ def load_deck(effect: LoadDeck, _emit: Emit, /) -> None:
         attached.sound.send(DeckGain(attached.deck, gain_db(effect.lufs)))
     if effect.lufs is None and (lufs := attached.measured.get(feed.stream)) is not None:
         _aim(attached, lufs)
-    _measure(attached, effect.stream, effect.lufs)
+    _measure(attached, effect.stream, effect.lufs, effect.tag)
 
 
 @runs(StopDeck, rail="sound")
@@ -442,7 +458,7 @@ def swap_stream(effect: SwapStream, _emit: Emit, /) -> None:
         if fed.measure and attached.whole_token not in attached.loads:
             if (lufs := attached.measured.get(effect.stream)) is not None:
                 _aim(attached, lufs)
-            _measure(attached, effect.stream, None)
+            _measure(attached, effect.stream, None, fed.tag)
 
 
 @runs(RepeatDeck, rail="sound")
@@ -549,7 +565,7 @@ def silence_quick_sounds(_effect: SilenceQuickSounds, _emit: Emit, /) -> None:
 def prepare_transition(effect: PrepareTransition, emit: Emit, /) -> None:
     attached = _sound()
     attached.waiting = (effect, emit)
-    _measure(attached, effect.load.stream, effect.load.lufs)
+    _measure(attached, effect.load.stream, effect.load.lufs, effect.load.tag)
     _prepare(attached)
 
 
