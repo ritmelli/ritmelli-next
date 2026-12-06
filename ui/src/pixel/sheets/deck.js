@@ -587,8 +587,8 @@ function screw(brush, x, y) {
 /**
  * The plaque of the side, as v0.7.0 drew it at the corner of the plate: peach, 23 by 19 cells, with its corners in steps
  * of 2 and its shadow, a line inside its edge, and the letter in the middle. Where the platter of a lid that fills a
- * narrow deck comes within a cell of its shadow, it sits 3 cells further into the corner, so a cell of the plate or
- * more stays between them, as the stage of v0.7.0 kept them apart.
+ * narrow deck comes within a cell of its shadow, it sits 4 cells to the left and 3 up, a cell from the case, so a cell
+ * of the plate or more stays between it and the platter, as the stage of v0.7.0 kept them apart.
  * @param {Brush} brush
  * @param {string} letter A or B
  * @param {Turntable} g
@@ -596,7 +596,7 @@ function screw(brush, x, y) {
  */
 function plaque(brush, letter, g, zoom) {
   const near = Math.hypot(g.cx * zoom - CASE - 28, g.cy * zoom - CASE - 24) < (g.Rp + 1) * zoom + 1;
-  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 2 : 5), y0 = CASE + (near ? 1 : 4);
+  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 1 : 5), y0 = CASE + (near ? 1 : 4);
   const x1 = x0 + 23, y1 = y0 + 19;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, face, light, shade, 2);
