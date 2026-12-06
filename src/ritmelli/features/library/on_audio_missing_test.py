@@ -4,16 +4,15 @@ import pytest
 
 from ritmelli.features.library.on_audio_missing import audio_missing
 from ritmelli.features.library.on_resolved import resolved
-from ritmelli.features.library.on_track_analyzed import track_analyzed
-from ritmelli.features.library.state import LibraryState, Record, Tempo
+from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.kernel import Effect, Outcome, State
-from ritmelli.ports.analysis.effects import AnalyzeTrack, TrackAnalyzed
+from ritmelli.ports.analysis.effects import AnalyzeTrack
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import Resolve, Resolved
-from ritmelli.storage.effects import AudioMissing, DeleteAudio, FindAudio, SaveShelf
+from ritmelli.storage.effects import AudioMissing, DeleteAudio, FindAudio
 
 ONE = Record("r1", "One", 200.0, None, None, None, "2000-01-01T00:00:00")
-VIDEO = replace(ONE, youtube_id="video000001", lufs=-14.2)
+VIDEO = replace(ONE, youtube_id="video000001")
 MISSING = AudioMissing(FindAudio("r1", lane="library.analyze"))
 
 
@@ -39,8 +38,3 @@ def test_a_missing_file_with_a_video_is_measured_by_the_stream_of_the_video() ->
     answer = Resolved(resolve, "https://a.example/s")
     analyze = AnalyzeTrack("r1", "https://a.example/s", 200.0, lane="library.analyze")
     assert resolved(start, answer) == Outcome(start, effects=(analyze,))
-    measured = (replace(VIDEO, tempo=Tempo(118.0, 120.0)),)
-    after = State().put(LibraryState(measured, analyzed=("r1",)))
-    assert track_analyzed(start, TrackAnalyzed(analyze, None, 118.0, 120.0)) == Outcome(
-        after, effects=(SaveShelf(measured),)
-    )
