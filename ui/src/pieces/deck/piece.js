@@ -2,7 +2,7 @@ import { notice, noticeDone } from "../../notice.js";
 import { dress } from "../../pixel/sheets/deck.js";
 import { said } from "../../texts.js";
 import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
-import { tempoOf } from "../tempo.js";
+import { bpmText, speedText, tempoOf } from "../tempo.js";
 import { clock, position, since, speedAt } from "./air.js";
 
 /** @import { Tools } from "../../main.js" */
@@ -13,14 +13,13 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
-const SAME_SPEED = 0.0005;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
 };
-const MARKUP = `<div class="head"><p class="status"></p>
-<p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p></div>
+const MARKUP = `<div class="head"><p class="status"></p></div>
 <h2 class="title"><span class="marquee"></span></h2>
+<p class="tempo" hidden><span class="unit"></span> <b></b> <span class="speed"></span></p>
 <div class="time">
 <span class="elapsed">0:00</span>
 <input class="bar" type="range" min="0" max="0" step="any" value="0">
@@ -75,11 +74,6 @@ export function mount(root, { send, mirror, t }) {
   const save = saveButton("", "");
   part("status").after(save);
   const bpmPart = /** @type {HTMLElement} */ (tempo.querySelector("b"));
-  const decimal = new Intl.NumberFormat(document.documentElement.lang, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-  const noBpm = decimal.format(10).replace(/\d/g, "-");
   let named = "";
   let seen = "";
   let settle = 0;
@@ -105,10 +99,8 @@ export function mount(root, { send, mirror, t }) {
     const deck = mirror.state.playback;
     const { coming, done } = mirror.state.transition ?? {};
     const bpm = coming?.grid_out?.bpm ?? done?.grid_in?.bpm ?? tempoOf(deck?.track);
-    const shift = done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0;
-    const sign = shift > 0 ? "+" : "-";
-    const speed = Math.abs(shift) < SAME_SPEED ? "" : `${sign}${decimal.format(Math.abs(shift * 100))}%`;
-    const shown = bpm ? decimal.format(bpm) : noBpm;
+    const speed = speedText(done?.beat ? speedAt(done, since(done, position(mirror))) - 1 : 0);
+    const shown = bpmText(bpm);
     if (bpmPart.textContent !== shown) bpmPart.textContent = shown;
     if (speedPart.textContent !== speed) speedPart.textContent = speed;
   }
