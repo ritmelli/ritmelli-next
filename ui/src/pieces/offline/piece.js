@@ -1,3 +1,5 @@
+import { bolded } from "../bold.js";
+
 /** @import { Tools } from "../../main.js" */
 
 const LOGS = "%LOCALAPPDATA%\\Ritmelli\\logs";
@@ -37,7 +39,7 @@ export function mount(root, { mirror, t }) {
     root.hidden = mirror.online;
     const [heading, body] = keys(mirror);
     title.textContent = t(heading);
-    text.textContent = t(body, { folder: LOGS });
+    text.replaceChildren(...bolded(t(body, { folder: LOGS })));
   }
 
   mirror.subscribe(draw);

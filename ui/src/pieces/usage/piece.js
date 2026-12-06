@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { bolded } from "../bold.js";
 
 /** @import { Tools } from "../../main.js" */
 
@@ -13,7 +14,9 @@ document.head.append(Object.assign(style, { href: new URL("piece.css", import.me
  * @param {string} text
  */
 function written(tag, text) {
-  return Object.assign(document.createElement(tag), { textContent: text });
+  const element = document.createElement(tag);
+  element.append(...bolded(text));
+  return element;
 }
 
 /**
