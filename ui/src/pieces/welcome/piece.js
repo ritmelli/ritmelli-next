@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { bolded } from "../bold.js";
 
 /** @import { Tools } from "../../main.js" */
 
@@ -11,6 +12,13 @@ document.head.append(Object.assign(style, { href: new URL("piece.css", import.me
  */
 function written(tag, text) {
   return Object.assign(document.createElement(tag), { textContent: text });
+}
+
+/** @param {string} text */
+function paragraph(text) {
+  const element = document.createElement("p");
+  element.append(...bolded(text));
+  return element;
 }
 
 /**
@@ -31,7 +39,7 @@ export function mount(root, { send, mirror, t }) {
    */
   const step = (name, ...more) => {
     const item = document.createElement("li");
-    item.append(written("h3", t(`welcome.${name}.title`)), written("p", t(`welcome.${name}.text`)), ...more);
+    item.append(written("h3", t(`welcome.${name}.title`)), paragraph(t(`welcome.${name}.text`)), ...more);
     return item;
   };
   /**
@@ -45,7 +53,7 @@ export function mount(root, { send, mirror, t }) {
   };
   steps.append(
     step("devices", found, opens("welcome.devices.change", "#devices .open")),
-    step("game", written("p", t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
+    step("game", paragraph(t("devices.discord_hint")), written("p", t("welcome.game.push_to_talk"))),
     step("first", Object.assign(written("button", t("welcome.first.search")), { value: "search" })),
     step("phone", opens("welcome.phone.connect", "#pairing-open")),
   );

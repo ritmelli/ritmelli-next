@@ -21,6 +21,8 @@ const FLICK_PX_PER_MS = 0.5;
 const LOAD = performance.timeOrigin;
 const DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
 stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>`;
+const PLATE = `<p class="title" aria-hidden="true">
+<span class="plate"><span class="lamp"></span><span class="brand">RITMELLI</span></span></p>`;
 
 const sheet = Object.assign(document.createElement("link"), {
   rel: "stylesheet",
@@ -99,6 +101,7 @@ export function mount(root, tools) {
   close.title = tools.t("stage.close");
   const head = document.createElement("header");
   head.append(close);
+  head.insertAdjacentHTML("beforeend", PLATE);
   stage.append(head, ...STAGE.map((id) => places[id]));
   root.append(...page, stage, strip, places.offline);
   bar(places.bar, tools);
