@@ -21,7 +21,9 @@ STAYS = Entry("q2", "shelf:r1", "One")
 
 def test_the_video_of_a_deleted_record_loads_with_its_rounded_loudness() -> None:
     deleted = run(START, Delete("r2"))
-    deck = deleted.state.put(PlaybackState(Track(VIDEO, "Two"), "loading"))
+    deck = deleted.state.put(
+        PlaybackState(Track(VIDEO, "Two", channel="Vale"), "loading")
+    )
     load_deck = LoadDeck(STREAM.stream, 0.0, False, -9.5, lane="deck.load")
     assert play_stream(deck, STREAM) == Outcome(deck, reply_on=load_deck)
     loudness = SaveLoudness((OTHER, VideoLoudness(VIDEO, -9.5)))
