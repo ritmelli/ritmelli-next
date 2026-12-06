@@ -20,7 +20,8 @@ from ritmelli.audio.feeder_test import Tape, feeding, music, opener
 class Offered(Deck):
     def __init__(self, capacity: int) -> None:
         super().__init__(capacity)
-        self.made = threading.Event()
+        self.made, self.told = threading.Event(), threading.Event()
+        self.told.set()
 
     @override
     def offer(
@@ -32,6 +33,11 @@ class Offered(Deck):
         made = super().offer(on_deck, blocks, seconds)
         self.made.set()
         return made
+
+    @override
+    def answer(self, offer: Offer) -> bool | None:
+        self.told.wait(1)
+        return super().answer(offer)
 
 
 def bending(
@@ -62,7 +68,7 @@ def sounds(deck: Deck, played: list[float]) -> None:
     ("first", "blocks", "seconds", "bent_end"),
     [
         (1, CURVE[2:], SECONDS[2:], [22]),
-        (2, CURVE[:2] * 2 + CURVE, SECONDS[:2] * 2 + SECONDS, [*[20, 21] * 3, 22]),
+        (3, CURVE[:2] * 2 + CURVE, SECONDS[:2] * 2 + SECONDS, [*[20, 21] * 3, 22]),
     ],
 )
 def test_a_bend_on_a_deck_that_holds_the_end_of_the_read_plays_to_the_bent_end(
@@ -79,15 +85,19 @@ def test_a_bend_on_a_deck_that_holds_the_end_of_the_read_plays_to_the_bent_end(
         feeder.ask(Feed(1, "a.webm", 0.0, False, False))
         feeder.keep(1)
         assert polls.until(partial(ended, feeder)) and polls.passed(2)
+        deck.told.clear()
         thread, bent = bending(feeder, first, blocks, seconds)
         assert deck.made.wait(1)
+        early = drained(deck, played)
+        assert polls.passed(2)
+        deck.told.set()
         assert polls.until(partial(drained, deck, played))
         thread.join(1)
-    assert (bent, played) == ([True], [*range(first), *bent_end])
+    assert (early, bent, played) == (False, [True], [*range(first), *bent_end])
     assert deck.seconds == pytest.approx(0.705)
 
 
-def test_a_bend_waits_while_the_deck_takes_nothing_and_its_next_take_answers(
+def test_a_bend_waits_while_the_deck_takes_nothing_and_a_halt_refuses_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     polls, deck = Polls(monkeypatch), Offered(2)
@@ -97,32 +107,31 @@ def test_a_bend_waits_while_the_deck_takes_nothing_and_its_next_take_answers(
         thread, bent = bending(feeder, 2)
         assert deck.made.wait(1) and polls.passed(5)
         waited = [*bent]
-        heard += [take(deck, polls) for _ in range(3)]
-        thread.join(1)
-    assert (waited, bent) == ([], [True])
-    assert [each[0] for each in heard] == [0, 1, 20, 21, 22]
-
-
-def test_a_bend_from_a_taken_block_or_while_the_deck_halts_is_refused(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    polls, deck = Polls(monkeypatch), Offered(2)
-    with read_to_its_end(polls, deck) as feeder:
-        heard = [take(deck, polls)]
-        assert polls.passed(2)
-        thread, late = bending(feeder, 0)
-        assert deck.made.wait(1)
-        heard.append(take(deck, polls))
-        thread.join(1)
-        deck.made.clear()
-        assert polls.passed(2)
-        thread, halted = bending(feeder, 3)
-        assert deck.made.wait(1)
         feeder.halt()
         thread.join(1)
         rest = [value(deck) for _ in range(3)]
-    assert (late, halted) == ([False], [False])
+    assert (waited, bent) == ([], [False])
     assert ([each[0] for each in heard], rest) == ([0, 1], [2, 3, None])
+
+
+def test_a_bend_from_a_taken_block_is_refused_and_the_track_plays_to_its_end(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck, played = Polls(monkeypatch), Offered(2), list[float]()
+    with read_to_its_end(polls, deck) as feeder:
+        heard = [take(deck, polls)]
+        assert polls.passed(2)
+        thread, bent = bending(feeder, 0)
+        assert deck.made.wait(1)
+        heard.append(take(deck, polls))
+        thread.join(1)
+        assert polls.until(partial(drained, deck, played))
+    assert (bent, [each[0] for each in heard], played) == (
+        [False],
+        [0, 1],
+        [*range(2, 8)],
+    )
+    assert deck.seconds == pytest.approx(0.08)
 
 
 def test_a_bend_racing_the_takes_of_the_sound_plays_each_block_once(
@@ -151,7 +160,7 @@ def test_the_take_that_answers_an_offer_copies_it_into_the_ring_with_no_array() 
     assert all(deck.put(1, block(n)) for n in range(4))
     early = [value(deck) for _ in range(3)]
     assert all(deck.put(1, block(n)) for n in range(4, 7))
-    offer = deck.offer(3, [block(20.0), block(21.0), block(22.0)], [0.5, 0.6, 0.7])
+    offer = deck.offer(4, [block(20.0 + n) for n in range(4)], [0.5, 0.6, 0.7, 0.8])
     tracemalloc.start()
     try:
         taken = deck.take()
@@ -161,7 +170,7 @@ def test_the_take_that_answers_an_offer_copies_it_into_the_ring_with_no_array() 
     answer = deck.answer(offer)
     rest = [value(deck) for _ in range(3)]
     again = deck.answer(offer)
-    assert taken is not None and float(taken[0, 0]) == 3.0
+    assert taken is not None and float(taken[0, 0]) == 20.0
     assert peak < block(0.0).nbytes
     assert (early, answer, again) == ([0.0, 1.0, 2.0], True, True)
-    assert rest == [20.0, 21.0, 22.0]
+    assert rest == [21.0, 22.0, 23.0]

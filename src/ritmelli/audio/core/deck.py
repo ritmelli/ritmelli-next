@@ -111,8 +111,8 @@ class Deck:
         seconds: Sequence[float],
     ) -> Offer:
         padded = np.zeros((len(blocks), BLOCK, CHANNELS), np.float32)
-        for each, bent in zip(padded, blocks, strict=True):
-            each[: len(bent)] = bent
+        for index, bent in enumerate(blocks):
+            padded[index, : len(bent)] = bent
         first = self._head - on_deck
         offer = self._offer = Offer(first, padded, np.array(seconds))
         return offer

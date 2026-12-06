@@ -413,9 +413,8 @@ class Feeder:
 
     def _rewound(self, reading: Reading) -> bool:
         self._serve(reading)
-        with self._bending:
-            if reading.waiting and self._fill(reading, self._ahead):
-                self._deck.end(reading.feed.generation, reading.sent)
+        if reading.waiting and self._drained(reading):
+            self._deck.end(reading.feed.generation, reading.sent)
         return self._deck.clear_end()
 
     def _serve(self, reading: Reading) -> None:
