@@ -1702,7 +1702,7 @@ export function dress(root, shown) {
     else arriving(brush, bare, base, g, 1 - clear, 1 - (1 - GROWN_FROM) * grown);
     arm(brush, g, swung(g, now));
     settle = false;
-    if (framed || (t >= GROW_MS && (swing.from === swing.to || now - swing.since >= SWING_MS))) return;
+    if (framed || (t >= GROW_MS && now - swing.since >= SWING_MS)) return;
     framed = requestAnimationFrame(() => {
       framed = 0;
       redraw();
