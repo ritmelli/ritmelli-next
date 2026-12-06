@@ -1,7 +1,7 @@
 import { notice, noticeDone } from "../../notice.js";
 import { scale } from "../../pixel/engine.js";
 import { cover } from "../cover.js";
-import { paintSave, saveArgs, saveButton, saveLook, videoOf } from "../save/button.js";
+import { paintSave, pressSave, saveButton, saveLook, showsSave, videoOn } from "../save/button.js";
 import { tempoOf } from "../tempo.js";
 
 /** @import { QueueEntry, State } from "../../contract.js" */
@@ -54,13 +54,14 @@ function line(className, text) {
 /**
  * @param {QueueEntry} entry
  * @param {Tools["t"]} t
+ * @param {string} video
  */
-function row(entry, t) {
+function row(entry, t, video) {
   const { title } = entry;
   const li = Object.assign(document.createElement("li"), { className: entry.similar ? "similar" : "" });
   li.dataset.qid = entry.qid;
   const length = entry.duration !== null && clock(entry.duration);
-  const [about, video] = [line("about", ""), videoOf(entry.ref)];
+  const about = line("about", "");
   const save = saveButton(video, title);
   const play = button("play", t("queue.play", { title }), "");
   play.append(cover(entry, true), line("title", title), about);
@@ -68,7 +69,7 @@ function row(entry, t) {
   /** @param {State} state */
   const paint = (state) => {
     const { look, percent } = saveLook(state, video);
-    save.hidden = !video || look === "saved";
+    save.hidden = !showsSave(state, video, entry.similar);
     if (!save.hidden) paintSave(save, state, t);
     const bpm = tempoOf(state, entry.ref);
     const usual = [entry.similar && t("queue.similar"), entry.channel, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
@@ -109,7 +110,7 @@ export function mount(root, { send, mirror, t }) {
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
     const built = seen !== last && !dragging;
-    if (built) rows = items.map((entry) => row(entry, t));
+    if (built) rows = items.map((entry) => row(entry, t, videoOn(mirror.state, entry.ref)));
     for (const { paint } of rows) paint(mirror.state);
     if (!built) return;
     last = seen;
@@ -145,7 +146,7 @@ export function mount(root, { send, mirror, t }) {
     if (!pressed || !qid) return;
     if (pressed.classList.contains("play")) told(send("play_queued", { qid }));
     if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
-    if (pressed.classList.contains("save")) told(send("save", saveArgs(pressed)), t("save.started"));
+    if (pressed.classList.contains("save")) pressSave(pressed, { send, mirror, t });
   });
   list.addEventListener("keydown", (event) => {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;

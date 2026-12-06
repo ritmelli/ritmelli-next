@@ -2,7 +2,7 @@ import { notice, noticeDone } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { noticeQueued } from "../queue/queued.js";
-import { paintSave, saveButton, videoOf } from "../save/button.js";
+import { paintSave, pressSave, saveButton, videoOf } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -211,7 +211,7 @@ export function mount(root, { send, mirror, t }) {
     line.setAttribute("aria-label", t("search.result.play", { title }));
     queue.setAttribute("aria-label", t("search.result.queue", { title }));
     line.addEventListener("click", () => send("play_now", about).then(told));
-    save.addEventListener("click", () => send("save", kept).then((reply) => told(reply, t("save.started"))));
+    save.addEventListener("click", () => pressSave(save, { send, mirror, t }, kept));
     queue.addEventListener("click", () => {
       send("enqueue", about).then((reply) => noticeQueued(reply, title, false, { mirror, t }));
     });

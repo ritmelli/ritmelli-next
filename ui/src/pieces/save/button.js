@@ -3,11 +3,15 @@
  * says it is on the shelf, and the ⊕ comes back when its download failed.
  * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
  * shelf is found by the record_id of its download.
- * The piece places the button, sends save on a click, and paints it again on each change of the mirror. A piece whose ✓
- * takes the record off the shelf paints it with removes, and sends delete on a click of the ✓.
+ * The piece places the button and paints it again on each change of the mirror. A click on the ⊕ sends save, and a click
+ * on the ✓ sends delete, with Undo in the notice.
+ * The deck and the queue show the button off the shelf, and on the shelf for a similar track or for a video the page
+ * showed off it. The page keeps one memory of the videos it showed off the shelf, filled by both.
  */
 
-/** @import { LibraryRecord, State } from "../../contract.js" */
+import { notice, noticeDone } from "../../notice.js";
+
+/** @import { Commands, LibraryRecord, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 
 const SAVE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
@@ -20,6 +24,9 @@ const ICONS = {
 <path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#2A1812" stroke-width="2.2" stroke-linecap="round"/></svg>`,
 };
 
+/** @type {Set<string>} */
+const offShelf = new Set();
+
 document.head.append(
   Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("button.css", import.meta.url).href }),
 );
@@ -27,6 +34,17 @@ document.head.append(
 /** @param {string} ref */
 export function videoOf(ref) {
   return ref.startsWith("youtube:") ? ref.slice("youtube:".length) : "";
+}
+
+/**
+ * The video of a track, also of a record of the shelf: the video of the download that brought it, else its youtube_id.
+ * @param {State} state
+ * @param {string} ref
+ */
+export function videoOn(state, ref) {
+  const fetched = state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
+  const record = state.library?.shelf.find((each) => `shelf:${each.id}` === ref);
+  return videoOf(fetched ? fetched.id : ref) || (record?.youtube_id ?? "");
 }
 
 /**
@@ -58,22 +76,50 @@ export function saveLook(state, video) {
 }
 
 /**
+ * @param {State} state
+ * @param {string} video
+ * @param {boolean} similar
+ */
+export function showsSave(state, video, similar) {
+  if (!video) return false;
+  if (saveLook(state, video).look !== "saved") offShelf.add(video);
+  return similar || offShelf.has(video);
+}
+
+/**
+ * @param {HTMLButtonElement} button
+ * @param {Tools} tools
+ * @param {Commands["save"]["args"]} [args]
+ */
+export function pressSave(button, { send, mirror, t }, args = saveArgs(button)) {
+  const keep = () =>
+    send("save", args).then((reply) => (reply.ok ? noticeDone(t("save.started")) : notice(reply.error)));
+  const { kept } = saveLook(mirror.state, button.dataset.video);
+  if (!kept) {
+    keep();
+    return;
+  }
+  send("delete", { id: kept.id }).then((reply) => {
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(t("save.removed"), { label: t("save.undo"), run: keep });
+  });
+}
+
+/**
  * @param {HTMLButtonElement} button
  * @param {State} state
  * @param {Tools["t"]} t
- * @param {boolean} [removes] whether a click on the ✓ takes the record off the shelf
  */
-export function paintSave(button, state, t, removes = false) {
+export function paintSave(button, state, t) {
   const { video, title = "", drawn = "" } = button.dataset;
   const { look, percent } = saveLook(state, video);
   if (drawn === `${look} ${percent} ${title}`) return;
   if (!drawn.startsWith(`${look} `)) {
     button.className = `save ${look}`;
-    button.disabled = (look === "saved" && !removes) || look === "downloading";
+    button.disabled = look === "downloading";
     button.innerHTML = ICONS[look];
   }
   button.dataset.drawn = `${look} ${percent} ${title}`;
   button.style.setProperty("--p", `${percent}%`);
-  const key = look === "saved" && removes ? "remove" : look;
-  button.setAttribute("aria-label", t(`save.button.${key}`, { title, percent }));
+  button.setAttribute("aria-label", t(`save.button.${look}`, { title, percent }));
 }
