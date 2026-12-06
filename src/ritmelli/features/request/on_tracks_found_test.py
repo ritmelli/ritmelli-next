@@ -10,16 +10,16 @@ from ritmelli.kernel import Outcome, Rejected, State
 from ritmelli.sources.effects import Hit, SearchTracks, TracksFound
 
 ADDED = "2026-01-01T00:00:00+00:00"
+TEMPO = Tempo(127.46, None)
 R1 = Record("r1", "One", 180.0, "dQw4w9WgXcQ", "mock:cover", "Channel", ADDED)
 R2 = Record("r2", "Two", 200.0, "abcdefghijk", None, None, ADDED)
-SHELF = State().put(LibraryState(shelf=(R1, R2)))
+SHELF = State().put(LibraryState(shelf=(replace(R1, tempo=TEMPO), R2)))
 ONE = Hit("youtube:dQw4w9WgXcQ", "One (video)", 181.0, None, None)
 TWO = Hit("youtube:abcdefghijk", "Two (video)", 201.0, None, None)
 NEW = Hit("youtube:zyxwvutsrqp", "New", 90.0, "Channel", "mock:thumb")
 NEW_TRACK = Track("youtube:zyxwvutsrqp", "New", 90.0, "Channel", "mock:thumb")
-TEMPO = Tempo(127.46, None)
 MEASURED = AutoplayState(analyzed=(VideoTempo(NEW.ref, TEMPO),))
-SHELF_ONE = Track("shelf:r1", "One", 180.0, "Channel", "mock:cover")
+SHELF_ONE = Track("shelf:r1", "One", 180.0, "Channel", "mock:cover", TEMPO)
 ZERO = Track("mock:zero", "Zero")
 Q1 = Entry("q1", "mock:one", "One")
 HEARD = Hit("youtube:heard123456", "Heard", 100.0, None, None)

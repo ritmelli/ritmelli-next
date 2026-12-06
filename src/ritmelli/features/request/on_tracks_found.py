@@ -1,6 +1,6 @@
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
@@ -94,15 +94,9 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     if now or state[PlaybackState].status in ("idle", "ended"):
         return _asked(state, track, track.title)
     entry = Entry(
-        "",
-        track.ref,
-        track.title,
-        track.duration,
-        track.channel,
-        track.thumb,
-        tempo=track.tempo,
+        "", track.ref, track.title, track.duration, track.channel, track.thumb
     )
-    counted, entry = numbered(state, entry)
+    counted, entry = numbered(state, replace(entry, tempo=track.tempo))
     placed, at = place(counted, entry, False)
     ordered = order_by_tempo(placed)
     said = Requested("queued", track.title, at + 1)
