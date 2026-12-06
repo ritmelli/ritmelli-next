@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -22,9 +23,12 @@ PLANNED = 10 ** (-6 / 20)
 
 
 def handed_over(
-    *commands: AudioCommand, whole: bool = False, planned: float = PLANNED
+    *commands: AudioCommand,
+    whole: bool = False,
+    planned: float = PLANNED,
+    in_db: float = -6.0,
 ) -> TwoDecks:
-    rig = TwoDecks(*commands, Load(1, 0, 1, 0.0), ARM)
+    rig = TwoDecks(*commands, Load(1, 0, 1, 0.0), replace(ARM, in_db=in_db))
     rig.write((0.375, 29.98))
     rig.splice.gains[1] = planned
     rig.decks[1].measured(2, -20.0, -3.0, whole)
@@ -42,7 +46,7 @@ def db(rig: TwoDecks, blocks: int) -> list[float]:
 def test_the_next_deck_goes_on_at_the_gain_of_the_splice_then_ramps() -> None:
     rig = handed_over()
     rig.decks[1].measured(2, -14.0, 0.0, True)
-    assert db(rig, 2) == [-6, -5.94]
+    assert db(rig, 2) == [-5.94, -5.88]
     handed = HandedOver(2, 2 * BLOCK, 29.98, BLOCK / RATE)
     done = SpliceDone(2, 3 * BLOCK, 30.0, True)
     measured = Measured(8, -14.0, True)
@@ -60,7 +64,7 @@ def test_a_whole_measure_before_the_arm_goes_out_at_the_handover_and_holds() -> 
 
 
 def test_with_auto_gain_off_it_goes_on_at_0_db_then_ramps_to_the_splice_gain() -> None:
-    rig = handed_over(AutoGain(False), planned=1.0)
+    rig = handed_over(AutoGain(False), planned=1.0, in_db=0.0)
     rig.inbox.append(AutoGain(True))
     assert db(rig, 2) == [0, -0.06]
 

@@ -309,14 +309,15 @@ class Mixer:
             return
         deck = self._decks[start.in_deck]
         deck.switch(start.in_generation, start.in_seconds)
+        measure = deck.measure
         into = Loaded(
             start.in_token,
             started=True,
             cued=True,
             played=start.in_from_block,
-            measure=deck.measure,
+            measure=measure,
             gain=self._gain_of(start.in_db),
-            goal_db=start.in_db,
+            goal_db=start.in_db if measure is None else measure.gain_db,
         )
         self._loaded[start.in_deck] = into
         self._armed = (start, out, into)
