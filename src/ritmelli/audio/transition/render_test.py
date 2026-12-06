@@ -1,13 +1,17 @@
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.splice import Splice
+from ritmelli.audio.messages import BLOCK
+from ritmelli.audio.transition.beat_plan_test import NEXT
 from ritmelli.audio.transition.handover import Handover
+from ritmelli.audio.transition.levels import second
 from ritmelli.audio.transition.planner import VOLUME
 from ritmelli.audio.transition.planner_test import GENERATION, B, kept, played, track
-from ritmelli.audio.transition.render import Bend, Draft, render, unstretched
+from ritmelli.audio.transition.render import Bend, Draft, eased, render, unstretched
 
 LABELS = [95.0 + n * 5 / 512 for n in range(501)]
 BEND = Bend(6500, [block(0.5 + n / 1000) for n in range(501)], LABELS)
@@ -29,6 +33,13 @@ def test_a_next_track_that_rises_in_no_frame_comes_in_whole_from_its_second() ->
     draft = Draft(Handover(0.5, 0, 0), *unstretched(B, 50, 25, 0), 12000, 0, VOLUME)
     render(kept(0.0, 0, track((60, 0.5))), 0.5, draft, (0.0, 1.0), splice, GENERATION)
     assert played(splice)[0][:3].tolist() == [0.0, 0.25, 0.25]
+
+
+def test_a_next_track_off_a_block_plays_its_own_frames_then_eases_onto_one() -> None:
+    begins, audio, seconds, took = eased(NEXT, 10, 3, 1201)
+    assert (took, (begins + len(audio)) % BLOCK) == (813, 0)
+    assert audio[: 3 * BLOCK].tolist() == np.concatenate(NEXT.blocks[10:13]).tolist()
+    assert seconds[-1] == pytest.approx(second(NEXT, took))
 
 
 def test_a_bent_a_comes_in_the_splice_from_the_bent_block_of_the_handover() -> None:
