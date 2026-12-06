@@ -12,6 +12,7 @@ import pytest
 
 TOOL = Path(__file__).with_name("mutate.py")
 PYTEST_INI = TOOL.parents[2] / "pytest.ini"
+KINDS = TOOL.parents[2] / "kinds.toml"
 BEFORE = '''"""The planted module."""
 
 NAMES = ("a", "b")
@@ -166,6 +167,7 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     ]
     files = {
         "pytest.ini": PYTEST_INI.read_text("utf-8"),
+        "kinds.toml": KINDS.read_text("utf-8"),
         "src/pkg/mod.py": BEFORE,
         "bad/calls.py": "def run(log):\n    return log\n",
         ".gitignore": "src/pkg/mod_test.py\n",
@@ -194,6 +196,7 @@ def planted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
 
 def every_change(root: Path, source: str) -> str:
     (root / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
+    (root / "kinds.toml").write_bytes(KINDS.read_bytes())
     (root / "planted.py").write_text(source, "utf-8")
     lines = set(range(1, len(source.splitlines()) + 1))
     found = mutate.survivors(root, "planted.py", lines, set())
@@ -238,9 +241,7 @@ def test_each_change_on_a_changed_line_is_shown_unless_listed(
     with pytest.raises(SystemExit) as done:
         runpy.run_path(str(TOOL), run_name="__main__")
     code = done.value.code
-    failing = (
-        "bad/calls.py: the tests of its folder and those above fail with no change\n"
-    )
+    failing = "bad/calls.py: the tests the check runs for it fail with no change\n"
     assert (written.getvalue().decode(), code) == (failing + SHOWN, 1)
     out, err = capfd.readouterr()
     assert (out, "FAILED bad/calls_measure.py::test_run" in err) == ("", True)
@@ -253,6 +254,7 @@ def test_a_killed_mutant_of_the_size_and_time_of_the_run_before_is_not_shown(
 ) -> None:
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pytest.ini").write_bytes(PYTEST_INI.read_bytes())
+    (tmp_path / "kinds.toml").write_bytes(KINDS.read_bytes())
     (tmp_path / "pkg/same.py").write_text(SAME, "utf-8")
     (tmp_path / "pkg/same_test.py").write_text(SAME_TIME_TEST, "utf-8")
     assert mutate.survivors(tmp_path, "pkg/same.py", {2}, set()) == []
@@ -265,6 +267,7 @@ def test_the_tests_of_the_folder_above_run_and_those_of_a_sibling_folder_do_not(
 ) -> None:
     files = {
         "pytest.ini": PYTEST_INI.read_text("utf-8"),
+        "kinds.toml": KINDS.read_text("utf-8"),
         "pkg/demo/same.py": SAME,
         "pkg/same_test.py": ABOVE,
         "pkg/sibling/sibling_test.py": FAILING,
@@ -281,6 +284,7 @@ def test_a_test_slower_than_pytest_ini_passes_and_a_run_past_the_limit_is_caught
 ) -> None:
     files = {
         "pytest.ini": "[pytest]\npython_files = *_test.py\ntimeout = 0.1\n",
+        "kinds.toml": KINDS.read_text("utf-8"),
         "slow.py": "X = 1\n",
         "slow_test.py": SLOW,
     }
