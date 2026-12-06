@@ -3,5 +3,5 @@
     {"file": "src/ritmelli/features/autoplay/on_resolved_link_test.py", "rule": "packed-module-constants", "time": "2026-12-06T08:44:47+00:00", "tool": "python tools/lint/run.py"},
     {"file": "src/ritmelli/features/autoplay/on_similar_asked_link_test.py", "rule": "packed-module-constants", "time": "2026-12-06T08:44:47+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "65adc97a63ef3b09923b5eed01e7c864a65478411299b0f08b3b9e41704a76a7"
+  "fingerprint": "6f470616c7827cd85ab6faf323c7439b9608beaef6f1303fce88ffad2e467333"
 }
