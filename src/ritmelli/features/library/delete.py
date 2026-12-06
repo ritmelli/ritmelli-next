@@ -15,9 +15,12 @@ from ritmelli.features.library.ops.in_use import in_use
 from ritmelli.features.library.ops.loudness_for import loudness_for
 from ritmelli.features.library.ops.read_only import read_only
 from ritmelli.features.library.state import LibraryState, Record
+from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.forget import forget
 from ritmelli.features.queue.ops.next_changed import next_changed
+from ritmelli.features.queue.ops.retire import PLAYED
 from ritmelli.features.queue.ops.video_of import video_of
+from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 from ritmelli.storage.effects import DeleteAudio, SaveLoudness, SaveShelf
 
@@ -30,6 +33,15 @@ def _tempo_to_video(state: State, record: Record, /) -> State:
     others = (each for each in autoplay.analyzed if each.ref != video)
     analyzed = (*others, VideoTempo(video, record.tempo))
     return state.put(replace(autoplay, analyzed=analyzed))
+
+
+def _deck_video_played(state: State, record: Record, /) -> State:
+    deck = state[PlaybackState].track
+    if deck is None or deck.ref != f"shelf:{record.id}" or record.youtube_id is None:
+        return state
+    queue = state[QueueState]
+    played = (*queue.played, f"youtube:{record.youtube_id}")[-int(PLAYED) :]
+    return state.put(replace(queue, played=played))
 
 
 @command(roles={Role.PC, Role.PHONE}, example={"id": "r1"})
@@ -49,7 +61,7 @@ class Delete(Command):
         ref = f"shelf:{self.id}"
         record = next(each for each in library.shelf if each.id == self.id)
         off_shelf = forget(state.put(replace(library, shelf=shelf)), ref)
-        kept = forget(off_shelf, video_of(state, ref))
+        kept = _deck_video_played(forget(off_shelf, video_of(state, ref)), record)
         left = order_by_tempo(_tempo_to_video(kept, record))
         saved = SaveShelf(shelf)
         deleted = DeleteAudio(self.id, in_use(state, ref))

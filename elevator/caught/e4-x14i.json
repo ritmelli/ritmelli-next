@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "", "rule": "uv run lint-imports", "time": "2026-12-06T03:05:39+00:00", "tool": "lint-imports"}
   ],
-  "fingerprint": "e0cc7fa1e135be58cd6a9f5972317d182d3c23f57d5aaac294a3ea61ac1afb16"
+  "fingerprint": "b1a3201ae2bccf498a7d6caa0c76e338f058ae484e6cc21127818ee45672bd99"
 }

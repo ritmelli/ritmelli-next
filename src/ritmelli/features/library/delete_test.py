@@ -36,8 +36,9 @@ def test_the_deck_holds_the_file_of_its_record_and_an_empty_deck_does_not() -> N
         built_order=("q1",),
         history=(Track("shelf:r3", "Three"),),
     )
+    played = replace(left, played=("youtube:aaaaaaaaaaa",))
     assert run(START, Delete("r1")) == Outcome(
-        START.put(LibraryState(shelf=shelf)).put(left),
+        START.put(LibraryState(shelf=shelf)).put(played),
         effects=(SaveShelf(shelf), DeleteAudio("r1", in_use=True)),
     )
     assert run(idle, Delete("r1")) == Outcome(
