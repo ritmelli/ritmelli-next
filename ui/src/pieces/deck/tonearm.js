@@ -5,7 +5,7 @@
  * straight line to the last groove, 0.4, when it ends.
  */
 
-/** @typedef {{track: {duration: number | null, thumb: string | null} | null, status: string}} Shown */
+/** @typedef {{track: {duration: number | null, thumb: string | null, ref?: string, title?: string} | null, status: string}} Shown */
 
 const EDGE = 0.95;
 const LAST_GROOVE = 0.4;

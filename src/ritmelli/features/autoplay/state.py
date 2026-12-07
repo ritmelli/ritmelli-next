@@ -24,6 +24,9 @@ class AutoplayState:
     refused: tuple[str, ...] = ()
     left_out_songs: tuple[str, ...] = ()
     found: tuple[Similar, ...] = ()
+    found_of: str | None = None
+    last_similar: str | None = None
+    asking_similar: bool = False
     analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
     analyzing_duration: float | None = None
