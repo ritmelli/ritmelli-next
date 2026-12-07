@@ -11,6 +11,16 @@
 #search .status, #search .error { max-width: 60ch; }
 #search .error { color: var(--signal); }
 #search .status:empty, #search .error:empty { display: none; }
+/* The key back to the shelf, in the head of the results, shows on the one-deck desk alone, as in v0.7.0. */
+#search .to-shelf { display: none; }
+@media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk #search .found > header { display: flex; gap: 14px; }
+  .desk #search .to-shelf {
+    display: block; margin-left: auto; padding: .5rem .875rem; border-radius: 7px; white-space: nowrap;
+    background: rgba(255,240,220,.04); border: 1px solid color-mix(in srgb, var(--ivory) 28%, transparent);
+    font-size: .9375rem; font-weight: 500;
+  }
+}
 #search ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 #search li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; column-gap: 2px; }
 #search .line {

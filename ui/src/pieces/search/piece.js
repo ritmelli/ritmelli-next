@@ -2,6 +2,7 @@ import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
+import { pressUnderFinger } from "../press.js";
 import { noticeQueued } from "../queue/queued.js";
 import { paintSave, pressSave, saveButton, videoOf } from "../save/button.js";
 
@@ -29,7 +30,8 @@ const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 const PLACE = `<form role="search"><button class="back" type="button" hidden>
 <svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg></button>
 <input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
-<div class="found" hidden><h2></h2><p class="status" role="status"></p><p class="error" role="alert"></p>
+<div class="found" hidden><header><h2></h2><button class="to-shelf" type="button"></button></header>
+<p class="status" role="status"></p><p class="error" role="alert"></p>
 <div class="roll"><ul></ul><p class="more" aria-live="polite"></p></div></div>`;
 
 /** @param {number} seconds */
@@ -77,7 +79,7 @@ export function mount(root, { send, mirror, t }) {
   const pick = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
   const input = /** @type {HTMLInputElement} */ (pick("input"));
   const [found, heading, status, error, list, tail] = [".found", "h2", ".status", ".error", "ul", ".more"].map(pick);
-  const [roll, back] = [".roll", ".back"].map(pick);
+  const [roll, back, toShelf] = [".roll", ".back", ".to-shelf"].map(pick);
   const watcher = new IntersectionObserver(
     (seen) => {
       if (seen.some((each) => each.isIntersecting)) next();
@@ -225,6 +227,7 @@ export function mount(root, { send, mirror, t }) {
   input.placeholder = t(mirror.role === "phone" ? "search.prompt_short" : "search.prompt");
   input.setAttribute("aria-label", t("search.prompt"));
   back.setAttribute("aria-label", t("search.back_to_shelf"));
+  toShelf.textContent = t("search.back_to_shelf");
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const text = input.value.trim();
@@ -258,5 +261,12 @@ export function mount(root, { send, mirror, t }) {
     if (inside) input.focus();
   }, true);
   back.addEventListener("click", close);
+  toShelf.addEventListener("click", () => {
+    const text = input.value;
+    close();
+    input.value = text;
+    if (!TOUCH.matches) input.focus();
+  });
+  pressUnderFinger(found, ".to-shelf");
   mirror.subscribe(mark);
 }
