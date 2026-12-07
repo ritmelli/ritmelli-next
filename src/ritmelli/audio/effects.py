@@ -76,7 +76,7 @@ class ResumeDeck(Effect):
 @dataclass(frozen=True)
 class DeckResumed(Event):
     """The deck played on at `frame` of the sound, from second `seconds` of the
-    track: 0.0 at once on an empty deck."""
+    track on air: the next one when the resume lands in the block of the handover."""
 
     of: ResumeDeck
     frame: int
