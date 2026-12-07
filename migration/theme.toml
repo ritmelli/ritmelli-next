@@ -176,7 +176,7 @@ steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait",
 [line.phone-bar]
 role = "phone"
 size = "390x844"
-steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect-style", "#app:display=block"]
+steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect", "#notice=Voice muted: nobody in the game can hear you, but the music keeps playing.", "--expect", "#bar .mute[title='Voice muted: tap to unmute']", "--click", "#bar .mute", "--expect", "#notice=Your voice is back in the game.", "--expect", "#bar .mute[title='Mute voice']", "--expect-style", "#app:display=block"]
 [line.phone-volume]
 role = "phone"
 size = "390x844"
