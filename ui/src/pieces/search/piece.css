@@ -57,8 +57,9 @@
   }
   #search .save:not(.saved, .retry):hover, #search .queue:hover, #search .back:hover { color: var(--ivory); }
 }
-#search .save:active, #search .queue:active { background: rgba(255, 240, 220, .12); }
-#search .back:active { background: rgba(255, 240, 220, .08); }
+#search button.line:is(:active, .down) { background: rgba(255, 240, 220, .1); }
+#search :is(.save, .queue):is(:active, .down) { background: rgba(255, 240, 220, .12); }
+#search .back:is(:active, .down) { background: rgba(255, 240, 220, .08); }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
 @media (max-width: 720px) {

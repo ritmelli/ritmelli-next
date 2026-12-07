@@ -37,6 +37,7 @@
 #stage #mix :is(small, p) { color: var(--cream); }
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
+#stage .close:is(:active, .down) { border-radius: 7px; background: rgba(255, 240, 220, .16); }
 #stage > header .title { display: flex; align-items: center; justify-content: center; gap: 10px; }
 #stage > header .title::before, #stage > header .title::after {
   content: ""; flex: 1; max-width: 28px; height: 2px; border-radius: 1px;

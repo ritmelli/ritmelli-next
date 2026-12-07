@@ -1665,7 +1665,7 @@ export function dress(root, shown) {
     track(brush, parts.bar, D);
     const pausing = root.hasAttribute("data-pausing");
     for (const key of parts.keys) {
-      const R = rel(key, D), down = !key.disabled && key.matches(":active");
+      const R = rel(key, D), down = !key.disabled && key.matches(":active, .down");
       if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
       else woodKey(brush, R, down, key);
     }
@@ -1732,6 +1732,7 @@ export function dress(root, shown) {
   }
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
+  new MutationObserver(redraw).observe(part("buttons"), { subtree: true, attributeFilter: ["class"] });
   document.fonts.load(GRID.font).then(() => {
     gridReady = true;
     redraw();

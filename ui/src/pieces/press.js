@@ -1,17 +1,30 @@
 const PRESS_MS = 90;
+/** The buttons of the search, the queue, the shelf, the next deck and the stage that v0.7.0 pressed under a finger. */
+export const PRESSABLE = [
+  "#search :is(button.line, .save, .queue, .back)",
+  "#queue :is(.play, .save)",
+  "#shelf :is(.play, .card, .more)",
+  "#next_deck .buttons button",
+  "#stage .close",
+].join(", ");
 
 /**
  * Presses a key under a finger, as v0.7.0 did on the document: a phone gives :active late, once it knows the touch is
  * not a scroll, so a quick tap showed no press. The key under the finger that matches `keys` takes the class `down` as
- * the finger lands and keeps it PRESS_MS at least; a touch that turns into a scroll lifts it at once.
+ * the finger lands and keeps it PRESS_MS at least; a touch that turns into a scroll lifts it at once. With `mouse`, a
+ * key goes down the same way under the mouse, as the footswitches of v0.7.0 did. The release counts anywhere on the
+ * page, as the mouse can leave the key before it lets go.
  * @param {HTMLElement} root
  * @param {string} keys
+ * @param {boolean} [mouse]
  */
-export function pressUnderFinger(root, keys) {
+export function pressUnderFinger(root, keys, mouse = false) {
   /** @type {Element | null} */
   let key = null;
   let downAt = 0;
   let lifting = 0;
+  /** @param {PointerEvent} event */
+  const pressing = (event) => mouse || event.pointerType === "touch";
   /** @param {boolean} now */
   const lift = (now) => {
     clearTimeout(lifting);
@@ -20,16 +33,16 @@ export function pressUnderFinger(root, keys) {
     else lifting = setTimeout(up, PRESS_MS - (performance.now() - downAt));
   };
   root.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
+    if (!pressing(event)) return;
     lift(true);
     key = event.target instanceof Element ? event.target.closest(keys) : null;
     key?.classList.add("down");
     downAt = performance.now();
   });
-  root.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") lift(false);
+  document.addEventListener("pointerup", (event) => {
+    if (pressing(event)) lift(false);
   });
-  root.addEventListener("pointercancel", (event) => {
-    if (event.pointerType === "touch") lift(true);
+  document.addEventListener("pointercancel", (event) => {
+    if (pressing(event)) lift(true);
   });
 }
