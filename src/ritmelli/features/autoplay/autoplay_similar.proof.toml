@@ -12,13 +12,19 @@ played = ["mock:three"]
 
 [seed.autoplay]
 refused = ["mock:two"]
+found = [
+    {kind = "song", hit = {ref = "mock:one", title = "One", duration = 180.0, channel = "Mock", thumb = ""}},
+    {kind = "song", hit = {ref = "mock:six", title = "Six", duration = 180.0, channel = "Mock", thumb = ""}},
+    {kind = "song", hit = {ref = "mock:seven", title = "Seven", duration = 180.0, channel = "Mock", thumb = ""}},
+    {kind = "song", hit = {ref = "mock:eight", title = "Eight", duration = 180.0, channel = "Mock", thumb = ""}},
+]
 
 [[step]]
 role = "pc"
 command = "play_queued"
 args = {qid = "q2"}
 reply = {ok = true}
-state = {"queue.items" = [{qid = "q1"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6"}, {qid = "q3"}, {qid = "q7", ref = "mock:four", similar = true}]}
+state = {"queue.items" = [{qid = "q1"}, {qid = "q3"}, {qid = "q4"}, {qid = "q5"}, {qid = "q6"}, {qid = "q7", ref = "mock:four", similar = true}]}
 
 [[step]]
 role = "pc"

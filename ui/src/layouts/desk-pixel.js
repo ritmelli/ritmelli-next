@@ -4,6 +4,8 @@ import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate }
 
 /** @import { Sheet } from "../pixel/engine.js" */
 
+const ROUNDING = 1e-3;
+
 /** @param {string} text */
 const bold = (text) => covers(text, BOLD);
 
@@ -49,7 +51,9 @@ function boarded(shelf) {
 
 /**
  * The pixel art of the desk over its pieces: the plate and the boards of the shelf with its records, the plate and the
- * body of the case of Up next, the line of an empty queue, and the search field that ends where the shelf begins.
+ * body of the case of Up next, the line of an empty queue, and the search field that ends where the shelf begins. On
+ * the two-deck desk the keys of the top take widths in whole cells, so their pixel mold stays sharp at the scale of
+ * the desk, and share the part of the row that the search gives up at the shelf, as v0.7.0 did (mesa-topo.js).
  * @param {HTMLElement} desk
  * @param {Record<string, HTMLElement>} places
  */
@@ -60,11 +64,30 @@ export function dress(desk, places) {
   boarded(places.shelf);
   paint(places.queue, caseBody);
   const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
+  const keys = [places.pairing, places.devices, places.shutdown].map(
+    (place) => /** @type {HTMLElement} */ (place.querySelector(":scope > button")),
+  );
   const fit = () => {
     form.style.flex = "";
+    for (const key of keys) key.style.width = "";
+    const staged = Boolean(getComputedStyle(desk).getPropertyValue("--desk-width"));
+    if (staged) {
+      for (const key of keys) {
+        key.style.width = `${CELL * Math.ceil(parseFloat(getComputedStyle(key).width) / CELL - ROUNDING)}px`;
+      }
+    }
     const { left, width } = boxOf(form);
     const target = boxOf(places.shelf).left - left;
-    if (target < width) form.style.flex = `0 0 ${target}px`;
+    if (target >= width) return;
+    const edge = staged ? CELL * Math.round(target / CELL) : target;
+    form.style.flex = `0 0 ${edge}px`;
+    if (!staged) return;
+    let rest = CELL * Math.floor((width - edge) / CELL);
+    keys.forEach((key, at) => {
+      const more = CELL * Math.round(rest / CELL / (keys.length - at));
+      rest -= more;
+      key.style.width = `${parseFloat(key.style.width) + more}px`;
+    });
   };
   new ResizeObserver(fit).observe(desk);
   document.fonts.ready.then(fit);
