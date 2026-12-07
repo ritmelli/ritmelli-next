@@ -5,3 +5,15 @@ pt = "Toca-discos"
 ["stage.close"]
 en = "Close the turntable"
 pt = "Fechar o toca-discos"
+
+["stage.muted_tap"]
+en = "Voice muted: tap to unmute"
+pt = "Voz silenciada: toque para reativar"
+
+["stage.muted_notice"]
+en = "Voice muted: nobody in the game can hear you, but the music keeps playing."
+pt = "Voz silenciada: ninguém no jogo ouve você, mas a música continua tocando."
+
+["stage.back_notice"]
+en = "Your voice is back in the game."
+pt = "A sua voz voltou ao jogo."
