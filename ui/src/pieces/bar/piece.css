@@ -33,6 +33,8 @@
 #bar button:disabled { opacity: .4; }
 #bar .mute[aria-pressed="true"] { color: #8E1E14; background: color-mix(in srgb, var(--signal) 22%, transparent); }
 #bar .mute[aria-pressed="false"] .slash { display: none; }
+#bar .mute:is(:active, .down) { transform: scale(.9); }
+#bar .mute:is(:active, .down)::after { content: ""; position: absolute; inset: calc(50% - 50% / .9); border-radius: 50%; }
 #bar .progress {
   position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 4px; overflow: hidden;
   background: #4A362A; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5);
