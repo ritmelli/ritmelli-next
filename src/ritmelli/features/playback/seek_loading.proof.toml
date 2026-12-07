@@ -1,6 +1,5 @@
 [seed.playback]
 track = {ref = "mock:one", title = "One"}
-status = "paused"
 starting = true
 
 [[step]]
