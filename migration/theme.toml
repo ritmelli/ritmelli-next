@@ -61,7 +61,7 @@ steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-
 [line.4-meters]
 fails = "#880"
 [line.5-results]
-steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
+steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock", "--expect", "#search .line > .time=3:00"]
 [line.5-memory-hit]
 steps = ["--type", "#search input=one", "--expect", "#search li:not(:has(.queue)) .title=One"]
 [line.5-on-the-shelf]
