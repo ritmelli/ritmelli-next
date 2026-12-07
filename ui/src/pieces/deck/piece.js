@@ -15,6 +15,9 @@ const THUMB_PX = 16;
 const FINGER_PX = 24;
 const MARQUEE_PX_S = 36;
 const MARQUEE_PAUSE_S = 2;
+const KEY_STEPS_S = new Map([["ArrowRight", 5], ["ArrowUp", 5], ["ArrowLeft", -5], ["ArrowDown", -5], ["PageUp", 30], ["PageDown", -30]]);
+const END_KEY_S = 3;
+const KEY_ROOM_S = 0.5;
 const UNTYPED = ["range", "checkbox", "radio", "button", "submit"];
 const ACTIONS = {
   idle: "deck.play", loading: "deck.pause", playing: "deck.pause", paused: "deck.resume", ended: "deck.play_again",
@@ -202,8 +205,15 @@ export function mount(root, { send, mirror, t }) {
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
   });
-  bar.addEventListener("keydown", () => {
+  bar.addEventListener("keydown", (event) => {
     grabbed = true;
+    const step = KEY_STEPS_S.get(event.key);
+    const length = Number(bar.max);
+    const seconds = event.key === "End" ? length - END_KEY_S : step === undefined ? null : bar.valueAsNumber + step;
+    if (seconds === null || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    bar.value = String(Math.min(seconds, length - KEY_ROOM_S));
+    for (const type of ["input", "change"]) bar.dispatchEvent(new Event(type));
   });
   bar.addEventListener("input", () => {
     clearTimeout(settle);
