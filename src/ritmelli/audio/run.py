@@ -155,6 +155,8 @@ class Controls(Protocol):
 
     def remember(self, key: str, lufs: float) -> None: ...
 
+    def measured_whole(self, key: str) -> bool: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit, measure_file: MeasureFile) -> None:
@@ -323,7 +325,6 @@ def _handed_over(attached: Attached, event: HandedOver, armed: Armed) -> None:
 
 
 def _aim(attached: Attached, lufs: float) -> None:
-    attached.lufs = lufs
     attached.sound.send(DeckGain(attached.deck, gain_db(lufs)))
     for token, load in attached.loads.items():
         _of_load(attached, load, Measured(token, lufs, True))
@@ -352,7 +353,8 @@ def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
 def _measure(
     attached: Attached, stream: str, lufs: float | None, tag: str | None
 ) -> None:
-    if lufs is None and not stream.startswith("http"):
+    whole = tag is not None and attached.sound.measured_whole(tag)
+    if lufs is None and not whole and not stream.startswith("http"):
         if stream not in attached.measuring and stream not in attached.measured:
             done = partial(_file_measured, attached, stream, tag)
             attached.measuring[stream] = attached.measure_file(stream, done)

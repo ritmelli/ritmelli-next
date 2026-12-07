@@ -4,6 +4,7 @@ from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
 from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.measure_after_planning import measure_after_planning
+from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import DeckSettled
 from ritmelli.features.queue.state import QueueState
@@ -44,5 +45,7 @@ def _failed_lookup_waited(state: State, /) -> Outcome[Result]:
     items = state[QueueState].items
     known = any(each.ref == oldest.hit.ref for each in autoplay.looked_up)
     queued = any(each.similar and each.ref == oldest.hit.ref for each in items)
-    again = (FindAlbumTrack(oldest.hit, oldest.kind),) if queued and not known else ()
+    ahead = autoplay.on and oldest.hit.ref in {each.ref for each in hour_ahead(state)}
+    wanted = queued or ahead
+    again = (FindAlbumTrack(oldest.hit, oldest.kind),) if wanted and not known else ()
     return Outcome(left, effects=again)
