@@ -161,7 +161,7 @@
    two-deck desk (ui/src/layouts/desk.css), less --lid-side, and none when that is under 181 px, one cell above the 72
    cells of the smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
    While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its
-   end, but on the two-deck desk, whose height always leaves a lid.
+   end, in its box with no padding above and below, but on the two-deck desk, whose height always leaves a lid.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
   --lid: min(100%, (var(--desk-height, 100dvh) - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
@@ -187,7 +187,7 @@
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
 #deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
 @media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
-  #deck:has(> canvas[data-drawn]) .error { min-width: 0; }
+  #deck:has(> canvas[data-drawn]) .error { min-width: 0; padding-block: 0; }
   #deck:has(> canvas[data-drawn]) .error > :last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { margin-inline: 32px; }
