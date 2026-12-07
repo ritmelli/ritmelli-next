@@ -13,7 +13,8 @@ export const PRESSABLE = [
  * not a scroll, so a quick tap showed no press. The key under the finger that matches `keys` takes the class `down` as
  * the finger lands and keeps it PRESS_MS at least; a touch that turns into a scroll lifts it at once. With `mouse`, a
  * key goes down the same way under the mouse, as the footswitches of v0.7.0 did. The release counts anywhere on the
- * page, as the mouse can leave the key before it lets go.
+ * page, as the mouse can leave the key before it lets go. Each released key keeps its own PRESS_MS, as each footswitch
+ * of v0.7.0 did, so a second key pressed soon after does not lift the first.
  * @param {HTMLElement} root
  * @param {string} keys
  * @param {boolean} [mouse]
@@ -22,21 +23,26 @@ export function pressUnderFinger(root, keys, mouse = false) {
   /** @type {Element | null} */
   let key = null;
   let downAt = 0;
-  let lifting = 0;
+  /** @type {WeakMap<Element, number>} */
+  const lifting = new WeakMap();
   /** @param {PointerEvent} event */
   const pressing = (event) => mouse || event.pointerType === "touch";
   /** @param {boolean} now */
   const lift = (now) => {
-    clearTimeout(lifting);
-    const up = () => key?.classList.remove("down");
-    if (now) up();
-    else lifting = setTimeout(up, PRESS_MS - (performance.now() - downAt));
+    const up = key;
+    key = null;
+    if (!up) return;
+    const release = () => up.classList.remove("down");
+    if (now) release();
+    else lifting.set(up, setTimeout(release, PRESS_MS - (performance.now() - downAt)));
   };
   root.addEventListener("pointerdown", (event) => {
     if (!pressing(event)) return;
     lift(true);
     key = event.target instanceof Element ? event.target.closest(keys) : null;
-    key?.classList.add("down");
+    if (!key) return;
+    clearTimeout(lifting.get(key));
+    key.classList.add("down");
     downAt = performance.now();
   });
   document.addEventListener("pointerup", (event) => {
