@@ -45,11 +45,11 @@ def db(rig: TwoDecks, blocks: int) -> list[float]:
 
 def test_the_next_deck_goes_on_at_the_gain_of_the_splice_then_ramps() -> None:
     rig = handed_over()
-    rig.decks[1].measured(2, -14.0, 0.0, True)
-    assert db(rig, 2) == [-5.94, -5.88]
+    rig.decks[1].measured(2, -29.0, -12.0, False)
+    assert db(rig, 2) == [-5.94, -6.0]
     handed = HandedOver(2, 2 * BLOCK, 29.98, BLOCK / RATE)
     done = SpliceDone(2, 3 * BLOCK, 30.0, True)
-    guess, measured = Measured(8, -20.0, False), Measured(8, -14.0, True)
+    guess, measured = Measured(8, -20.0, False), Measured(8, -29.0, False)
     assert list(rig.outbox) == [Started(1, BLOCK, 0.0), handed, guess, done, measured]
 
 
