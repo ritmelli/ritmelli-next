@@ -143,6 +143,11 @@ def ask(name: str, request: Mapping[str, Any], timeout: float) -> Any:
 
 def _reserve(name: str) -> None:
     with reserving:
+        with contextlib.suppress(queue.Empty):
+            for _ in range(reserves[name].qsize()):
+                live = reserves[name].get_nowait()
+                if _kept({name: live}, name, clock(), math.inf):
+                    reserves[name].put(live)
         for _ in range(int(RESERVES) - reserves[name].qsize()):
             now = clock()
             live = _opened(name, now)

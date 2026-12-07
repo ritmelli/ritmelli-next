@@ -115,5 +115,13 @@ def test_a_lookup_passes_over_a_reserve_that_died_and_takes_the_next(
     opened[1].wait(1.0)
     pid, _, seen = children.ask_reserve("fake", ECHO, 1.0)
     replaced(held)
+    opened[4].kill()
+    opened[4].wait(1.0)
+    children.ask_reserve("fake", ECHO, 1.0)
+    replaced(held)
+    pool = [kept.get_nowait() for _ in range(kept.qsize())]
+    for live in pool:
+        kept.put(live)
+    running = sum(live.child.wait(0) is None for live in pool)
     told = (opened[2].pid, ["warm", "echo"], children.RESERVES)
-    assert (pid, seen, kept.qsize()) == told
+    assert (pid, seen, running) == told
