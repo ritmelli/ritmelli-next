@@ -189,6 +189,20 @@
 #deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
 @media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
+/* The nameplate RITMELLI 33 / 45 RPM of the turntable of v0.7.0. On the two-deck desk the sheet draws it under the keys,
+   as the DJ desk of v0.7.0 did, 10 cells under them and 22 high, on the edge of the plate: 86 px under the keys with
+   the wood. On the phone and on the one-deck desk it is printed, in the letters, the mold and the cream of v0.7.0,
+   where the sheet lays it, under the canvas, which leaves its cells clear so the arm passes over it; its spread in the
+   color of the plate fills those cells. */
+:is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) { padding-bottom: 86px; }
+:is(#deck, #deck > .lid) > .nameplate {
+  position: absolute; z-index: 0; display: inline-flex; flex-direction: column; align-items: flex-end; gap: .3em;
+  padding: .4em .6em .35em; border: 1px solid; border-image: var(--mold-tag); background: #E9E3D8;
+  box-shadow: 0 0 0 4px #E3DCCD; color: var(--ink); line-height: 1;
+}
+:is(#deck, #deck > .lid) > .nameplate[hidden] { display: none; }
+#deck .nameplate b { font-weight: 800; font-stretch: 125%; letter-spacing: .16em; }
+#deck .nameplate span { font-weight: 600; font-stretch: 85%; letter-spacing: .09em; color: var(--ink-2); font-size: .86em; }
 /* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the
    status, in the pixel mold of its tags, and where the sheet draws its plaque (data-plaque, on a deck with a lid), out
    of the flow and see through, under it. */
