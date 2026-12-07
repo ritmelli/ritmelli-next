@@ -4,6 +4,11 @@
   grid-column: 1 / -1; font-size: .6875rem; font-weight: 600; letter-spacing: .08em; line-height: 1.2;
   text-transform: uppercase; color: var(--ivory-2);
 }
+/* On the one-deck desk the headings sit on the wall of the house (ui/src/layouts/desk.css), in the cream that v0.7.0
+   gave the small texts on its wall. */
+@media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk #effects h3 { color: var(--cream); }
+}
 #effects button {
   --color: var(--rosewood-2); --ink: var(--ivory);
   display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px;

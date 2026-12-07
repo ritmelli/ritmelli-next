@@ -1,3 +1,4 @@
+@import url(house-wall.css);
 /* The areas of the desk, as in v0.7.0. Each piece keeps its own look; the art of each area comes later, on top. */
 .desk {
   display: grid;
@@ -81,6 +82,12 @@
     width: calc(366px + round(down, 100% - 366px, 20px)); min-height: 248px; padding: 28px 38px 42px 34px;
   }
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
+}
+
+/* From 900 px the one-deck desk stands on the wall of the house of v0.7.0 (house-wall.css); the two-deck desk lies on
+   the wood of its table (below). The line of the body turns the wall on: without it the desk lies on the dark page. */
+@media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  body { background: var(--house-wall); }
 }
 
 /* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the
