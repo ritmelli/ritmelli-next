@@ -43,7 +43,7 @@ def test_a_cue_puts_the_deck_on_from_its_block_with_the_same_decoder(
     with feeding(feeder):
         feeder.prepare(next_track(), 300)
         assert polls.began.wait(1)
-        feeder.cue(1, 250)
+        feeder.cue(1, 2.5)
         deck.switch(1, 2.5)
         assert polls.until(partial(drained, deck, played))
         kept = feeder.kept()
@@ -58,7 +58,7 @@ def test_a_short_track_read_whole_reaches_the_deck_at_its_pace_and_ends(
     with feeding(feeder):
         feeder.prepare(next_track(), 10)
         assert polls.until(partial(ended, feeder))
-        feeder.cue(1, 2)
+        feeder.cue(1, 0.02)
         deck.switch(1, 0.02)
         assert polls.until(partial(drained, deck, played))
     assert played == [2, 3, 4, 5, 6, 7]
@@ -73,7 +73,7 @@ def test_a_cue_at_the_end_of_the_list_ends_the_track_with_no_failure(
     with feeding(feeder):
         feeder.prepare(next_track(), 4)
         assert polls.until(partial(ended, feeder))
-        feeder.cue(1, 3)
+        feeder.cue(1, 0.03)
         deck.switch(1, 0.03)
         assert polls.until(lambda: deck.ended or deck.failed is not None)
     assert (deck.failed, deck.ended) == (None, True)
@@ -112,7 +112,7 @@ def test_repeat_after_the_cue_plays_the_track_again_from_its_first_block(
         feeder.prepare(next_track(), 8)
         assert polls.until(partial(ended, feeder))
         feeder.set_repeat(True)
-        feeder.cue(1, 2)
+        feeder.cue(1, 0.02)
         deck.switch(1, 0.02)
         assert third.wait(1)
     assert [value(deck) for _ in range(7)] == [2, 3, 0, 1, 2, 3, None]
