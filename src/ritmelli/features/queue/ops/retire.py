@@ -25,6 +25,6 @@ def retire(state: State, /) -> tuple[State, tuple[ReadPosition, ...]]:
     if track is None or deleted(state, track.ref):
         return state, ()
     history = (*queue.history, track)[-int(HISTORY) :]
-    played = played_with(queue.played, video_of(state, track.ref))
+    played = played_with(queue.played, video_of(state, track.ref, track.video))
     read = (ReadPosition(f"save:{track.ref}"),) if positioned(state) else ()
     return state.put(replace(queue, history=history, played=played)), read
