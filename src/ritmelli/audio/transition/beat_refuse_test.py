@@ -9,6 +9,7 @@ from ritmelli.audio.transition.beat_plan_test import (
     SECO,
     decoded,
     first_click,
+    goes_on,
     music,
     tone,
 )
@@ -38,11 +39,12 @@ def test_a_hard_ending_crosses_by_volume_when_the_beat_cannot_be_used(
 def test_with_far_tempos_the_next_track_lands_on_the_beat_at_its_own_tempo() -> None:
     into, splice = decoded(music(70, 95, 0.1, 0.1, CLICKS)), Splice(3600)
     planned = plan(SLOWER, -1000.0, into, 0.0, splice, GENERATION)
-    assert isinstance(planned, Planned) and planned.in_from_block == 1186
+    assert isinstance(planned, Planned)
     p = planned.plan
     assert (p.beat, p.speed, p.held) == (True, 1.0, 0.0)
     assert p.grid_in is not None and p.grid_in.bpm == pytest.approx(95, abs=0.5)
     audio, _ = played(splice)
+    goes_on(into, planned, audio)
     click = first_click(planned.at_block, audio)
     assert click == pytest.approx(35.833, abs=0.005)
     own = first_click(0, np.concatenate(into.blocks)[:, 0])
