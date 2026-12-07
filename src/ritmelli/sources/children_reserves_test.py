@@ -1,0 +1,119 @@
+import contextlib
+import queue
+import threading
+from collections.abc import Callable, Iterator
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from ritmelli.ports.process.child import Child, open_child
+from ritmelli.sources import children
+from ritmelli.sources.children_test import plant_child
+
+Kept = queue.SimpleQueue[children.LiveChild]
+ECHO = {"op": "echo"}
+
+
+@pytest.fixture(autouse=True)
+def kept(monkeypatch: pytest.MonkeyPatch) -> Iterator[Kept]:
+    plant_child(monkeypatch)
+    reserves = Kept()
+    monkeypatch.setattr(children, "reserves", {"fake": reserves})
+    yield reserves
+    children.close()
+
+
+@pytest.fixture(autouse=True)
+def held(monkeypatch: pytest.MonkeyPatch) -> list[threading.Thread]:
+    started = list[threading.Thread]()
+
+    def later(target: Callable[..., None], args: tuple[Any, ...]) -> SimpleNamespace:
+        each = threading.Thread(target=target, args=args)
+        return SimpleNamespace(start=lambda: started.append(each))
+
+    monkeypatch.setattr(children, "Thread", later)
+    return started
+
+
+@pytest.fixture
+def opened(monkeypatch: pytest.MonkeyPatch) -> list[Child]:
+    each = list[Child]()
+
+    def spied(*args: Any) -> Child:
+        each.append(open_child(*args))
+        return each[-1]
+
+    monkeypatch.setattr(children, "open_child", spied)
+    return each
+
+
+def replaced(held: list[threading.Thread]) -> None:
+    for each in held:
+        each.start()
+    for each in held:
+        each.join()
+    held.clear()
+
+
+@pytest.mark.timeout(5)
+def test_a_lookup_takes_a_warmed_reserve_that_ends_after_its_answer_and_is_replaced(
+    kept: Kept,
+    held: list[threading.Thread],
+    opened: list[Child],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = [0.0]
+    monkeypatch.setattr(children, "clock", lambda: now[0])
+    children.warm("fake")
+    warmed = kept.qsize()
+    now[0] = 3601.0
+    children.warm("fake")
+    pid, _, seen = children.ask_reserve("fake", ECHO, 1.0)
+    replaced(held)
+    rest = [kept.get_nowait() for _ in range(2)]
+    *_, alone = children.ask_reserve("fake", ECHO, 1.0)
+    for live in rest:
+        kept.put(live)
+    children.close()
+    assert (warmed, pid, seen, alone) == (2, opened[1].pid, ["warm", "echo"], ["echo"])
+    assert opened[1].wait(1.0) is not None
+    assert [live.child.wait(1.0) for live in rest] == [0, 0]
+
+
+@pytest.mark.timeout(5)
+def test_the_reserves_stay_at_their_count_after_a_warm_before_a_replacement_or_two_at_once(
+    kept: Kept, held: list[threading.Thread], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    children.warm("fake")
+    children.ask_reserve("fake", ECHO, 1.0)
+    children.warm("fake")
+    counts = [kept.qsize()]
+    replaced(held)
+    counts.append(kept.qsize())
+    children.ask_reserve("fake", ECHO, 1.0)
+    children.ask_reserve("fake", ECHO, 1.0)
+    meet = threading.Barrier(2, timeout=0.5)
+
+    def met(*args: Any) -> Child:
+        with contextlib.suppress(threading.BrokenBarrierError):
+            meet.wait()
+        return open_child(*args)
+
+    monkeypatch.setattr(children, "open_child", met)
+    replaced(held)
+    counts.append(kept.qsize())
+    assert counts == [children.RESERVES] * 3
+
+
+@pytest.mark.timeout(5)
+def test_a_lookup_passes_over_a_reserve_that_died_and_takes_the_next(
+    kept: Kept, held: list[threading.Thread], opened: list[Child]
+) -> None:
+    children.warm("fake")
+    opened[1].kill()
+    opened[1].wait(1.0)
+    pid, _, seen = children.ask_reserve("fake", ECHO, 1.0)
+    replaced(held)
+    told = (opened[2].pid, ["warm", "echo"], children.RESERVES)
+    assert (pid, seen, kept.qsize()) == told

@@ -9,7 +9,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from threading import Thread
+from threading import Lock, Thread
 from typing import Any
 
 from ritmelli.kernel import Constant
@@ -49,6 +49,7 @@ for _ in range(THREADS["sources"]):
 reserves: defaultdict[str, queue.SimpleQueue[LiveChild]] = defaultdict(
     queue.SimpleQueue
 )
+reserving = Lock()
 
 
 def split(ref: str) -> tuple[str, str]:
@@ -141,16 +142,19 @@ def ask(name: str, request: Mapping[str, Any], timeout: float) -> Any:
 
 
 def _reserve(name: str) -> None:
-    now = clock()
-    live = _opened(name, now)
-    _send(live, {"op": "warm"}, now)
-    reserves[name].put(live)
+    with reserving:
+        for _ in range(int(RESERVES) - reserves[name].qsize()):
+            now = clock()
+            live = _opened(name, now)
+            _send(live, {"op": "warm"}, now)
+            reserves[name].put(live)
 
 
 def ask_reserve(name: str, request: Mapping[str, Any], timeout: float) -> Any:
     place: Place = {}
     with contextlib.suppress(queue.Empty):
-        place[name] = reserves[name].get_nowait()
+        while not _kept(place, name, clock(), math.inf):
+            place[name] = reserves[name].get_nowait()
     Thread(target=_reserve, args=(name,)).start()
     try:
         return _asked(place, name, request, timeout, math.inf)
@@ -204,8 +208,7 @@ def warm(name: str) -> None:
     finally:
         for place in free:
             places.put(place)
-    for _ in range(int(RESERVES) - reserves[name].qsize()):
-        _reserve(name)
+    _reserve(name)
 
 
 def close() -> None:
