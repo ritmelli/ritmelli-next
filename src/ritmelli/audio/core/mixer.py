@@ -241,8 +241,9 @@ class Mixer:
                 seconds = self._pause(command.deck, True)
                 self._outbox.append(Held(command.token, self.frame, seconds))
             case Continue():
-                seconds = self._pause(command.deck, False)
-                self._outbox.append(Continued(command.token, self.frame, seconds))
+                self._pause(command.deck, False)
+                self._hand_over()
+                self._outbox.append(Continued(command.token, self.frame, self.seconds))
             case Jump():
                 self._jump(command)
             case NotifyAt():

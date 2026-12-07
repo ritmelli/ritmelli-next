@@ -9,6 +9,7 @@ DELETE /api/library/{iid} in `server.py:2090-2099` of `v0.7.0`."""
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.refuse import refuse
@@ -75,7 +76,8 @@ class Delete(Command):
         off_shelf = forget(counted.put(replace(library, shelf=shelf)), ref)
         kept = _forget_video(off_shelf, video_of(state, ref), state)
         handed = _tempo_to_video(kept, record)
-        left = order_by_tempo(handed.state)
+        ordered = order_by_tempo(handed.state)
+        left = ordered.state
         saved = (SaveShelf(shelf), *handed.effects)
         deleted = DeleteAudio(self.id, in_use(state, ref))
         effects = saved if library.analyzing == self.id else (*saved, deleted)
@@ -84,10 +86,11 @@ class Delete(Command):
             loudness = loudness_for(library, video, record.lufs)
             left = left.put(replace(left[LibraryState], loudness=loudness))
             effects = (*effects, SaveLoudness(loudness))
-        kept = {each.qid for each in left[QueueState].items}
+        kept = {each.qid for each in handed.state[QueueState].items}
         gone = [each for each in state[QueueState].items if each.qid not in kept]
         similar = tuple(each for each in gone if each.similar)
         left = refuse(left, similar) if similar else left
         asked = (SimilarAsked(),) if similar else ()
         events = (*next_changed(state, left), TempoAsked(), *asked)
+        events = (*events, *ask_album_tracks(ordered))
         return Outcome(left, effects=effects, events=events)

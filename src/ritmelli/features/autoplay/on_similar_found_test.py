@@ -47,7 +47,7 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
     start = State().put(LibraryState(shelf=(RECORD,))).put(autoplay).put(queue)
     added = (entry("q5", "fits0000001"), entry("q6", "fits0000002"))
     filled = QueueState(items=(MINE, *TAIL, *added), played=played, next_qid=7)
-    listed = start.put(AutoplayState(refused=autoplay.refused, found=FOUND.tracks))
+    listed = start.put(AutoplayState(refused=autoplay.refused, found=FOUND.tracks[1:]))
     assert similar_found(start, FOUND) == Outcome(listed.put(filled))
     deck = listed.put(PlaybackState(Track("youtube:fits0000001", "One"), "loading"))
     later = (entry("q5", "fits0000002"), entry("q6", "past0000003"))

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from ritmelli.features.library.state import Tempo
-from ritmelli.kernel import Event, Role, shown, slice_
+from ritmelli.kernel import Effect, Event, Role, shown, slice_
 from ritmelli.sources.effects import AlbumTrack, Similar
 
 
@@ -24,6 +24,9 @@ class AutoplayState:
     refused: tuple[str, ...] = ()
     left_out_songs: tuple[str, ...] = ()
     found: tuple[Similar, ...] = ()
+    found_of: str | None = None
+    last_similar: str | None = None
+    asking_similar: bool = False
     analyzed: tuple[VideoTempo, ...] = ()
     analyzing: str | None = None
     analyzing_duration: float | None = None
@@ -42,3 +45,8 @@ class SimilarAsked(Event, feature="autoplay"):
 
 @dataclass(frozen=True)
 class TempoAsked(Event, feature="autoplay"): ...
+
+
+@dataclass(frozen=True)
+class AlbumTracksAsked(Event, feature="autoplay"):
+    lookups: tuple[Effect, ...]
