@@ -69,3 +69,15 @@ pt = "Abrir"
 ["queue.cleared"]
 en = "Queue cleared."
 pt = "Fila limpa."
+
+["queue.open_list"]
+en = "Open the Up next list"
+pt = "Abrir a lista A seguir"
+
+["queue.close_list"]
+en = "Close the Up next list"
+pt = "Fechar a lista A seguir"
+
+["queue.next"]
+en = "Next:"
+pt = "Próxima:"
