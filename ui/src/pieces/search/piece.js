@@ -188,7 +188,8 @@ export function mount(root, { send, mirror, t }) {
       const li = /** @type {HTMLElement} */ (save.parentElement);
       const line = /** @type {HTMLElement} */ (li.querySelector(".line"));
       const from = /** @type {HTMLElement} */ (li.querySelector(".from"));
-      const status = deck?.track?.video === video ? deck.status : "ended";
+      const status =
+        deck?.track && (deck.track.video === video || deck.track.ref === `youtube:${video}`) ? deck.status : "ended";
       const failed = saveLook(mirror.state, video).look === "retry";
       li.toggleAttribute("data-on-deck", status !== "ended");
       li.toggleAttribute("data-loading", status === "loading");
