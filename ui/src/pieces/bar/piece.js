@@ -6,6 +6,7 @@ import { cover } from "../cover.js";
 /** @import { Reply } from "../../send.js" */
 
 const TICK_MS = 500;
+const PRESS_MS = 90;
 const PLAY = '<path d="M7 4.5v15l12.5-7.5z"/>';
 const PAUSE = '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>';
 const SHAPE = `<button class="open" type="button"></button>
@@ -57,7 +58,17 @@ export function mount(root, { send, mirror, t }) {
   let since = 0;
   let covered = "";
   let ticking = 0;
+  let downAt = 0;
+  let lifting = 0;
   mute.title = t("bar.mute");
+
+  /** @param {boolean} now */
+  function lift(now) {
+    clearTimeout(lifting);
+    const down = root.querySelector(".down");
+    if (now || !down) down?.classList.remove("down");
+    else lifting = setTimeout(() => down.classList.remove("down"), PRESS_MS - (performance.now() - downAt));
+  }
 
   function drawTime() {
     const playback = mirror.state.playback;
@@ -94,6 +105,7 @@ export function mount(root, { send, mirror, t }) {
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
     play.disabled = !track && !over;
     play.title = t(word);
+    root.toggleAttribute("data-pausing", word === "bar.pause");
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
     const anchored = `${status} ${playback?.anchor?.frame} ${playback?.anchor?.seconds}`;
     if (anchored !== mark) {
@@ -110,6 +122,19 @@ export function mount(root, { send, mirror, t }) {
   play.addEventListener("click", () => {
     const playback = mirror.state.playback;
     told(playback?.on_top.length && !busy(playback) ? send("pause", {}) : send("toggle", {}));
+  });
+  root.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    lift(true);
+    const key = event.target instanceof Element ? event.target.closest("button") : null;
+    key?.classList.add("down");
+    downAt = performance.now();
+  });
+  root.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") lift(false);
+  });
+  root.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "touch") lift(true);
   });
   mirror.subscribe(draw);
   draw();
