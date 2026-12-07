@@ -42,8 +42,7 @@ def test_the_album_track_found_brings_a_clip_of_the_list_and_asks_its_own() -> N
 
 
 def test_a_second_answer_for_a_video_replaces_its_row() -> None:
-    start = State().put(QueueState(items=(VIDEO, OTHER)))
-    first = swap_for_album_track(start, AlbumTrackFound(ASKED, None)).state
-    done = swap_for_album_track(first, found(COVER)).state
-    rows = (VideoAlbumTrack(VIDEO.ref, found(COVER).track),)
+    first = swap_for_album_track(State(), found(COVER)).state
+    done = swap_for_album_track(first, AlbumTrackFound(ASKED, None)).state
+    rows = (VideoAlbumTrack(VIDEO.ref, None),)
     assert done[AutoplayState].looked_up == rows
