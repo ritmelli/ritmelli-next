@@ -19,7 +19,11 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     filled = start.put(QueueState(items=(MINE, added), next_qid=6))
     found = SimilarFound(ASKED, (similar("fits0000001"),))
     measuring = AutoplayState(
-        found=found.tracks, analyzing=added.ref, analyzing_duration=200.0, settled=True
+        found=found.tracks,
+        found_of=ASKED.ref,
+        analyzing=added.ref,
+        analyzing_duration=200.0,
+        settled=True,
     )
     after = filled.put(measuring)
     resolve = Resolve(added.ref, lane="autoplay.tempo")
@@ -28,7 +32,9 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     asked = (FindAlbumTrack(clip.hit, "video"),)
     clips = SimilarFound(ASKED, (clip,))
     video = entry("q5", "fits0000001", "video")
-    listed = start.put(AutoplayState(found=clips.tracks, settled=True))
+    listed = start.put(
+        AutoplayState(found=clips.tracks, found_of=ASKED.ref, settled=True)
+    )
     queued = listed.put(QueueState(items=(MINE, video), next_qid=6))
     assert similar_found(start, clips) == Outcome(queued, effects=asked)
     both = SimilarFound(ASKED, (clip, similar("fits0000002")))
@@ -81,6 +87,7 @@ def test_an_answer_after_the_deck_end_tells_the_queue() -> None:
     found = SimilarFound(ASKED, (similar("fits0000001"),))
     deck = PlaybackState(Track("youtube:seed0000000", "Seed"), "ended")
     queue = QueueState(items=(entry("q0", "fits0000001"),), next_qid=1)
-    after = State().put(AutoplayState(found=found.tracks)).put(queue).put(deck)
+    listed = AutoplayState(found=found.tracks, found_of=ASKED.ref)
+    after = State().put(listed).put(queue).put(deck)
     told = (NextChanged(), SimilarOrderedAfterEnd())
     assert similar_found(State().put(deck), found) == Outcome(after, events=told)

@@ -55,3 +55,17 @@ def test_a_chosen_video_or_live_takes_the_similar_out_a_similar_or_mock_not() ->
     left = [each and each[0][QueueState].items for each in taken]
     lists = [each and len(each[0][AutoplayState].found) for each in taken]
     assert (left, lists) == ([(), (Q1, three), (two,), ()], [0, 1, 1, 0])
+
+
+def test_a_chosen_video_is_the_new_base_and_a_similar_one_the_last_similar() -> None:
+    chosen = Entry("q1", "youtube:aaaaaaaaaaa", "One")
+    similar = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
+    start = State().put(AutoplayState(found_of="youtube:base0000001"))
+    taken = [
+        advance(start.put(QueueState(items=(each,)))) for each in (chosen, similar)
+    ]
+    after = [each and each[0][AutoplayState] for each in taken]
+    assert after == [
+        AutoplayState(found_of=chosen.ref),
+        AutoplayState(found_of="youtube:base0000001", last_similar=similar.ref),
+    ]
