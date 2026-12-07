@@ -61,7 +61,7 @@ steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-
 [line.4-meters]
 fails = "#880"
 [line.5-results]
-steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
+steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock", "--expect", "#search .line > .time=3:00"]
 [line.5-memory-hit]
 steps = ["--type", "#search input=one", "--expect", "#search li:not(:has(.queue)) .title=One"]
 [line.5-on-the-shelf]
@@ -156,7 +156,7 @@ steps = ["--expect", "#queue li:nth-child(11)"]
 steps = ["--key", "Tab", "--expect-style", ":focus-visible:outline-style=solid"]
 [line.focus-on-dialogs]
 seed = '{"telemetry": {"choice": "on", "text_version": "1"}, "library": {"shelf": [{"id": "r2", "title": "Two", "duration": 200.0, "youtube_id": null, "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}]}}'
-steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu .rename", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(243, 167, 60)"]
+steps = ["--expect-style", "#usage :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#usage .no", "--click", "#shutdown > button", "--key", "Tab", "--expect-style", "#confirm :focus-visible:outline-color=rgb(143, 74, 12)", "--click", "#confirm .no", "--click", "#shelf .more", "--click", "#shelf .menu .rename", "--expect-style", "#shelf dialog :focus-visible:outline-color=rgb(143, 74, 12)"]
 [line.queue-on-the-shelf]
 seed = '''{"library": {"shelf": [{"id": "kkkkkkkkkkk", "title": "Kept", "duration": 180.0, "youtube_id": "kkkkkkkkkkk", "thumb": null, "channel": null, "added": "2026-01-01T00:00:00+00:00"}], "downloads": [
   {"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}
