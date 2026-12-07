@@ -197,7 +197,7 @@ export function mount(root, { send, mirror, t }) {
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));
   toggler.addEventListener("click", toggle);
-  pressUnderFinger(part("buttons"), "button:not(.toggle)");
+  pressUnderFinger(part("buttons"), "button");
   save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
   bar.addEventListener("pointerdown", (event) => {
     grabbed = event.pointerType !== "touch" || near(event.clientX);
