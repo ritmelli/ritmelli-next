@@ -47,7 +47,7 @@ def test_the_radio_brings_the_video_of_a_deleted_record_with_its_tempo() -> None
     radio = tuple(
         Similar(Hit(ref, ref, 200.0, None, None), "song") for ref in (BELOW.ref, VIDEO)
     )
-    found = order_by_tempo(add_similar(run(start, Delete("r2")).state, radio))
+    found = order_by_tempo(add_similar(run(start, Delete("r2")).state, radio)).state
     assert [each.ref for each in found[QueueState].items] == [VIDEO, BELOW.ref]
     assert unmeasured(found) == {}
 

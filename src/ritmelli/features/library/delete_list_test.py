@@ -1,6 +1,6 @@
 import pytest
 
-from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import (
     AutoplayState,
     SimilarAsked,
@@ -31,7 +31,7 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
     by_shelf = run(start.put(QueueState(items=mine)), Delete("r2")).state
     states = (queued, listed, by_shelf)
-    queues = [order_with_next_hour(each).state[QueueState] for each in states]
+    queues = [order_by_tempo(each).state[QueueState] for each in states]
     after = [[each.ref for each in queue.items] for queue in queues]
     assert after == [[*refs[1:]], [*refs], [*refs[1:]]]
 
