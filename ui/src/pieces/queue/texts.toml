@@ -2,6 +2,14 @@
 en = "Up next"
 pt = "A seguir"
 
+["queue.count_one"]
+en = "{n} record"
+pt = "{n} disco"
+
+["queue.count_other"]
+en = "{n} records"
+pt = "{n} discos"
+
 ["queue.no_entries"]
 en = "The queue is empty."
 pt = "A fila está vazia."
