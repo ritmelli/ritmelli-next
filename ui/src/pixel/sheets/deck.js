@@ -4,7 +4,8 @@
  * The case of wood around the cream plate, with two screws and the round knob of the corner; on the two-deck desk, the
  * plaque with the letter of the side of the deck in place of the upper screw, as v0.7.0 drew it. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
- * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on
+ * base of the pivot, the rest and the arm. Under the lid, or on its right where the two-deck desk lays the parts beside
+ * it, as the DJ desk of v0.7.0 did: the label of the state with its lamp on
  * the screen of the title, the title, its channel and its tempo on the glass, the times, the bar and the keys. The texts
  * are in a 5x7 bitmap face, bold but for the channel and the tempo, and a letter the face lacks is read from VT323 on
  * its grid. On the glass, an empty deck shows the short form of its title and of its hint, and the save of the deck on
@@ -1439,6 +1440,29 @@ function eased([x1, y1, x2, y2], t) {
 }
 
 /**
+ * The lid over the parts, 5 by 4, as high as the room above the label of the state, in the middle of the deck.
+ * @param {number} statusY0 the top of the label of the state, in cells
+ * @param {number} W
+ * @returns {Box}
+ */
+function lidAbove(statusY0, W) {
+  const y1 = statusY0 - LID_GAP, width = (y1 - LID_TOP) * 1.25, x0 = Math.round((W - CASE_SHADOW - width) / 2);
+  return { x0, y0: LID_TOP, x1: Math.round(x0 + width), y1 };
+}
+
+/**
+ * The lid left of the parts, as the DJ desk of v0.7.0 laid its turntables: 5 by 4, as wide as the room left of the
+ * label of the state, in the middle of the height.
+ * @param {number} statusX0 the left of the label of the state, in cells
+ * @param {number} H
+ * @returns {Box}
+ */
+function lidBeside(statusX0, H) {
+  const width = statusX0 - LID_GAP - LID_TOP, y0 = Math.round((H - CASE_SHADOW - width / 1.25) / 2);
+  return { x0: LID_TOP, y0, x1: LID_TOP + width, y1: Math.round(y0 + width / 1.25) };
+}
+
+/**
  * @param {HTMLElement} root
  * @param {() => Shown | undefined} shown
  * @returns {() => void}
@@ -1635,9 +1659,9 @@ export function dress(root, shown) {
     root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
     const D = boxOf(root), W = brush.width, H = brush.height;
     const deck = shown(), status = root.dataset.status ?? "idle";
-    const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, lidY1 = rel(parts.status, D).y0 - LID_GAP;
-    const lidH = lidY1 - LID_TOP, lidW = lidH * 1.25, lidX0 = Math.round((W - CASE_SHADOW - lidW) / 2);
-    const lid = { x0: lidX0, y0: LID_TOP, x1: Math.round(lidX0 + lidW), y1: lidY1 };
+    const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, statusBox = rel(parts.status, D);
+    const lid = statusBox.x0 > (W - CASE_SHADOW) / 2 ? lidBeside(statusBox.x0, H) : lidAbove(statusBox.y0, W);
+    const lidH = lid.y1 - lid.y0, lidW = lidH * 1.25;
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
