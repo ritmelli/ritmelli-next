@@ -6,7 +6,7 @@
 }
 /* On the one-deck desk the headings sit on the wall of the house (ui/src/layouts/desk.css), in the cream that v0.7.0
    gave the small texts on its wall. */
-@media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #effects h3 { color: var(--cream); }
 }
 #effects button {

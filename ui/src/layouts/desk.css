@@ -53,7 +53,7 @@
   .desk #search .found {
     position: absolute; grid-area: wall; inset: 0;
     margin: 0 -10px;
-    display: flex; flex-direction: column; background: Canvas;
+    display: flex; flex-direction: column;
   }
   .desk #search .roll { max-height: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
@@ -85,9 +85,10 @@
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
 }
 
-/* From 900 px the one-deck desk stands on the wall of the house of v0.7.0 (house-wall.css); the two-deck desk lies on
-   the wood of its table (below). The line of the body turns the wall on: without it the desk lies on the dark page. */
-@media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+/* At every width the one-deck desk stands on the wall of the house of v0.7.0 (house-wall.css), and so do the results
+   of the search; the two-deck desk lies on the wood of its table (below). The line of the body turns the wall on:
+   without it the desk lies on the dark page. */
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   body { background: var(--house-wall); }
 }
 
@@ -148,6 +149,7 @@
   .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
   .desk #mix { overflow: clip; }
   .desk #queue ol { max-height: calc(var(--desk-height) / 2); }
+  .desk #search .found { background: Canvas; }
   .desk > .turntable {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
     gap: 0 20px; align-content: start;
