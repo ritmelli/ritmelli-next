@@ -23,7 +23,7 @@
     linear-gradient(90deg, rgba(0, 0, 0, .24), rgba(0, 0, 0, .29) 6px calc(100% - 6px), rgba(0, 0, 0, .24)) 0 0 / 100% 6px no-repeat;
   box-shadow: 0 -10px 26px rgba(0, 0, 0, .55);
   transform: translateY(100%); visibility: hidden;
-  transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s;
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s, box-shadow 0s .14s;
 }
 #stage::before {
   content: ""; position: absolute; left: 0; right: 0; top: 6px; z-index: -1; height: calc(max(100%, var(--content-height)) - 6px);
@@ -33,6 +33,12 @@
     var(--vertical-grain, none) 0 0 / 420px 900px, #6C3208;
 }
 #stage[data-open] { transform: none; visibility: visible; transition-delay: 0s; }
+/* One shadow, as in v0.7.0, where the bar was the top of the stage: the open stage casts it, and the halo of the bar
+   takes it over .14 s into the close, once the top of the stage has passed the top of the bar on a screen up to 915 px
+   tall. */
+@media (max-width: 899.98px) { #stage:not([data-open]) { box-shadow: none; } }
+#bar::after { transition: visibility 0s .14s; }
+#stage[data-open] + #bar::after { visibility: hidden; transition-delay: 0s; }
 #stage[data-pulling] { transition: none; }
 #stage[data-top] { touch-action: pan-down; }
 #stage:focus { outline: none; }
@@ -92,4 +98,4 @@
 body:has(#stage[data-open]) { overflow: hidden; }
 [data-role="phone"]:not(:has(#stage[data-open])) #notice { bottom: calc(var(--bar-height) + 14px + env(safe-area-inset-bottom)); }
 :root:has(#stage[data-open]) { overscroll-behavior-y: none; }
-@media (prefers-reduced-motion: reduce) { #stage { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #stage, #bar::after { transition: none; } }
