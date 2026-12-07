@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-07T13:18:36+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "1ebfcd16bc8128e78637ebba51df64abaa0c676036a7c89de2b05674022321bc"
+}
