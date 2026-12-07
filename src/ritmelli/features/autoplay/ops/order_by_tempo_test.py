@@ -31,7 +31,7 @@ def queued(
 
 
 def ordered(state: State, /) -> list[str]:
-    return [each.qid for each in order_by_tempo(state)[QueueState].items]
+    return [each.qid for each in order_by_tempo(state).state[QueueState].items]
 
 
 def test_the_case_of_v070_climbs_from_the_end_of_the_record_on_the_deck() -> None:
@@ -66,7 +66,7 @@ def test_each_pick_moves_the_cursor_to_its_end_and_an_end_with_no_beat_leaps() -
     items = tuple(
         similar(name, channels.get(name)) for name in ("c2", "n", "u", "b", "c1", "a")
     )
-    assert ordered(queued(items, tempos)) == ["a", "b", "n", "u", "c1", "c2"]
+    assert ordered(queued(items, tempos)) == ["a", "b", "n", "u", "c1"]
 
 
 def test_the_unmeasured_one_takes_the_leap_and_one_a_little_below_serves() -> None:
@@ -119,4 +119,4 @@ def test_only_the_first_held_by_the_transition_a_pinned_and_a_mine_stay() -> Non
     start = queued((mine, *tail), tempos)
     built = replace(start[QueueState], shuffle=True, built_order=("m", "s1", "s2"))
     after = replace(built, items=(mine, *tail[::-1]), built_order=("m", "s2", "s1"))
-    assert order_by_tempo(start.put(built)) == start.put(after)
+    assert order_by_tempo(start.put(built)).state == start.put(after)

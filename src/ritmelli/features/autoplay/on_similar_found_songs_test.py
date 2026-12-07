@@ -4,11 +4,15 @@ from ritmelli.features.autoplay.on_similar_asked import similar_asked
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.on_similar_found_test import ASKED, entry, similar
 from ritmelli.features.autoplay.ops.refuse import refuse_with_songs
-from ritmelli.features.autoplay.state import SimilarAsked
+from ritmelli.features.autoplay.state import (
+    AutoplayState,
+    SimilarAsked,
+    VideoAlbumTrack,
+)
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import QueueState
+from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import Hit, Similar, SimilarFound
+from ritmelli.sources.effects import AlbumTrack, Hit, Similar, SimilarFound
 
 SEED = PlaybackState(Track("youtube:seed0000000", "Seed"), "playing")
 OTHER = similar("other000001")
@@ -56,3 +60,28 @@ def test_a_song_queued_removed_or_played_stays_out_of_the_next_answers() -> None
     queues = [_queued(each.state) for each in (first, second, third)]
     once = [OTHER.hit.ref]
     assert queues == [[clip.ref, *once], once, [*once, "youtube:other000002"]]
+
+
+def test_the_entries_of_an_older_list_go_first_in_the_new_one_in_its_order() -> None:
+    names = [f"{name:0<11}" for name in ("aa", "cc", "bb", "xx")]
+    older = tuple(map(similar, names, ("song", "video", "video", "song")))
+    album = AlbumTrack("youtube:album000000c", "cc", None, None, 200.0)
+    looked_up = (VideoAlbumTrack(older[1].hit.ref, album),)
+    swapped = replace(entry("q2", names[1]), ref=album.ref)
+    mine = Entry("q0", "youtube:mine0000000", "Mine")
+    items = (mine, entry("q1", names[2], "video"), swapped, entry("q3", names[0]))
+    start = State().put(QueueState(items, played=(older[3].hit.ref,), next_qid=4))
+    start = start.put(AutoplayState(found=older, looked_up=looked_up))
+    answer = SimilarFound(ASKED, (older[0], similar("n1000000000")))
+    after = similar_found(start, answer).state
+    assert after[AutoplayState].found == (*older[:3], answer.tracks[1])
+
+
+def test_with_no_tempo_a_new_radio_keeps_the_five_similar_entries_queued() -> None:
+    names = [f"{name:0<11}" for name in "aa bb cc dd ee n0 n1 n2 n3".split()]
+    items = tuple(entry(f"q{n}", name) for n, name in enumerate(names[:5]))
+    start = State().put(QueueState(items, next_qid=5))
+    start = start.put(AutoplayState(found=tuple(map(similar, names[:5]))))
+    radio = tuple(map(similar, (*names[5:7], names[2], *names[7:], names[4])))
+    after = similar_found(start, SimilarFound(ASKED, radio)).state
+    assert [each.title for each in after[QueueState].items] == names[:5]

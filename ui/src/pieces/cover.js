@@ -16,6 +16,15 @@ function hashed(text) {
 }
 
 /**
+ * The colors of the cover drawn for a track with no picture, picked by the id in its ref, as v0.7.0 picked them.
+ * @param {string} ref
+ */
+export function coverColors(ref) {
+  const hash = hashed(ref.slice(ref.indexOf(":") + 1));
+  return { hash, colors: COLORS[hash % COLORS.length] };
+}
+
+/**
  * @param {string} className
  * @param {number} size
  * @param {number} left
@@ -50,8 +59,7 @@ function drawn(hash, dot, title) {
 export function cover(track, short) {
   const box = Object.assign(document.createElement("span"), { className: "cover" });
   const lettered = () => {
-    const hash = hashed(track.ref.slice(track.ref.indexOf(":") + 1));
-    const [back, front, dot] = COLORS[hash % COLORS.length];
+    const { hash, colors: [back, front, dot] } = coverColors(track.ref);
     const title = track.title.trim();
     Object.assign(box.style, { background: back, color: front });
     box.replaceChildren(...(short ? [title.charAt(0).toUpperCase()] : drawn(hash, dot, title)));
