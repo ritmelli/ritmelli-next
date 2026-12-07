@@ -6,6 +6,15 @@
 #shelf > h2, #shelf section > h2 {
   font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ivory-2);
 }
+/* Out of the desk, where no drawn plate or box carries them, the titles take the pixel letter with its outline. */
+#shelf:not(.desk *) > h2, #shelf:not(.desk *) section > h2 {
+  font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; font-stretch: 100%; line-height: 36px;
+  letter-spacing: 0; text-transform: none; color: #FBEFD9;
+  text-shadow:
+    2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 2px 0 var(--outline), 0 -2px 0 var(--outline),
+    2px 2px 0 var(--outline), -2px 2px 0 var(--outline), 2px -2px 0 var(--outline), -2px -2px 0 var(--outline),
+    0 4px 0 var(--outline), 2px 4px 0 var(--outline), -2px 4px 0 var(--outline);
+}
 #shelf .quick { display: grid; gap: 8px; }
 #shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
 #shelf .sound {

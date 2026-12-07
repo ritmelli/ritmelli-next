@@ -6,7 +6,17 @@
 }
 #search input::placeholder { color: var(--ivory-2); opacity: 1; }
 #search .found { margin-top: 16px; }
-#search h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 600; }
+#search h2 {
+  flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; font-stretch: 100%; line-height: 36px;
+  letter-spacing: 0; color: #FBEFD9;
+  text-shadow:
+    2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 2px 0 var(--outline), 0 -2px 0 var(--outline),
+    2px 2px 0 var(--outline), -2px 2px 0 var(--outline), 2px -2px 0 var(--outline), -2px -2px 0 var(--outline),
+    0 4px 0 var(--outline), 2px 4px 0 var(--outline), -2px 4px 0 var(--outline);
+}
+/* Under 900 px the field above already shows what was searched: the title is for screen readers only. */
+@media (max-width: 899.98px) { #search h2 { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); } }
 #search .status, #search .error, #search .more { padding-top: 8px; color: var(--ivory-2); }
 #search .status, #search .error { max-width: 60ch; }
 #search .error { color: var(--signal); }
