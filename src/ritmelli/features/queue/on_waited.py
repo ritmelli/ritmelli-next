@@ -9,5 +9,5 @@ from ritmelli.sources.effects import FindChannel
 @on(Waited)
 def waited(state: State, _event: Waited, /) -> Outcome[Result]:
     deck_and_next = (state[PlaybackState].track, *state[QueueState].items[:1])
-    refs = [t.ref for t in deck_and_next if t is not None and wants_channel(t)]
+    refs = [ref for t in deck_and_next if t is not None and (ref := wants_channel(t))]
     return Outcome(state, effects=tuple(map(FindChannel, dict.fromkeys(refs))))

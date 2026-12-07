@@ -8,6 +8,7 @@ the built order. It is not saved. See `server.py:1298-1314` of `v0.7.0`.
 
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.state import TempoAsked
 from ritmelli.features.queue.ops.draw import draw
@@ -49,4 +50,5 @@ class Shuffle(Command):
             return Outcome(state)
         turned = state.put(_shuffled(queue) if self.on else _built(queue))
         left = order_by_tempo(turned)
-        return Outcome(left, events=(*next_changed(state, left), TempoAsked()))
+        events = (*next_changed(state, left.state), TempoAsked())
+        return Outcome(left.state, events=(*events, *ask_album_tracks(left)))

@@ -31,12 +31,13 @@ def test_with_no_track_on_the_deck_the_history_stays() -> None:
 
 
 def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> None:
-    tempo = Tempo(127.46, None)
-    q1 = Entry("q1", "mock:one", "One", 200.0, "Channel", "mock:cover", tempo=tempo)
+    tempo, video = Tempo(127.46, None), "abcdefghijk"
+    known = ("One", 200.0, "Channel", "mock:cover")
+    q1 = Entry("q1", "mock:one", *known, tempo=tempo, video=video)
     q2 = Entry("q2", "mock:two", "Two")
     shuffled = QueueState(items=(q1, q2), shuffle=True, built_order=("q2", "q1"))
     left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
-    one = Track("mock:one", "One", 200.0, "Channel", "mock:cover", tempo)
+    one = Track("mock:one", *known, tempo, video)
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)
 
