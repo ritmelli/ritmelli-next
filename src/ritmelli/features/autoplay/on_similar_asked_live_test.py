@@ -4,8 +4,7 @@ from ritmelli.features.autoplay.on_similar_asked import similar_asked
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
-from ritmelli.features.transition.state import NextChanged
-from ritmelli.kernel import State
+from ritmelli.kernel import Effect, State
 from ritmelli.ports.clock.effects import Wait
 from ritmelli.sources.effects import FindSimilar
 
@@ -18,20 +17,16 @@ TAIL = tuple(
 )
 RADIO = FindSimilar(VIDEO, 50, 60.0, 600.0, lane="autoplay.similar")
 WAIT = Wait(31.0, lane="autoplay.settle")
-STARTED = SimilarAsked(new_track=True, track=LIVE, video=VIDEO)
 
 
 @pytest.mark.parametrize(
-    ("counted", "done"),
-    [
-        ("youtube:before00001", ((), (RADIO, WAIT), (NextChanged(),))),
-        (VIDEO, (TAIL, (), ())),
-    ],
+    ("counted", "items", "effects"),
+    [("youtube:before00001", (), (RADIO, WAIT)), (VIDEO, TAIL, ())],
 )
-def test_a_live_link_follows_the_video_its_stream_gave_once_it_starts(
-    counted: str, done: tuple[object, ...]
+def test_a_live_link_is_counted_and_asks_by_the_video_its_stream_gave(
+    counted: str, items: tuple[Entry, ...], effects: tuple[Effect, ...]
 ) -> None:
-    start = State().put(DECK).put(QueueState(items=TAIL))
-    asked = similar_asked(start.put(AutoplayState(counted=counted)), STARTED)
-    shown = (asked.state[QueueState].items, asked.effects, asked.events)
-    assert (*shown, asked.state[AutoplayState].counted) == (*done, VIDEO)
+    start = State().put(DECK).put(QueueState(items=items))
+    started = SimilarAsked(new_track=True)
+    asked = similar_asked(start.put(AutoplayState(counted=counted)), started)
+    assert (asked.effects, asked.state[AutoplayState].counted) == (effects, VIDEO)

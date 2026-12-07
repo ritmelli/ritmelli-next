@@ -57,8 +57,8 @@ def _same_song(song: str, hit: Hit, /) -> bool:
 
 def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
     queue, deck = state[QueueState], state[PlaybackState].track or Track("", "")
-    refs = (deck.ref, *queue.played, *(each.ref for each in queue.items))
-    seen = {video_of(state, ref) for ref in refs}
+    refs = (*queue.played, *(each.ref for each in queue.items))
+    seen = {video_of(state, deck.ref, deck.video), *(video_of(state, r) for r in refs)}
     song = _plain(BRACKETS.sub(" ", deck.title.split(" - ")[-1]), NOT_A_LETTER)
     fits = (hit for hit in hits if hit.ref not in seen and not _same_song(song, hit))
     return next(fits, None)
@@ -128,7 +128,9 @@ def answered(state: State, event: TracksFound | SongsFound, /) -> Outcome[Reques
         return Outcome(state, result=Requested("no_other_found", None, None))
     track = _picked(state, hit)
     deck = state[PlaybackState]
-    deck_video = video_of(state, deck.track.ref) if deck.track else None
+    deck_video = (
+        video_of(state, deck.track.ref, deck.track.video) if deck.track else None
+    )
     on_deck = deck_video == video_of(state, track.ref)
     if on_deck and deck.status in ("loading", "playing", "paused"):
         going = resumed(state)

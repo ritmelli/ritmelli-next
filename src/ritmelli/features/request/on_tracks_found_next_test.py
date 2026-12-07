@@ -2,12 +2,21 @@ from dataclasses import replace
 
 from ritmelli.features.autoplay.state import AutoplayState, TempoAsked, VideoTempo
 from ritmelli.features.library.state import LibraryState, Tempo
-from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.features.request.on_tracks_found import Requested
-from ritmelli.features.request.on_tracks_found_test import NEW, ONE, R1, ZERO, found
+from ritmelli.features.request.on_tracks_found_test import (
+    NEW,
+    NEW_TRACK,
+    ONE,
+    R1,
+    ZERO,
+    asked,
+    found,
+)
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import Hit
 
 
 def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
@@ -34,3 +43,14 @@ def test_a_request_queued_before_the_similar_entries_orders_them_from_its_end() 
     )
     items = found(start, (ONE,), "queue").state[QueueState].items
     assert [each.qid for each in items] == ["q5", "q2", "q1"]
+
+
+def test_a_pasted_live_link_on_the_deck_is_the_video_its_stream_gave() -> None:
+    link = "youtube:https://www.youtube.com/live/abcdefghijk?si=deck"
+    deck = Track(link, "Live", video="abcdefghijk")
+    start = State().put(PlaybackState(deck, "playing"))
+    streamed = Hit("youtube:abcdefghijk", "Set", 200.0, None, None)
+    already = Requested("already_playing", "Set", None)
+    assert found(start, (streamed,), "now") == Outcome(start, result=already)
+    other = found(start, (streamed, NEW), "now another")
+    assert other == asked(start, NEW_TRACK, "New")
