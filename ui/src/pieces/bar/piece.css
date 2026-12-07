@@ -5,6 +5,7 @@
   background: linear-gradient(180deg, #DCD4C7, var(--aluminium) 50%, #BCB3A3);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
 }
+@media (max-width: 899.98px) { #bar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 -10px 26px rgba(0, 0, 0, .55); } }
 #bar :focus-visible { outline-color: #8F4A0C; }
 #bar .open {
   grid-column: 1 / 3; grid-row: 1 / -1; align-self: stretch; margin: -8px 0 0 -8px;
