@@ -8,8 +8,9 @@ from ritmelli.audio.beat import grid
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
+from ritmelli.audio.stretch.stretch import Stretched, stretch_head
 from ritmelli.audio.transition import beat_plan_test, fade_plan_test
-from ritmelli.audio.transition.beat_plan_test import CLICKS, decoded, music
+from ritmelli.audio.transition.beat_plan_test import CLICKS, decoded, goes_on, music
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.fade_plan_test import clicks
 from ritmelli.audio.transition.planner import Planned, plan
@@ -68,7 +69,16 @@ def test_a_next_track_is_stretched_only_if_it_beats_in_its_first_seconds(
     assert (planned.plan.reason, planned.plan.held > 0) == made
 
 
-def test_a_next_track_decoded_just_past_its_stretch_plays_on_at_its_speed() -> None:
+def test_a_next_track_decoded_just_past_its_stretch_plays_it_as_it_came_and_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    made: list[Stretched | None] = []
+
+    def spied(*args: Any) -> Stretched | None:
+        made.append(stretch_head(*args))
+        return made[-1]
+
+    monkeypatch.setattr("ritmelli.audio.transition.beat_plan.stretch_head", spied)
     into = beat_plan_test.NEXT._replace(blocks=beat_plan_test.NEXT.blocks[:3394])
     splice = Splice(3600)
     planned = plan(beat_plan_test.SECO, -1000.0, into, 0.0, splice, GENERATION)
@@ -78,5 +88,9 @@ def test_a_next_track_decoded_just_past_its_stretch_plays_on_at_its_speed() -> N
     on = steps[np.flatnonzero(steps)[0] + 1 :]
     assert np.abs(np.diff(on)).max() < 1e-3
     assert on[-12:] == pytest.approx(np.ones(12), abs=1e-3)
-    going_on = into.blocks[planned.in_from_block - 1][:, 0]
-    assert audio[-BLOCK:] == pytest.approx(going_on, abs=1e-6)
+    goes_on(into, planned, audio)
+    [stretched] = made
+    assert stretched is not None
+    rest = round(planned.in_seconds * RATE) - stretched.from_block * BLOCK
+    ramp = audio[len(audio) - rest - 8 * RATE : len(audio) - rest]
+    assert ramp.tolist() == stretched.audio[-8 * RATE :, 0].tolist()

@@ -329,6 +329,7 @@ def _aim(attached: Attached, lufs: float) -> None:
     attached.sound.send(DeckGain(attached.deck, gain_db(lufs)))
     for token, load in attached.loads.items():
         _of_load(attached, load, Measured(token, lufs, True))
+    attached.lufs = lufs
 
 
 def _on_quick_sound(attached: Attached, event: AudioEvent) -> None:
