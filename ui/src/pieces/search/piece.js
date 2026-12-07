@@ -155,11 +155,15 @@ export function mount(root, { send, mirror, t }) {
     watcher.observe(tail);
   }
 
-  function close() {
+  function hide() {
     clearTimeout(timer);
-    input.value = "";
     looked = null;
     draw();
+  }
+
+  function close() {
+    input.value = "";
+    hide();
   }
 
   function draw() {
@@ -262,9 +266,7 @@ export function mount(root, { send, mirror, t }) {
   }, true);
   back.addEventListener("click", close);
   toShelf.addEventListener("click", () => {
-    const text = input.value;
-    close();
-    input.value = text;
+    hide();
     if (!TOUCH.matches) input.focus();
   });
   pressUnderFinger(found, ".to-shelf");
