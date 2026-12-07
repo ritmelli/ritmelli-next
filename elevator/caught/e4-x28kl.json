@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "ui/src/pieces/bar/piece.css", "rule": "css-literal-repeats-a-token", "time": "2026-12-07T02:25:50+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "a0c240f9b39f9438c7e9dabe76f3a2aaa068bd9a24ca55f842d601a9808109ae"
+  "fingerprint": "e471708c70467dbe98d7118616f0a66db3164c388f532948732ca3ce458065c6"
 }
