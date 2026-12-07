@@ -5,8 +5,8 @@
 #offline .card {
   width: min(560px, 100%); padding: 20px 22px; display: grid; gap: 12px;
   color-scheme: light; color: var(--ink);
-  background: linear-gradient(#EFE4CB, #EFE4CB) padding-box, var(--grain, none) border-box, #74391A;
-  border: 8px solid transparent; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--outline);
+  background: var(--case-background);
+  border: 8px solid transparent; border-radius: 4px; border-image: var(--mold-case); box-shadow: var(--case-shadow);
 }
 #offline h2 {
   font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px;
