@@ -87,6 +87,7 @@ def test_a_lookup_takes_a_warmed_reserve_that_ends_after_its_answer_and_is_repla
     children.warm("fake")
     warmed = kept.qsize()
     now[0] = 3601.0
+    children.warm("fake")
     pid, _, seen = children.ask_reserve("fake", {"op": "echo"}, 1.0)
     rest = [kept.get(timeout=1.0) for _ in range(2)]
     *_, alone = children.ask_reserve("fake", {"op": "echo"}, 1.0)
