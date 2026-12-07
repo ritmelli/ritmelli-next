@@ -13,6 +13,7 @@ from ritmelli.audio.messages import (
     AudioEvent,
     CancelTransition,
     Continue,
+    Continued,
     Ended,
     HandedOver,
     Held,
@@ -109,6 +110,8 @@ def test_a_hold_waits_the_handover_and_holds_the_splice_with_the_next_deck() -> 
     assert rig.heard(1) == [0.0]
     rig.inbox.append(Continue(4, 0))
     assert rig.heard(1) == [0.375]
+    handed = HandedOver(2, 3 * BLOCK, 29.98, BLOCK / RATE)
+    assert list(rig.outbox)[2:] == [handed, Continued(4, 3 * BLOCK, 29.98)]
     rig.inbox.append(Hold(5, 1))
     assert (rig.heard(1), rig.mixer.seconds) == ([0.0], 29.98)
     rig.inbox.append(Continue(6, 1))
