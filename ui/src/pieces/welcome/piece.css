@@ -1,4 +1,7 @@
-#welcome { width: 880px; padding: 18px 20px 16px; border: 0; border-radius: 4px; color: var(--ink); background: #EFE4CB; color-scheme: light; }
+#welcome {
+  width: 880px; padding: 18px 20px 16px; border: 8px solid transparent; border-radius: 4px; border-image: var(--mold-case);
+  color: var(--ink); background: var(--case-background); box-shadow: var(--case-shadow); color-scheme: light;
+}
 #welcome::backdrop { background: rgb(20 10 6 / .62); }
 #welcome form { display: grid; gap: 14px; }
 #welcome h2, #welcome h3, #welcome li::before { font-family: "Jersey 10", "Archivo", sans-serif; font-weight: 400; }

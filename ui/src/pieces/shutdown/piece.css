@@ -6,8 +6,9 @@
   font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px;
 }
 #confirm {
-  width: min(520px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 0; border-radius: 4px;
-  color-scheme: light; background: #EFE4CB; color: var(--ink);
+  width: min(520px, calc(100vw - 32px)); padding: 18px 20px 16px; border: 8px solid transparent; border-radius: 4px;
+  border-image: var(--mold-case); color-scheme: light; background: var(--case-background); color: var(--ink);
+  box-shadow: var(--case-shadow);
 }
 #confirm::backdrop { background: rgba(20,10,6,.62); }
 #confirm form { display: grid; gap: 14px; }
@@ -15,6 +16,7 @@
 #confirm .choices { display: flex; gap: 14px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
 #confirm button { min-height: 2.75rem; padding: .5rem 1rem; }
 #confirm .yes { color: #fff; background: #97301F; }
+@media (hover: hover) { #confirm .yes:hover { background: #A93A27; } }
 /* The app is off: the card of v0.7.0 over the whole page, as the offline piece shows it once the connection drops.
    It is a popover: fixed over the whole window in the top layer, out of the flow, so it never makes the page taller
    than the screen, and the scale of the two-deck desk (ui/src/layouts/desk.css) does not reach it, as v0.7.0 kept it
@@ -26,7 +28,7 @@
 #shutdown .card {
   width: min(560px, 100%); padding: 20px 22px; display: grid; gap: 12px;
   color: var(--ink);
-  background: linear-gradient(#EFE4CB, #EFE4CB) padding-box, var(--grain, none) border-box, #74391A;
-  border: 8px solid transparent; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--outline);
+  background: var(--case-background);
+  border: 8px solid transparent; border-radius: 4px; border-image: var(--mold-case); box-shadow: var(--case-shadow);
 }
 #shutdown .card p { font-size: .9375rem; color: #3f2f24; }
