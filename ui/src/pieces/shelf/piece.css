@@ -92,7 +92,7 @@
   border: 1px solid var(--aluminium-dark); border-radius: 6px; color: var(--ivory); background: var(--rosewood);
 }
 #shelf .menu button { display: block; width: 100%; padding: 8px 14px; border: 0; text-align: left; background: none; }
-#shelf .delete { color: var(--signal); }
+#shelf .menu .delete { color: var(--signal); }
 #shelf dialog {
   max-width: min(28rem, calc(100vw - 32px)); border: 0; border-radius: 6px;
   color: var(--ivory); background: var(--rosewood);
