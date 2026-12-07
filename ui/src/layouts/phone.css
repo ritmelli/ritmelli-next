@@ -1,3 +1,4 @@
+@import url(top.css);
 [data-role="phone"] { --bar-height: 74px; --vertical-grain: image-set(url(/t/ritmelli/src/layouts/vertical-grain.webp) 2x); }
 [data-role="phone"] #app { padding-bottom: calc(var(--bar-height) + 24px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) {
