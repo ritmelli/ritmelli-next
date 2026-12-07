@@ -9,6 +9,7 @@ import { pressUnderFinger } from "../pieces/press.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
+import { cables } from "../pixel/sheets/cables.js";
 
 /** @import { Tools } from "../main.js" */
 
@@ -123,6 +124,7 @@ export function mount(root, tools) {
   search(places.search, tools);
   shelf(places.shelf, tools);
   pressUnderFinger(places.devices, "#devices > button");
+  cables(stage, places.deck, places.mix);
   const open = /** @type {HTMLElement} */ (strip.querySelector(".open"));
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");
