@@ -71,7 +71,7 @@ def test_a_pasted_live_link_on_the_deck_is_the_video_its_stream_gave() -> None:
 
 def test_a_pasted_live_link_in_the_queue_is_the_video_its_stream_gave() -> None:
     queue = QueueState(items=(Entry("q1", LINK, "Live", video="abcdefghijk"),))
-    start = State().put(queue).put(PlaybackState(ZERO, "playing"))
+    start = State().put(queue)
     already = Requested("already_queued", "Set", 1)
     assert found(start, (STREAMED,), "queue") == Outcome(start, result=already)
     other = found(start, (STREAMED, NEW), "now another")
