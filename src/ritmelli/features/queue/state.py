@@ -27,7 +27,7 @@ class Entry:
 @dataclass(frozen=True)
 class QueueState:
     items: tuple[Entry, ...] = shown((), to={Role.PHONE, Role.REMOTE})
-    history: tuple[Track, ...] = ()
+    history: tuple[Track, ...] = shown((), to={Role.PHONE})
     shuffle: bool = shown(False, to={Role.PHONE})
     built_order: tuple[str, ...] = ()
     played: tuple[str, ...] = ()

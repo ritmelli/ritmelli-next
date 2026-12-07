@@ -10,11 +10,13 @@ from ritmelli.kernel import Role, State
 from ritmelli.kernel.state import visible
 
 
-def test_the_phone_and_the_remote_see_the_queue_and_not_the_history() -> None:
+def test_the_phone_sees_the_history_and_the_remote_does_not() -> None:
     q1 = Entry("q1", "mock:one", "One")
-    state = State().put(QueueState((q1,), (Track("mock:zero", "Zero"),)))
+    zero = Track("mock:zero", "Zero")
+    state = State().put(QueueState((q1,), (zero,)))
     assert visible(state, Role.REMOTE) == {"queue": {"items": (q1,)}}
-    assert visible(state, Role.PHONE) == {"queue": {"items": (q1,), "shuffle": False}}
+    phone = {"items": (q1,), "history": (zero,), "shuffle": False}
+    assert visible(state, Role.PHONE) == {"queue": phone}
 
 
 def test_the_phone_sees_the_unread_files_and_not_the_rate_or_start() -> None:

@@ -42,14 +42,16 @@ def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> 
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)
 
 
-def test_a_chosen_video_takes_the_similar_out_and_a_similar_or_a_link_not() -> None:
+def test_a_chosen_video_or_live_takes_the_similar_out_a_similar_or_mock_not() -> None:
     two = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
     three = Entry("q3", "mock:three", "Three", similar=True)
     video = Entry("q1", "youtube:aaaaaaaaaaa", "One")
+    link = "youtube:https://www.youtube.com/live/ccccccccccc"
+    live = Entry("q4", link, "Live", video="ccccccccccc")
     found = (Similar(Hit(two.ref, "Two", None, None, None), "song"),)
     start = State().put(AutoplayState(found=found))
-    queues = ((video, two), (two, Q1, three), (Q1, two))
+    queues = ((video, two), (two, Q1, three), (Q1, two), (live, two))
     taken = [advance(start.put(QueueState(items=each))) for each in queues]
     left = [each and each[0][QueueState].items for each in taken]
     lists = [each and len(each[0][AutoplayState].found) for each in taken]
-    assert (left, lists) == ([(), (Q1, three), (two,)], [0, 1, 1])
+    assert (left, lists) == ([(), (Q1, three), (two,), ()], [0, 1, 1, 0])
