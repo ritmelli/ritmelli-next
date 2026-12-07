@@ -45,6 +45,9 @@
 }
 #search .queue, #search .back { color: var(--ivory-2); }
 #search li svg, #search .back svg { width: 22px; height: 22px; }
+#search .title { text-shadow: 0 2px 0 var(--outline); }
+#search .sub { text-shadow: 0 1.5px 0 var(--outline); }
+#search :is(.save, .queue) > svg { filter: drop-shadow(0 1.5px 0 var(--outline)); }
 @media (hover: hover) {
   #search button.line:hover, #search .save:hover, #search .queue:hover, #search .back:hover {
     background: rgba(255, 240, 220, .06);
