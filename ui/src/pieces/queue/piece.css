@@ -33,6 +33,7 @@
 #queue:not(.desk *) :is(h2, .clear, .title) { text-shadow: 0 2px 0 var(--outline); }
 #queue:not(.desk *) .about { text-shadow: 0 1.5px 0 var(--outline); }
 #queue:not(.desk *) :is(.remove, .handle) svg { filter: drop-shadow(0 1.5px 0 var(--outline)); }
+#queue:not(.desk *) :is(.clear, .empty, li:not(.similar) .about) { color: var(--cream); }
 @media (hover: hover) {
   #queue .play:hover, #queue .remove:hover, #queue .handle:hover { background: rgba(255, 240, 220, .06); color: var(--ivory); }
   #queue .save:hover { background: rgba(255, 240, 220, .06); }

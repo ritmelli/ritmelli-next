@@ -87,6 +87,7 @@
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ivory) 40%, transparent); text-underline-offset: 3px;
 }
 #shelf .empty { color: var(--ivory-2); }
+#shelf:not(.desk *) > h2, #shelf:not(.desk *) :is(section > h2, .from, .empty) { color: var(--cream); }
 #shelf .menu {
   position-area: bottom span-left; position-try-fallbacks: flip-block; margin: 4px 0; padding: 4px;
   border: 1px solid var(--aluminium-dark); border-radius: 6px; color: var(--ivory); background: var(--rosewood);

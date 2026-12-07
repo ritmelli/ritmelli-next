@@ -11,6 +11,8 @@
 #search .status, #search .error { max-width: 60ch; }
 #search .error { color: var(--signal); }
 #search .status:empty, #search .error:empty { display: none; }
+#search:not(.desk *) :is(.status, .more, .sub) { color: var(--cream); }
+#search:not(.desk *) .error { color: var(--ivory); }
 #search ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 #search li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; column-gap: 2px; }
 #search .line {
