@@ -8,7 +8,6 @@ from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.autoplay.tuning import MEASURE_AFTER
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.ops.next_changed import next_changed
 from ritmelli.features.queue.ops.spread_tempo import spread_tempo
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait
@@ -45,5 +44,4 @@ def similar_asked(state: State, event: SimilarAsked, /) -> Outcome[Result]:
     known = _with_tempo_of_video(state, event)
     kept = replace(known[AutoplayState], settled=settled, counted=counted)
     left = order_by_tempo(leave_out_songs(known.put(kept), started))
-    effects = (*ask_similar(state), *wait)
-    return Outcome(left, effects=effects, events=next_changed(state, left))
+    return replace(left, effects=(*ask_similar(left.state), *wait, *left.effects))

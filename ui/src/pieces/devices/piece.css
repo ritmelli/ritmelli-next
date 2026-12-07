@@ -20,11 +20,11 @@
   margin: 2px; padding: 10px 12px; font-size: .875rem; background: #E2D3B3; border-image: var(--mold-tag);
 }
 #devices .lamp {
-  width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px #1A0B04;
+  width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--outline);
   background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
 }
 #devices .usage button { justify-self: start; }
 #devices .close { justify-self: end; }
-#devices .said { font-size: .875rem; }
+#devices .said { font-size: .9375rem; color: #3f2f24; }
 #devices .said:empty { display: none; }
 #devices .refused { color: #8E1E14; }
