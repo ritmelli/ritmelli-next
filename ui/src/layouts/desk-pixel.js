@@ -34,7 +34,7 @@ function cellsIn(host, part) {
 
 /**
  * The plate of Up next with the count of the queue, painted again when the count changes. A letter that the faces lack,
- * in the title or in the count, leaves both in the HTML.
+ * in the title or in the count, takes the plate off and leaves both in the HTML.
  * @param {HTMLElement} queue
  */
 function plated(queue) {
@@ -42,9 +42,9 @@ function plated(queue) {
   const count = /** @type {HTMLElement} */ (queue.querySelector(".count"));
   const again = () => {
     const [text, counted] = [title.textContent, count.textContent];
-    if (bold(text) && covers(counted, REGULAR)) paint(title, casePlate(text, counted));
+    paint(title, bold(text) && covers(counted, REGULAR) ? casePlate(text, counted) : null);
   };
-  new MutationObserver(again).observe(count, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(again).observe(count, { childList: true });
   again();
 }
 

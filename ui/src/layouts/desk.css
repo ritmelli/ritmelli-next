@@ -67,7 +67,7 @@
   /* The count of the queue is drawn on the plate of its title: its text, still there for screen readers, leaves the row
      of the header. */
   .desk #queue header:has(> h2 > canvas[data-drawn]) > .count {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
 
   /* The boards of the shelf and the body of the case lie under their pieces, with room for their shadow. The records

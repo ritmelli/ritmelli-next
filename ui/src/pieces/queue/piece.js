@@ -108,7 +108,8 @@ export function mount(root, { send, mirror, t }) {
     autoplay.hidden = on === undefined;
     autoplay.setAttribute("aria-checked", String(Boolean(on)));
     clear.hidden = !items.length;
-    const counted = items.length ? t(items.length === 1 ? "queue.count_one" : "queue.count_other", { n: items.length }) : "";
+    const n = items.length.toLocaleString(document.documentElement.lang);
+    const counted = items.length ? t(items.length === 1 ? "queue.count_one" : "queue.count_other", { n }) : "";
     if (count.textContent !== counted) count.textContent = counted;
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
