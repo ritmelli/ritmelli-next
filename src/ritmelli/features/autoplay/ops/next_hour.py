@@ -34,7 +34,7 @@ def places(state: State, /) -> dict[str, int]:
     return {ref: at for at, (video, entry) in backwards for ref in (video, entry.ref)}
 
 
-def next_hour(state: State, block: tuple[Entry, ...], room: int, /) -> list[Entry]:
+def left_to_add(state: State, /) -> list[Entry]:
     out, held, free = left_out(state), held_songs(state), list[Entry]()
     for video, entry in _listed(state):
         keys = songs(entry)
@@ -42,7 +42,11 @@ def next_hour(state: State, block: tuple[Entry, ...], room: int, /) -> list[Entr
             free.append(entry)
             held.update(keys)
         out |= {video, entry.ref}
-    place = places(state)
+    return free
+
+
+def next_hour(state: State, block: tuple[Entry, ...], room: int, /) -> list[Entry]:
+    place, free = places(state), left_to_add(state)
     pool = sorted([*block, *free], key=lambda each: place.get(each.ref, -1))
     taken, total = list[Entry](), 0.0
     for each in pool:

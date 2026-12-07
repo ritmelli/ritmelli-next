@@ -24,7 +24,7 @@
 :is(#deck, #next_deck) .tempo .speed:empty { display: none; }
 #deck .title { overflow: hidden; white-space: nowrap; font-size: 1.5rem; }
 #deck .marquee { display: inline-flex; gap: 3rem; }
-/* On the phone, where no sheet draws, the title and the channel sit on the dark glass of v0.7.0, the ::before of the deck
+/* On the phone, the title and the channel sit on the dark glass of v0.7.0, which no sheet draws, the ::before of the deck
    over their two rows, 7 px inside its wooden frame, the ::after, which its order paints first, under the glass. The
    molds of the skin of v0.7.0 draw the edge of the frame, with its shadow, and the dark outline 3 px outside the glass.
    The time follows 14 px under the frame, past its shadow. Both lines keep their rows, so the glass does not push them
@@ -50,7 +50,7 @@
 }
 #deck:not(.desk *) > .channel { grid-area: 2 / 1; margin-top: calc(4px - .5rem); margin-bottom: 7px; padding-bottom: 8px; }
 #deck:not(.desk *) > .time { margin-top: calc(14px - .5rem); gap: 14px; }
-#deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 #1A0B04; }
+#deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 var(--outline); }
 #deck:not(.desk *) .length { text-align: right; color: var(--ivory-2); }
 #deck:not(.desk *) .save { margin-right: -13px; }
 #deck:not(.desk *) .save.downloading { margin-right: -11px; }
@@ -200,3 +200,8 @@
   border-image: var(--mold-tag); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
 }
 :is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; border-image: none; box-shadow: none; }
+/* On the phone, the lid where the sheet draws the turntable, where the stage of v0.7.0 drew it: 22 px under the header
+   of the stage, 6 px past the gap of the stage, as wide as the stage within its sides up to 340 px, 5 by 4, in the
+   middle, and 18 px above the wooden frame of the glass. */
+#deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(6px + min(100%, 340px) * .8 + 18px); }
+#deck:not(.desk *) > .lid { position: absolute; top: 6px; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }

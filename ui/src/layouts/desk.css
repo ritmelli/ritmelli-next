@@ -1,3 +1,4 @@
+@import url(top.css);
 /* The areas of the desk, as in v0.7.0. Each piece keeps its own look; the art of each area comes later, on top. */
 .desk {
   display: grid;

@@ -197,8 +197,14 @@ export function mount(root, { send, mirror, t }) {
     const line = made(video ? "button" : "div", "line");
     const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
     const words = made("span", "words");
-    words.append(made("span", "title", title), made("span", "sub", duration ? `${from} · ${clock(duration)}` : from));
+    const sub = made("span", "sub");
+    sub.append(made("span", "from", from));
+    words.append(made("span", "title", title), sub);
     line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
+    if (duration) {
+      sub.append(made("span", "time", `· ${clock(duration)}`));
+      line.append(made("span", "time", clock(duration)));
+    }
     li.append(line);
     if (!video) return li;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
