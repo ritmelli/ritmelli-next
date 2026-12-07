@@ -104,7 +104,7 @@ def stretch_head(
     ramp = max(int(RAMP_MIN_S * RATE), ramp + round((target - goal) / mean))
     from_block = start + target // BLOCK
     read = from_block + 1
-    if read > len(blocks):
+    if read > len(blocks) or len(blocks[from_block]) < BLOCK:
         return None
     x = np.concatenate(blocks[start:read])
     audio, at = stretch(x, speed, held, ramp, target)
