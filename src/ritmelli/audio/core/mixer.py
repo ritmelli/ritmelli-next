@@ -121,7 +121,10 @@ class Mixer:
         self._auto_gain = True
         self._step = 10 ** (ramp_db_s * BLOCK / RATE / 20)
         self._steps = np.linspace(0.0, 1.0, BLOCK)[:, None]
-        self._ramp = np.ones_like(self._steps)
+        self._ramp, self._next_ramp = (
+            np.ones_like(self._steps),
+            np.ones_like(self._steps),
+        )
         self._limiter = Limiter(limit_ahead, limit_release_s)
         self._game = np.zeros((BLOCK, CHANNELS), np.float32)
         self._headphones = np.zeros((BLOCK, CHANNELS), np.float32)
@@ -146,7 +149,7 @@ class Mixer:
         self.frame, self.aired, self.out_seconds = 0, 0, 0.0
         self.on_air = 0
         self._armed: tuple[StartTransition, Loaded, Loaded] | None = None
-        self._splicing: tuple[StartTransition, Loaded] | None = None
+        self._splicing: tuple[StartTransition, Loaded, Loaded] | None = None
 
     @property
     def seconds(self) -> float:
@@ -241,8 +244,9 @@ class Mixer:
                 seconds = self._pause(command.deck, True)
                 self._outbox.append(Held(command.token, self.frame, seconds))
             case Continue():
-                seconds = self._pause(command.deck, False)
-                self._outbox.append(Continued(command.token, self.frame, seconds))
+                self._pause(command.deck, False)
+                self._hand_over()
+                self._outbox.append(Continued(command.token, self.frame, self.seconds))
             case Jump():
                 self._jump(command)
             case NotifyAt():
@@ -306,14 +310,15 @@ class Mixer:
             return
         deck = self._decks[start.in_deck]
         deck.switch(start.in_generation, start.in_seconds)
+        measure = deck.measure
         into = Loaded(
             start.in_token,
             started=True,
             cued=True,
             played=start.in_from_block,
-            measure=deck.measure,
+            measure=measure,
             gain=self._gain_of(start.in_db),
-            goal_db=start.in_db,
+            goal_db=start.in_db if measure is None else measure.gain_db,
         )
         self._loaded[start.in_deck] = into
         self._armed = (start, out, into)
@@ -334,7 +339,7 @@ class Mixer:
         self._unarm()
         if self._splicing is None:
             return
-        start, into = self._splicing
+        start, into, _ = self._splicing
         self._splicing, into.cued = None, False
         self.splice.stop()
         cut = SpliceDone(start.token, self.frame, self.splice.seconds, False)
@@ -353,7 +358,7 @@ class Mixer:
         deck = self._decks[start.out_deck]
         if out.paused or (out.played < start.at_block and not deck.ended):
             return
-        self._armed, self._splicing = None, (start, into)
+        self._armed, self._splicing = None, (start, into, out)
         self._loaded[start.out_deck] = None
         self.on_air, self._loop, self.aired = start.in_deck, False, self.frame
         self.out_seconds = deck.seconds
@@ -361,14 +366,15 @@ class Mixer:
         handed = HandedOver(start.token, self.frame, self.splice.seconds, deck.seconds)
         self._outbox.append(handed)
         measure = into.measure
-        if measure is not None and measure.whole:
-            into.goal_db, into.whole = measure.gain_db, True
-            self._outbox.append(Measured(into.token, measure.lufs, True))
+        if measure is not None:
+            if measure.whole:
+                into.whole = True
+            self._outbox.append(Measured(into.token, measure.lufs, measure.whole))
 
     def _play_splice(self) -> None:
         if self._splicing is None:
             return
-        start, into = self._splicing
+        start, into, out = self._splicing
         if into.paused:
             return
         block = self.splice.take()
@@ -377,7 +383,16 @@ class Mixer:
             seconds = self._decks[start.in_deck].seconds
             self._outbox.append(SpliceDone(start.token, self.frame, seconds, True))
         else:
-            np.add(self._music, block, out=self._music)
+            out_gain, in_gain = self.splice.gains
+            self._measured(self._decks[start.out_deck], out)
+            self._measured(self._decks[start.in_deck], into)
+            self._ramp_to(into, in_gain, self._next_ramp)
+            np.multiply(block, self._next_ramp, out=self._lifted)
+            np.add(self._music, self._lifted, out=self._music)
+            self._ramp_to(out, out_gain, self._ramp)
+            np.subtract(self._ramp, self._next_ramp, out=self._ramp)
+            np.multiply(self.splice.outgoing, self._ramp, out=self._lifted)
+            np.add(self._music, self._lifted, out=self._music)
 
     def _stop(self, count: int) -> None:
         for _ in range(count):
@@ -472,11 +487,16 @@ class Mixer:
         return 10 ** ((db if self._auto_gain else 0.0) / 20)
 
     def _lift(self, loaded: Loaded, block: NDArray[np.float32]) -> None:
-        goal = self._gain_of(loaded.goal_db)
-        gain = goal if loaded.gain is None else loaded.gain
-        loaded.gain = min(max(goal, gain / self._step), gain * self._step)
-        np.power(loaded.gain / gain, self._steps, out=self._ramp)
-        np.multiply(self._ramp, gain, out=self._ramp)
+        self._ramp_to(loaded, 1.0, self._ramp)
         np.multiply(block, self._ramp, out=self._lifted)
         np.add(self._music, self._lifted, out=self._music)
         np.add(self._raw, block, out=self._raw)
+
+    def _ramp_to(
+        self, loaded: Loaded, rendered: float, ramp: NDArray[np.float64]
+    ) -> None:
+        goal = self._gain_of(loaded.goal_db)
+        gain = goal if loaded.gain is None else loaded.gain
+        loaded.gain = min(max(goal, gain / self._step), gain * self._step)
+        np.power(loaded.gain / gain, self._steps, out=ramp)
+        np.multiply(ramp, gain / rendered, out=ramp)

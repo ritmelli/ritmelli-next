@@ -112,6 +112,6 @@ def plan(
             break
         draft = None
     at = draft.plan.at if draft.plan.beat else cross
-    resumed = draft.from_block
+    resumed = float(draft.seconds[-1])
     made = replace(draft.plan, at=at, cross=cross)
-    return Planned(at_block, latest, resumed, second(into, resumed), in_db, made)
+    return Planned(at_block, latest, draft.from_block, resumed, in_db, made)

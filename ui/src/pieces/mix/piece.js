@@ -40,7 +40,8 @@ const MARKUP = `
 <p id="mix-auto-level"></p>
 <figure class="crossfader" role="img" hidden>
 <span class="side">A</span><span class="rail"><span class="knob"></span></span><span class="side">B</span></figure>
-<p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>`;
+<p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>
+<span class="feet" aria-hidden="true"></span>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 

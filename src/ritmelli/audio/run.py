@@ -155,6 +155,8 @@ class Controls(Protocol):
 
     def remember(self, key: str, lufs: float) -> None: ...
 
+    def measured_whole(self, key: str) -> bool: ...
+
 
 class Attached:
     def __init__(self, sound: Controls, post: Emit, measure_file: MeasureFile) -> None:
@@ -312,7 +314,6 @@ def _ending(attached: Attached, token: int) -> ArmTransition | None:
 
 def _handed_over(attached: Attached, event: HandedOver, armed: Armed) -> None:
     start, arm, load, feed = armed
-    attached.sound.halt(start.out_deck)
     attached.deck, attached.fed, attached.lufs = start.in_deck, feed, load.lufs
     attached.loads, attached.held = {start.in_token: load}, []
     attached.splicing = {event.token: arm}
@@ -324,10 +325,10 @@ def _handed_over(attached: Attached, event: HandedOver, armed: Armed) -> None:
 
 
 def _aim(attached: Attached, lufs: float) -> None:
-    attached.lufs = lufs
     attached.sound.send(DeckGain(attached.deck, gain_db(lufs)))
     for token, load in attached.loads.items():
         _of_load(attached, load, Measured(token, lufs, True))
+    attached.lufs = lufs
 
 
 def _on_quick_sound(attached: Attached, event: AudioEvent) -> None:
@@ -353,7 +354,8 @@ def set_auto_level(effect: SetAutoLevel, _emit: Emit, /) -> None:
 def _measure(
     attached: Attached, stream: str, lufs: float | None, tag: str | None
 ) -> None:
-    if lufs is None and not stream.startswith("http"):
+    whole = tag is not None and attached.sound.measured_whole(tag)
+    if lufs is None and not whole and not stream.startswith("http"):
         if stream not in attached.measuring and stream not in attached.measured:
             done = partial(_file_measured, attached, stream, tag)
             attached.measuring[stream] = attached.measure_file(stream, done)

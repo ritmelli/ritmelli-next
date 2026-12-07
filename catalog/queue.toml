@@ -37,7 +37,7 @@ roles = ["pc", "phone", "remote"]
 
 [slice]
 items = {type = "tuple[Entry, ...]", default = "()", shown = ["phone", "remote"]}
-history = {type = "tuple[Track, ...]", default = "()"}
+history = {type = "tuple[Track, ...]", default = "()", shown = ["phone"]}
 shuffle = {type = "bool", default = "False", shown = ["phone"]}
 built_order = {type = "tuple[str, ...]", default = "()"}
 played = {type = "tuple[str, ...]", default = "()"}

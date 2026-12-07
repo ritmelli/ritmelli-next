@@ -31,24 +31,27 @@ def test_with_no_track_on_the_deck_the_history_stays() -> None:
 
 
 def test_the_deck_gets_what_the_entry_knows_and_the_entry_leaves_the_order() -> None:
-    tempo = Tempo(127.46, None)
-    q1 = Entry("q1", "mock:one", "One", 200.0, "Channel", "mock:cover", tempo=tempo)
+    tempo, video = Tempo(127.46, None), "abcdefghijk"
+    known = ("One", 200.0, "Channel", "mock:cover")
+    q1 = Entry("q1", "mock:one", *known, tempo=tempo, video=video)
     q2 = Entry("q2", "mock:two", "Two")
     shuffled = QueueState(items=(q1, q2), shuffle=True, built_order=("q2", "q1"))
     left = QueueState(items=(q2,), shuffle=True, built_order=("q2",))
-    one = Track("mock:one", "One", 200.0, "Channel", "mock:cover", tempo)
+    one = Track("mock:one", *known, tempo, video)
     deck = PlaybackState(one, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert advance(State().put(shuffled)) == (State().put(left).put(deck), (), RESOLVE)
 
 
-def test_a_chosen_video_takes_the_similar_out_and_a_similar_or_a_link_not() -> None:
+def test_a_chosen_video_or_live_takes_the_similar_out_a_similar_or_mock_not() -> None:
     two = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
     three = Entry("q3", "mock:three", "Three", similar=True)
     video = Entry("q1", "youtube:aaaaaaaaaaa", "One")
+    link = "youtube:https://www.youtube.com/live/ccccccccccc"
+    live = Entry("q4", link, "Live", video="ccccccccccc")
     found = (Similar(Hit(two.ref, "Two", None, None, None), "song"),)
     start = State().put(AutoplayState(found=found))
-    queues = ((video, two), (two, Q1, three), (Q1, two))
+    queues = ((video, two), (two, Q1, three), (Q1, two), (live, two))
     taken = [advance(start.put(QueueState(items=each))) for each in queues]
     left = [each and each[0][QueueState].items for each in taken]
     lists = [each and len(each[0][AutoplayState].found) for each in taken]
-    assert (left, lists) == ([(), (Q1, three), (two,)], [0, 1, 1])
+    assert (left, lists) == ([(), (Q1, three), (two,), ()], [0, 1, 1, 0])

@@ -59,6 +59,9 @@ class Wired:
     def remember(self, key: str, lufs: float) -> None:
         raise AssertionError(key)
 
+    def measured_whole(self, key: str) -> bool:
+        raise AssertionError(key)
+
 
 @pytest.fixture(autouse=True)
 def unattached(monkeypatch: pytest.MonkeyPatch) -> None:

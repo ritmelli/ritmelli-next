@@ -1,4 +1,7 @@
-#welcome { width: 880px; padding: 18px 20px 16px; border: 0; border-radius: 4px; color: var(--ink); background: #EFE4CB; color-scheme: light; }
+#welcome {
+  width: 880px; padding: 18px 20px 16px; border: 8px solid transparent; border-radius: 4px; border-image: var(--mold-case);
+  color: var(--ink); background: var(--case-background); box-shadow: var(--case-shadow); color-scheme: light;
+}
 #welcome::backdrop { background: rgb(20 10 6 / .62); }
 #welcome form { display: grid; gap: 14px; }
 #welcome h2, #welcome h3, #welcome li::before { font-family: "Jersey 10", "Archivo", sans-serif; font-weight: 400; }
@@ -10,12 +13,13 @@
 #welcome li:nth-child(n+3) { grid-column: 1 / -1; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; }
 #welcome li:nth-child(n+3) h3 { grid-column: 1 / -1; }
 #welcome h3 { font-size: 18.667px; line-height: 1.1; }
-#welcome li p { font-size: .875rem; color: #3f2f24; }
+#welcome p { font-size: .9375rem; color: #3f2f24; }
+#welcome li p { font-size: .875rem; }
 #welcome .tip { font-size: .8125rem; color: var(--ink-2); }
-#welcome span { display: block; font-weight: 600; color: var(--ink); }
+#welcome span { display: block; font-weight: 600; }
 #welcome .found { display: flex; gap: 8px; }
 #welcome .lamp {
-  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px #1A0B04;
+  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--outline);
   background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
 }
 #welcome .lamp.alert { background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20); }

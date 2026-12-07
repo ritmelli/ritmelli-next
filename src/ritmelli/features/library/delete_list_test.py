@@ -1,8 +1,17 @@
-from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
-from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack
+import pytest
+
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.state import (
+    AutoplayState,
+    SimilarAsked,
+    TempoAsked,
+    VideoAlbumTrack,
+)
 from ritmelli.features.library.delete import Delete
 from ritmelli.features.library.delete_order_test import SHELF, VIDEO
 from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
+from ritmelli.kernel import Event
 from ritmelli.sources.effects import AlbumTrack, Hit, Similar
 from ritmelli.testing import run
 
@@ -22,6 +31,24 @@ def test_the_list_drops_the_video_of_a_deleted_record_only_when_it_was_queued() 
     listed = run(start.put(QueueState(items=entries[1:])), Delete("r2")).state
     by_shelf = run(start.put(QueueState(items=mine)), Delete("r2")).state
     states = (queued, listed, by_shelf)
-    queues = [order_with_next_hour(each).state[QueueState] for each in states]
+    queues = [order_by_tempo(each).state[QueueState] for each in states]
     after = [[each.ref for each in queue.items] for queue in queues]
     assert after == [[*refs[1:]], [*refs], [*refs[1:]]]
+
+
+@pytest.mark.parametrize(
+    ("record", "events", "refused"),
+    [
+        ("r2", (TempoAsked(), SimilarAsked()), (VIDEO,)),
+        ("r1", (NextChanged(), TempoAsked()), ()),
+    ],
+)
+def test_a_similar_entry_that_leaves_with_its_record_stays_out_and_asks_to_fill_its_place(
+    record: str, events: tuple[Event, ...], refused: tuple[str, ...]
+) -> None:
+    mine = Entry("q0", "shelf:r1", "File")
+    gone = Entry("q1", VIDEO, "Gone", 200.0, similar=True)
+    stays = Entry("q2", "youtube:stay0000001", "Stays", 200.0, similar=True)
+    queue = QueueState(items=(mine, gone, stays))
+    done = run(SHELF.put(queue), Delete(record))
+    assert (done.events, done.state[AutoplayState].refused) == (events, refused)
