@@ -181,6 +181,10 @@ steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--ex
 role = "phone"
 size = "390x844"
 steps = ["--click", "#bar .open", "--expect-style", "#stage:position=fixed", "--expect-style", "#stage:transform=none", "--click", "#mix-volume", "--wait", "1000", "--expect", "#mix .volume output=50%"]
+[line.phone-rca-loop]
+role = "phone"
+size = "390x844 360x780"
+steps = ["--click", "#bar .open", "--wait", "800", "--expect-style", "#effects > canvas:width=124px", "--expect-style", "#effects > canvas:clip-path=inset(0px 0px 21px)", "--expect-style", "#effects > canvas:pointer-events=none", "--click", "#effects button[value=alien]", "--expect", "#effects button[value=alien][aria-pressed=true]"]
 [line.phone-quick-sounds]
 role = "phone"
 size = "390x844"
