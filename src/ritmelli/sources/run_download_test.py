@@ -101,9 +101,7 @@ def test_five_album_lookups_run_at_once_and_each_end_starts_the_next_waiting(
         run.find_album_track(effect, events.append)
     started = [request["hit"]["ref"] for _, request, *_ in onced]
     assert started == [*(each.ref for each in hits[:5]), HIT.ref]
-    onced[0][-1](None)
-    onced[1][-1](None)
-    for *_, done in onced[2:]:
+    for *_, done in onced:
         done(None)
     ended = (*asked[:5], cover, *asked[5:])
     assert events == [AlbumTrackFound(each, None) for each in ended]
