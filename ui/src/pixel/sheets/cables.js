@@ -10,7 +10,7 @@
  * the last column, the wires leave from behind it all the same, as far inside its corner as on a phone 390 px wide.
  * The canvas lies under the pieces of the stage, so the turntable and the receiver cover the ends of the pair, and it
  * takes no click. The sheet measures again when the deck changes size, which is when the lid or the mix can move, and
- * paints only when what it measures changed.
+ * paints again when the browser may have thrown the drawing away: on contextrestored, and when the page shows again.
  */
 
 /** @typedef {[number, number]} Point */
@@ -25,7 +25,7 @@ const WIRES = {
   red: /** @type {Color[]} */ ([[250, 90, 88], [246, 50, 50], [214, 16, 18], [128, 0, 0]]),
 };
 const TURNTABLE_GAP = 24;
-const CANVAS = "position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; image-rendering: pixelated";
+const CANVAS = "position: absolute; z-index: -1; pointer-events: none; image-rendering: pixelated";
 
 /**
  * @param {Point} a
@@ -57,7 +57,7 @@ function band(points, W, H) {
   const d = new Map();
   const r = 3 * CELL;
   for (let i = 0; i < points.length - 1; i++) {
-    const [ax, ay] = points[i], [bx, by] = points[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+    const [ax, ay] = points[i], [bx, by] = points[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
     const L = Math.sqrt(L2);
     let nx = -dy / L, ny = dx / L;
     if (nx + ny > 0) [nx, ny] = [-nx, -ny];
@@ -115,14 +115,13 @@ function draw(canvas, width, height, wires) {
   for (const [d] of lines)
     for (const i of d.keys()) {
       const k = i + W + 1;
-      if (k < W * H && px[k * 4 + 3] === 0) put(k, SHADOW, SHADOW_ALPHA);
+      if (px[k * 4 + 3] === 0) put(k, SHADOW, SHADOW_ALPHA);
     }
   for (const [d, [light, body, shade, dark]] of lines)
     for (const [i, s] of d) put(i, Math.abs(s) > 2 ? OUTLINE : s > 1 ? light : s > 0 ? body : s > -1 ? shade : dark);
   Object.assign(canvas, { width: W, height: H });
   Object.assign(canvas.style, { width: `${W * CELL}px`, height: `${H * CELL}px` });
   /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).putImageData(new ImageData(px, W, H), 0, 0);
-  canvas.dataset.drawn = "";
 }
 
 /**
@@ -132,21 +131,16 @@ function draw(canvas, width, height, wires) {
  */
 export function cables(stage, deck, mix) {
   const canvas = document.createElement("canvas");
-  canvas.className = "cables";
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
   stage.append(canvas);
-  let drawn = "";
-  new ResizeObserver(() => {
+  const measure = () => {
     const lid = deck.querySelector(":scope > .lid");
     if (!lid) return;
     const s = stage.getBoundingClientRect(), t = lid.getBoundingClientRect(), m = mix.getBoundingClientRect();
     const edge = stage.clientWidth - 1, plug = Math.min(edge, Math.round(m.right - s.left) + 15);
     const from = Math.min(edge, Math.round(t.right - s.left) + TURNTABLE_GAP);
     const bottom = t.bottom - s.top + stage.scrollTop, top = m.top - s.top + stage.scrollTop;
-    const measured = [edge, plug, from, bottom, top].join();
-    if (measured === drawn) return;
-    drawn = measured;
     const x0 = Math.min(plug, from) - 72, y0 = Math.round((bottom - 30) * 3) / 3;
     /** @type {(x: number, y: number) => Point} */
     const at = (x, y) => [x - x0, y - y0];
@@ -165,5 +159,10 @@ export function cables(stage, deck, mix) {
         colors: WIRES.red,
       },
     ]);
-  }).observe(deck);
+  };
+  new ResizeObserver(measure).observe(deck);
+  canvas.addEventListener("contextrestored", measure);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) measure();
+  });
 }
