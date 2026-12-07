@@ -19,6 +19,8 @@ const PLACES = [...PAGE, "stage", ...STAGE, "bar", "offline"];
 const SURE_PX = 6;
 const PULL_PX = 160;
 const PULL_SHARE = 0.22;
+const LIFT_SHARE = 0.2;
+const LANDED_MS = 450;
 const FLICK_PX = 40;
 const FLICK_PX_PER_MS = 0.5;
 const PRESS_MS = 90;
@@ -94,6 +96,78 @@ function pulled(stage, shut) {
 }
 
 /**
+ * @param {HTMLElement} strip
+ * @param {HTMLElement} stage
+ * @param {HTMLElement} head
+ * @param {() => void} raise
+ */
+function lifted(strip, stage, head, raise) {
+  /** @type {{id: number, x: number, y: number, up: number, last: number, at: number, speed: number} | null} */
+  let lift = null;
+  let landing = 0;
+  const heads = /** @type {HTMLElement[]} */ ([...head.children]);
+  const reach = () => stage.offsetHeight - strip.offsetHeight;
+  /** @param {number} y */
+  const carry = (y) => {
+    const span = reach();
+    const shown = Math.max((3 * y) / span - 2, 0);
+    strip.style.transform = `translateY(${y - span}px)`;
+    strip.style.opacity = String(shown);
+    for (const each of heads) each.style.opacity = String(Math.max(1 - 2 * shown, 0));
+  };
+  const rest = () => {
+    stage.removeAttribute("data-lifting");
+    for (const each of [strip, ...heads]) each.style.removeProperty("opacity");
+    strip.style.removeProperty("transform");
+  };
+  strip.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || stage.hasAttribute("data-pulling")) return;
+    lift = { id: event.pointerId, x: event.clientX, y: event.clientY, up: 0, last: event.clientY, at: event.timeStamp, speed: 0 };
+  });
+  strip.addEventListener("pointermove", (event) => {
+    if (!lift || event.pointerId !== lift.id) return;
+    const up = lift.y - event.clientY;
+    const aside = Math.abs(event.clientX - lift.x);
+    if (!stage.hasAttribute("data-pulling")) {
+      if (Math.hypot(up, aside) < SURE_PX) return;
+      if (aside > up) {
+        lift = null;
+        return;
+      }
+      clearTimeout(landing);
+      stage.scrollTop = 0;
+      stage.toggleAttribute("data-pulling", true);
+      stage.toggleAttribute("data-lifting", true);
+    }
+    if (event.timeStamp > lift.at) lift.speed = (lift.last - event.clientY) / (event.timeStamp - lift.at);
+    lift.last = event.clientY;
+    lift.at = event.timeStamp;
+    lift.up = up;
+    const span = reach();
+    const y = Math.min(Math.max(span - up, 0), span);
+    stage.style.transform = `translateY(${y}px)`;
+    carry(y);
+  });
+  /** @param {PointerEvent} event */
+  const drop = (event) => {
+    if (!lift || event.pointerId !== lift.id) return;
+    const far = lift.up > innerHeight * LIFT_SHARE || lift.speed > FLICK_PX_PER_MS;
+    lift = null;
+    if (!stage.hasAttribute("data-pulling")) return;
+    if (far) raise();
+    stage.removeAttribute("data-pulling");
+    stage.style.transform = "";
+    carry(far ? 0 : reach());
+    landing = setTimeout(rest, LANDED_MS);
+  };
+  strip.addEventListener("pointerup", drop);
+  strip.addEventListener("pointercancel", drop);
+  strip.addEventListener("touchmove", (event) => {
+    if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
+  }, { passive: false });
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -141,12 +215,13 @@ export function mount(root, tools) {
     show(false);
     history.back();
   }
-  history.replaceState({ load: LOAD }, "");
-  open.addEventListener("click", () => {
+  function raise() {
     stage.scrollTop = 0;
     history.pushState({ load: LOAD }, "");
     show(true);
-  });
+  }
+  history.replaceState({ load: LOAD }, "");
+  open.addEventListener("click", raise);
   addEventListener("popstate", (event) => {
     if (stage.hasAttribute("data-open")) show(false);
     if (event.state && event.state.load !== LOAD) history.back();
@@ -159,6 +234,7 @@ export function mount(root, tools) {
   }, true);
   close.addEventListener("click", shut);
   pulled(stage, shut);
+  lifted(strip, stage, head, raise);
   const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
