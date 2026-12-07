@@ -7,6 +7,9 @@ on = {type = "bool", default = "True", shown = ["phone"]}
 refused = {type = "tuple[str, ...]", default = "()"}
 left_out_songs = {type = "tuple[str, ...]", default = "()"}
 found = {type = "tuple[Similar, ...]", default = "()"}
+found_of = {type = "str | None", default = "None"}
+last_similar = {type = "str | None", default = "None"}
+asking_similar = {type = "bool", default = "False"}
 analyzed = {type = "tuple[VideoTempo, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
 analyzing_duration = {type = "float | None", default = "None"}
