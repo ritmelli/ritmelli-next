@@ -106,6 +106,7 @@ export function mount(root, { send, mirror, t }) {
     play.disabled = !track && !over;
     play.title = t(word);
     root.toggleAttribute("data-pausing", word === "bar.pause");
+    root.toggleAttribute("data-turning", busy(playback));
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
     const anchored = `${status} ${playback?.anchor?.frame} ${playback?.anchor?.seconds}`;
     if (anchored !== mark) {

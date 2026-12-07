@@ -14,10 +14,16 @@
 #bar .disc, #bar .title, #bar .sub { pointer-events: none; }
 #bar .disc {
   grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
-  background: repeating-radial-gradient(circle, #1D1715 0 1px, #120D0C 1px 2.6px);
+  contain: paint; background: repeating-radial-gradient(circle, #1D1715 0 1px, #120D0C 1px 2.6px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 0 0 2px #0E0A09;
 }
-#bar .label { width: 44%; height: 44%; border-radius: 50%; overflow: hidden; background: var(--wine); }
+#bar .label {
+  width: 44%; height: 44%; border-radius: 50%; overflow: hidden; background: var(--wine);
+  animation: bar-turn 1.8s linear infinite paused;
+}
+#bar[data-turning] .label { animation-play-state: running; }
+@keyframes bar-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #bar .label { animation: none; } }
 #bar .cover { display: grid; place-items: center; height: 100%; font-size: .625rem; font-weight: 700; }
 #bar .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #bar .title, #bar .sub { grid-column: 2; min-width: 0; margin-left: 7px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
