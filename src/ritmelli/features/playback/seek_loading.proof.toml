@@ -7,4 +7,5 @@ starting = true
 role = "phone"
 command = "seek"
 args = {seconds = 30.0}
-reply = {ok = false, status = 409, error = {key = "playback.loading"}}
+reply = {ok = true, status = 200}
+state = {"playback.anchor" = {seconds = 30.0}}

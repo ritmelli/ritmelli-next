@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.audio.effects import SeekDeck
 from ritmelli.features.playback.seek import Seek
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
@@ -21,11 +23,11 @@ def test_a_paused_deck_stays_paused_cut_at_its_end_and_an_ended_one_plays() -> N
     )
 
 
-def test_an_empty_deck_or_one_that_still_loads_refuses_and_changes_nothing() -> None:
-    loading = State().put(PlaybackState(ONE, "loading", starting=True))
+def test_an_empty_deck_refuses_and_one_that_still_loads_keeps_the_cut_second() -> None:
+    loading = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
     assert run(State(), Seek(30.0)) == Outcome(
         State(), rejected=Rejected("playback.nothing_on_deck")
     )
-    assert run(loading, Seek(30.0)) == Outcome(
-        loading, rejected=Rejected("playback.loading")
+    assert run(loading, Seek(150.0)) == Outcome(
+        State().put(replace(loading, anchor=Anchor(0, 99.95)))
     )
