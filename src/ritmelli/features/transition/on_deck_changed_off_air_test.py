@@ -1,7 +1,7 @@
 import pytest
 
 from ritmelli.audio.effects import DropTransition
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AlbumTracksAsked, AutoplayState, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import Anchor, PlaybackState
 from ritmelli.features.queue.state import Entry, QueueState
@@ -14,6 +14,7 @@ from ritmelli.features.transition.on_deck_changed_test import (
 )
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, State
+from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 LOADING = PlaybackState(ONE, "loading", anchor=Anchor(0, 0.0), starting=True)
 
@@ -41,3 +42,11 @@ def test_a_seek_frees_the_first_entry_held_and_orders_the_similar_entries() -> N
     state = state.put(TransitionState(stage="finding", qid="q1"))
     left = deck_changed(state, MOVED).state[QueueState].items
     assert [each.qid for each in left] == ["q2", "q1"]
+
+
+@pytest.mark.parametrize("deck", [PlaybackState(), PlaybackState(ONE, "playing")])
+def test_a_stop_or_a_seek_asks_the_album_of_a_listed_clip(deck: PlaybackState) -> None:
+    clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
+    state = EMPTY_QUEUE.put(deck).put(ARMED).put(AutoplayState(found=(clip,)))
+    asked = AlbumTracksAsked((FindAlbumTrack(clip.hit, "video"),))
+    assert deck_changed(state, MOVED).events == (asked,)

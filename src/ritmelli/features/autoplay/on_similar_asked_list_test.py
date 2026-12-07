@@ -1,6 +1,7 @@
 import pytest
 
 from ritmelli.features.autoplay.on_similar_asked import similar_asked
+from ritmelli.features.autoplay.on_similar_asked_test import QUEUED
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
@@ -43,3 +44,9 @@ def test_a_fill_after_the_deck_ended_tells_the_queue() -> None:
     queued = tuple(each.ref for each in TAIL)
     told = (SimilarOrderedAfterEnd(),)
     assert (refs, done.events) == ((*queued, NEXT.hit.ref), told)
+
+
+def test_an_ask_for_similar_tracks_brings_a_clip_of_the_list_and_its_lookup() -> None:
+    clip = Similar(Hit("youtube:clip0000001", "Clip", 200.0, None, None), "video")
+    done = similar_asked(QUEUED.put(AutoplayState(found=(clip,))), SimilarAsked())
+    assert done.effects[-1:] == (FindAlbumTrack(clip.hit, "video"),)
