@@ -200,7 +200,6 @@
   padding: .4em .6em .35em; border: 1px solid; border-image: var(--mold-tag); background: #E9E3D8;
   box-shadow: 0 0 0 4px #E3DCCD; color: var(--ink); line-height: 1;
 }
-:is(#deck, #deck > .lid) > .nameplate[hidden] { display: none; }
 #deck .nameplate b { font-weight: 800; font-stretch: 125%; letter-spacing: .16em; }
 #deck .nameplate span { font-weight: 600; font-stretch: 85%; letter-spacing: .09em; color: var(--ink-2); font-size: .86em; }
 /* The side of each deck, which only the two-deck desk shows (ui/src/layouts/desk.css): the tag of v0.7.0 above the

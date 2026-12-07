@@ -3,15 +3,16 @@
  *
  * The case of wood around the cream plate, with two screws and the round knob of the corner; on the two-deck desk, the
  * plaque with the letter of the side of the deck in place of the upper screw and the nameplate RITMELLI 33 / 45 RPM
- * under the keys, as the DJ desk of v0.7.0 drew them. On the phone and on the one-deck desk, the nameplate is printed in
- * letters at the bottom right corner of the lid, where the turntable of v0.7.0 printed it, under the canvas, which
- * leaves its cells clear; on the phone it takes the place of the lower screw. On the lid: the platter with its strobe
- * marks, the record with its grooves and its label, or the bare mat with no record, with the word ritmelli faded on it
- * but on the two-deck desk, the spindle, the base of the pivot, the rest and the arm. Under the lid: the label of the
- * state with its lamp on the screen of the title, the title, its channel and its tempo on the glass, the times, the bar
- * and the keys. The texts are in a 5x7 bitmap face, bold but for the channel and the tempo, and a letter the face
- * lacks is read from VT323 on its grid. On the glass, an empty deck shows the short form of its title and of its hint,
- * and the save of the deck on air sits at the end of the channel line, as v0.7.0 did.
+ * under the keys, as the DJ desk of v0.7.0 drew them. On the phone and on the one-deck desk, the nameplate is printed
+ * at the right of the plate, under the canvas, which leaves its cells clear, in letters sized to the turntable as v0.7.0
+ * sized them; on the phone it sits at the bottom right corner of the plate, in place of the lower screw, and on the
+ * desk at the foot of the lid. On the lid: the platter with its strobe marks, the record with its grooves and its
+ * label, or the bare mat with no record, with the word ritmelli faded on it but on the two-deck desk, the spindle, the
+ * base of the pivot, the rest and the arm. Under the lid: the label of the state with its lamp on the screen of the
+ * title, the title, its channel and its tempo on the glass, the times, the bar and the keys. The texts are in a 5x7
+ * bitmap face, bold but for the channel and the tempo, and a letter the face lacks is read from VT323 on its grid. On
+ * the glass, an empty deck shows the short form of its title and of its hint, and the save of the deck on air sits at
+ * the end of the channel line, as v0.7.0 did.
  * The label of the record is plain wine, or the cover of the track once its picture loads. The cover sits on a canvas
  * of its own under the canvas of the engine, which leaves the label clear: a cover that does not let its pixels be
  * read can still be drawn there, and the turn paints that canvas alone. It turns once in 1.8 s while the deck plays or
@@ -314,6 +315,12 @@ const NAMEPLATE_SPEEDS = rgb(48, 34, 26);
 const LETTERING_SIZE = 0.024;
 const LETTERING_MOST = 10;
 const LETTERING_GAP = 2;
+/**
+ * How much wider than its lid the turntable of the phone is, in cells: both are 5 by 4, and the lid sits LID_TOP under
+ * its top and LID_TOP over its shadow. The one-deck desk sizes the letters of its nameplate to a turntable as wide
+ * around its lid.
+ */
+const LID_ROOM = (2 * LID_TOP + CASE_SHADOW) * 1.25;
 const MAT_WORD = "ritmelli";
 const MAT_INK = rgb(238, 227, 207, 51);
 /**
@@ -1573,9 +1580,9 @@ export function dress(root, shown) {
 
   /**
    * Shows the printed nameplate with its right edge on the column `right` and its foot on the row `foot` of the canvas,
-   * its letters 2.4 % of the width of the canvas and 10 px at most, as v0.7.0 sized them to its turntable, and gives the
-   * cells it takes with the ring of its mold.
-   * @param {number} width the canvas, in cells
+   * its letters 2.4 % of the width of the turntable and 10 px at most, as v0.7.0 sized them, and gives the cells it
+   * takes with the ring of its mold.
+   * @param {number} width the turntable, in cells
    * @param {number} right
    * @param {number} foot
    * @returns {Box}
@@ -1750,7 +1757,7 @@ export function dress(root, shown) {
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
     root.toggleAttribute("data-plaque", Boolean(g && letter));
     const column = g && letter ? screen : null;
-    const printed = g && !letter ? printPlate(W, W - CASE_SHADOW - CASE - LETTERING_GAP, lid.y1) : null;
+    const printed = g && !letter ? printPlate(Math.min(W, lid.x1 - lid.x0 + LID_ROOM), W - CASE_SHADOW - CASE - LETTERING_GAP, lid.y1) : null;
     if (!printed) printedPlate.hidden = true;
     const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter, printed?.x0, printed?.y0].join();
     if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter, column, printed)];
