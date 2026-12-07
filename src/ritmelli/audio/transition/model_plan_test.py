@@ -48,7 +48,7 @@ def test_the_model_gives_the_grid_and_the_beat_where_the_onsets_give_none(
     )
     assert isinstance(planned, Planned)
     p = planned.plan
-    assert p.grid_out and p.grid_in
+    assert p.grid_out and p.grid_in and p.held > 0
     going, coming = p.grid_out, p.grid_in
     found = (going.bpm, going.phase % going.period, coming.bpm, coming.phase)
     assert found == pytest.approx(grids, abs=0.01)
