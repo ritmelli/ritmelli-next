@@ -5,6 +5,7 @@ import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
+import { pressUnderFinger } from "../pieces/press.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -103,4 +104,5 @@ export function mount(root, tools) {
   usage(places.usage, tools);
   visor(places.visor, tools);
   dress(desk, places);
+  pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
 }
