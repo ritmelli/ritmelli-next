@@ -6,6 +6,14 @@ pt = "Buscar no YouTube ou colar um link"
 en = "Search or paste a link"
 pt = "Buscar ou colar um link"
 
+["search.submit"]
+en = "Search"
+pt = "Buscar"
+
+["search.clear"]
+en = "Clear search"
+pt = "Limpar a busca"
+
 ["search.results_for"]
 en = "Results for \"{query}\""
 pt = "Resultados para \"{query}\""
@@ -57,6 +65,14 @@ pt = "Canal desconhecido"
 ["search.result.play"]
 en = "Play: {title}"
 pt = "Tocar: {title}"
+
+["search.result.play_on_deck"]
+en = "On the platter. Play: {title}"
+pt = "No prato. Tocar: {title}"
+
+["search.result.download_failed"]
+en = "Download failed"
+pt = "Falha no download"
 
 ["search.result.queue"]
 en = "Add to queue: {title}"

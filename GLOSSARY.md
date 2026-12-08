@@ -121,6 +121,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - rede do compasso = downbeat model (the model that finds the beats and the downbeats; without it the transition goes on without them)
 - registro M1 = M1 log (one line per dry-out, with its lap, state and level)
 - reprodução = playback (the feature that holds the deck, its track and its anchor)
+- reserva = reserve (a source child opened and warmed ahead, that answers one request and ends: a channel lookup takes one and opens another in its place)
 - resumo dos fontes = sources digest (a sha256 that changes only when a filter source changes)
 - revisor final = final reviewer (decides MERGE or HOLD, and may put the PR in the merge queue)
 - rodada = round (one run of the update task)

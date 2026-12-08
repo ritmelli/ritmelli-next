@@ -1,12 +1,13 @@
 """Autoplay: while it is on, up to 5 similar tracks sit at the end of the queue. When a
 YouTube video a person chose goes on the deck from the queue, a play or a request, they
-leave, unless it is the video that left the deck last, and the list empties. Previous
-keeps them. The room fills from the list while it has a track left to add: none a person
-took out, none that played, none on the deck or in the queue, and no video an album
-track replaced in this session. With none left, the YouTube video on the deck, a record
-of the shelf by its video, asks for its similar tracks, and they become the list. After
-a failed search, the queue can run out. On fills the room the same way; off takes the
-similar entries out. It is saved, and a new install starts with it on.
+leave, unless it is the video that left the deck last, and the list empties until the
+radio of that video, a record of the shelf by its video, answers. Previous keeps them.
+The room fills from the list while it has a track left to add: none a person took out,
+none that played, none on the deck or in the queue, and no video an album track replaced
+in this session. With none left, the radio of the last similar track that started
+becomes the list, unless the list is that radio already. One radio is asked at a time,
+and after a failed one the queue can run out. On fills the room the same way; off takes
+the similar entries out. It is saved, and a new install starts with it on.
 See `automatico.py:76-83` of `v0.7.0`, `automatico.py:114-129` of `v0.7.0`,
 `automatico.py:210-238` of `v0.7.0`, `server.py:588-589` of `v0.7.0` and
 `server.py:2240-2242` of `v0.7.0`.
@@ -35,9 +36,9 @@ class Autoplay(Command):
         switched = state.put(replace(state[AutoplayState], on=self.on))
         kept = switched if self.on else drop_similar(switched)
         filled = order_by_tempo(kept)
-        left = filled.state
+        asked = ask_similar(filled.state)
         saved = SaveSettings("autoplay.on", self.on)
-        looked = look_again(left)
-        effects = (saved, *ask_similar(left), *filled.effects, *looked.effects)
+        looked = look_again(asked.state)
+        effects = (saved, *asked.effects, *filled.effects, *looked.effects)
         events = (*next_changed(state, kept), *filled.events)
         return Outcome(looked.state, effects=effects, events=events)

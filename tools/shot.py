@@ -43,6 +43,8 @@ KEYS = {
     "Tab": ("Tab", "Tab", 9),
     "Escape": ("Escape", "Escape", 27),
     "Space": (" ", "Space", 32),
+    "End": ("End", "End", 35),
+    "PageDown": ("PageDown", "PageDown", 34),
     **{n: (n, f"Digit{n}", ord(n)) for n in "0123456789"},
 }
 SCREEN = {"deviceScaleFactor": 1, "mobile": False}
