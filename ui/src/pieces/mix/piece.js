@@ -2,6 +2,7 @@ import { notice } from "../../notice.js";
 import * as pixel from "../../pixel/engine.js";
 import { dressMeters, mixer } from "../../pixel/sheets/mix.js";
 import { clock, crossed, position, since } from "../deck/air.js";
+import { dressPhoneMeters } from "./vu.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -51,10 +52,15 @@ function answered(reply) {
   if (!reply.ok) notice(reply.error);
 }
 
+/** @param {number} db */
+function angleOfDb(db) {
+  const share = Math.min(Math.max((db - FLOOR_DB) / -FLOOR_DB, 0), 1);
+  return SWING_DEG * (2 * share ** SCALE_CURVE - 1);
+}
+
 /** @param {number} rms */
 function angleOf(rms) {
-  const share = Math.min(Math.max((20 * Math.log10(rms) - FLOOR_DB) / -FLOOR_DB, 0), 1);
-  return SWING_DEG * (2 * share ** SCALE_CURVE - 1);
+  return angleOfDb(20 * Math.log10(rms));
 }
 
 /**
@@ -83,6 +89,7 @@ export function mount(root, { send, mirror, t }) {
   let live = false;
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   if (root.closest(".receiver")) dressMeters(root, LEVELS.map((key) => t(`mix.meter.${key}`)));
+  const phoneNeedles = root.closest(".desk") ? null : dressPhoneMeters(meters, angleOfDb);
   const [mute, autoLevel] = root.querySelectorAll("button");
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
   const crossfader = /** @type {HTMLElement} */ (root.querySelector(".crossfader"));
@@ -244,6 +251,7 @@ export function mount(root, { send, mirror, t }) {
       if (drawn === needle.drawn) continue;
       needle.drawn = drawn;
       needle.layer.style.transform = `rotate(${drawn}deg)`;
+      phoneNeedles?.(needle.key, drawn);
     }
     if (moving) falling = setTimeout(heard, STEP_MS);
   }

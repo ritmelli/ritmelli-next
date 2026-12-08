@@ -1,4 +1,5 @@
 import { notice } from "../../notice.js";
+import { dressMini } from "../../pixel/sheets/mini-pedals.js";
 import { dress } from "../../pixel/sheets/stompboxes.js";
 import { elsewhere } from "../deck/piece.js";
 
@@ -164,5 +165,6 @@ export function mount(root, { send, mirror, t }) {
   });
   mirror.subscribe(draw);
   draw();
+  dressMini(root, () => mirror.state.voice?.effects ?? []);
   dress(root, () => mirror.state.voice?.effects ?? []);
 }
