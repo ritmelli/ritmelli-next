@@ -35,17 +35,17 @@ def _free(entry: Entry, held: str | None, /) -> bool:
     return entry.similar and not entry.pinned and entry.qid != held
 
 
-def _tempo(state: State, ref: str, /) -> Tempo | None:
+def _tempo(state: State, item: Entry | Track, /) -> Tempo | None:
     deck = state[PlaybackState].track
-    if deck is not None and deck.ref == ref and deck.tempo is not None:
+    if deck is not None and deck.ref == item.ref and deck.tempo is not None:
         return deck.tempo
-    return tempo_of(state, ref)
+    return tempo_of(state, item.ref, item.video)
 
 
 def _climb(
     state: State, left: list[Entry], before: list[Entry | Track], room: int, /
 ) -> list[Entry]:
-    tempos = [_tempo(state, each.ref) for each in before]
+    tempos = [_tempo(state, each) for each in before]
     nearest = next(iter(tempos), None)
     sides = [each.end or each.start for each in tempos if each is not None]
     known = next((bpm for bpm in sides if bpm is not None), None)
@@ -55,13 +55,13 @@ def _climb(
     chosen: list[Entry] = []
     while left and len(chosen) < room:
         costs = [
-            _cost(_tempo(state, each.ref), cursor, no_beat)
+            _cost(_tempo(state, each), cursor, no_beat)
             + SAME_ARTIST * bool(artists(each) & last)
             for each in left
         ]
         pick = left.pop(costs.index(min(costs)))
         chosen.append(pick)
-        last, tempo = artists(pick), _tempo(state, pick.ref)
+        last, tempo = artists(pick), _tempo(state, pick)
         if tempo is not None:
             cursor = tempo.end or tempo.start or cursor
             no_beat = tempo.end is None

@@ -8,6 +8,7 @@ from ritmelli.features.library.ops.played import played
 from ritmelli.features.library.ops.video_left import video_left
 from ritmelli.features.playback.state import PlaybackState
 from ritmelli.features.queue.ops.retire import VIDEO_KEY
+from ritmelli.features.queue.ops.video_of import ref_by_video
 from ritmelli.features.queue.state import Entry, QueueState
 from ritmelli.kernel import State
 
@@ -29,9 +30,13 @@ def unmeasured(state: State, /) -> dict[str, float | None]:
     tail = _tail(items)
     measured = {each.ref for each in state[AutoplayState].analyzed}
     on_deck = (replace(track, ref=video_left(state, track.ref)),) if track else ()
+    chosen = (
+        replace(each, ref=ref_by_video(each.ref, each.video))
+        for each in items[tail - 1 : tail]
+    )
     return {
         each.ref: each.duration
-        for each in (*on_deck, *items[tail - 1 : tail], *hour_ahead(state))
+        for each in (*on_deck, *chosen, *hour_ahead(state))
         if _due(state, each.ref, measured)
     }
 
