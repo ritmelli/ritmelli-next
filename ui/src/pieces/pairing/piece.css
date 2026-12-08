@@ -31,7 +31,7 @@
   border-image: var(--mold-recess); font-size: 37.333px; letter-spacing: .12em; text-align: center;
   color: var(--amber-light); background: #16110E;
 }
-#pairing input:focus-visible { border-image: var(--mold-recess-focus); }
+#pairing input:focus-visible { outline-style: none; border-image: var(--mold-recess-focus); }
 #pairing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 #pairing li {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center;

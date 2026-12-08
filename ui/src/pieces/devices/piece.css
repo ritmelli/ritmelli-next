@@ -20,7 +20,7 @@
   color-scheme: dark; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 5 3' shape-rendering='crispEdges'%3E%3Cpath fill='%23EEE3CF' d='M0 0h5v1H4v1H3v1H2V2H1V1H0z'/%3E%3C/svg%3E") right 12px center no-repeat, #16110E;
 }
 #devices select:disabled { color: var(--ivory-2); }
-#devices select:focus-visible { border-image: var(--mold-recess-focus); }
+#devices select:focus-visible { outline-style: none; border-image: var(--mold-recess-focus); }
 #devices small { font-size: .8125rem; color: var(--ink-2); }
 #devices .tips {
   display: grid; grid-template-columns: auto 1fr; gap: 10px;
