@@ -309,6 +309,11 @@ body { background: var(--house-wall); }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #next_deck { display: none; }
 }
+/* The canvas of the pair of cables of ui/src/pixel/sheets/cables.js shows on the one-deck desk from 900 px alone, where
+   v0.7.0 drew it, behind the turntable and the mixer. */
+@media (max-width: 899.98px), (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  .desk > canvas { display: none; }
+}
 
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
    v0.7.0; the square keys of top.css keep them in one row. */
