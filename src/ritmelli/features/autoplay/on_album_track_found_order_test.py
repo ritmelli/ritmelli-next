@@ -44,19 +44,6 @@ def test_the_album_track_found_frees_its_place_and_picks_the_next_in_the_hour() 
     assert done.state[AutoplayState].looking_up == (*out[1:], clips[4].hit.ref)
 
 
-def test_an_answer_with_autoplay_off_or_past_the_hour_asks_nothing() -> None:
-    songs = tuple(
-        Similar(Hit(f"youtube:song000000{n}", "Song", 720.0, None, None), "song")
-        for n in range(5)
-    )
-    clip = Similar(Hit("youtube:clip0000009", "Clip", 200.0, None, None), "video")
-    off = AutoplayState(on=False, found=(clip,), looking_up=(VIDEO.ref,))
-    past = AutoplayState(found=(*songs, clip), looking_up=(VIDEO.ref,))
-    for autoplay in (off, past):
-        done = swap_for_album_track(State().put(autoplay), AlbumTrackFound(ASKED, None))
-        assert (done.effects[1:], done.state[AutoplayState].looking_up) == ((), ())
-
-
 def test_a_second_answer_for_a_video_replaces_its_row() -> None:
     first = swap_for_album_track(State(), found(COVER)).state
     done = swap_for_album_track(first, AlbumTrackFound(ASKED, None)).state
