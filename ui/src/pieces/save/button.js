@@ -1,8 +1,8 @@
 /**
  * The save button of a YouTube video, for any piece: the ⊕ saves it to the shelf, a ring fills while it downloads, the ✓
  * says it is on the shelf, and the ⊕ comes back when its download failed.
- * The video is the ref of the track without its "youtube:": an id, or a pasted link. A link the download brought to the
- * shelf is found by the record_id of its download.
+ * The video is the resolved video of the track, or its ref without "youtube:": an id, or a pasted link. A link the
+ * download brought to the shelf is found by the record_id of its download.
  * The piece places the button and paints it again on each change of the mirror. A click on the ⊕ sends save, and a click
  * on the ✓ sends delete, with Undo in the notice. A click while it downloads says that it is already downloading.
  * The deck and the queue show the button off the shelf. On the shelf, the queue shows it for a similar entry, the deck
@@ -24,6 +24,7 @@ const ICONS = {
   saved: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="currentColor"/>
 <path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#2A1812" stroke-width="2.2" stroke-linecap="round"/></svg>`,
 };
+const LOOK_RANK = { save: 0, retry: 1, downloading: 2, saved: 3 };
 
 /** @type {Set<string>} */
 const offShelf = new Set();
@@ -38,14 +39,19 @@ export function videoOf(ref) {
 }
 
 /**
- * The video of a track, also of a record of the shelf: the video of the download that brought it, else its youtube_id.
+ * The video of a track, also of a record of the shelf: for a shelf ref, the video of the download that brought it else
+ * its youtube_id; for a YouTube ref with a resolved video, the one whose save state ranks higher (saved > downloading >
+ * retry > save), breaking ties toward the resolved video.
  * @param {State} state
  * @param {string} ref
+ * @param {string | null} [video]
  */
-export function videoOn(state, ref) {
+export function videoOn(state, ref, video) {
   const fetched = state.library?.downloads.find((each) => `shelf:${each.record_id}` === ref);
   const record = state.library?.shelf.find((each) => `shelf:${each.id}` === ref);
-  return videoOf(fetched ? fetched.id : ref) || (record?.youtube_id ?? "");
+  const fromRef = videoOf(fetched ? fetched.id : ref) || (record?.youtube_id ?? "");
+  if (!video || !videoOf(ref)) return fromRef;
+  return LOOK_RANK[saveLook(state, video).look] >= LOOK_RANK[saveLook(state, fromRef).look] ? video : fromRef;
 }
 
 /**
@@ -83,6 +89,9 @@ export function saveLook(state, video) {
  */
 export function showsSave(state, video, alwaysShown) {
   if (!video) return false;
+  for (const each of state.library?.downloads ?? []) {
+    if (each.record_id && offShelf.has(videoOf(each.id))) offShelf.add(each.record_id);
+  }
   if (saveLook(state, video).look !== "saved") offShelf.add(video);
   return alwaysShown || offShelf.has(video);
 }
