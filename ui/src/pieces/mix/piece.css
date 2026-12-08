@@ -80,7 +80,7 @@
   background: color-mix(in srgb, var(--ink) 28%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, .5);
 }
 #mix:not(.desk *) :is(label, output) { color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
-#mix:not(.desk *) :is(small, p) { color: var(--ink-2); }
+#mix:not(.desk *) p { color: var(--ink-2); }
 #mix:not(.desk *) :focus-visible { outline-color: #8F4A0C; }
 #mix:not(.desk *) .meters { margin-bottom: 4px; }
 #mix:not(.desk *) > .feet { z-index: 1; }
