@@ -95,7 +95,7 @@
 #mix .mute[aria-pressed="true"]::before { background: var(--signal); box-shadow: 0 0 6px var(--signal); }
 #mix .effect {
   justify-self: stretch; gap: 8px; padding: 4px 8px 4px 5px; text-align: left;
-  color: var(--ink); background: var(--brushed), var(--aluminium-light);
+  background: var(--brushed), var(--aluminium-light);
   border: 2px solid var(--outline); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
 }
 #mix .effect::before { content: none; }

@@ -205,7 +205,7 @@ body { background: var(--house-wall); }
     position: fixed; grid-area: pads; inset: auto 2px 2px; padding: 5px 8px; font-size: .75rem; line-height: 1.25;
     color: var(--ink); background: #E2D3B3; border-image: var(--mold-tag);
   }
-  .desk #mix .countdown { display: none; }
+  .desk #mix :is(.effect, .countdown) { display: none; }
   .desk #effects .half { grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
   .desk #effects .half:last-child { grid-area: board-b; justify-content: end; }
   .desk #effects .half > :not(.group) { display: none; }

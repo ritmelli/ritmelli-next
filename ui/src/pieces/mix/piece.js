@@ -75,8 +75,9 @@ function dialAngle(index, total) {
 function goEffects() {
   const effects = document.getElementById("effects");
   if (!effects) return;
-  const buttons = [...effects.querySelectorAll("button")].filter((button) => button.offsetParent !== null);
-  const target = buttons.find((button) => button.getAttribute("aria-pressed") === "true") ?? buttons[0] ?? null;
+  const target = /** @type {HTMLElement | null} */ (
+    effects.querySelector('button[value][aria-pressed="true"]') ?? effects.querySelector("button[value]")
+  );
   const behavior = reducedMotion.matches ? "auto" : "smooth";
   if (getComputedStyle(effects).display !== "contents") effects.scrollIntoView({ block: "start", behavior });
   else target?.scrollIntoView({ block: "nearest", behavior });
@@ -252,8 +253,8 @@ export function mount(root, { send, mirror, t }) {
     const voice = mirror.state.voice;
     const id = voice?.effect ?? NONE;
     const effects = voice?.effects ?? [];
-    const index = id === NONE ? -1 : effects.findIndex((each) => each.id === id);
-    const chosen = index >= 0 ? effects[index] : undefined;
+    const index = effects.findIndex((each) => each.id === id);
+    const chosen = effects[index];
     const key = `effect.${id}.name`;
     const named = id === NONE ? t("effects.none") : t(key);
     const base = (named === key ? id : named).replaceAll("\u00AD", "");
