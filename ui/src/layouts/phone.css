@@ -22,6 +22,7 @@
 #stage[data-lifting] + #bar { z-index: 26; }
 #stage[data-lifting]:not([data-pulling]) + #bar { transition: transform .32s cubic-bezier(.2, .8, .2, 1), opacity .22s ease; }
 #stage[data-lifting]:not([data-pulling]) > header > * { transition: opacity .22s ease; }
+#stage[data-lifting] + #bar, #stage[data-lifting] > header > * { will-change: opacity; }
 /* The top corners of the stage are cut in the steps of the frame of the bar, and the stage stands 16 px above the
    screen, so they show only while it slides. In the steps, the shadow the stage casts just above its edge; the wall
    starts under them, and the shadow of the header stays out of their mask. */
@@ -53,6 +54,7 @@
   #stage[data-halo] + #bar::after { visibility: hidden; }
 }
 #stage[data-pulling] { visibility: visible; transition: none; }
+#stage[data-lifting]:not([data-open]) > * { pointer-events: none; }
 #stage[data-top] { touch-action: pan-down; }
 #stage:focus { outline: none; }
 #stage > header {

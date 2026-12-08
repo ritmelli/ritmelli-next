@@ -57,7 +57,7 @@ function pulled(stage, shut, land, moved) {
   };
   stage.addEventListener("pointerdown", (event) => {
     const from = /** @type {Element} */ (event.target);
-    if (event.pointerType !== "touch" || stage.scrollTop > 0 || from.closest("input[type=range]")) return;
+    if (event.pointerType !== "touch" || stage.scrollTop > 0 || stage.hasAttribute("data-pulling") || from.closest("input[type=range]")) return;
     pull = { id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientY, at: event.timeStamp, speed: 0 };
   });
   stage.addEventListener("pointermove", (event) => {
@@ -220,7 +220,8 @@ export function mount(root, tools) {
   let haloFrame = 0;
   const syncHalo = () => {
     const shown = getComputedStyle(stage).visibility === "visible";
-    stage.toggleAttribute("data-halo", shown && stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top);
+    const lifting = stage.hasAttribute("data-lifting");
+    stage.toggleAttribute("data-halo", shown && (lifting || stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top));
     if (!haloFrame && stage.getAnimations().length) haloFrame = requestAnimationFrame(stepHalo);
   };
   const stepHalo = () => {
