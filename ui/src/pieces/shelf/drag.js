@@ -248,10 +248,12 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
 
   records.addEventListener("contextmenu", (event) => {
     if (!twoDecks.matches || !(event.target instanceof Element) || !event.target.closest(".play")) return;
-    if (drag?.touch || Date.now() - touchedAt < CONTEXT_MS) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    const touch = drag?.touch || Date.now() - touchedAt < CONTEXT_MS;
+    const id = event.target.closest(".cover")?.closest("li[data-id]")?.getAttribute("data-id");
+    if (!touch && (event.button !== 2 || !id)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!touch && id) openMenu(id);
   }, true);
 
   records.addEventListener("dragstart", (event) => {
