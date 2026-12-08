@@ -245,6 +245,9 @@ body { background: var(--house-wall); }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #next_deck { display: none; }
+  /* On the one-deck desk the queue list never scrolls on its own, as in v0.7.0: the wall scrolls it from 900 px and
+     the page scrolls it below. On the two-deck desk it scrolls inside the 245 px row of Up next. */
+  .desk #queue ol { max-height: none; overflow-y: visible; }
 }
 /* The canvas of the pair of cables of ui/src/pixel/sheets/cables.js shows on the one-deck desk from 900 px alone, where
    v0.7.0 drew it, behind the turntable and the mixer. */
