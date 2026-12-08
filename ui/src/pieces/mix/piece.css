@@ -80,19 +80,9 @@
   background: color-mix(in srgb, var(--ink) 28%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, .5);
 }
 #mix:not(.desk *) :is(label, output) { color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
-#mix:not(.desk *) p { color: var(--ink-2); }
 #mix:not(.desk *) :focus-visible { outline-color: #8F4A0C; }
 #mix:not(.desk *) .meters { margin-bottom: 4px; }
 #mix:not(.desk *) > .feet { z-index: 1; }
-
-#mix button {
-  display: flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;
-  border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--rosewood-2);
-}
-#mix button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--vinyl); }
-#mix button[aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-#mix .mute[aria-pressed="true"] { color: #8E1E14; background: #E2B5A7; }
-#mix .mute[aria-pressed="true"]::before { background: var(--signal); box-shadow: 0 0 6px var(--signal); }
 
 /* The three meters of v0.7.0, in its viewBox of 120 x 78: the needle turns on a pivot at 60, 96, under the window, and
    reaches 3 past the arc of radius 66. The band of the name covers the window from 54.5 down. */
@@ -114,12 +104,6 @@
 #mix .meter[data-muted]::after { opacity: 1; }
 #mix .meter[data-muted] .name { color: var(--signal); }
 @media (prefers-reduced-motion: reduce) { #mix .meter::after { transition: none; } }
-/* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver, but on the two-deck
-   desk, which keeps its height of 1026 px in any window (ui/src/layouts/desk.css). */
-@media (max-height: 699.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
-  #mix:has(> canvas) .meters { position: absolute; grid-row: 1; top: 0; right: 0; width: 11.75rem; }
-  #mix:has(> canvas) .meter .name { font-stretch: 62%; }
-}
 
 #mix .crossfader { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
 #mix .side {
@@ -140,8 +124,8 @@
 #mix .countdown { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* The pixel art of ui/src/pixel/sheets/mix.js, once piece.js laid its canvas in the piece on the receiver of the desk.
-   The faders stand upright side by side, as on the mixer of v0.7.0, between the mute and the automatic volume. The
-   canvas sits under the HTML, and the range and the output it draws are transparent. */
+   The faders stand upright side by side, as on the mixer of v0.7.0, between the meters and the crossfader. The canvas
+   sits under the HTML, and the range and the output it draws are transparent. */
 #mix:has(> canvas) {
   position: relative; isolation: isolate; width: min(100%, 23rem);
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; padding: 18px 18px 20px; color: var(--ink);
@@ -161,11 +145,6 @@
   transform: translate(-50%, -50%) rotate(-90deg); touch-action: none;
 }
 #mix:has(> canvas) input::-webkit-slider-thumb { width: 24px; height: 40px; margin-top: -16px; }
-#mix:has(> canvas) button {
-  grid-column: 1 / -1; padding: 6px 12px; background: var(--aluminium-light);
-  border: 2px solid var(--ink); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
-}
-#mix:has(> canvas) .auto-level { margin-top: 14px; }
 #mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }
 #mix:has(> canvas) .crossfader { grid-column: 1 / -1; }
 /* The meters of v0.7.0 in pixel art, while their faces fit: the faces on the canvas of the mixer, and the needles on

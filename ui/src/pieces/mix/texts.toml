@@ -26,10 +26,6 @@ pt = "disco"
 en = "game"
 pt = "jogo"
 
-["mix.mute"]
-en = "Mute voice"
-pt = "Silenciar voz"
-
 ["mix.volume"]
 en = "Music in game"
 pt = "Disco no jogo"
@@ -53,18 +49,6 @@ pt = "{db} dB"
 ["mix.gain_muted"]
 en = "muted"
 pt = "mudo"
-
-["mix.auto_level"]
-en = "Automatic volume"
-pt = "Volume automático"
-
-["mix.auto_level_on"]
-en = "Songs play at a similar volume: louder songs are turned down and quieter ones are turned up, without clipping."
-pt = "As músicas tocam num volume parecido: as mais altas descem e as mais baixas sobem, sem estourar."
-
-["mix.auto_level_off"]
-en = "Off: each song plays at its original volume."
-pt = "Desligado: cada música toca no volume em que veio."
 
 ["mix.crossfader"]
 en = "Crossfader: {a}% A, {b}% B"
@@ -101,11 +85,3 @@ pt = "Repetir ativado: o disco no ar continua tocando."
 ["mix.automatic_none"]
 en = "The queue is empty: nothing plays after the record on air."
 pt = "A fila está vazia: nada mais toca depois do disco no ar."
-
-["mix.auto_level_up"]
-en = "The current song was turned up by {db} dB."
-pt = "A música que está tocando subiu {db} dB."
-
-["mix.auto_level_down"]
-en = "The current song was turned down by {db} dB."
-pt = "A música que está tocando desceu {db} dB."

@@ -1,3 +1,4 @@
+import { notice, noticeDone } from "../notice.js";
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
 import { mount as effects } from "../pieces/effects/piece.js";
@@ -24,12 +25,15 @@ const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
 const LINE_PX = 40;
 const AREAS = {
-  top: ["search", "pairing", "devices", "shutdown"],
+  top: ["search", "mute", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
   receiver: ["mix", "effects"],
   wall: ["queue", "shelf"],
 };
 const OVER = ["welcome", "usage", "offline"];
+const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/>
+<path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M4 4l16 16" stroke-width="2.2"/></svg>`;
 
 const sheet = Object.assign(document.createElement("link"), {
   rel: "stylesheet",
@@ -89,6 +93,32 @@ function sideways(row) {
 }
 
 /**
+ * The Mute voice key of the top bar, as v0.7.0 put it beside the other keys of the desk (index.html, receiver.js).
+ * @param {HTMLElement} place
+ * @param {Tools} tools
+ */
+function muteVoice(place, { send, mirror, t }) {
+  const button = Object.assign(document.createElement("button"), { type: "button", innerHTML: `${MIC}<span></span>` });
+  const label = /** @type {HTMLElement} */ (button.querySelector("span"));
+  place.append(button);
+  function draw() {
+    const muted = Boolean(mirror.state.voice?.muted);
+    const text = t(muted ? "top.muted" : "bar.mute");
+    button.setAttribute("aria-pressed", String(muted));
+    button.title = t(muted ? "top.muted_click" : "bar.mute");
+    if (label.textContent !== text) label.textContent = text;
+  }
+  button.addEventListener("click", async () => {
+    const on = !mirror.state.voice?.muted;
+    const reply = await send("mute", { on });
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(t(on ? "bar.muted_notice" : "bar.back_notice"));
+  });
+  mirror.subscribe(draw);
+  draw();
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -107,6 +137,7 @@ export function mount(root, tools) {
   devices(places.devices, tools);
   effects(places.effects, tools);
   mix(places.mix, tools);
+  muteVoice(places.mute, tools);
   nextDeck(places.next_deck, tools);
   offline(places.offline, tools);
   pairing(places.pairing, tools);
@@ -118,7 +149,7 @@ export function mount(root, tools) {
   usage(places.usage, tools);
   visor(places.visor, tools);
   dress(desk, places);
-  pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
+  pressUnderFinger(desk, "#mute > button, #pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
 }

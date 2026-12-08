@@ -103,7 +103,7 @@ export function dress(desk, places) {
   boarded(places.shelf);
   paint(places.queue, caseBody);
   const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
-  const keys = [places.pairing, places.devices, places.shutdown].map(
+  const keys = [places.mute, places.pairing, places.devices, places.shutdown].map(
     (place) => /** @type {HTMLElement} */ (place.querySelector(":scope > button")),
   );
   const fit = () => {
@@ -129,5 +129,6 @@ export function dress(desk, places) {
     });
   };
   new ResizeObserver(fit).observe(desk);
+  new MutationObserver(fit).observe(places.mute, { subtree: true, childList: true });
   document.fonts.ready.then(fit);
 }

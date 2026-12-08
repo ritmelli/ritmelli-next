@@ -25,6 +25,7 @@ const MARKUP = `
 <h2 id="devices-title" data-text="devices.button"></h2>
 <label><span data-text="devices.mic"></span><select class="mic"></select><small></small></label>
 <label><span data-text="devices.headphones"></span><select class="headphones"></select><small></small></label>
+<div class="auto-level"><button type="button" aria-describedby="devices-auto-level" data-text="devices.auto_level"></button><small id="devices-auto-level"></small></div>
 <p class="tips"><span class="lamp" aria-hidden="true"></span><span><span data-text="devices.same_mic"></span>
 <span data-text="devices.discord_hint"></span> <span data-text="welcome.game.push_to_talk"></span></span></p>
 <div class="usage"><h3 data-text="usage.title"></h3><small></small><button type="button"></button></div>
@@ -64,9 +65,14 @@ export function mount(root, { send, mirror, t }) {
   const dialog = /** @type {HTMLDialogElement} */ (root.querySelector("dialog"));
   const usage = /** @type {HTMLElement} */ (root.querySelector(".usage"));
   const toggle = /** @type {HTMLButtonElement} */ (usage.querySelector("button"));
+  const autoLevel = /** @type {HTMLButtonElement} */ (root.querySelector(".auto-level button"));
   const status = /** @type {HTMLElement} */ (root.querySelector(".said"));
   const [mic, headphones] = root.querySelectorAll("select");
-  const [micUsed, headphonesUsed, usageSaid] = root.querySelectorAll("small");
+  const [micUsed, headphonesUsed, autoLevelSaid, usageSaid] = root.querySelectorAll("small");
+  const decibels = new Intl.NumberFormat(document.documentElement.lang, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   let drawn = "";
 
   /**
@@ -85,6 +91,15 @@ export function mount(root, { send, mirror, t }) {
     const reach = readers ? "devices.in_use_ready" : "devices.in_use_not_ready";
     const text = t(!name || readers === undefined ? "devices.in_use" : reach, { name: name ?? t("devices.none") });
     if (micUsed.textContent !== text) micUsed.textContent = text;
+  }
+
+  /** @param {boolean} on */
+  function autoLevelText(on) {
+    if (!on) return t("devices.auto_level_off");
+    const gain = mirror.state.playback?.gain_db;
+    if (!gain) return t("devices.auto_level_on");
+    const moved = t(gain > 0 ? "devices.auto_level_up" : "devices.auto_level_down", { db: decibels.format(Math.abs(gain)) });
+    return `${t("devices.auto_level_on")} ${moved}`;
   }
 
   function draw() {
@@ -106,6 +121,9 @@ export function mount(root, { send, mirror, t }) {
         ? t("devices.in_use", { name: now.active_headphones })
         : t("devices.in_use_no_headphones");
     }
+    const autoOn = mirror.state.mix?.auto_level ?? true;
+    autoLevel.setAttribute("aria-pressed", String(autoOn));
+    autoLevelSaid.textContent = autoLevelText(autoOn);
     const { choice } = mirror.state.telemetry ?? {};
     usage.hidden = !choice;
     usageSaid.textContent = t(choice === "on" ? "devices.usage_on" : "devices.usage_off");
@@ -130,6 +148,11 @@ export function mount(root, { send, mirror, t }) {
   });
   mic.addEventListener("change", () => choose({ mic: mic.value }));
   headphones.addEventListener("change", () => choose({ headphones: headphones.value }));
+  autoLevel.addEventListener("click", async () => {
+    const reply = await send("auto_level", { on: !(mirror.state.mix?.auto_level ?? true) });
+    status.textContent = reply.ok ? "" : said(reply.error);
+    status.classList.toggle("refused", !reply.ok);
+  });
   toggle.addEventListener("click", async () => {
     const { choice, text_version: version } = mirror.state.telemetry ?? {};
     const on = choice !== "on";

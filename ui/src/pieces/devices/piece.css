@@ -11,7 +11,7 @@
 }
 #devices dialog::backdrop { background: rgba(20,10,6,.62); }
 #devices form { display: grid; gap: 14px; }
-#devices label, #devices .usage { display: grid; gap: 6px; }
+#devices label, #devices .auto-level, #devices .usage { display: grid; gap: 6px; }
 #devices h2, #devices label > span, #devices h3 { font-family: "Jersey 10", "Archivo", sans-serif; font-weight: 400; }
 #devices h2 { font-size: 37.333px; line-height: 36px; }
 #devices label > span, #devices h3 { font-size: 18.667px; line-height: 1.1; }
@@ -31,6 +31,15 @@
 #devices .lamp {
   width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--outline);
   background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
+}
+#devices .auto-level button {
+  display: inline-flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;
+}
+#devices .auto-level button::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--vinyl);
+}
+#devices .auto-level button[aria-pressed="true"]::before {
+  background: var(--amber); box-shadow: 0 0 6px var(--amber);
 }
 #devices .usage button { justify-self: start; }
 #devices .close { justify-self: end; }
