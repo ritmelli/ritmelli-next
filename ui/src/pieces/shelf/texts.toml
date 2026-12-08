@@ -2,6 +2,22 @@
 en = "Shelf"
 pt = "Prateleira"
 
+["shelf.record_count_one"]
+en = "{n} record"
+pt = "{n} disco"
+
+["shelf.record_count"]
+en = "{n} records"
+pt = "{n} discos"
+
+["shelf.sound_count_one"]
+en = "{n} sound"
+pt = "{n} som"
+
+["shelf.sound_count"]
+en = "{n} sounds"
+pt = "{n} sons"
+
 ["shelf.empty"]
 en = "The shelf is empty."
 pt = "A prateleira está vazia."
