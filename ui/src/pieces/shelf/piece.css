@@ -86,6 +86,9 @@
 #shelf .time, #shelf .from { font-size: .8125rem; color: var(--ivory-2); }
 #shelf .continue { display: grid; gap: 8px; min-width: 0; }
 #shelf .cards { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+@media (min-width: 900px) {
+  #shelf .cards { flex-wrap: wrap; overflow: visible; }
+}
 #shelf .card { flex: none; display: grid; gap: 2px; width: 11rem; padding: 0; border: 0; text-align: left; background: none; }
 #shelf .card .cover { aspect-ratio: 16 / 9; margin-bottom: 0; }
 #shelf .played { height: 4px; margin-bottom: 4px; background: var(--vinyl); }
