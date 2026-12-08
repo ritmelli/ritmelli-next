@@ -50,3 +50,11 @@ def test_a_measured_tempo_reaches_each_copy_of_its_video(
 def test_the_deck_keeps_its_tempo_once_its_record_is_deleted() -> None:
     deck = PlaybackState(Track("shelf:r2", "Gone", tempo=Tempo(101.0, 102.0)))
     assert spread_tempo(KNOWN.put(deck)) == KNOWN.put(deck)
+
+
+def test_a_measured_tempo_reaches_a_live_link_by_its_video() -> None:
+    link = "youtube:https://www.youtube.com/live/aaaaaaaaaaa?si=deck"
+    live = Entry("q1", link, "Live", video="aaaaaaaaaaa")
+    queue = QueueState(items=(live,))
+    spread = QueueState(items=(replace(live, tempo=MEASURED),))
+    assert spread_tempo(KNOWN.put(queue)) == KNOWN.put(spread)
