@@ -130,7 +130,8 @@
   inset: calc(3px + 100cqw * 54.5 / 120) -1px 0; padding: 0 0 2px .1em;
   font-family: "Jersey 10", "Archivo", sans-serif; font-size: 18.667px; font-weight: 400; letter-spacing: .1em;
 }
-#mix:not(.desk *) .meter[data-muted] .name { padding-left: .02em; font-size: min(18.667px, 19.1cqw); letter-spacing: .02em; }
+#mix:not(.desk *) .meter[data-muted] .name { padding-left: .02em; font-size: min(18.667px, 24cqw); letter-spacing: .02em; }
+#mix:not(.desk *) .meter[data-muted] .name:lang(pt) { font-size: min(18.667px, 19.1cqw); }
 /* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver, but on the two-deck
    desk, which keeps its height of 1026 px in any window (ui/src/layouts/desk.css). */
 @media (max-height: 699.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
