@@ -178,8 +178,11 @@ export function mount(root, { send, mirror, t }) {
     if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
     if (pressed.classList.contains("save")) pressSave(pressed, { send, mirror, t });
   });
+  const sideways = () => getComputedStyle(list).display === "flex";
   list.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    const side = sideways();
+    const step = event.key === "ArrowUp" || (side && event.key === "ArrowLeft") ? -1
+      : event.key === "ArrowDown" || (side && event.key === "ArrowRight") ? 1 : 0;
     const li = event.target instanceof Element && event.target.matches(".handle") ? event.target.closest("li") : null;
     if (!step || !li) return;
     event.preventDefault();
@@ -190,25 +193,29 @@ export function mount(root, { send, mirror, t }) {
     const handle = event.target instanceof Element ? event.target.closest(".handle") : null;
     const li = handle?.closest("li");
     if (!(handle instanceof HTMLElement) || !li || event.button > 0) return;
+    const side = sideways();
+    const axis = (/** @type {PointerEvent} */ each) => (side ? each.clientX : each.clientY);
+    const gap = side ? parseFloat(getComputedStyle(list).columnGap) || 0 : 0;
+    const span = (/** @type {HTMLElement} */ each) => (side ? each.offsetWidth + gap : each.offsetHeight);
     const from = [...list.children].indexOf(li);
     const done = new AbortController();
-    let start = event.clientY;
+    let start = axis(event);
     handle.setPointerCapture(event.pointerId);
     dragging = true;
     li.classList.add("dragged");
     handle.addEventListener("pointermove", (moving) => {
-      let dy = (moving.clientY - start) / scale.factor;
+      let delta = (axis(moving) - start) / scale.factor;
       const { previousElementSibling: before, nextElementSibling: after } = li;
-      if (before instanceof HTMLElement && dy < -before.offsetHeight / 2) {
+      if (before instanceof HTMLElement && delta < -span(before) / 2) {
         li.after(before);
-        start -= before.offsetHeight * scale.factor;
-        dy += before.offsetHeight;
-      } else if (after instanceof HTMLElement && dy > after.offsetHeight / 2) {
+        start -= span(before) * scale.factor;
+        delta += span(before);
+      } else if (after instanceof HTMLElement && delta > span(after) / 2) {
         li.before(after);
-        start += after.offsetHeight * scale.factor;
-        dy -= after.offsetHeight;
+        start += span(after) * scale.factor;
+        delta -= span(after);
       }
-      li.style.transform = `translateY(${dy}px)`;
+      li.style.transform = `${side ? "translateX" : "translateY"}(${delta}px)`;
     }, { signal: done.signal });
     const dropped = () => {
       done.abort();

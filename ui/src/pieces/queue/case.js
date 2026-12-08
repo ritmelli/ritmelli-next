@@ -13,8 +13,10 @@ const SAME_COLOR = 36;
 const LEAST_ROWS = 0.04;
 const LEAST_COLUMNS = 0.06;
 const MOST_BANDS = 0.8;
-/** @type {Map<string, Picture | HTMLImageElement[]>} */
+/** @type {Map<string, Picture | Set<HTMLImageElement>>} */
 const pictures = new Map();
+/** @type {WeakMap<HTMLImageElement, {id: string, src: string}>} */
+const originals = new WeakMap();
 
 /**
  * The bands YouTube puts around the picture of a video, as an inset that cuts them: the rows, then the columns, of the
@@ -64,7 +66,10 @@ function bands(picture) {
  * @param {Picture} picture
  */
 function shown(img, picture) {
-  if (picture.src && img.src !== picture.src) Object.assign(img, { crossOrigin: "anonymous", src: picture.src });
+  if (picture.src && img.src !== picture.src) {
+    img.removeAttribute("src");
+    Object.assign(img, { crossOrigin: "anonymous", src: picture.src });
+  }
   img.style.setProperty("object-view-box", picture.cut);
 }
 
@@ -73,16 +78,17 @@ function shown(img, picture) {
  * biggest picture YouTube has, loaded once a video, with CORS so its bands can be measured and cut.
  * @param {HTMLImageElement} img
  */
-function whole(img) {
+export function whole(img) {
   const id = YOUTUBE_PICTURE.exec(img.src)?.[1];
   if (!id) return;
+  if (!originals.has(img)) originals.set(img, { id, src: img.src });
   const known = pictures.get(id);
-  if (Array.isArray(known)) {
-    known.push(img);
+  if (known instanceof Set) {
+    known.add(img);
     return;
   }
   if (known) return shown(img, known);
-  const waiting = [img];
+  const waiting = new Set([img]);
   pictures.set(id, waiting);
   /** @type {(sizes: string[]) => void} */
   const tried = ([size, ...rest]) => {
@@ -91,12 +97,29 @@ function whole(img) {
       if (probe.naturalWidth <= PLACEHOLDER_PX && rest.length) return tried(rest);
       const found = { src: probe.src, cut: bands(probe) };
       pictures.set(id, found);
-      for (const each of waiting) shown(each, found);
+      for (const each of waiting) if (each.isConnected) shown(each, found);
     };
     probe.onerror = () => (rest.length ? tried(rest) : pictures.set(id, { src: "", cut: "" }));
     probe.src = `https://i.ytimg.com/vi/${id}/${size}.jpg`;
   };
   tried(SIZES);
+}
+
+/**
+ * Undoes whole() on a cover when its queue leaves the two-deck desk: drops it from any pending probe, clears the
+ * inline crop, and restores its original thumbnail without CORS.
+ * @param {HTMLImageElement} img
+ */
+export function restore(img) {
+  const original = originals.get(img);
+  if (!original) return;
+  const known = pictures.get(original.id);
+  if (known instanceof Set) known.delete(img);
+  img.style.removeProperty("object-view-box");
+  if (img.src !== original.src) {
+    img.removeAttribute("src");
+    Object.assign(img, { crossOrigin: null, src: original.src });
+  }
 }
 
 /**
