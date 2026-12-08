@@ -6,7 +6,7 @@ import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
-import { whole } from "../pieces/queue/case.js";
+import { restore, whole } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -101,7 +101,8 @@ function sideways(row) {
 
 /**
  * Standing records in the case of the two-deck desk take the full, band-cropped YouTube cover of queue/case.js, as
- * v0.7.0 ran capaInteira on its queue; outside that desk, the observer stays off so the one-deck desk stays untouched.
+ * v0.7.0 ran capaInteira on its queue; outside that desk, the observer stops and every cover returns to its original
+ * thumbnail with no crop so the one-deck desk stays untouched.
  * @param {HTMLElement} list
  */
 function wholeCovers(list) {
@@ -113,6 +114,7 @@ function wholeCovers(list) {
       paint();
     } else {
       watch.disconnect();
+      list.querySelectorAll("img").forEach(restore);
     }
   };
   TWO_DECK.addEventListener("change", bind);
