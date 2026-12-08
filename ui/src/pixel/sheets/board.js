@@ -9,7 +9,7 @@
  */
 
 import { CELL, OUTLINE, boxOf, dot, rgb } from "../engine.js";
-import { boxShadow } from "./deck.js";
+import { boxShadow, hash } from "./deck.js";
 
 /** @typedef {[number, number]} Point */
 /** @typedef {[number, number, number]} Color */
@@ -23,6 +23,7 @@ const FELT_TOP = 8;
 const FELT_PAD = 8;
 const JACK_ROW = 40;
 const HALF_THICK = 1.5;
+const EPS = 1e-3;
 const FELT_CANVAS = "position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; image-rendering: pixelated";
 const CABLE_CANVAS = "position: absolute; z-index: 0; pointer-events: none; image-rendering: pixelated";
 
@@ -42,7 +43,7 @@ const FELT = {
 const CABLE_OUTLINE = /** @type {Color} */ ([10, 8, 7]);
 const CABLE_SHADOW = /** @type {const} */ ([12, 6, 3, 115]);
 const BLACK_WIRE = /** @type {readonly Color[]} */ ([[118, 115, 113], [68, 66, 66], [36, 35, 36], [20, 19, 20]]);
-const PLUG_BLACK = /** @type {readonly Color[]} */ ([[116, 113, 111], [46, 45, 46], [24, 23, 24]]);
+const PLUG_BLACK = /** @type {readonly Color[]} */ ([[116, 113, 111], [24, 23, 24]]);
 const NICKEL = /** @type {readonly Color[]} */ ([[236, 236, 232], [166, 166, 164], [100, 100, 98]]);
 const TAPE = /** @type {readonly Color[]} */ ([[242, 228, 176], [226, 205, 140], [178, 152, 94]]);
 const TAPE_FOLD = /** @type {Color} */ ([206, 182, 118]);
@@ -55,17 +56,7 @@ const JACK_MID = /** @type {Color} */ ([154, 145, 137]);
 const JACK_DARK = /** @type {Color} */ ([96, 90, 84]);
 
 /** @param {number} v */
-const even = (v) => Math.round(v / CELL) * CELL;
-
-/**
- * @param {number} a
- * @param {number} b
- * @param {number} c
- */
-function grain(a, b, c) {
-  const h = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
-  return h - Math.floor(h);
-}
+const even = (v) => Math.round(v / CELL + EPS) * CELL;
 
 /**
  * @param {number} i
@@ -113,11 +104,6 @@ function cableGrid(W, H) {
    * @param {number} x
    * @param {number} y
    */
-  const at = (x, y) => y * W + x;
-  /**
-   * @param {number} x
-   * @param {number} y
-   */
   const cell = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? y * W + x : -1);
   /**
    * @param {number} i
@@ -132,7 +118,7 @@ function cableGrid(W, H) {
     owner[i] = id;
   };
   return {
-    at,
+    cell,
     /**
      * Steel jack socket on the left or right edge of the mixer panel.
      * @param {number} xa
@@ -141,25 +127,15 @@ function cableGrid(W, H) {
     jack(xa, cyJ) {
       for (let yy = cyJ - 4; yy <= cyJ + 4; yy++) {
         for (let x = xa; x <= xa + 4; x++) {
+          const i = cell(x, yy);
+          if (i < 0) continue;
           const border = x === xa || x === xa + 4 || yy === cyJ - 4 || yy === cyJ + 4;
-          put(at(x, yy), border ? JACK_OUTLINE : yy === cyJ - 3 ? JACK_LIGHT : yy === cyJ + 3 ? JACK_DARK : JACK_MID, -2);
+          put(i, border ? JACK_OUTLINE : yy === cyJ - 3 ? JACK_LIGHT : yy === cyJ + 3 ? JACK_DARK : JACK_MID, -2);
         }
       }
-      for (let x = xa + 1; x <= xa + 3; x++) put(at(x, cyJ + 5), JACK_MID, -2);
-    },
-    /**
-     * @param {Map<number, Color>} m
-     * @param {number} x0
-     * @param {number} y0
-     * @param {number} w
-     * @param {number} h
-     * @param {readonly Color[]} pal
-     */
-    box(m, x0, y0, w, h, [light, mid, dark]) {
-      for (let y = y0; y < y0 + h; y++) {
-        for (let x = x0; x < x0 + w; x++) {
-          m.set(at(x, y), y === y0 || x === x0 ? light : y === y0 + h - 1 || x === x0 + w - 1 ? dark : mid);
-        }
+      for (let x = xa + 1; x <= xa + 3; x++) {
+        const i = cell(x, cyJ + 5);
+        if (i >= 0) put(i, JACK_MID, -2);
       }
     },
     /**
@@ -201,20 +177,21 @@ function cableGrid(W, H) {
     piece(m, joined = [], gaps) {
       const id = ids++;
       for (const i of m.keys()) {
-        for (const v of [i - 1, i + 1, i - W, i + W]) {
+        const x = i % W;
+        for (const v of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
           if (v >= 0 && v < W * H && !m.has(v) && owner[v] !== -2 && !joined.includes(owner[v]) && !gaps?.has(v)) {
             put(v, CABLE_OUTLINE, id);
           }
         }
       }
       for (const [i, c] of m) put(i, c, id);
-      if (gaps) for (const v of gaps) if (owner[v] === -1) owner[v] = -3;
+      if (gaps) for (const v of gaps) owner[v] = -3;
       return id;
     },
     shadow() {
       for (let i = 0; i < W * H; i++) {
         const k = i + W + 1;
-        if (owner[i] >= 0 && k < W * H && owner[k] === -1) px.set(CABLE_SHADOW, k * 4);
+        if (owner[i] >= 0 && i % W < W - 1 && k < W * H && owner[k] === -1) px.set(CABLE_SHADOW, k * 4);
       }
     },
     /** @param {HTMLCanvasElement} canvas */
@@ -241,10 +218,16 @@ function mixerPlug(T, col, row, dir) {
   const m = new Map();
   const [light, mid, dark] = PLUG_CREAM;
   const nx = dir > 0 ? col : col - 1, cx0 = dir > 0 ? col + 2 : col - 6;
-  T.box(m, nx, row - 3, 2, 7, NICKEL);
+  for (let y = row - 3; y < row + 4; y++) {
+    for (let x = nx; x < nx + 2; x++) {
+      const k = T.cell(x, y);
+      if (k >= 0) m.set(k, y === row - 3 || x === nx ? NICKEL[0] : NICKEL[2]);
+    }
+  }
   for (let i = 0; i < 5; i++) {
     for (let j = -2; j <= 2; j++) {
-      m.set(T.at(cx0 + i, row + j), j === -2 ? light : j === 2 ? dark : i % 2 ? dark : j === -1 ? light : mid);
+      const k = T.cell(cx0 + i, row + j);
+      if (k >= 0) m.set(k, j === -2 ? light : j === 2 ? dark : i % 2 ? dark : j === -1 ? light : mid);
     }
   }
   return { m, x: dir > 0 ? cx0 + 4.5 : cx0, y: row + 0.5 };
@@ -276,7 +259,7 @@ function pedalNut(put, x, y, pinX) {
 function uJumper(T, xe, xd, y, leg) {
   /** @type {Map<number, Color>} */
   const m = new Map();
-  const [light, , dark] = PLUG_BLACK;
+  const [light, dark] = PLUG_BLACK;
   const [cb, cm, ck, cs] = BLACK_WIRE;
   /**
    * @param {number} x
@@ -284,7 +267,8 @@ function uJumper(T, xe, xd, y, leg) {
    * @param {Color} c
    */
   const put = (x, yy, c) => {
-    m.set(T.at(x, yy), c);
+    const i = T.cell(x, yy);
+    if (i >= 0) m.set(i, c);
   };
   const b = xe - 1, right = xd + 1;
   pedalNut(put, xe - 2, y - 1, xe);
@@ -309,7 +293,10 @@ function uJumper(T, xe, xd, y, leg) {
   }
   /** @type {Set<number>} */
   const gaps = new Set();
-  for (let j = y + 8; j < y1 - 1; j++) gaps.add(T.at(slit, j));
+  for (let j = y + 8; j < y1 - 1; j++) {
+    const k = T.cell(slit, j);
+    if (k >= 0) gaps.add(k);
+  }
   for (let x = b; x <= right; x++) {
     put(x, y1, x === b ? cb : x === b + 1 ? cm : x === right ? ck : x >= xe + 2 && x <= xd - 1 ? cb : cm);
   }
@@ -337,7 +324,8 @@ function pedalLPlug(T, edge, y, side, way) {
    * @param {Color} c
    */
   const put = (x, yy, c) => {
-    m.set(T.at(x, yy), c);
+    const i = T.cell(x, yy);
+    if (i >= 0) m.set(i, c);
   };
   /** @param {number} k */
   const c = (k) => edge + side * k;
@@ -408,7 +396,8 @@ function crossTape(T, x, y, seed, length, width, tilt) {
   for (let j = 0; j < length; j++) {
     for (let c = 0; c < width; c++) {
       if (torn(j, c)) continue;
-      const k = T.at(Math.round(x - width / 2 + c + (j - (length - 1) / 2) * tilt), Math.round(y - length / 2 + j));
+      const k = T.cell(Math.round(x - width / 2 + c + (j - (length - 1) / 2) * tilt), Math.round(y - length / 2 + j));
+      if (k < 0) continue;
       const d = j + 0.5 - length / 2, over = Math.abs(d) < 1.6, drop = d >= 1.6 && d < 2.6;
       const head = j === 0 || (j === 1 && torn(0, c));
       const foot = j === length - 1 || (j === length - 2 && torn(length - 1, c));
@@ -483,8 +472,8 @@ function drawFelt(canvas, halfBox, rects, bottomPx) {
       else if (d === 1 || s === 4) color = topLeft ? FELT.light : FELT.dark;
       else if (d === 2 || s === 5) color = topLeft ? FELT.dark2 : FELT.light2;
       else {
-        const hh = grain(x, y, 61);
-        const m = grain(x >> 3, y >> 3, 17) + 0.5 * grain(x >> 2, (y + 1) >> 2, 29);
+        const hh = hash(x, y, 61);
+        const m = hash(x >> 3, y >> 3, 17) + 0.5 * hash(x >> 2, (y + 1) >> 2, 29);
         color = hh < 0.06 ? FELT.speckDark : hh > 0.96 ? FELT.speckLight : m > 1.05 ? FELT.warm : m < 0.4 ? FELT.cool : FELT.base;
       }
       dot(brush, x0 + x, y0 + y, color);
@@ -506,10 +495,7 @@ function drawFelt(canvas, halfBox, rects, bottomPx) {
 function mixerJacks(G, M, P) {
   const end = even(M.bottom - 24);
   const v = Math.min(even(P.bottom + 22), end - 60);
-  const b = v + 18;
-  const p2 = Math.min(b + 42, end);
-  const p = Math.min(b + 22, p2 - 18);
-  return { a: even(G.top + 26), a2: even(M.bottom - 30), p, p2 };
+  return { a: even(G.top + 26), a2: even(M.bottom - 30), p: v + 40, p2: v + 60 };
 }
 
 /**
@@ -531,9 +517,9 @@ function drawCables(canvas, left, G, R, M, P, F) {
   const W = (x1 - x0) / CELL, H = Math.ceil((DESK_HEIGHT - y0) / CELL);
   const T = cableGrid(W, H);
   /** @param {number} v */
-  const cx = (v) => Math.floor((v - x0) / CELL);
+  const cx = (v) => Math.floor((v - x0) / CELL + EPS);
   /** @param {number} v */
-  const cy = (v) => Math.floor((v - y0) / CELL);
+  const cy = (v) => Math.floor((v - y0) / CELL + EPS);
   const n = R.length, yj = cy(R[0].top) + JACK_ROW;
   /**
    * @param {Point[]} ctrl
@@ -552,7 +538,7 @@ function drawCables(canvas, left, G, R, M, P, F) {
   /** @param {number} x */
   const ceil = (x) => foot(x) + (narrow(x) ? 3 : 3.5);
   /** @param {number} x */
-  const floor = (x) => Math.max(ceil(x), cy(F) + (narrow(x) ? 1 : -5.5));
+  const floor = (x) => cy(F) + (narrow(x) ? 1 : -5.5);
   /** @param {number} x */
   const mid = (x) => (ceil(x) + floor(x)) / 2;
 
@@ -576,41 +562,10 @@ function drawCables(canvas, left, G, R, M, P, F) {
       if ((xb - x) * s < 14) break;
       if (deep.some(([l, r]) => x > l - 6 && x < r + 6)) continue;
       const y = high ? ceil(x) + cableRand(seed, j + 20) * 2 : floor(x) - cableRand(seed, j + 40) * 2.5;
-      pts.push([x - 3, Math.min(floor(x), y)], [x + 3, Math.min(floor(x), y)]);
+      pts.push([x - 3, y], [x + 3, y]);
     }
     for (const [l, r, y] of deep) pts.push([l, y], [l + 9, y], [r - 9, y], [r, y]);
     return pts.sort((p, q) => p[0] - q[0]);
-  };
-
-  /**
-   * @param {Point[]} ctrl
-   * @param {number} a
-   * @param {number} b
-   */
-  const settle = (ctrl, a, b) => {
-    for (let lap = 0; lap < 160; lap++) {
-      let worst = 0.5;
-      /** @type {number | null} */
-      let px = null;
-      for (const [x, y] of bspline(ctrl)) {
-        if (x > xp0 + 1 && x < xp1 - 1 && ceil(x) - y > worst) {
-          worst = ceil(x) - y;
-          px = x;
-        }
-      }
-      if (px === null) break;
-      const at = px;
-      /** @param {number} j */
-      const lim = (j) => Math.max(floor(ctrl[j][0]), floor(at));
-      let j0 = a, k = -1;
-      while (j0 + 1 < b && ctrl[j0 + 1][0] <= at) j0++;
-      for (let j = Math.max(a, j0 - 1); j <= Math.min(b - 1, j0 + 2); j++) {
-        if (ctrl[j][1] < lim(j) - 0.01 && (k < 0 || Math.abs(ctrl[j][0] - at) < Math.abs(ctrl[k][0] - at))) k = j;
-      }
-      if (k < 0) break;
-      ctrl[k][1] = Math.min(lim(k), ctrl[k][1] + worst + 0.3);
-    }
-    return ctrl;
   };
 
   /**
@@ -644,7 +599,7 @@ function drawCables(canvas, left, G, R, M, P, F) {
    * @returns {Point[]}
    */
   const loopOut = (x, y, f, r, ry) => [
-    [x, y], [x, y + 3], [(x + r + 7 * f) / 2, y + 7], [r + 7 * f, Math.max(y + 12, ry + 24)],
+    [x, y], [x, y + 3], [(x + r + 7 * f) / 2, y + 7], [r + 7 * f, ry + 24],
     [r + 7 * f, ry + 42], [r + 5 * f, ry + 54], [r + f, ceil(r - 3 * f) + 1.5], [r - 9 * f, mid(r - 9 * f)],
   ];
 
@@ -673,11 +628,7 @@ function drawCables(canvas, left, G, R, M, P, F) {
     const start = loopOut(exit.x, exit.y, -1, rx, yj + 12);
     const o = waves(rx + 12, xin - 6, 3, true);
     const pts = connect(
-      settle(
-        [...start, ...o, [xin - 4, mid(xin - 4)], [xin + 1, mid(xin - 4) - 1], [v.x - 4, v.y + 3], [v.x - 1, v.y], [v.x, v.y]],
-        start.length,
-        start.length + o.length,
-      ),
+      [...start, ...o, [xin - 4, mid(xin - 4)], [xin + 1, mid(xin - 4) - 1], [v.x - 4, v.y + 3], [v.x - 1, v.y], [v.x, v.y]],
       exit,
       v,
     );
@@ -707,7 +658,7 @@ function drawCables(canvas, left, G, R, M, P, F) {
     /** @type {Point[]} */
     const o = [...waves(xa - 6, xin + 12, 4, false), [xa - 3, ceil(xa) + 1], [xa + 3, ceil(xa) + 1]];
     const pts = connect(
-      settle([...start, ...o, ...loopOut(entry.x, entry.y, 1, cx(R[n - 1].right) - 1 + 4.5, yj + 12).reverse()], start.length, start.length + o.length),
+      [...start, ...o, ...loopOut(entry.x, entry.y, 1, cx(R[n - 1].right) - 1 + 4.5, yj + 12).reverse()],
       m2,
       entry,
     );
