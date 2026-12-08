@@ -35,13 +35,16 @@ function cellsIn(host, part) {
 
 /**
  * The plate of Up next with the count of the queue, painted again when the count changes while the page is shown and
- * at least 900 px wide, or when either holds again after a change. A letter that the faces lack, in the title or in
- * the count, takes the plate off and leaves both in the HTML.
+ * at least 900 px wide, or when either holds again after a change. When a face lacks a letter of the title or of the
+ * count, the bare plate stays without pixel letters and both show over it in HTML.
  * @param {HTMLElement} queue
  */
 function plated(queue) {
   const title = /** @type {HTMLElement} */ (queue.querySelector("h2"));
   const count = /** @type {HTMLElement} */ (queue.querySelector(".count"));
+  const plate = Object.assign(document.createElement("div"), { className: "plate" });
+  title.before(plate);
+  plate.append(title, count);
   const wide = matchMedia("(min-width: 900px)");
   let dirty = false;
   const again = () => {
@@ -51,7 +54,9 @@ function plated(queue) {
     }
     dirty = false;
     const [text, counted] = [title.textContent, count.textContent];
-    paint(title, bold(text) && covers(counted, REGULAR) ? casePlate(text, counted) : null);
+    const fits = bold(text) && covers(counted, REGULAR);
+    plate.toggleAttribute("data-drawn", fits);
+    paint(plate, fits ? casePlate(text, counted) : casePlate());
   };
   const flush = () => {
     if (dirty) again();

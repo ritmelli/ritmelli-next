@@ -1,0 +1,14 @@
+[seed.playback]
+track = {ref = "mock:two", title = "Two"}
+anchor = {frame = 0, seconds = 5.0}
+starting = true
+
+[seed.queue]
+history = [{ref = "mock:one", title = "One"}]
+
+[[step]]
+role = "phone"
+command = "previous"
+args = {}
+reply = {ok = true, status = 200, data = {did = "start"}}
+state = {"playback.anchor" = {seconds = 0.0}}

@@ -23,6 +23,9 @@ from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
+LINK = "youtube:https://www.youtube.com/live/abcdefghijk?si=deck"
+STREAMED = Hit("youtube:abcdefghijk", "Set", 200.0, None, None)
+
 
 def test_a_request_queued_before_the_similar_entries_is_the_new_first() -> None:
     similar = Entry("q2", "mock:two", "Two", similar=True)
@@ -58,11 +61,18 @@ def test_a_request_queued_brings_a_clip_of_the_list_and_asks_its_album_track() -
 
 
 def test_a_pasted_live_link_on_the_deck_is_the_video_its_stream_gave() -> None:
-    link = "youtube:https://www.youtube.com/live/abcdefghijk?si=deck"
-    deck = Track(link, "Live", video="abcdefghijk")
+    deck = Track(LINK, "Live", video="abcdefghijk")
     start = State().put(PlaybackState(deck, "playing"))
-    streamed = Hit("youtube:abcdefghijk", "Set", 200.0, None, None)
     already = Requested("already_playing", "Set", None)
-    assert found(start, (streamed,), "now") == Outcome(start, result=already)
-    other = found(start, (streamed, NEW), "now another")
+    assert found(start, (STREAMED,), "now") == Outcome(start, result=already)
+    other = found(start, (STREAMED, NEW), "now another")
+    assert other == asked(start, NEW_TRACK, "New")
+
+
+def test_a_pasted_live_link_in_the_queue_is_the_video_its_stream_gave() -> None:
+    queue = QueueState(items=(Entry("q1", LINK, "Live", video="abcdefghijk"),))
+    start = State().put(queue)
+    already = Requested("already_queued", "Set", 1)
+    assert found(start, (STREAMED,), "queue") == Outcome(start, result=already)
+    other = found(start, (STREAMED, NEW), "now another")
     assert other == asked(start, NEW_TRACK, "New")

@@ -13,6 +13,7 @@
 .desk > .turntable { grid-area: turntable; }
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
+.desk #queue .plate { display: contents; }
 
 /* From 900 px the page never scrolls. On the one-deck desk the height of the screen sets the width of the turntable;
    what is left goes to the wall, which scrolls inside. */
@@ -60,17 +61,27 @@
   .desk > .wall, .desk #search .roll { scrollbar-width: thin; scrollbar-color: #8a5a40 rgba(0, 0, 0, .18); }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 
-  /* The pixel art of desk-pixel.js: each title takes the size of its plate, and the real text of each host, still there
-     for screen readers, turns transparent once the canvas is drawn. */
+  /* The pixel art of desk-pixel.js: the shelf title takes the size of its plate, and its text and the empty queue line
+     turn transparent once their canvas is drawn. The queue plate holds both the title and the count: when pixel letters
+     fit, both texts leave the row for screen readers; when a letter is missing, the bare plate stays behind them in the
+     dark ink of v0.7.0. */
   .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
-  .desk #queue header:has(> h2 > canvas) { align-items: center; }
-  .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
+  .desk #queue header:has(> .plate > canvas) { align-items: center; }
+  .desk #queue .plate:has(> canvas) {
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 4px;
+    width: 302px; height: 34px; padding: 0 2px 2px 0;
+  }
+  .desk #queue .plate > canvas { z-index: -1; }
   .desk #queue .empty:has(> canvas) { position: relative; }
-  .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
-  /* The count of the queue is drawn on the plate of its title: its text, still there for screen readers, leaves the row
-     of the header. */
-  .desk #queue header:has(> h2 > canvas[data-drawn]) > .count {
+  .desk :is(#shelf > h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
+  .desk #queue .plate[data-drawn]:has(> canvas[data-drawn]) > :is(h2, .count) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) h2 {
+    font-size: 1rem; font-weight: 800; color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) .count {
+    color: #3A2618; text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
   }
 
   /* The boards of the shelf and the body of the case lie under their pieces, with room for their shadow. The records
@@ -109,6 +120,32 @@ body { background: var(--house-wall); }
    height, and each scrolls inside. */
 @media (min-width: 900px) and (max-height: 499.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
   .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* On the one-deck desk with the mini pedalboard, the two felt halves stand beside the mixer from 1280 px up (where
+   each half still keeps room for an 80 px pedal, its 6 px focus ring on each side and a thin scrollbar even when the
+   turntable reaches 42vw), keeping the height of the mixer and scrolling inside so the wall stays in view; narrower
+   windows place the mixer over both halves and scroll the receiver inside. */
+@media (min-width: 1280px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk:has(#effects[data-mini]) > .receiver {
+    display: grid; grid-template-columns: minmax(0, 1fr) 23rem minmax(0, 1fr); padding-bottom: 8px;
+  }
+  .desk:has(#effects[data-mini]) > .receiver > #mix { grid-column: 2; grid-row: 1; }
+  .desk:has(#effects[data-mini]) #effects .half {
+    grid-row: 1; grid-column: 3; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .desk:has(#effects[data-mini]) #effects .half:first-child { grid-column: 1; }
+}
+@media (min-width: 900px) and (max-width: 1279.98px) {
+  .desk:has(#effects[data-mini]) > .receiver {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 8px;
+  }
+  .desk:has(#effects[data-mini]) > .receiver > #mix { grid-column: 1 / -1; justify-self: center; }
+  .desk:has(#effects[data-mini]) #effects .half:first-child { order: 1; }
+}
+@media (min-width: 900px) and (max-width: 1279.98px) and (min-height: 500px) {
+  .desk:has(#effects[data-mini]) { grid-template-rows: auto minmax(0, 1fr) minmax(6rem, 1fr); }
 }
 
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the desk has two decks, as the DJ desk of v0.7.0. The
@@ -247,12 +284,20 @@ body { background: var(--house-wall); }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #next_deck, .desk #effects .half > canvas { display: none; }
+  /* On the one-deck desk the queue list never scrolls on its own, as in v0.7.0: the wall scrolls it from 900 px and
+     the page scrolls it below. On the two-deck desk it scrolls inside the 245 px row of Up next. */
+  .desk #queue ol { max-height: none; overflow-y: visible; }
+}
+/* The canvas of the pair of cables of ui/src/pixel/sheets/cables.js shows on the one-deck desk from 900 px alone, where
+   v0.7.0 drew it, behind the turntable and the mixer. */
+@media (max-width: 899.98px), (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  .desk > canvas { display: none; }
 }
 
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
    v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
-  .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }

@@ -9,7 +9,7 @@ from ritmelli.kernel import State
 
 def spread_tempo(state: State, /) -> State:
     def with_tempo[T: (Entry, Track)](each: T) -> T:
-        return replace(each, tempo=tempo_of(state, each.ref) or each.tempo)
+        return replace(each, tempo=tempo_of(state, each.ref, each.video) or each.tempo)
 
     queue, deck = state[QueueState], state[PlaybackState]
     transition = state[TransitionState]
