@@ -14,6 +14,8 @@ const RESUME_PAST_SECONDS = 5;
 const RESUME_BEFORE_END_SECONDS = 10;
 const RESUME_CARDS = 12;
 const KEYS = 9;
+const PAGE_SIZE = 9;
+const PAGE_COLUMNS = 3;
 const SHELF_FILE = "library/shelf.json";
 const TYPED = [
   "textarea, select, [contenteditable=true]",
@@ -70,7 +72,7 @@ function made(tag, name, text = "") {
 export function mount(root, { send, mirror, t }) {
   root.innerHTML = `<div class="unread" role="status"></div>
 <section class="quick"><h2>${t("shelf.quick")}</h2><p class="count"></p><div class="sounds"></div></section>
-<h2>${t("shelf.title")}</h2><p class="count"></p><ul class="records"></ul>
+<h2>${t("shelf.title")}</h2><p class="count"></p><ul class="records"></ul><div class="dots" aria-hidden="true" hidden></div>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
 <section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
 <div class="menu" popover><button class="resume"></button><button class="next">${t("shelf.play_next")}</button>
@@ -86,8 +88,9 @@ export function mount(root, { send, mirror, t }) {
 </form></dialog>`;
   /** @param {string} name */
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
-  const [unread, quickSounds, sounds, continueListening, cards, records, empty, menu] =
-    ["unread", "quick", "sounds", "continue", "cards", "records", "empty", "menu"].map(part);
+  const [unread, quickSounds, sounds, continueListening, cards, records, dots, empty, menu] =
+    ["unread", "quick", "sounds", "continue", "cards", "records", "dots", "empty", "menu"].map(part);
+  const onDesk = Boolean(root.closest(".desk"));
   const [soundCount, recordCount] = root.querySelectorAll(".count");
   const [toResume, toPlayNext, toQueue, toQuick, toRename, toYoutube, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
@@ -252,6 +255,28 @@ export function mount(root, { send, mirror, t }) {
     return order.flatMap((id) => byId.get(id) ?? []);
   }
 
+  function markPage() {
+    if (dots.hidden) return;
+    const current = Math.round(records.scrollLeft / Math.max(1, records.scrollWidth / dots.childElementCount));
+    [...dots.children].forEach((dot, at) => dot.classList.toggle("here", at === current));
+  }
+
+  function paginate() {
+    const items = [...records.children];
+    items.forEach((li, at) => {
+      const item = /** @type {HTMLLIElement} */ (li);
+      item.style.setProperty("--column", String(Math.floor(at / PAGE_SIZE) * PAGE_COLUMNS + (at % PAGE_COLUMNS) + 1));
+      item.style.setProperty("--row", String(Math.floor((at % PAGE_SIZE) / PAGE_COLUMNS) + 1));
+      item.classList.toggle("page", at % PAGE_SIZE === 0);
+    });
+    const pages = Math.ceil(items.length / PAGE_SIZE);
+    dots.hidden = pages < 2;
+    if (dots.childElementCount !== pages) {
+      dots.replaceChildren(...Array.from({ length: pages }, () => document.createElement("span")));
+    }
+    markPage();
+  }
+
   function draw() {
     shelf = ordered(mirror.state.library?.shelf ?? []);
     const files = mirror.state.library?.unread ?? [];
@@ -259,11 +284,13 @@ export function mount(root, { send, mirror, t }) {
     const shown = JSON.stringify([fields, files]);
     const downloads = (mirror.state.library?.downloads ?? []).filter((each) => each.status !== "done");
     const downloadsShown = JSON.stringify(downloads.map(({ id, label, status, error }) => [id, label, status, error]));
+    let changed = false;
     if (downloadsShown !== downloadsDrawn) {
       downloadsDrawn = downloadsShown;
       for (const li of downloadItems) li.remove();
       downloadItems = downloads.map(download);
       records.append(...downloadItems);
+      changed = true;
     }
     downloads.forEach((each, at) => downloadItems[at].style.setProperty("--progress", `${Math.round(each.progress * 100)}%`));
     if (shown !== drawn) {
@@ -276,7 +303,9 @@ export function mount(root, { send, mirror, t }) {
       recordCount.textContent = counted(shelf.length, "shelf.record_count_one", "shelf.record_count");
       unread.replaceChildren(...files.map(warning));
       unread.hidden = !files.length;
+      changed = true;
     }
+    if (changed && !onDesk) paginate();
     quickSounds.hidden = !sounds.childElementCount;
     continueListening.hidden = !cards.childElementCount;
     empty.hidden = mirror.rev < 0 || records.childElementCount > 0;
@@ -301,6 +330,7 @@ export function mount(root, { send, mirror, t }) {
     event.preventDefault();
     ask("play", { id: each.id });
   });
+  if (!onDesk) records.addEventListener("scroll", () => requestAnimationFrame(markPage), { passive: true });
   mirror.subscribe(draw);
   draw();
 }
