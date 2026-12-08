@@ -71,7 +71,6 @@ export function dragToDeck(root, records, { record: find, play, playNext, mirror
 
   function finish() {
     if (!drag) return;
-    if (records.hasPointerCapture(drag.id)) records.releasePointerCapture(drag.id);
     if (drag.target) delete drag.target.dataset.dropTarget;
     drag.flying?.remove();
     drag.li.classList.remove("lifted");
@@ -130,6 +129,7 @@ export function dragToDeck(root, records, { record: find, play, playNext, mirror
   }, true);
 
   records.addEventListener("pointerdown", (event) => {
+    if (swallow === event.pointerId) swallow = null;
     if (drag || !twoDecks.matches || event.pointerType !== "mouse" || event.button !== 0) return;
     const button = event.target instanceof Element ? event.target.closest(".play") : null;
     const li = button?.closest("li[data-id]");
