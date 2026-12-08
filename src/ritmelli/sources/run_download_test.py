@@ -1,7 +1,11 @@
+import queue
 import re
+import sys
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -24,7 +28,7 @@ from ritmelli.sources.run_find_test import (
     plant_child_that_cannot_start,
     plant_once,
 )
-from ritmelli.sources.run_test import NOT_STARTED, plant_ask, plant_source
+from ritmelli.sources.run_test import NOT_STARTED, plant_source
 
 
 def test_a_download_sends_progress_then_its_file_and_when_it_came(
@@ -107,31 +111,33 @@ def test_five_album_lookups_run_at_once_and_each_end_starts_the_next_waiting(
     assert events == [AlbumTrackFound(each, None) for each in ended]
 
 
-def test_a_channel_asked_during_a_lookup_waits_on_its_thread_and_a_failure_is_logged(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_two_channels_are_asked_of_reserves_side_by_side_and_a_failure_is_logged(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     plant_source(monkeypatch)
-    videos = ("abcdefghijk", "bcdefghijkl", "cdefghijklm")
-    first, during, later = (FindChannel(f"planted:{video}") for video in videos)
-    events, handed = list[Event](), list[FindChannel]()
-    gone = ChildProcessError("the planted source quit")
-    asked = plant_ask(monkeypatch, gone, "Tide Band", "Lumen Vale")
-    planted = children.ask
+    videos = ("abcdefghijk", "bcdefghijkl")
+    failed, found = (FindChannel(f"planted:{video}") for video in videos)
+    both, asked = threading.Barrier(3, timeout=1.0), dict[str, tuple[Any, ...]]()
 
-    def asking(*request: Any) -> Any:
-        if not handed:
-            handed.append(during)
-            run.find_channel(during, events.append)
-        return planted(*request)
+    def reserve(*request: Any) -> str:
+        asked[request[1]["target"]] = (*request, threading.current_thread().daemon)
+        both.wait()
+        if request[1]["target"] == videos[0]:
+            raise ChildProcessError("the planted source quit")
+        return "Tide Band"
 
-    monkeypatch.setattr(children, "ask", asking)
-    run.find_channel(first, events.append)
-    run.find_channel(later, events.append)
-    assert events == [
-        ChannelFound(during, "Tide Band"),
-        ChannelFound(later, "Lumen Vale"),
-    ]
-    assert asked == [("planted", {"op": "channel", "target": v}, 10.0) for v in videos]
-    assert capsys.readouterr().err == (
-        "channel: couldn't look up planted:abcdefghijk: the planted source quit\n"
+    monkeypatch.setattr(children, "ask_reserve", reserve)
+    told, events = queue.SimpleQueue[str](), queue.SimpleQueue[Event]()
+    monkeypatch.setattr(sys, "stderr", SimpleNamespace(write=told.put))
+    run.find_channel(failed, events.put)
+    run.find_channel(found, events.put)
+    both.wait()
+    assert events.get(timeout=1.0) == ChannelFound(found, "Tide Band")
+    assert told.get(timeout=1.0) == (
+        "channel: couldn't look up planted:abcdefghijk: the planted source quit"
     )
+    timeout = run.CHANNEL_TIMEOUT
+    sent = {
+        v: ("planted", {"op": "channel", "target": v}, timeout, True) for v in videos
+    }
+    assert asked == sent

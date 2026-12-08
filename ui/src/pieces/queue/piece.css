@@ -43,7 +43,9 @@
   #queue .save:hover { background: rgba(255, 240, 220, .06); }
   #queue .save:not(.saved, .retry):hover { color: var(--ivory); }
 }
-#queue .save:active { background: rgba(255, 240, 220, .12); }
+#queue .play:is(:active, .down) { background: none; }
+#queue .play:is(:active, .down) .cover { filter: brightness(.6); }
+#queue .save:is(:active, .down) { background: rgba(255, 240, 220, .12); }
 #queue .empty { color: var(--ivory-2); }
 #queue .autoplay { display: flex; align-items: center; gap: 10px; justify-self: start; padding: 6px; border: 0; background: none; }
 #queue .autoplay::before {
