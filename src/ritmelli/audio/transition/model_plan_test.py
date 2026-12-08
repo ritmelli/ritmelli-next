@@ -10,9 +10,16 @@ from ritmelli.audio.beat.downbeat_test import Echo
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
-from ritmelli.audio.transition.beat_plan_test import NEXT, SECO, decoded, tone
+from ritmelli.audio.transition.beat_plan_test import (
+    CLICKS,
+    NEXT,
+    SECO,
+    decoded,
+    music,
+    tone,
+)
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
-from ritmelli.audio.transition.both_plan_test import CAPACITY, NEXT_94, accept
+from ritmelli.audio.transition.both_plan_test import CAPACITY, accept
 from ritmelli.audio.transition.fade_plan_test import OUT, faded
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, kept
@@ -72,17 +79,18 @@ def test_under_a_fade_out_the_model_hears_the_12_s_or_more_before_the_drop(
 def test_the_model_places_the_bent_outgoing_beat_when_the_comb_falls_under_3(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    scores = iter((2.99, 2.99, 10.0))
+    scores = iter((2.99, 2.99, 2.99))
 
     def scored(*args: Any) -> tuple[float, float]:
         return grid.phase(*args)[0], next(scores)
 
+    into = decoded(music(60.0, 94.0, 0.43, 0.1, CLICKS))
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
-    without = plan(OUT, 0.0, NEXT_94, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
+    without = plan(OUT, 0.0, into, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
     with_model = plan(
         OUT,
         0.0,
-        NEXT_94,
+        into,
         0.0,
         Splice(CAPACITY),
         GENERATION,

@@ -87,7 +87,7 @@ def test_past_5_percent_both_tracks_change_speed_and_beats_align(
     assert (p.speed_out, p.speed) == pytest.approx((0.987, 1.05), abs=0.002)
     assert (p.ramp_out, p.at - p.ramp_out_at) == pytest.approx((13.0, 17.4), abs=0.2)
     assert p.ramp_out_at == bend[2][0]
-    assert bend[2][planned.at_block - bend[0]] == p.cross
+    assert bend[2][planned.at_block - bend[0]] == p.cross and 0 <= p.at - p.cross < 0.01
     assert bend[1][0][0, 0] == out.blocks[bend[0] - out.first][0, 0]
     assert p.fade_in == p.hold_out and p.in_level == 0.5
     assert p.bass == (p.hold_out, p.full_at)
@@ -125,7 +125,7 @@ def test_faster_next_uses_the_8_s_minimum_ramp_and_4_s_phase_excerpt(
     assert p.beat and (p.speed_out, p.speed) == pytest.approx((1.007, 0.95), abs=0.002)
     assert p.ramp_out == pytest.approx(8.0, abs=0.01)
     length, period, near, found = calls[0]
-    assert length == int(PHASE_MIN_S * RATE)
+    assert length == calls[1][0] == int(PHASE_MIN_S * RATE)
     assert abs((near - found + period / 2) % period - period / 2) < 0.02
     aligned(planned, b, bend)
 
@@ -135,6 +135,7 @@ def test_hard_ending_with_quiet_intro_at_6_percent_swaps_bass_and_lands() -> Non
     p = planned.plan
     assert p.beat and p.in_level == 0.5 and p.bass is not None and p.hold_out > 6.0
     assert (p.speed_out, p.speed) == pytest.approx((0.987, 1.05), abs=0.002)
+    assert (p.start, p.held) == pytest.approx((0.81, 16 * 0.6 / p.speed_out), abs=0.01)
     swap, full = (round(at * RATE) for at in p.bass)
     before, after = slice(swap - RATE, swap), slice(full, full + RATE)
     in_low = kept_low(90 * p.speed) / kept_low(300 * p.speed)
