@@ -87,8 +87,6 @@ function drawFace(slot, angleOfDb) {
   const geo = { w, h: Math.round(78 * s), s, px: 60 * s, py: 96 * s, r: 66 * s };
   slot.face.width = geo.w;
   slot.face.height = geo.h;
-  slot.face.style.width = `${geo.w}px`;
-  slot.face.style.height = `${geo.h}px`;
   const ctx = /** @type {CanvasRenderingContext2D} */ (slot.face.getContext("2d"));
   fillCells(ctx, arcCells(geo, -SWING_DEG, SWING_DEG, geo.r - 1.5, geo.r + 0.5), INK);
   fillCells(ctx, arcCells(geo, angleOfDb(-3), SWING_DEG, geo.r + 0.5, geo.r + 2.5), ZONE);
@@ -132,22 +130,17 @@ function drawNeedle(slot) {
   if (slot.needle.width !== geo.w || slot.needle.height !== geo.h) {
     slot.needle.width = geo.w;
     slot.needle.height = geo.h;
-    slot.needle.style.width = `${geo.w}px`;
-    slot.needle.style.height = `${geo.h}px`;
   }
   const ctx = /** @type {CanvasRenderingContext2D} */ (slot.needle.getContext("2d"));
   ctx.clearRect(0, 0, geo.w, geo.h);
-  ctx.fillStyle = NEEDLE;
-  for (const [x, y] of segment(geo, slot.angle, 0, geo.r + 3 * geo.s, 0.9)) {
-    if (y >= 0 && y < geo.h) ctx.fillRect(x, y, 1, 1);
-  }
+  fillCells(ctx, segment(geo, slot.angle, 0, geo.r + 3 * geo.s, 0.9), NEEDLE);
   slot.needle.dataset.drawn = "";
 }
 
 /**
  * Attaches the face and needle canvases of v0.7.0 to the phone meters and returns the updater that paints a needle
- * when its angle moves. Never paints while the tab or the window is hidden; repaints on resize, stage open, tab
- * return and context restore.
+ * when its angle moves. Never paints while the tab or the window is hidden; invalidates and repaints on resize,
+ * stage open, tab return, bfcache restore and context restore.
  * @param {HTMLElement} strip
  * @param {(db: number) => number} angleOfDb
  */
@@ -166,29 +159,34 @@ export function dressPhoneMeters(strip, angleOfDb) {
     slots.set(/** @type {string} */ (meter.dataset.level), slot);
     face.addEventListener("contextrestored", () => {
       if (visible()) drawFace(slot, angleOfDb);
+      else slot.geo = null;
     });
     needle.addEventListener("contextrestored", () => {
-      if (!visible()) return;
       slot.painted = NaN;
-      drawNeedle(slot);
+      if (visible()) drawNeedle(slot);
     });
   }
-  const paintAll = (force = false) => {
+  const paintAll = () => {
     if (!visible()) return;
     for (const slot of slots.values()) {
       const w = Math.round(slot.meter.clientWidth - 8);
-      if (force || slot.geo?.w !== w) drawFace(slot, angleOfDb);
-      if (force) slot.painted = NaN;
+      if (slot.geo?.w !== w) drawFace(slot, angleOfDb);
       drawNeedle(slot);
     }
+  };
+  const invalidate = () => {
+    for (const slot of slots.values()) slot.geo = null;
+    paintAll();
   };
   new ResizeObserver(() => paintAll()).observe(strip);
   const stage = strip.closest("#stage");
   if (stage) new MutationObserver(() => paintAll()).observe(stage, { attributeFilter: ["data-open"] });
   document.addEventListener("visibilitychange", () => {
-    if (visible()) paintAll(true);
+    if (!document.hidden) invalidate();
   });
-  paintAll();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) invalidate();
+  });
   /**
    * @param {string} key
    * @param {number} angle
@@ -198,7 +196,6 @@ export function dressPhoneMeters(strip, angleOfDb) {
     if (!slot) return;
     slot.angle = angle;
     if (!visible()) return;
-    if (!slot.geo) drawFace(slot, angleOfDb);
     drawNeedle(slot);
   };
 }
