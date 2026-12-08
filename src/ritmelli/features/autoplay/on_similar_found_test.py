@@ -47,7 +47,7 @@ def test_only_the_room_left_in_the_queue_of_now_goes_in_and_no_left_out_one() ->
     start = State().put(LibraryState(shelf=(RECORD,))).put(autoplay).put(queue)
     added = (entry("q5", "fits0000001"), entry("q6", "fits0000002"))
     filled = QueueState(items=(MINE, *TAIL, *added), played=played, next_qid=7)
-    listed = start.put(AutoplayState(refused=autoplay.refused, found=FOUND.tracks[1:]))
+    listed = start.put(replace(autoplay, found=FOUND.tracks[1:], found_of=ASKED.ref))
     assert similar_found(start, FOUND) == Outcome(listed.put(filled))
     deck = listed.put(PlaybackState(Track("youtube:fits0000001", "One"), "loading"))
     later = (entry("q5", "fits0000002"), entry("q6", "past0000003"))
@@ -66,7 +66,7 @@ def test_a_clip_that_came_in_or_waits_in_the_next_hour_asks_its_album_track() ->
     filled = start.put(QueueState(items=(*TAIL, *added), next_qid=7))
     asked = (FindAlbumTrack(clip.hit, "video"), FindAlbumTrack(past.hit, "video"))
     found = SimilarFound(ASKED, tracks)
-    listed = filled.put(replace(answered, found=tracks))
+    listed = filled.put(replace(answered, found=tracks, found_of=ASKED.ref))
     assert similar_found(start, found) == Outcome(listed, effects=asked)
 
 
@@ -87,7 +87,7 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
     swapped = Entry("q5", album.ref, "Song", 238.0, "Artist", similar=True, kind="song")
     added = (swapped, entry("q6", clips[1], "video"), entry("q7", clips[2], "video"))
     filled = QueueState(items=(TAIL[0], *added), next_qid=8)
-    autoplay = AutoplayState(found=tracks, looked_up=looked_up)
+    autoplay = AutoplayState(found=tracks, found_of=ASKED.ref, looked_up=looked_up)
     asked = (FindAlbumTrack(tracks[2].hit, "video"),)
     after = start.put(filled).put(autoplay)
     found = SimilarFound(ASKED, tracks)
@@ -99,7 +99,7 @@ def test_a_clip_whose_lookup_failed_goes_in_and_waits_to_be_asked_again() -> Non
     queue = State().put(QueueState(items=TAIL, next_qid=5))
     start = queue.put(AutoplayState(failed_lookups=(clip,)))
     filled = QueueState(items=(*TAIL, entry("q5", "clip0000001", "video")), next_qid=6)
-    listed = AutoplayState(found=(clip,), failed_lookups=(clip,))
+    listed = AutoplayState(found=(clip,), found_of=ASKED.ref, failed_lookups=(clip,))
     found = SimilarFound(ASKED, (clip,))
     assert similar_found(start, found) == Outcome(start.put(filled).put(listed))
 
@@ -115,11 +115,13 @@ def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
     slow = replace(entry("q0", "fits0000002"), tempo=Tempo(101.0, 101.0))
     fast = replace(entry("q1", "fits0000001"), tempo=Tempo(140.0, 140.0))
     filled = start.put(QueueState(items=(slow, fast), next_qid=2))
-    listed = filled.put(AutoplayState(found=tracks, analyzed=analyzed))
+    listed = filled.put(
+        AutoplayState(found=tracks, found_of=ASKED.ref, analyzed=analyzed)
+    )
     found = SimilarFound(ASKED, tracks)
     assert similar_found(start, found) == Outcome(listed, events=(NextChanged(),))
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
-    start = State().put(AutoplayState(on=False))
-    assert similar_found(start, FOUND) == Outcome(start)
+    start = State().put(AutoplayState(on=False, asking_similar=True))
+    assert similar_found(start, FOUND) == Outcome(State().put(AutoplayState(on=False)))

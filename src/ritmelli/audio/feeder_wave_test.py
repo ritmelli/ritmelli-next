@@ -1,7 +1,10 @@
 import numpy as np
+import pytest
 
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.feeder import Feed, Feeder
+from ritmelli.audio.feeder_keep_test import Polls
+from ritmelli.audio.feeder_order_test import INSIDE
 from ritmelli.audio.feeder_test import Tape, feeding, opener
 from ritmelli.audio.messages import RATE
 from ritmelli.audio.waveform import columns
@@ -63,3 +66,34 @@ def test_a_pass_from_0_writes_its_columns_from_column_0() -> None:
     expected[300:] = columns(later.mean(axis=1), RATE)
     wave = feeder.waveform("https://a")
     assert wave is not None and np.array_equal(wave, expected)
+
+
+def test_a_stream_cued_inside_a_block_keeps_the_columns_of_its_whole_audio(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck, audio = Polls(monkeypatch), Deck(400), noise(3.0, 1)
+    tape = Tape(audio, None)
+    feeder = Feeder(deck, opener(tape), 400, 400, {})
+    with feeding(feeder):
+        feeder.prepare(Feed(1, "https://b", 0.0, False, False), 60)
+        assert polls.began.wait(1)
+        feeder.cue(1, INSIDE / RATE)
+        deck.switch(1, INSIDE / RATE)
+        assert tape.closed.wait(1)
+    wave = feeder.waveform("https://b")
+    assert wave is not None and np.array_equal(wave, columns(audio.mean(axis=1), RATE))
+
+
+def test_a_stream_cued_inside_a_block_after_its_last_frame_keeps_its_whole_measure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck, tape = Polls(monkeypatch), Deck(200), Tape(noise(1.0, 1), None)
+    measures: dict[str, tuple[float, bool]] = {}
+    feeder = Feeder(deck, opener(tape), 200, 200, measures)
+    with feeding(feeder):
+        feeder.prepare(Feed(1, "https://b", 0.0, True, False), 100)
+        assert polls.began.wait(1)
+        feeder.cue(1, INSIDE / RATE)
+        deck.switch(1, INSIDE / RATE)
+        assert tape.closed.wait(1)
+    assert [whole for _, whole in measures.values()] == [True]

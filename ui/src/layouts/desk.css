@@ -1,4 +1,5 @@
 @import url(top.css);
+@import url(house-wall.css);
 /* The areas of the desk, as in v0.7.0. Each piece keeps its own look; the art of each area comes later, on top. */
 .desk {
   display: grid;
@@ -52,7 +53,7 @@
   .desk #search .found {
     position: absolute; grid-area: wall; inset: 0;
     margin: 0 -10px;
-    display: flex; flex-direction: column; background: Canvas;
+    display: flex; flex-direction: column;
   }
   .desk #search .roll { max-height: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
@@ -83,6 +84,11 @@
   }
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
 }
+
+/* At every width the one-deck desk stands on the wall of the house of v0.7.0 (house-wall.css), and so do the results
+   of the search; the two-deck desk lies on the wood of its table (below). The line of the body turns the wall on:
+   without it the desk lies on the dark page. */
+body { background: var(--house-wall); }
 
 /* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the
    one-deck desk tighten, as the one-deck desk of v0.7.0 did under 700 px, and further than its 12 and 14 px, as its
@@ -141,6 +147,16 @@
   .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
   .desk #mix { overflow: clip; }
   .desk #queue ol { max-height: calc(var(--desk-height) / 2); }
+  /* The results lie in the wooden drawer of v0.7.0, above the pieces around it: the vertical grain on a dark wood, a
+     bevel of lighter wood, the outline and a deep shadow. */
+  .desk #search .found {
+    z-index: 30; padding: 14px 16px 10px; border-radius: 6px;
+    background:
+      var(--vertical-grain),
+      linear-gradient(180deg, #5A2A12 0%, #44200D 50%, #331708 100%);
+    box-shadow:
+      inset 0 0 0 5px #7A3C1B, inset 0 0 0 6px rgba(0, 0, 0, .45), 0 0 0 1px var(--outline), 0 22px 44px 6px rgba(0, 0, 0, .72);
+  }
   .desk > .turntable {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
     gap: 0 20px; align-content: start;
@@ -156,7 +172,12 @@
   .desk #next_deck { display: none; }
 }
 
-/* Under 900 px the desk is one column, with no art. */
+/* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
+   v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
+  .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
+  .desk > .top > #search form { max-width: none; }
+  .desk > .top > #shutdown { margin-right: 16px; }
 }

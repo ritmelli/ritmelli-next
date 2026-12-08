@@ -1,16 +1,20 @@
 from ritmelli.audio import run
 from ritmelli.audio.effects import (
     AdoptDeck,
+    ArmTransition,
     DeckEnded,
     DeckStarted,
     GainAimed,
     LoadDeck,
     LoudnessMeasured,
+    PrepareTransition,
     SwapStream,
 )
-from ritmelli.audio.messages import Ended, Failed, Measured, Started
+from ritmelli.audio.feeder import Feed
+from ritmelli.audio.messages import Ended, Failed, HandedOver, Measured, Started
 from ritmelli.audio.run_test import A, B, attached
 from ritmelli.audio.run_test import detached as detached
+from ritmelli.audio.transition.planner import VOLUME, Planned
 
 STREAM = LoadDeck("https://a", 0.0, False, None, "youtube:a")
 
@@ -49,3 +53,18 @@ def test_the_measure_of_a_file_after_the_whole_one_of_its_stream_is_posted() -> 
         LoudnessMeasured(STREAM, -9.0),
         GainAimed(STREAM, -2.0),
     ]
+
+
+def test_a_plan_asked_before_the_adopt_takes_the_measure_of_the_deck_on_air() -> None:
+    sound, posted = attached()
+    run.load_deck(A, posted.append)
+    run.prepare_transition(PrepareTransition(B), posted.append)
+    sound.asked[0][1](-20.0)
+    sound.asked[1][1](-14.0)
+    sound.dones[0](Planned(900, 850, 700, 7.0, 3.0, VOLUME))
+    run.arm_transition(ArmTransition("q1"), posted.append)
+    run.on_event(HandedOver(token=2, frame=48000, seconds=7.0, out_seconds=58.5))
+    following = LoadDeck("c.webm", 0.0, False, -12.0)
+    run.prepare_transition(PrepareTransition(following), posted.append)
+    planned = (Feed(3, "c.webm", 0.0, False, False), (-14.0, -12.0))
+    assert sound.calls[-1] == planned

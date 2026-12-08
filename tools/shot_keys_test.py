@@ -22,6 +22,8 @@ PASS --key Escape
 PASS --key Space
 PASS --key 1
 PASS --drag #probe-pad:40
+PASS --key End
+PASS --key PageDown
 PASS --media prefers-reduced-motion=reduce
 PASS --expect-style #probe:focus:outline-style=solid
 PASS fits 1366x768
@@ -60,6 +62,7 @@ def test_keys_a_mouse_drag_the_media_and_a_style_reach_the_page_in_order(
     focus = styled("#probe:focus", "outline-style", "solid")
     answers = {READY: True, PAD: [100.5, 20.0], focus: True} | FLAT
     steps = "--key Tab --key Escape --key Space --key 1 --drag #probe-pad:40".split()
+    steps += "--key End --key PageDown".split()
     steps += ["--media", "prefers-reduced-motion=reduce"]
     steps += ["--expect-style", "#probe:focus:outline-style=solid"]
     code, _, asked = shoot(
@@ -76,6 +79,8 @@ def test_keys_a_mouse_drag_the_media_and_a_style_reach_the_page_in_order(
         moused("mousePressed", 100.5),
         moused("mouseMoved", 140.5),
         moused("mouseReleased", 140.5),
+        *keyed("End", "End", 35),
+        *keyed("PageDown", "PageDown", 34),
         ("Emulation.setEmulatedMedia", {"features": [feature]}, "s"),
         evaluated(focus),
     ]

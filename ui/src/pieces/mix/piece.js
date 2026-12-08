@@ -23,6 +23,7 @@ const STEP_MS = 66;
 const STILL_DEG = 0.3;
 const DRAWN_DEG = 0.5;
 const MARKUP = `
+<span class="brand" aria-hidden="true"><b>RITMELLI</b><span data-text="mix.plate"></span></span>
 <span class="meters" role="img">
 <span class="meter" data-level="mic"><span class="needle"></span><span class="name"></span></span>
 <span class="meter" data-level="track"><span class="needle"></span><span class="name" data-text="mix.meter.track"></span></span>
@@ -40,7 +41,8 @@ const MARKUP = `
 <p id="mix-auto-level"></p>
 <figure class="crossfader" role="img" hidden>
 <span class="side">A</span><span class="rail"><span class="knob"></span></span><span class="side">B</span></figure>
-<p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>`;
+<p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>
+<span class="feet" aria-hidden="true"></span>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
