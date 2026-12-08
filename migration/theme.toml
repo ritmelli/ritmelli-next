@@ -165,6 +165,11 @@ steps = ["--expect", "#queue li[data-qid=q0] .save.saved[aria-label='On the shel
 [line.deck-downloading]
 seed = '{"library": {"downloads": [{"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}]}, "playback": {"track": {"ref": "youtube:bbbbbbbbbbb", "title": "Busy"}}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'
 steps = ["--expect", "#deck .channel > .save.downloading:enabled .ring", "--click", "#deck .save", "--expect", "#notice=Already downloading to the shelf."]
+[line.desk-cables]
+steps = ["--expect-style", ".desk > canvas[width]:display=block", "--expect-style", ".desk > canvas:z-index=-1", "--expect-style", ".desk > canvas:pointer-events=none", "--click", "#deck .toggle", "--expect", "#deck .status=Paused", "--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
+[line.desk-cables-hidden]
+size = "1920x1080 768x1024"
+steps = ["--expect-style", ".desk > canvas:not([width]):display=none"]
 [line.smooth-scroll]
 out = "the pixel art"
 [line.reduced-motion]
@@ -181,6 +186,10 @@ steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--ex
 role = "phone"
 size = "390x844"
 steps = ["--click", "#bar .open", "--expect-style", "#stage:position=fixed", "--expect-style", "#stage:transform=none", "--click", "#mix-volume", "--key", "End", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--wait", "1000", "--expect", "#mix .volume output=50%"]
+[line.phone-rca-loop]
+role = "phone"
+size = "390x844 360x780"
+steps = ["--click", "#bar .open", "--wait", "800", "--expect-style", "#effects > canvas:width=124px", "--expect-style", "#effects > canvas:clip-path=inset(0px 0px 21px)", "--expect-style", "#effects > canvas:pointer-events=none", "--click", "#effects button[value=alien]", "--expect", "#effects button[value=alien][aria-pressed=true]"]
 [line.phone-quick-sounds]
 role = "phone"
 size = "390x844"

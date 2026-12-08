@@ -2,6 +2,7 @@ import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
+import { pressUnderFinger } from "../press.js";
 import { noticeQueued } from "../queue/queued.js";
 import { paintSave, pressSave, saveButton, saveLook, videoOf } from "../save/button.js";
 
@@ -23,12 +24,16 @@ const DRY = 2;
 const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
+const NARROW = matchMedia("(max-width: 899.98px)");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
 const PLACE = `<form role="search"><button class="back" type="button" hidden>
 <svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg></button>
-<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
+<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"><button class="magnifier" type="submit">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button><button class="clear" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="clear-hole"><rect width="24" height="24" fill="#fff"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask><circle cx="12" cy="12" r="11" fill="currentColor" mask="url(#clear-hole)"/></svg></button></form>
 <div class="found" hidden><h2></h2><p class="status" role="status"></p><p class="error" role="alert"></p>
 <div class="roll"><ul></ul><p class="more" aria-live="polite"></p></div></div>`;
 
@@ -118,6 +123,7 @@ export function mount(root, { send, mirror, t }) {
     looked = now;
     roll.scrollTop = 0;
     draw();
+    if (NARROW.matches) scrollTo({ top: 0, behavior: REDUCED.matches ? "auto" : "smooth" });
     if (link) return;
     const first = await ask(text, 0);
     if (looked !== now) return;
@@ -166,10 +172,12 @@ export function mount(root, { send, mirror, t }) {
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
     heading.title = heading.textContent = link ? t("search.pasted_link") : t("search.results_for", { query: text });
     const empty = failed || hits.length ? "" : t("search.no_results");
-    status.textContent = busy ? t("search.searching") : link ? t("search.link_hint") : empty;
+    if (busy) status.replaceChildren(made("span", "lamp"), t("search.searching"));
+    else status.textContent = link ? t("search.link_hint") : empty;
     error.textContent = failed;
     const over = end && hits.length ? t("search.end") : "";
-    tail.textContent = more ? t("search.loading_more") : stuck ? t("search.more_failed") : over;
+    if (more) tail.replaceChildren(made("span", "lamp"), t("search.loading_more"));
+    else tail.textContent = stuck ? t("search.more_failed") : over;
     if (hits !== drawn) {
       const grown = drawn.length > 0 && drawn.every((hit, at) => hits[at] === hit);
       const rows = hits.slice(grown ? drawn.length : 0).map((hit) => row(hit, link));
@@ -236,9 +244,22 @@ export function mount(root, { send, mirror, t }) {
     return li;
   }
 
-  input.placeholder = t(mirror.role === "phone" ? "search.prompt_short" : "search.prompt");
+  const showPrompt = () => {
+    input.placeholder = t(NARROW.matches ? "search.prompt_short" : "search.prompt");
+  };
+  showPrompt();
+  NARROW.addEventListener("change", showPrompt);
   input.setAttribute("aria-label", t("search.prompt"));
   back.setAttribute("aria-label", t("search.back_to_shelf"));
+  pick(".magnifier").setAttribute("aria-label", t("search.submit"));
+  const clear = pick(".clear");
+  clear.title = t("search.clear");
+  clear.addEventListener("click", () => {
+    clearTimeout(timer);
+    input.value = "";
+    input.focus();
+  });
+  pressUnderFinger(root, ".magnifier, .clear");
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const text = input.value.trim();

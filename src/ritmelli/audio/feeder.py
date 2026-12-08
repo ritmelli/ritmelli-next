@@ -396,7 +396,8 @@ class Feeder:
                 self._hold(reading, block)
                 self._until(feed, partial(self._may_read, reading, limit))
                 frames += len(new)
-                reading.measuring.hear(new)
+                if len(new):
+                    reading.measuring.hear(new)
         except Exception as error:
             reason = str(error)
             whole = False

@@ -1,6 +1,7 @@
-"""Seek: the record on the deck plays from another second of it, cut just before its
-end. Paused, it stays paused; ended, it plays again. With nothing on the deck, or while
-the record loads, seek refuses.
+"""Seek: the track on the deck plays from another second of it, cut just before its
+end. Paused, it stays paused; ended, it plays again. While the track loads, the deck
+keeps that second and the track goes there when it starts. With nothing on the deck,
+seek refuses.
 See the POST /api/seek in `server.py:2189-2195` of `v0.7.0` and
 `engine.py:3483-3490` of `v0.7.0`.
 """
@@ -9,7 +10,7 @@ from dataclasses import dataclass, replace
 
 from ritmelli.audio.effects import SeekDeck
 from ritmelli.features.playback.ops.clamped import clamped
-from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.playback.state import Anchor, PlaybackState
 from ritmelli.kernel import Command, Outcome, Rejected, Result, Role, State, command
 
 
@@ -25,8 +26,9 @@ class Seek(Command):
         track = deck.track
         if track is None:
             return Outcome(state, rejected=Rejected("playback.nothing_on_deck"))
+        seconds = clamped(self.seconds, track.duration)
         if deck.starting:
-            return Outcome(state, rejected=Rejected("playback.loading"))
+            return Outcome(state.put(replace(deck, anchor=Anchor(0, seconds))))
         status = "playing" if deck.status == "ended" else deck.status
-        seek = SeekDeck(clamped(self.seconds, track.duration))
+        seek = SeekDeck(seconds)
         return Outcome(state.put(replace(deck, status=status)), effects=(seek,))

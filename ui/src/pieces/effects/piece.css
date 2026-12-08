@@ -153,7 +153,7 @@
    44 cells of body, as the stompbox of 88 px of v0.7.0, and one cell of shadow. The heading of a group is hidden, as on
    the desk of v0.7.0, and screen readers still read it.
    As in v0.7.0, the stompboxes show only on the desk with two decks, which ui/src/layouts/desk.css lays out at 1920 x
-   1026 px in any window, with three columns for each half of the board beside the mixer. Elsewhere the canvas is hidden,
+   1026 px in any window, with a row for each half of the board under each deck. Elsewhere the canvas is hidden,
    and each button keeps the color and the ink of its look, as on the phone. The button clips its canvas: a canvas still
    at the size of a wider button, until it is painted again, would make the receiver scroll and keep it scrolled.
    The voice changer pedal has the box of v0.7.0, 148 x 240 px, with a column of shadow and the border: 152 x 242 px,

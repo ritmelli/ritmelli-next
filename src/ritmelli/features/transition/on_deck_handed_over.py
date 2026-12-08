@@ -24,8 +24,7 @@ def deck_handed_over(state: State, event: DeckHandedOver, /) -> Outcome[Result]:
             return Outcome(state)
     state, track = take(state, entry.qid) or (state, track_of(state, entry))
     state, _ = retire(state)
-    if not entry.similar:
-        state = follow(state, track)
+    state = follow(state, track, similar=entry.similar)
     played = handed(state, track, event.frame, event.seconds, event.of.tag)
     overlap = TransitionState(done=plan, stage="overlap", armed=armed)
     asked = SimilarAsked(new_track=True, track=track.ref, video=event.of.tag)

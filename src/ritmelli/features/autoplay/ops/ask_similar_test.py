@@ -18,7 +18,7 @@ LEFT = Similar(Hit("youtube:left0000001", "Left", 200.0, "Left", None), "song")
 def test_the_video_of_the_record_on_the_deck_asks_on_the_lane_of_autoplay() -> None:
     deck = PlaybackState(Track("shelf:r1", "One"), "playing")
     asked = FindSimilar("youtube:abcdefghijk", 50, 60.0, 600.0, lane="autoplay.similar")
-    assert ask_similar(State().put(SHELF).put(deck)) == (asked,)
+    assert ask_similar(State().put(SHELF).put(deck)).effects == (asked,)
 
 
 @pytest.mark.parametrize(
@@ -32,7 +32,7 @@ def test_no_ask_when_autoplay_is_off_or_the_deck_has_no_youtube_video(
     on: bool, deck: PlaybackState
 ) -> None:
     start = State().put(SHELF).put(AutoplayState(on=on)).put(deck)
-    assert ask_similar(start) == ()
+    assert ask_similar(start).effects == ()
 
 
 @pytest.mark.parametrize(
@@ -48,6 +48,7 @@ def test_the_room_asks_only_once_the_list_has_no_track_left_to_add(
     )
     queue = QueueState(items=(Entry("q9", "mock:mine", "Mine"), *tail), played=played)
     deck = PlaybackState(Track("youtube:abcdefghijk", "Video"), "playing")
-    start = State().put(deck).put(queue).put(AutoplayState(found=(LEFT,)))
+    listed = AutoplayState(found=(LEFT,), last_similar="youtube:abcdefghijk")
+    start = State().put(deck).put(queue).put(listed)
     asked = FindSimilar("youtube:abcdefghijk", 50, 60.0, 600.0, lane="autoplay.similar")
-    assert ask_similar(start) == ((asked,) if asks else ())
+    assert ask_similar(start).effects == ((asked,) if asks else ())
