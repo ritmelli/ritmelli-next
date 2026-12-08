@@ -37,7 +37,7 @@ function cellsIn(host, part) {
 }
 
 /**
- * A plate with its title and count, painted again when either changes while the page is shown and at least 900 px wide,
+ * A plate with its title and count, painted again when the count changes while the page is shown and at least 900 px wide,
  * or when either holds again after a change. When a face lacks a letter of the title or of the count, the bare plate
  * stays without pixel letters and both show over it in HTML.
  * @param {HTMLElement} head
@@ -72,8 +72,7 @@ function plated(head, sheet, width = null) {
   };
   document.addEventListener("visibilitychange", flush);
   wide.addEventListener("change", flush);
-  const watch = new MutationObserver(again);
-  for (const node of [title, count]) watch.observe(node, { childList: true, characterData: true, subtree: true });
+  new MutationObserver(again).observe(count, { childList: true });
   again();
 }
 

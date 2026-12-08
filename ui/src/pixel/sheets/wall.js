@@ -55,7 +55,6 @@ const SHELF_LETTERS = rgb(246, 227, 194);
 const SHELF_LETTERS_SHADOW = rgb(14, 7, 3);
 const SHELF_DROP = rgb(12, 2, 0, 128);
 const SHELF_PAD = 10;
-const SHELF_MIN_WIDTH = 92;
 const DROP = 2;
 const BOARDS_OVER_TITLE = 3;
 const HANDLE_WIDTH = 68;
@@ -221,14 +220,14 @@ function writeSmall(brush, text, x, baseline, color) {
 }
 
 /**
- * Width of the shelf plate in cells for a title and count that fit its faces, at least 184 px (92 cells).
+ * Width of the shelf plate in cells for a title and count that fit its faces.
  * @param {string} title
  * @param {string} [count]
  */
 export function shelfPlateWidth(title, count = "") {
   const after = count && `· ${count}`;
   const text = advance(title, BOLD) + (after ? COUNT_GAP + advance(after, REGULAR) : 0) - 1;
-  return Math.max(SHELF_MIN_WIDTH, SHELF_PAD + text + SHELF_PAD + 1);
+  return SHELF_PAD + text + SHELF_PAD + 1;
 }
 
 /**
@@ -243,7 +242,7 @@ export const shelfPlate = (title = "", count = "") => (brush) => {
   const after = count && `· ${count}`;
   for (const [color, dy] of /** @type {const} */ ([[SHELF_LETTERS_SHADOW, 1], [SHELF_LETTERS, 0]])) {
     const pen = write(brush, title, BOLD, SHELF_PAD, 14 + dy, color);
-    if (after) write(brush, after, REGULAR, pen + COUNT_GAP, 14 + dy, color);
+    write(brush, after, REGULAR, pen + COUNT_GAP, 14 + dy, color);
   }
 };
 

@@ -82,7 +82,7 @@
      v0.7.0. The empty queue line turns transparent once its canvas is drawn. */
   .desk #shelf > .plate:has(> canvas) {
     position: relative; isolation: isolate; justify-self: start;
-    display: flex; align-items: center; gap: 6px;
+    display: flex; gap: 6px;
     min-width: 184px; width: var(--plate-w, auto); max-width: calc(100% - 44px); height: 42px; padding: 0 22px 2px 20px;
   }
   .desk #queue .case { display: contents; }
@@ -103,7 +103,7 @@
   }
   .desk #shelf > .plate:not([data-drawn]):has(> canvas[data-drawn]) h2 { color: #F6E3C2; }
   .desk #shelf > .plate:not([data-drawn]):has(> canvas[data-drawn]) .count {
-    min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #E6C9A0;
+    overflow: hidden; text-overflow: ellipsis; color: #E6C9A0;
   }
   .desk #shelf > .plate:not([data-drawn]):has(> canvas[data-drawn]) .count:not(:empty)::before { content: "·\00a0"; }
   .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) h2 {
