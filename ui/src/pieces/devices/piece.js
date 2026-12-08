@@ -18,8 +18,9 @@ const NO_DEVICES = {
   default_input: null,
   default_output: null,
 };
+const GEAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(12 12) scale(.82) translate(-12 -12)"><circle cx="12" cy="12" r="3" vector-effect="non-scaling-stroke"/><path vector-effect="non-scaling-stroke" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg>`;
 const MARKUP = `
-<button class="open" type="button" data-text="devices.button"></button>
+<button class="open" type="button">${GEAR}<span data-text="devices.button"></span></button>
 <dialog aria-labelledby="devices-title"><form method="dialog">
 <h2 id="devices-title" data-text="devices.button"></h2>
 <label><span data-text="devices.mic"></span><select class="mic"></select><small></small></label>
@@ -59,6 +60,7 @@ export function mount(root, { send, mirror, t }) {
     each.prepend(...bolded(t(/** @type {string} */ (each.dataset.text))));
   }
   const open = /** @type {HTMLButtonElement} */ (root.querySelector(".open"));
+  open.title = t("devices.button");
   const dialog = /** @type {HTMLDialogElement} */ (root.querySelector("dialog"));
   const usage = /** @type {HTMLElement} */ (root.querySelector(".usage"));
   const toggle = /** @type {HTMLButtonElement} */ (usage.querySelector("button"));

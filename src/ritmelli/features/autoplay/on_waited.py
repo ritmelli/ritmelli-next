@@ -21,7 +21,7 @@ def waited(state: State, event: Waited, /) -> Outcome[Result]:
     if lane.startswith("autoplay.failed:"):
         return _failed_waited(state, lane.removeprefix("autoplay.failed:"))
     if lane == "autoplay.similar":
-        return Outcome(state, effects=ask_similar(state))
+        return ask_similar(state)
     if lane == "autoplay.settle":
         settled = look_again(state.put(replace(state[AutoplayState], settled=True)))
         return replace(settled, events=(*settled.events, DeckSettled()))
