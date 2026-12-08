@@ -1,13 +1,13 @@
 from dataclasses import replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import wanted_lookups
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.ask_tempo import ask_tempo
 from ritmelli.features.autoplay.ops.look_again import look_again
 from ritmelli.features.autoplay.ops.measure_after_planning import measure_after_planning
-from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.tuning import ALBUM_LOOKUPS_AT_ONCE
 from ritmelli.features.library.state import DeckSettled
-from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Waited
 from ritmelli.sources.effects import FindAlbumTrack
@@ -42,10 +42,11 @@ def _failed_lookup_waited(state: State, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     oldest, later = autoplay.failed_lookups[0], autoplay.failed_lookups[1:]
     left = state.put(replace(autoplay, failed_lookups=later))
-    items = state[QueueState].items
-    known = any(each.ref == oldest.hit.ref for each in autoplay.looked_up)
-    queued = any(each.similar and each.ref == oldest.hit.ref for each in items)
-    ahead = autoplay.on and oldest.hit.ref in {each.ref for each in hour_ahead(state)}
-    wanted = queued or ahead
-    again = (FindAlbumTrack(oldest.hit, oldest.kind),) if wanted and not known else ()
-    return Outcome(left, effects=again)
+    ref = oldest.hit.ref
+    known = any(each.ref == ref for each in autoplay.looked_up)
+    room = len(autoplay.looking_up) < ALBUM_LOOKUPS_AT_ONCE
+    if ref not in wanted_lookups(left) or known or not room:
+        return Outcome(left)
+    looking = (*autoplay.looking_up, ref)
+    kept = left.put(replace(left[AutoplayState], looking_up=looking))
+    return Outcome(kept, effects=(FindAlbumTrack(oldest.hit, oldest.kind),))

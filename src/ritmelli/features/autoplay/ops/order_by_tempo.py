@@ -2,9 +2,9 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
+from ritmelli.features.autoplay.ops.ask_album_tracks import next_album_lookups
 from ritmelli.features.autoplay.ops.next_hour import next_hour, places
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
-from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
 from ritmelli.features.library.state import Tempo
@@ -15,7 +15,6 @@ from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
-from ritmelli.sources.effects import FindAlbumTrack
 
 
 def _cost(tempo: Tempo | None, cursor: float | None, no_beat: bool, /) -> float:
@@ -102,17 +101,8 @@ def order_by_tempo(state: State, /) -> Outcome[Result]:
     if found != autoplay.found:
         state = state.put(replace(autoplay, found=found))
     ordered = _ordered(state, autoplay.on)
-    queued = {each.ref for each in items}
-    came = {each.ref for each in ordered[QueueState].items} - queued
-    ahead = {each.ref for each in hour_ahead(ordered) if autoplay.on and not each.qid}
-    known = {each.ref for each in autoplay.looked_up}
-    failed = {each.hit.ref for each in autoplay.failed_lookups}
-    asked = tuple(
-        FindAlbumTrack(each.hit, each.kind)
-        for each in autoplay.found
-        if each.kind != "song" and each.hit.ref in (came | ahead) - known - failed
-    )
+    asked = next_album_lookups(ordered)
     ended = state[PlaybackState].status == "ended"
     told = (SimilarOrderedAfterEnd(),) if ended else ()
-    events = (*next_changed(state, ordered), *told)
-    return Outcome(ordered, effects=asked, events=events)
+    events = (*next_changed(state, asked.state), *told)
+    return Outcome(asked.state, effects=asked.effects, events=events)

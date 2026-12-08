@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.features.autoplay.on_similar_found import similar_found
@@ -42,6 +44,7 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     listed = start.put(
         AutoplayState(found=clips.tracks, found_of=ASKED.ref, settled=True)
     )
+    listed = listed.put(replace(listed[AutoplayState], looking_up=(clip.hit.ref,)))
     queued = listed.put(QueueState(items=(MINE, video), next_qid=6))
     assert similar_found(start, clips) == Outcome(queued, effects=asked)
     both = SimilarFound(ASKED, (clip, similar("fits0000002")))

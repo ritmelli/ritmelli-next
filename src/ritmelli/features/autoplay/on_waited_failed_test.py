@@ -60,7 +60,7 @@ def test_nothing_is_asked_with_a_measure_in_flight_or_no_video_left_to_measure(
 def test_the_oldest_failed_lookup_with_its_clip_queued_is_asked_again() -> None:
     queue = State().put(QueueState(items=(QUEUED,)))
     start = queue.put(AutoplayState(failed_lookups=(CLIP, LATER)))
-    left = queue.put(AutoplayState(failed_lookups=(LATER,)))
+    left = queue.put(AutoplayState(failed_lookups=(LATER,), looking_up=(CLIP.hit.ref,)))
     again = FindAlbumTrack(CLIP.hit, "upload")
     assert waited(start, LOOKUP) == Outcome(left, effects=(again,))
 

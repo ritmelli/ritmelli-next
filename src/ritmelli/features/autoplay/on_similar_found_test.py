@@ -67,6 +67,8 @@ def test_a_clip_that_came_in_or_waits_in_the_next_hour_asks_its_album_track() ->
     asked = (FindAlbumTrack(clip.hit, "video"), FindAlbumTrack(past.hit, "video"))
     found = SimilarFound(ASKED, tracks)
     listed = filled.put(replace(answered, found=tracks, found_of=ASKED.ref))
+    looking = (clip.hit.ref, past.hit.ref)
+    listed = listed.put(replace(listed[AutoplayState], looking_up=looking))
     assert similar_found(start, found) == Outcome(listed, effects=asked)
 
 
@@ -88,6 +90,7 @@ def test_a_video_looked_up_before_takes_its_answer_and_only_a_new_one_asks() -> 
     added = (swapped, entry("q6", clips[1], "video"), entry("q7", clips[2], "video"))
     filled = QueueState(items=(TAIL[0], *added), next_qid=8)
     autoplay = AutoplayState(found=tracks, found_of=ASKED.ref, looked_up=looked_up)
+    autoplay = replace(autoplay, looking_up=(tracks[2].hit.ref,))
     asked = (FindAlbumTrack(tracks[2].hit, "video"),)
     after = start.put(filled).put(autoplay)
     found = SimilarFound(ASKED, tracks)
