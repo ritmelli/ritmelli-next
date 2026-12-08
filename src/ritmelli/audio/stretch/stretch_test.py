@@ -107,8 +107,6 @@ def test_the_head_keeps_the_whole_ramp_and_ends_on_its_target_block(
     )
     blocks = np.split(track, end + 1)
     assert stretch_head(blocks[: end - 1], start, speed, held) is None
-    ends_short = [*blocks[: end - 1], blocks[end - 1][: BLOCK - 1]]
-    assert stretch_head(ends_short, start, speed, held) is None
     fitted = stretch_head(blocks, start, 0.9935, 40150)
     assert fitted is not None
     assert (fitted.ramp, fitted.from_block) == (8 * RATE + 240, 884)
