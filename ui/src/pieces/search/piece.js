@@ -26,7 +26,7 @@ const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
 const NARROW = matchMedia("(max-width: 899.98px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
-const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
+export const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const SWALLOW_MS = 500;
 const TOUCH_EVENTS = ["touchstart", "touchmove", "touchend"];
 const MODAL = "dialog[open], #offline:not([hidden])";
@@ -328,9 +328,6 @@ export function mount(root, { send, mirror, t }) {
     event.stopImmediatePropagation();
     swallowed = event.pointerId;
     swallowUntil = Infinity;
-    for (const open of document.querySelectorAll("[popover]:popover-open:not([popover=manual])")) {
-      /** @type {HTMLElement} */ (open).hidePopover();
-    }
     input.blur();
     close();
   }, true);

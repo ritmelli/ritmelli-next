@@ -7,7 +7,7 @@ import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
 import { mount as queue } from "../pieces/queue/piece.js";
-import { mount as search } from "../pieces/search/piece.js";
+import { TWO_DECK, mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
@@ -91,21 +91,34 @@ function sideways(row) {
 }
 
 /**
- * Measures the search field on the two-deck desk so the results drawer drops from it, as v0.7.0 did (dj-desk.js).
+ * Measures the search field on the two-deck desk so the results drawer drops from it, as v0.7.0 did (dj-desk.js),
+ * and keeps the pieces covered by the open drawer inert so Tab does not move focus under it.
  * @param {HTMLElement} desk
- * @param {HTMLElement} search
+ * @param {Record<string, HTMLElement>} places
  */
-function placeSearch(desk, search) {
-  const form = /** @type {HTMLFormElement} */ (search.querySelector("form"));
+function placeSearch(desk, places) {
+  const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
+  const found = /** @type {HTMLElement} */ (places.search.querySelector(".found"));
+  const leftEffects = /** @type {HTMLElement} */ (places.effects.querySelector(".half"));
   const measure = () => {
-    if (!getComputedStyle(desk).getPropertyValue("--desk-width")) return;
+    if (!TWO_DECK.matches) return;
     const box = boxOf(form);
     desk.style.setProperty("--search-x", `${Math.round(box.left)}px`);
     desk.style.setProperty("--search-y", `${Math.round(box.bottom + SEARCH_GAP_PX)}px`);
     desk.style.setProperty("--search-w", `${Math.round(box.width)}px`);
   };
+  const cover = () => {
+    const open = TWO_DECK.matches && !found.hidden;
+    const swapped = places.next_deck.hasAttribute("data-left");
+    places.queue.inert = places.mix.inert = leftEffects.inert = open;
+    places.deck.inert = open && !swapped;
+    places.next_deck.inert = open && swapped;
+  };
   new ResizeObserver(measure).observe(form);
-  addEventListener("resize", measure);
+  const watch = new MutationObserver(cover);
+  watch.observe(found, { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe(places.next_deck, { attributes: true, attributeFilter: ["data-left"] });
+  TWO_DECK.addEventListener("change", cover);
 }
 
 /**
@@ -139,7 +152,7 @@ export function mount(root, tools) {
   visor(places.visor, tools);
   dress(desk, places);
   deskCables(desk, places.deck, places.mix);
-  placeSearch(desk, places.search);
+  placeSearch(desk, places);
   pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
