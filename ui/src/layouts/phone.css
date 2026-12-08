@@ -45,7 +45,6 @@
   mask-clip: no-clip;
 }
 #stage #deck { background: none; }
-#stage #mix :is(small, p) { color: var(--cream); }
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
 #stage > header .title { display: flex; align-items: center; justify-content: center; gap: 10px; }
