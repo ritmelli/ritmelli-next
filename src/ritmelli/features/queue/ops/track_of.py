@@ -15,4 +15,5 @@ def track_of(state: State, entry: Entry, /) -> Track:
         entry.tempo,
         video,
         entry.similar,
+        entry.seed_title,
     )

@@ -35,6 +35,7 @@ def went_back(state: State, restart: bool, /) -> Outcome[WentBack]:
             similar=leaving.similar,
             tempo=leaving.tempo,
             video=leaving.video,
+            seed_title=leaving.seed_title,
         )
         state, entry = numbered(state, entry)
         state, _ = place(state, entry, True)

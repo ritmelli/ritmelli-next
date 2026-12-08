@@ -31,7 +31,7 @@ role = "pc"
 command = "skip"
 args = {}
 reply = {ok = true}
-state = {"queue.items" = [{qid = "q8", ref = "mock:one"}, {qid = "q9", ref = "mock:four"}, {qid = "q10", ref = "mock:five"}]}
+state = {"queue.items" = [{qid = "q8", ref = "mock:one", seed_title = "Mine"}, {qid = "q9", ref = "mock:four", seed_title = "Mine"}, {qid = "q10", ref = "mock:five", seed_title = "Mine"}]}
 
 [[step]]
 role = "phone"
@@ -45,4 +45,4 @@ role = "pc"
 command = "autoplay"
 args = {on = true}
 reply = {ok = true}
-state = {"queue.items" = [{qid = "q11", ref = "mock:one"}, {qid = "q12", ref = "mock:four"}, {qid = "q13", ref = "mock:five"}]}
+state = {"queue.items" = [{qid = "q11", ref = "mock:one", seed_title = "Mine"}, {qid = "q12", ref = "mock:four", seed_title = "Mine"}, {qid = "q13", ref = "mock:five", seed_title = "Mine"}]}
