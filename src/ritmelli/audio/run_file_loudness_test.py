@@ -76,8 +76,8 @@ def test_the_next_record_is_planned_and_handed_over_at_its_own_loudness(
     run.adopt_deck(adopt := AdoptDeck("youtube:c"), posted.append)
     measured = [LoudnessMeasured(adopt, -14.0), GainAimed(adopt, 3.0)]
     handed = [DeckHandedOver(arm, 48000, 7.0, 58.5), GainAimed(following, in_db)]
-    aimed = (["halt", DeckGain(1, 3.0)], [*handed, *measured])
-    assert (sound.calls, posted) == (aimed if kept is None else (["halt"], handed))
+    aimed = ([DeckGain(1, 3.0)], [*handed, *measured])
+    assert (sound.calls, posted) == (aimed if kept is None else ([], handed))
 
 
 @pytest.mark.parametrize("lufs", [-20.0, None])

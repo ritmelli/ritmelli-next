@@ -40,7 +40,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - eco do corte = cut echo (the last beat of the outgoing track, without bass, six times, from the last hit on)
 - efeito = effect
 - elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure, or archived)
-- emenda = splice (the audio the planner renders for one transition: the end of the outgoing track and the start of the next, mixed, with the second of the next in each block; the sound thread only copies it)
+- emenda = splice (the audio the planner renders for one transition: the end of the outgoing track and the start of the next, mixed, with the second of the next in each block and the outgoing part kept apart; the sound thread copies it and moves each part to the live gain of its deck)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - endereço rápido = fast stream (the stream asked only of the `visionos` client of YouTube, with no page of the video)
 - espelho = mirror (the copy of the state on the page, which only the connection to `/api/events` writes)

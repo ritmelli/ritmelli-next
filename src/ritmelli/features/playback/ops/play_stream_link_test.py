@@ -1,10 +1,14 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.audio.effects import LoadDeck
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.state import LibraryState, Record, VideoLoudness
 from ritmelli.features.playback.ops.play_stream import play_stream
 from ritmelli.features.playback.state import PlaybackState, Track
-from ritmelli.features.queue.state import ChannelWanted
+from ritmelli.features.queue.state import ChannelWanted, Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import Resolve, Resolved
 
@@ -46,3 +50,20 @@ def test_a_pasted_link_plays_with_the_title_and_length_of_its_stream_and_its_cha
     assert play_stream(state, found) == Outcome(
         state.put(told), events=wanted, reply_on=load_deck
     )
+
+
+def test_a_live_link_drops_the_similar_entries_once_its_stream_gives_its_id() -> None:
+    link = "https://www.youtube.com/live/abcdefghijk?si=deck"
+    tail = (Entry("q1", "youtube:similar0001", "Similar", 200.0, similar=True),)
+    start = State().put(QueueState(items=tail))
+    other = start.put(AutoplayState(counted="youtube:before00001"))
+    again = start.put(AutoplayState(counted="youtube:abcdefghijk"))
+    deck = Track(f"youtube:{link}", "Live", video=link)
+    pasted = PlaybackState(deck, "loading")
+    back = PlaybackState(replace(deck, video="abcdefghijk"), "loading")
+    found = Resolved(Resolve(deck.ref), "https://e.com/4", "abcdefghijk")
+    told = play_stream(other.put(pasted), found)
+    events = (ChannelWanted(), NextChanged())
+    assert (told.state[QueueState].items, told.events) == ((), events)
+    kept = [play_stream(each, found) for each in (other.put(back), again.put(pasted))]
+    assert [each.state[QueueState].items for each in kept] == [tail, tail]
