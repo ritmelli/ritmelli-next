@@ -164,6 +164,12 @@ body { background: var(--house-wall); }
   .desk > .turntable:has(> #next_deck[data-left]) { grid-template-areas: "next deck" "visor visor"; }
   .desk #deck { grid-area: deck; }
   .desk #next_deck { grid-area: next; }
+  .desk :is(#deck, #next_deck)[data-drop-target] { outline: 4px solid var(--amber); outline-offset: 2px; }
+  .desk :is(#deck, #next_deck)[data-drop-target]::after {
+    content: attr(data-drop-target); position: absolute; left: 50%; top: 0; translate: -50% -50%; z-index: 7; pointer-events: none;
+    padding: 8px 14px 9px; white-space: nowrap; font-size: 1.25rem; font-weight: 700; line-height: 1;
+    color: var(--ink); background: var(--amber); border: 2px solid var(--outline); box-shadow: 4px 4px 0 rgba(12, 2, 0, .5);
+  }
   .desk #visor { grid-area: visor; }
   .desk :is(#deck, #next_deck) .side { display: grid; }
   .desk #mix .countdown { display: none; }

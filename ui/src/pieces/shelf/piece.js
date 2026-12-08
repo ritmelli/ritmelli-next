@@ -4,6 +4,7 @@ import { woodenBox } from "../../pixel/sheets/quick.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
 import { noticeQueued } from "../queue/queued.js";
+import { dragToDeck } from "./drag.js";
 
 /** @import { Commands, LibraryDownload, LibraryRecord } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -300,6 +301,13 @@ export function mount(root, { send, mirror, t }) {
     if (!each || typing || held || menu.matches(":popover-open") || document.querySelector("dialog[open]")) return;
     event.preventDefault();
     ask("play", { id: each.id });
+  });
+  dragToDeck(root, records, {
+    record: (id) => shelf.find((each) => each.id === id),
+    play: (each) => ask("play", { id: each.id }),
+    playNext: (each) => enqueue(each, true),
+    mirror,
+    t,
   });
   mirror.subscribe(draw);
   draw();
