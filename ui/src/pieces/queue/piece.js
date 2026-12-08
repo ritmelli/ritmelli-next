@@ -11,7 +11,7 @@ import { tempoOf } from "../tempo.js";
 const DRAWN_CROSS_PX = 10;
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
-const SKELETON = `<header><h2></h2><button type="button" class="clear"></button></header><ol></ol>
+const SKELETON = `<header><h2></h2><span class="count"></span><button type="button" class="clear"></button></header><ol></ol>
 <p class="empty"></p><button type="button" class="autoplay" role="switch"></button>
 <dialog aria-labelledby="queue-clear-asked"><form method="dialog"><p id="queue-clear-asked"></p><button value="no"></button><button value="yes"></button></form></dialog>`;
 const WORDS = [
@@ -92,6 +92,7 @@ export function mount(root, { send, mirror, t }) {
   const found = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
   for (const [selector, key] of WORDS) found(selector).textContent = t(key);
   const [list, clear, empty, autoplay] = [found("ol"), found(".clear"), found(".empty"), found(".autoplay")];
+  const count = found(".count");
   const asked = /** @type {HTMLDialogElement} */ (found("dialog"));
   let last = "";
   let dragging = false;
@@ -107,6 +108,9 @@ export function mount(root, { send, mirror, t }) {
     autoplay.hidden = on === undefined;
     autoplay.setAttribute("aria-checked", String(Boolean(on)));
     clear.hidden = !items.length;
+    const n = items.length.toLocaleString(document.documentElement.lang);
+    const counted = items.length ? t(items.length === 1 ? "queue.count_one" : "queue.count_other", { n }) : "";
+    if (count.textContent !== counted) count.textContent = counted;
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
     const built = seen !== last && !dragging;

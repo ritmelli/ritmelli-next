@@ -1,5 +1,5 @@
 import { CELL, boxOf, paint } from "../pixel/engine.js";
-import { BOLD, covers } from "../pixel/letters.js";
+import { BOLD, REGULAR, covers } from "../pixel/letters.js";
 import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
@@ -33,6 +33,35 @@ function cellsIn(host, part) {
 }
 
 /**
+ * The plate of Up next with the count of the queue, painted again when the count changes while the page is shown and
+ * at least 900 px wide, or when either holds again after a change. A letter that the faces lack, in the title or in
+ * the count, takes the plate off and leaves both in the HTML.
+ * @param {HTMLElement} queue
+ */
+function plated(queue) {
+  const title = /** @type {HTMLElement} */ (queue.querySelector("h2"));
+  const count = /** @type {HTMLElement} */ (queue.querySelector(".count"));
+  const wide = matchMedia("(min-width: 900px)");
+  let dirty = false;
+  const again = () => {
+    if (document.hidden || !wide.matches) {
+      dirty = true;
+      return;
+    }
+    dirty = false;
+    const [text, counted] = [title.textContent, count.textContent];
+    paint(title, bold(text) && covers(counted, REGULAR) ? casePlate(text, counted) : null);
+  };
+  const flush = () => {
+    if (dirty) again();
+  };
+  document.addEventListener("visibilitychange", flush);
+  wide.addEventListener("change", flush);
+  new MutationObserver(again).observe(count, { childList: true });
+  again();
+}
+
+/**
  * The boards of the shelf under its records, measured at each paint, and painted again when a record comes, goes or
  * goes on the deck.
  * @param {HTMLElement} shelf
@@ -50,16 +79,17 @@ function boarded(shelf) {
 }
 
 /**
- * The pixel art of the desk over its pieces: the plate and the boards of the shelf with its records, the plate and the
- * body of the case of Up next, the line of an empty queue, and the search field that ends where the shelf begins. On
- * the two-deck desk the keys of the top take widths in whole cells, so their pixel mold stays sharp at the scale of
- * the desk, and share the part of the row that the search gives up at the shelf, as v0.7.0 did (mesa-topo.js).
+ * The pixel art of the desk over its pieces: the plate and the boards of the shelf with its records, the plate with the
+ * count and the body of the case of Up next, the line of an empty queue, and the search field that ends where the
+ * shelf begins. On the two-deck desk the keys of the top take widths in whole cells, so their pixel mold stays sharp
+ * at the scale of the desk, and share the part of the row that the search gives up at the shelf, as v0.7.0 did
+ * (mesa-topo.js).
  * @param {HTMLElement} desk
  * @param {Record<string, HTMLElement>} places
  */
 export function dress(desk, places) {
   dressed(places.shelf, ":scope > h2", bold, shelfPlate);
-  dressed(places.queue, "h2", bold, casePlate);
+  plated(places.queue);
   dressed(places.queue, ".empty", coversSmall, emptyQueue);
   boarded(places.shelf);
   paint(places.queue, caseBody);
