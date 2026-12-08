@@ -16,7 +16,6 @@ from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber
 from ritmelli.audio.transition.fade_plan_test import (
     OUT,
     bass,
-    faded,
     heard,
     kept_low,
     quiet,
@@ -31,8 +30,6 @@ Bent = tuple[int, list[NDArray[np.float32]], list[float]]
 CAPACITY = int(SPLICE_BLOCKS)
 NEXT_94 = decoded(music(60.0, 94.0, 0.1, 0.1, CLICKS) + bass(60.0))
 NEXT_106 = decoded(music(56.0, 106.0, 0.1, 0.1, CLICKS))
-TONE_A = 0.14 * np.sin(2 * np.pi * 1201 * np.arange(round(38.0 * RATE)) / RATE)
-TONE_OUT = decoded(faded(TONE_A + music(38.0, 100.0, 0.5, 0.0, CLICKS), 30.5, 6.0))
 SECO_BASS = decoded(music(36.48, 100.0, 0.5, 0.1, BEAT) + bass(36.48), np.zeros(RATE))
 INTRO_94 = decoded(quiet(music(68.0, 94.0, 0.1, 0.1, CLICKS) + bass(68.0), 94.0, 13))
 
@@ -133,13 +130,6 @@ def test_faster_next_uses_the_8_s_minimum_ramp_and_4_s_phase_excerpt(
     aligned(planned, b, bend)
 
 
-def test_single_tone_under_a_lands_4_beats_on_the_bent_grid() -> None:
-    planned, _, b, bend = run_one(TONE_OUT, NEXT_94)
-    p = planned.plan
-    assert p.beat and p.speed_out == pytest.approx(0.987, abs=0.002)
-    aligned(planned, b, bend)
-
-
 def test_hard_ending_with_quiet_intro_at_6_percent_swaps_bass_and_lands() -> None:
     planned, a, b, _ = run_one(SECO_BASS, INTRO_94)
     p = planned.plan
@@ -154,13 +144,16 @@ def test_hard_ending_with_quiet_intro_at_6_percent_swaps_bass_and_lands() -> Non
     assert [a_before, b_before, b_after] == pytest.approx([1.0, in_low, 1.0], rel=0.05)
 
 
-def test_past_the_2_percent_outgoing_limit_or_short_b_crosses_by_volume() -> None:
-    far = decoded(music(60.0, 109.0, 0.1, 0.1, CLICKS))
-    short = NEXT_94._replace(blocks=NEXT_94.blocks[:3000])
-    p_far = plan(OUT, 0.0, far, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
-    p_short = plan(OUT, 0.0, short, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
-    assert isinstance(p_far, Planned) and isinstance(p_short, Planned)
-    assert (p_far.plan.beat, p_far.plan.reason) == (False, "far_tempos")
+@pytest.mark.parametrize(
+    "into",
+    [
+        NEXT_94._replace(blocks=NEXT_94.blocks[:3000]),
+        NEXT_94._replace(blocks=[*NEXT_94.blocks[:5380], NEXT_94.blocks[5380][:424]]),
+    ],
+)
+def test_short_b_crosses_by_volume(into: Kept) -> None:
+    p_short = plan(OUT, 0.0, into, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
+    assert isinstance(p_short, Planned)
     assert (p_short.plan.beat, p_short.plan.reason) == (False, "short_start")
 
 

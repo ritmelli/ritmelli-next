@@ -351,6 +351,8 @@ def dj_both(
     labels = [t_r + float(phi[u]) / RATE for u in range(0, len(audio), BLOCK)]
     hand = Handover(labels[j], 0, pad)
     shaped = head(into, begins, sb, stretch, hand, fall)
+    if shaped is None:
+        return "short_start"
     fades = (fall * BLOCK / RATE, since / RATE, since / RATE, DJ_IN_LEVEL, full / RATE)
     at, beat_out = t_r + float(phi[t0]) / RATE, t_r + float(phi[round(a0)]) / RATE
     grid_out = Grid(out_grid.bpm, period, beat_out, out_at, end.drop)
