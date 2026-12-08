@@ -104,10 +104,11 @@ body { background: var(--house-wall); }
   .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
 }
 
-/* On the one-deck desk with the mini pedalboard, the two felt halves stand beside the mixer from 1020 px up, keeping
-   the height of the mixer and scrolling inside so the wall stays in view; narrower windows place the mixer over both
-   halves and scroll the receiver inside. */
-@media (min-width: 1020px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+/* On the one-deck desk with the mini pedalboard, the two felt halves stand beside the mixer from 1280 px up (where
+   each half still keeps room for an 80 px pedal, its 6 px focus ring on each side and a thin scrollbar even when the
+   turntable reaches 42vw), keeping the height of the mixer and scrolling inside so the wall stays in view; narrower
+   windows place the mixer over both halves and scroll the receiver inside. */
+@media (min-width: 1280px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
   .desk:has(#effects[data-mini]) > .receiver {
     display: grid; grid-template-columns: minmax(0, 1fr) 23rem minmax(0, 1fr); padding-bottom: 8px;
   }
@@ -118,14 +119,14 @@ body { background: var(--house-wall); }
   }
   .desk:has(#effects[data-mini]) #effects .half:first-child { grid-column: 1; }
 }
-@media (min-width: 900px) and (max-width: 1019.98px) {
+@media (min-width: 900px) and (max-width: 1279.98px) {
   .desk:has(#effects[data-mini]) > .receiver {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 8px;
   }
   .desk:has(#effects[data-mini]) > .receiver > #mix { grid-column: 1 / -1; justify-self: center; }
   .desk:has(#effects[data-mini]) #effects .half:first-child { order: 1; }
 }
-@media (min-width: 900px) and (max-width: 1019.98px) and (min-height: 500px) {
+@media (min-width: 900px) and (max-width: 1279.98px) and (min-height: 500px) {
   .desk:has(#effects[data-mini]) { grid-template-rows: auto minmax(0, 1fr) minmax(6rem, 1fr); }
 }
 

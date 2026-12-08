@@ -16,7 +16,7 @@
     --mold-dark-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='2' y='0' width='8' height='2'/%3E%3Crect x='2' y='10' width='8' height='2'/%3E%3Crect x='0' y='2' width='4' height='2'/%3E%3Crect x='0' y='8' width='4' height='2'/%3E%3Crect x='8' y='2' width='4' height='2'/%3E%3Crect x='8' y='8' width='4' height='2'/%3E%3Crect x='0' y='4' width='2' height='4'/%3E%3Crect x='10' y='4' width='2' height='4'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.3'%3E%3Crect x='4' y='2' width='4' height='1'/%3E%3Crect x='4' y='3' width='1' height='1'/%3E%3Crect x='7' y='3' width='1' height='2'/%3E%3Crect x='2' y='4' width='3' height='1'/%3E%3Crect x='2' y='7' width='3' height='1'/%3E%3Crect x='2' y='5' width='1' height='2'/%3E%3C/g%3E%3C/svg%3E") 5 / 5px / 2px stretch;
   }
   .desk #effects[data-mini] .half {
-    gap: 16px; padding: 14px 6px 18px; border-radius: 12px;
+    container-type: inline-size; gap: 16px; padding: 14px 8px 18px; border-radius: 12px;
     background:
       radial-gradient(120% 50% at 12% 0%, rgba(255, 214, 160, .13), rgba(255, 214, 160, 0) 64%),
       linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .26) 100%),
@@ -28,7 +28,7 @@
       inset 2px 0 2px rgba(255, 248, 235, .05), inset -2px 0 3px rgba(0, 0, 0, .35),
       inset 0 -3px 4px rgba(0, 0, 0, .45), 0 0 0 2.5px var(--outline), 0 5px 0 2.5px rgba(20, 8, 2, .5);
   }
-  .desk #effects[data-mini] .group { grid-template-columns: repeat(auto-fill, 80px); gap: 24px 12px; padding: 2px 2px 17px; }
+  .desk #effects[data-mini] .group { grid-template-columns: repeat(auto-fill, 80px); gap: 24px 12px; padding: 2px 0 17px; }
   .desk #effects[data-mini] h3 {
     justify-self: start; margin-bottom: -10px; padding: 2px 9px 2px 11px;
     font: 400 18.667px/.85714 "Jersey 10", "Archivo", sans-serif;
@@ -39,7 +39,7 @@
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "knob" "led" "name" "foot" "type";
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    justify-items: center; align-content: stretch;
+    justify-items: center;
     height: 168px; margin-bottom: -8px; padding: 20px 6px 15px; border: 0; border-radius: 6px;
     box-shadow:
       inset 0 -3px 0 0 color-mix(in srgb, var(--color) 48%, #1E0E06),
@@ -47,7 +47,7 @@
     border-image: var(--mold-pedal);
   }
   .desk #effects[data-mini] button[data-mini]::before {
-    position: absolute; inset: 3.5px 3.5px 8.5px; width: auto; height: auto; border-radius: 0; pointer-events: none;
+    position: absolute; inset: 3.5px 3.5px 8.5px; width: auto; height: auto; border-radius: 0;
     --dash: color-mix(in srgb, var(--ink) 48%, transparent);
     background: linear-gradient(90deg, var(--dash) 0 3.5px, transparent 3.5px calc(100% - 3.5px), var(--dash) calc(100% - 3.5px) 100%) no-repeat 0 47px / 100% 1.5px;
   }
@@ -59,10 +59,10 @@
     background-image: image-set(url(hammered.webp) 3x); background-size: 48px 48px;
   }
   .desk #effects[data-mini] .knob {
-    grid-area: knob; position: relative; z-index: 1; display: grid; place-items: center;
+    grid-area: knob; z-index: 1; display: block;
     width: 34px; height: 38px; margin-bottom: -4px;
   }
-  .desk #effects[data-mini] .knob > svg { overflow: visible; margin: -6px -8px 2px -7px; }
+  .desk #effects[data-mini] .knob > svg { margin: -6px -8px 2px -7px; }
   .desk #effects[data-mini] .knob .scale { fill: var(--ink); opacity: .9; }
   .desk #effects[data-mini] .led {
     grid-area: led; position: relative; z-index: 1; display: block; width: 8px; height: 8px;
@@ -73,7 +73,7 @@
   .desk #effects[data-mini] [aria-pressed="true"] .led .led-on { display: inline; }
   .desk #effects[data-mini] .name {
     grid-area: name; align-self: center; max-width: 100%;
-    margin: -1px 0 -3px; max-height: calc(100% + 4px); padding-left: .05357em;
+    margin: -1px 0 -3px; padding-left: .05357em;
     font: 400 18.667px/.85714 "Jersey 10", "Archivo", sans-serif;
     letter-spacing: .05357em; text-wrap: balance; overflow-wrap: normal;
     text-shadow: .05357em 0 0 var(--ink), 0 .05357em 0 rgba(0, 0, 0, .2);
@@ -89,7 +89,7 @@
     box-shadow: 0 0 0 1.5px var(--outline), inset 0 1.5px 0 rgba(255, 236, 214, .25);
   }
   .desk #effects[data-mini] .foot {
-    grid-area: foot; position: relative; z-index: 1; display: grid; place-items: center;
+    grid-area: foot; z-index: 1; display: block;
     width: 36px; height: 36px;
   }
   .desk #effects[data-mini] .foot > svg { width: 100%; height: 100%; }
@@ -97,7 +97,7 @@
   .desk #effects[data-mini] .down .foot .cap { display: none; }
   .desk #effects[data-mini] .down .foot .cap-down { display: inline; }
   .desk #effects[data-mini] .type {
-    grid-area: type; position: relative; z-index: 1; display: block;
+    grid-area: type; z-index: 1; display: block;
     padding: 0 6px 1.5px; white-space: nowrap;
     font: 400 8px/1 "Silkscreen", "Archivo", sans-serif;
     color: var(--color); background: var(--ink); border-image: var(--mold-dark-tag);
@@ -111,17 +111,10 @@
   .desk #effects[data-mini] button[data-mini] .delay {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
-  .desk #effects[data-mini] .pedal {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
-  }
-  .desk #effects[data-mini] .pedal > button[data-mini] { grid-column: 1 / -1; width: 80px; margin-bottom: 6px; }
-  .desk #effects[data-mini] .pedal > .display { grid-column: 1 / -1; }
-}
-@media (min-width: 1020px) and (max-width: 1249.98px) {
-  .desk #effects[data-mini] .half { padding-inline: 4px; }
-  .desk #effects[data-mini] .group { justify-content: center; padding-inline: 0; }
-  .desk #effects[data-mini] h3 {
-    max-width: 100%; padding: 2px 5px 2px 6px; font-size: 12.444px; line-height: 10px; overflow-wrap: anywhere;
+  .desk #effects[data-mini] .pedal > button[data-mini] { flex: 0 0 80px; margin-bottom: 6px; }
+  @container (max-width: 171.98px) {
+    .desk #effects[data-mini] .group { justify-content: center; }
+    .desk #effects[data-mini] h3 { padding: 2px 5px 2px 6px; font-size: 12.444px; line-height: 10px; }
   }
 }
 #effects button {

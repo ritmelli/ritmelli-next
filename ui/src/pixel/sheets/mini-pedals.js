@@ -91,7 +91,6 @@ export function dressMini(root, effects) {
       return;
     }
     pendingFit = false;
-    observer.disconnect();
     const names = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("button[data-mini] > .name"));
     if (twoDeck.matches) {
       for (const name of names) {
@@ -99,7 +98,6 @@ export function dressMini(root, effects) {
         if (name.textContent !== raw) name.textContent = raw;
         name.classList.remove("small", "in-margin");
       }
-      observe();
       return;
     }
     for (const name of names) {
@@ -122,24 +120,19 @@ export function dressMini(root, effects) {
       }
       name.classList.replace("in-margin", "small");
     }
-    observe();
   }
 
   function sync() {
-    observer.disconnect();
     const byId = new Map(effects().map((each) => [each.id, each]));
     for (const button of /** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll("button"))) {
       const each = byId.get(button.value);
       if (each) dressButton(button, each);
     }
-    observe();
     fitNames();
   }
 
   const observer = new MutationObserver(sync);
-  function observe() {
-    observer.observe(root, { subtree: true, childList: true });
-  }
+  for (const half of root.children) observer.observe(half, { childList: true });
 
   twoDeck.addEventListener("change", fitNames);
   document.addEventListener("visibilitychange", () => {
