@@ -638,7 +638,7 @@ function drawCables(canvas, left, G, R, M, P, F) {
     T.jack(cx(M.right) - 5, cy(J.p2));
     const exit = pedalLPlug(T, cx(R[0].left), yj, -1, 1);
     const m = mixerPlug(T, cx(M.right), cy(J.p), 2);
-    const xv = cx((P.right + G.left) / 2), yp = cy(P.bottom) + 8, yc = Math.max(cy(J.p), cy(P.bottom)) + 8;
+    const xv = cx((P.right + G.left) / 2), yp = cy(P.bottom) + 8, yc = cy(J.p) + 8;
     connect(
       [[exit.x, exit.y], [exit.x, exit.y + 2], [exit.x - 4, yj + 26], [xv, yj + 28], [xv, yp], [xv - 2, yc - 4],
         [xv - 14, yc], [m.x + 28, yc + 1], [m.x + 8, m.y + 3], [m.x, m.y]],
@@ -733,5 +733,4 @@ export function board(desk, effects, mix, shelf) {
   sized.observe(mix);
   sized.observe(quick);
   document.addEventListener("visibilitychange", draw);
-  draw();
 }
