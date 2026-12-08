@@ -32,6 +32,7 @@ def went_back(state: State, restart: bool, /) -> Outcome[WentBack]:
             leaving.duration,
             leaving.channel,
             leaving.thumb,
+            similar=leaving.similar,
             tempo=leaving.tempo,
             video=leaving.video,
         )

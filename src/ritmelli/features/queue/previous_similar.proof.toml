@@ -1,0 +1,20 @@
+[seed.playback]
+track = {ref = "mock:one", title = "One"}
+status = "playing"
+
+[seed.queue]
+items = [{qid = "q1", ref = "mock:two", title = "Two", similar = true}]
+
+[[step]]
+role = "phone"
+command = "skip"
+args = {}
+reply = {ok = true, data = {ref = "mock:two", title = "Two"}}
+state = {"playback.track" = {ref = "mock:two", similar = true}}
+
+[[step]]
+role = "phone"
+command = "previous"
+args = {}
+reply = {ok = true, data = {did = "previous"}}
+state = {"playback.track" = {ref = "mock:one", similar = false}, "queue.items" = [{qid = "q0", ref = "mock:two", similar = true}]}
