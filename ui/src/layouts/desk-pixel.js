@@ -81,7 +81,13 @@ function boarded(shelf) {
   const twoDeck = matchMedia(TWO_DECK);
   /** @type {Sheet} */
   const sheet = (brush) => {
-    const shown = twoDeck.matches ? [] : [...records.children].map((li) => cellsIn(shelf, li));
+    const row = cellsIn(shelf, records);
+    const shown = twoDeck.matches
+      ? []
+      : [...records.children].map((li) => cellsIn(shelf, li)).flatMap((box) => {
+          const x = Math.max(box.x, row.x), end = Math.min(box.x + box.width, row.x + row.width);
+          return end > x ? [{ ...box, x, width: end - x }] : [];
+        });
     shelfBoards(cellsIn(shelf, title).y, shown)(brush);
   };
   let dirty = false;
