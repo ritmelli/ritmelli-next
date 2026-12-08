@@ -159,7 +159,7 @@ def head(
     made: Stretched | None,
     hand: Handover,
     blocks: int,
-) -> tuple[Coming, tuple[float, float, float, float]]:
+) -> tuple[Coming, tuple[float, float, float, float]] | None:
     entry, lead = block_at(into, start), hand.silent_blocks * BLOCK
     begins = lead + hand.silent_frames
     if made is None:
@@ -167,6 +167,8 @@ def head(
     held = len(made.audio) - made.ramp
     went = made.positions[held + 1] - made.positions[held]
     rest = -(begins + len(made.audio)) % BLOCK
+    if len(into.blocks[made.from_block]) < rest:
+        return None
     audio = np.concatenate([made.audio, into.blocks[made.from_block][:rest]])
     gone = (made.from_block - entry) * BLOCK + np.arange(rest + 1)
     seconds = second(into, entry) + np.append(made.positions, gone) / RATE
@@ -200,9 +202,11 @@ def on_beat(
         held = int((in_grid.period / speed + HELD_BEATS * period) * RATE)
         taken = lead_in(into, start, (speed, held, PHASE_IN_S), coming, downbeat)
         if not isinstance(taken, str):
-            return landed(
+            draft = landed(
                 out, into, end, start, starts, found, (beat, speed), taken, downbeat
             )
+            if isinstance(draft, Draft):
+                return draft
     first = first_beat(into, start, *coming, downbeat) or 0.0
     return landed(
         out, into, end, start, starts, found, (beat, 1.0), (first, None), downbeat
@@ -219,7 +223,7 @@ def landed(
     beats: tuple[float, float],
     taken: tuple[float, Stretched | None],
     downbeat: Downbeat | None,
-) -> Draft:
+) -> Draft | str:
     (out_at, out_grid), (_, in_grid) = sides
     (beat, speed), (lead, stretch), period = beats, taken, out_grid.period
     after = beat + last_beat(beat, period, lead, end.end, end.low) * period
@@ -236,6 +240,8 @@ def landed(
         hand, fall, hold, echo = cut(heard, starts, file_end, at, found, played)
     blocks = ceil((fall if echo is None else len(echo)) / BLOCK)
     shaped = head(into, start, speed, stretch, hand, blocks)
+    if shaped is None:
+        return "short_start"
     rise = hand.silent_frames + int(HARD_FADE_IN_S * RATE)
     fades = (fall / RATE, rise / RATE, hold / RATE, 1.0, rise / RATE)
     grid_out = Grid(out_grid.bpm, period, beat, out_at, max(end.end, after))
@@ -422,6 +428,8 @@ def dj(
     _, since, full = bass_swap(beat, period, end.drop, at, hand.silent_frames, RATE)
     fall = round((since + fading) / BLOCK)
     shaped = head(into, begins, speed, stretch, hand, fall)
+    if shaped is None:
+        return "short_start"
     fades = (fall * BLOCK / RATE, since / RATE, since / RATE, DJ_IN_LEVEL, full / RATE)
     grid_out = Grid(out_grid.bpm, period, beat, out_at, end.low)
     grid_in = Grid(

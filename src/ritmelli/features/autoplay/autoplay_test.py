@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.features.autoplay.autoplay import Autoplay
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
@@ -34,7 +36,12 @@ def test_on_keeps_the_queue_saves_it_on_and_measures_a_track_past_its_wait() -> 
     measured = Resolve(VIDEO, lane="autoplay.tempo")
     assert run(start, Autoplay(on)) == Outcome(
         start.put(
-            AutoplayState(analyzing=VIDEO, analyzing_duration=240.0, settled=True)
+            AutoplayState(
+                analyzing=VIDEO,
+                analyzing_duration=240.0,
+                settled=True,
+                asking_similar=True,
+            )
         ),
         effects=(SaveSettings("autoplay.on", True), ASKED, measured),
     )
@@ -43,11 +50,14 @@ def test_on_keeps_the_queue_saves_it_on_and_measures_a_track_past_its_wait() -> 
 def test_on_fills_from_the_list_tells_an_ended_deck_and_asks_with_none_left() -> None:
     deck = PlaybackState(Track(VIDEO, "Video"), "ended")
     left = Similar(Hit("youtube:left0000001", "Left", 200.0, "Left", None), "video")
-    start = State().put(QUEUE).put(deck).put(AutoplayState(found=(left,)))
+    listed = AutoplayState(found=(left,), last_similar=VIDEO)
+    start = State().put(QUEUE).put(deck).put(listed)
     added = Entry("q0", left.hit.ref, "Left", 200.0, "Left", similar=True, kind="video")
     lookup = FindAlbumTrack(left.hit, "video")
     assert run(start, Autoplay(on=True)) == Outcome(
-        start.put(QueueState(items=(*QUEUE.items, added), next_qid=1)),
+        start.put(QueueState(items=(*QUEUE.items, added), next_qid=1)).put(
+            replace(listed, asking_similar=True)
+        ),
         effects=(SaveSettings("autoplay.on", True), ASKED, lookup),
         events=(SimilarOrderedAfterEnd(),),
     )
