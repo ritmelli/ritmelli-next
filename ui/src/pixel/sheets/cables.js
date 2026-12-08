@@ -205,13 +205,13 @@ export function cables(stage, deck, mix) {
  * the engine inside the whole cells of the deck, where its hard shadow begins. The curves are shares of the gap, so the
  * pair always reaches both sides, and with a narrow gap the plugs go further in. On a window just wide enough for the
  * desk the mix wraps under the effects, lower than v0.7.0 ever laid its receiver, and the canvas reaches down to its
- * plugs; when the receiver scrolls, the pair tracks the mix, stays at or below the top of the receiver, and hides while
- * the mix's plugs lie outside the receiver's visible bounds. The cell is the whole px of the screen nearest to 4/3 px,
- * and the corner of the canvas falls on the grid of the screen. The sheet measures again when the window, the deck, the
- * mix or the first half of the effects changes size, when the receiver scrolls, when the fonts arrive, which can wrap
- * the effects before the mix again, and when the sheet of the deck moves it to its grid; it paints only when the
- * measure changes, as v0.7.0, and again as the pair of the stage does. desk.css shows the canvas on the one-deck desk
- * from 900 px alone, where v0.7.0 drew this pair.
+ * plugs; when the receiver scrolls, the pair tracks the mix, stays inside the top and bottom of the receiver, and hides
+ * while the mix's plugs lie outside the receiver's visible bounds. The cell is the whole px of the screen nearest to
+ * 4/3 px, and the corner of the canvas falls on the grid of the screen. The sheet measures again when the window, the
+ * deck, the mix or the first half of the effects changes size, when the receiver scrolls, when the fonts arrive, which
+ * can wrap the effects before the mix again, and when the sheet of the deck moves it to its grid; it paints only when
+ * the measure changes, as v0.7.0, and again as the pair of the stage does. desk.css shows the canvas on the one-deck
+ * desk from 900 px alone, where v0.7.0 drew this pair.
  * @param {HTMLElement} desk
  * @param {HTMLElement} deck
  * @param {HTMLElement} mix
@@ -234,7 +234,9 @@ export function deskCables(desk, deck, mix) {
     const right = t.left - o.left + width, top = t.top - o.top, left = m.left - o.left, mixTop = m.top - o.top;
     const recTop = r.top - o.top, recBottom = r.bottom - o.top;
     const clipped = mixTop + 44 < recTop || mixTop + 61 > recBottom;
-    const measured = clipped ? "hidden" : [right, top, width, left, mixTop, recTop, ratio].join();
+    const low = top + Math.min(190, Math.max(120, height * 0.3));
+    const bottom = Math.min(recBottom, Math.max(low, mixTop + 61) + 32);
+    const measured = clipped ? "hidden" : [right, top, width, left, mixTop, bottom, ratio].join();
     if (measured === drawn) return;
     drawn = measured;
     if (clipped) {
@@ -243,7 +245,6 @@ export function deskCables(desk, deck, mix) {
       return;
     }
     const x0 = whole(right - 32), y0 = whole(Math.max(recTop, Math.min(top, mixTop) + 20));
-    const low = top + Math.min(190, Math.max(120, height * 0.3));
     const into = Math.max(3, (78 - (left - right)) / 2);
     /**
      * A plug by the middle of its tip, with its tail, where its wire leaves.
@@ -276,7 +277,7 @@ export function deskCables(desk, deck, mix) {
       plug(left + into, mixTop + 44, 172, WIRES.white), plug(left + into, mixTop + 61, 170, WIRES.red),
     ];
     Object.assign(canvas.style, { left: `${x0}px`, top: `${y0}px` });
-    draw(canvas, left + 32 - x0, Math.max(low, mixTop + 61) + 32 - y0, [
+    draw(canvas, left + 32 - x0, bottom - y0, [
       wire(plugs[0], plugs[2], low - y0, [0.37, 0.29, 0.58, 0.81, 0.76]),
       wire(plugs[1], plugs[3], low + 18 - y0, [0.26, 0.18, 0.52, 0.82, 0.79]),
     ], plugs, cell);
