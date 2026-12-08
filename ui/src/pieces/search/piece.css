@@ -112,6 +112,12 @@
   .desk #search .error { color: var(--ivory); }
 }
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
+/* Under 900 px the back arrow sits inside the start of the field while results are open, as in v0.7.0: its right margin
+   takes back the gap of the form, its width and 1 px, and its position paints it over the field. */
+@media (max-width: 899.98px) {
+  #search .back { position: relative; margin-inline: 1px -49px; border-radius: 8px 0 0 8px; color: var(--ivory); }
+  #search .back:not([hidden]) + input { padding-left: 46px; }
+}
 @media (max-width: 720px) {
   #search .line { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: 60px; gap: 12px; }
   #search .cover { border-radius: 4px; box-shadow: 2px 2px 6px rgba(0, 0, 0, .4); }
