@@ -354,7 +354,7 @@ export function mount(root, { send, mirror, t }) {
     swallowed = event.pointerId;
     swallowUntil = Infinity;
     input.blur();
-    close();
+    hide();
   }, true);
   for (const type of ["pointerup", "pointercancel"]) {
     addEventListener(type, (event) => {
@@ -374,7 +374,12 @@ export function mount(root, { send, mirror, t }) {
     if (event.key !== "Escape" || !looked || root.inert || document.querySelector("dialog[open], :popover-open")) return;
     event.stopPropagation();
     const inside = root.contains(document.activeElement);
-    close();
+    if (staged()) {
+      event.preventDefault();
+      hide();
+    } else {
+      close();
+    }
     if (inside) input.focus();
   }, true);
   back.addEventListener("click", close);
