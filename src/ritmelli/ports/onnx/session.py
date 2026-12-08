@@ -51,12 +51,12 @@ def on_card(path: Path, fixed: bool) -> Session:
     return Session(opened)
 
 
-def on_cpu(path: Path, intra: int, inter: int) -> Session | None:
+def on_cpu(path: Path, threads: int) -> Session | None:
     if not path.exists():
         return None
     chosen = options(path, fixed=False)
     chosen.enable_cpu_mem_arena = False
-    chosen.intra_op_num_threads = intra
-    chosen.inter_op_num_threads = inter
+    chosen.intra_op_num_threads = threads
+    chosen.inter_op_num_threads = 1
     chosen.add_session_config_entry("session.intra_op.allow_spinning", "0")
     return Session(onnxruntime.InferenceSession(path, chosen, providers=[CPU_PROVIDER]))

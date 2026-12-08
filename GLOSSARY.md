@@ -40,7 +40,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - eco do corte = cut echo (the last beat of the outgoing track, without bass, six times, from the last hit on)
 - efeito = effect
 - elevador = elevator (the path of a finding: recorded, promoted in a second PR, triaged by the owner, then a lint rule, a line in REVIEW.md or structure, or archived)
-- emenda = splice (the audio the planner renders for one transition: the end of the outgoing track and the start of the next, mixed, with the second of the next in each block; the sound thread only copies it)
+- emenda = splice (the audio the planner renders for one transition: the end of the outgoing track and the start of the next, mixed, with the second of the next in each block and the outgoing part kept apart; the sound thread copies it and moves each part to the live gain of its deck)
 - endereço do áudio = stream (what a source resolves a track to, and the deck opens)
 - endereço rápido = fast stream (the stream asked only of the `visionos` client of YouTube, with no page of the video)
 - espelho = mirror (the copy of the state on the page, which only the connection to `/api/events` writes)
@@ -121,6 +121,7 @@ One English name per concept. The Portuguese term is on the left. Use the Englis
 - rede do compasso = downbeat model (the model that finds the beats and the downbeats; without it the transition goes on without them)
 - registro M1 = M1 log (one line per dry-out, with its lap, state and level)
 - reprodução = playback (the feature that holds the deck, its track and its anchor)
+- reserva = reserve (a source child opened and warmed ahead, that answers one request and ends: a channel lookup takes one and opens another in its place)
 - resumo dos fontes = sources digest (a sha256 that changes only when a filter source changes)
 - revisor final = final reviewer (decides MERGE or HOLD, and may put the PR in the merge queue)
 - rodada = round (one run of the update task)

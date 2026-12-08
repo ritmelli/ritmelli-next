@@ -1,18 +1,21 @@
 from itertools import groupby
+from typing import Any
 
 import pytest
 
 from ritmelli.audio import messages
-from ritmelli.audio.a_to_b_test import Gate, Polls, Told, next_track
+from ritmelli.audio.a_to_b_test import Gate, Polls, Told, next_track, rigged
+from ritmelli.audio.beat.downbeat_test import planted
 from ritmelli.audio.core.deck import Deck
 from ritmelli.audio.core.meters import Levels
+from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Feed
 from ritmelli.audio.feeder_test import Tape, music, opener
 from ritmelli.audio.lap_test import no_dll
 from ritmelli.audio.ring_test import text as text
 from ritmelli.audio.sound import Metered, Sound
 from ritmelli.audio.sound_test import Realtime, drawer, reading
-from ritmelli.audio.transition.planner import Planned
+from ritmelli.audio.transition.planner import Planned, plan
 
 
 def laps(told: Told) -> list[str]:
@@ -71,3 +74,21 @@ def test_the_planner_makes_the_lap_planning_until_it_is_back_for_the_next(
     first = states.index("planning")
     went = ["playing", "planning", "paused", "playing"]
     assert states[first - 1 : first + 3] == went
+
+
+def test_the_planner_plans_with_the_downbeat_model_given_to_the_sound(
+    text: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    told, model, heard = Told(), planted({}, {}), list[object]()
+
+    def planned(*given: Any) -> Planned | Plan:
+        heard.append(given[-1])
+        return plan(*given)
+
+    monkeypatch.setattr("ritmelli.audio.sound.plan", planned)
+    a, b = Tape(music(*[0.25] * 400), None), Tape(music(*[0.25] * 100), None)
+    with rigged(text, told, opener(a, b)) as (sound, _):
+        sound.downbeat = model
+        sound.prepare(next_track(2, "b.webm"), (None, None), told)
+        assert told.wait(Planned)
+    assert heard == [model]

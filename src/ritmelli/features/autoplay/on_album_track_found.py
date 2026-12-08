@@ -14,7 +14,8 @@ from ritmelli.storage.effects import SaveAlbumTracks
 @on(AlbumTrackFound)
 def swap_for_album_track(state: State, event: AlbumTrackFound, /) -> Outcome[Result]:
     autoplay, video = state[AutoplayState], event.of.hit.ref
-    looked_up = (*autoplay.looked_up, VideoAlbumTrack(video, event.track))
+    rows = {each.ref: each for each in autoplay.looked_up}
+    looked_up = tuple({**rows, video: VideoAlbumTrack(video, event.track)}.values())
     kept = state.put(replace(autoplay, looked_up=looked_up))
     ordered = order_by_tempo(swap(kept, video, event.track))
     after = ordered.state
