@@ -10,12 +10,13 @@ import { notice, noticeDone } from "../../notice.js";
 /** @import { Reply } from "../../send.js" */
 
 const LIT_MS = 1200;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let unlit = 0;
 
 /** @param {HTMLElement} queue */
 function opened(queue) {
   /** @type {HTMLElement | null} */ (queue.querySelector(".lid[aria-expanded=false]"))?.click();
-  queue.scrollIntoView();
+  queue.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
   queue.classList.add("lit");
   clearTimeout(unlit);
   unlit = setTimeout(() => queue.classList.remove("lit"), LIT_MS);

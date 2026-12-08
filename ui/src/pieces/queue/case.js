@@ -110,11 +110,15 @@ export function encase(root, { t }) {
   sheet.href = new URL("case.css", import.meta.url).href;
   document.head.append(sheet);
   const header = /** @type {HTMLElement} */ (root.querySelector("header"));
+  const clear = /** @type {HTMLElement} */ (header.querySelector(".clear"));
   const list = /** @type {HTMLOListElement} */ (root.querySelector("ol"));
+  const autoplay = root.querySelector(".autoplay");
   const box = Object.assign(document.createElement("div"), { className: "case" });
   const lid = Object.assign(document.createElement("button"), { type: "button", className: "lid", innerHTML: ARROW });
   const front = Object.assign(document.createElement("span"), { className: "front" });
   front.setAttribute("aria-hidden", "true");
+  Object.assign(clear, { textContent: t("queue.clear_short"), title: t("queue.clear") });
+  clear.setAttribute("aria-label", clear.title);
   header.append(lid);
   header.before(box);
   box.append(header, list, front);
@@ -130,6 +134,7 @@ export function encase(root, { t }) {
     box.style.setProperty("--n", String(list.children.length));
     list.querySelectorAll("li").forEach((li, at) => li.style.setProperty("--i", String(at)));
     list.querySelectorAll("img").forEach(whole);
+    if (!list.children.length && box.contains(document.activeElement) && autoplay instanceof HTMLElement) autoplay.focus();
   };
   lid.addEventListener("click", () => show(!box.classList.contains("open")));
   new MutationObserver(placed).observe(list, { childList: true });

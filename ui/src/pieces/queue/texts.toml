@@ -42,6 +42,10 @@ pt = "Tocar parecidas"
 en = "Clear the queue"
 pt = "Limpar a fila"
 
+["queue.clear_short"]
+en = "Clear"
+pt = "Limpar"
+
 ["queue.clear_asked"]
 en = "Clear the queue?"
 pt = "Limpar a fila?"
