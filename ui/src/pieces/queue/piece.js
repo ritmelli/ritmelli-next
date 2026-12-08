@@ -3,13 +3,13 @@ import { scale } from "../../pixel/engine.js";
 import { cover } from "../cover.js";
 import { paintSave, pressSave, saveButton, saveLook, showsSave, videoOn } from "../save/button.js";
 import { tempoOf } from "../tempo.js";
+import { splitTitle } from "../title.js";
 
 /** @import { QueueEntry, State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
 const DRAWN_CROSS_PX = 10;
-const TITLE_TAIL = /\s*[([](official( music)? video|official audio|audio|video ?clip|clipe oficial|lyric video|lyrics?|letra|visualizer|videoclipe|v[ií]deo oficial)[)\]]/gi;
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
 const SKELETON = `<header><h2></h2><span class="count"></span><button type="button" class="clear"></button></header><ol></ol>
@@ -50,27 +50,6 @@ function button(className, label, icon) {
  */
 function line(className, text) {
   return Object.assign(document.createElement("span"), { className, textContent: text });
-}
-
-/** @param {string} value */
-const fold = (value) => value.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
-
-/** @param {QueueEntry} entry */
-function splitTitle(entry) {
-  const channel = (entry.channel ?? "").replace(/ - Topic$/, "");
-  if (entry.album_title) return { song: entry.album_title, artist: entry.album_artist || channel };
-  let song = entry.title.replace(TITLE_TAIL, "").trim();
-  let artist = channel;
-  const cut = song.indexOf(" - ");
-  if (cut > 0) {
-    let left = song.slice(0, cut).trim();
-    let right = song.slice(cut + 3).trim();
-    const home = fold(channel);
-    if (home && fold(right).includes(home) && !fold(left).includes(home)) [left, right] = [right, left];
-    song = right;
-    artist = left;
-  }
-  return { song: song || entry.title, artist };
 }
 
 /**

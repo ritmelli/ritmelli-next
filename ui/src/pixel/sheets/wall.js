@@ -1,6 +1,6 @@
 /**
- * The sheet of the wall of the desk: the plate of the shelf, the boards of the shelf with its records, the plate of Up
- * next, the body of its case, and the line of an empty queue.
+ * The sheet of the wall of the desk: the plate of the shelf, the boards of the shelf with its records, the end arrows
+ * of the shelf on the two-deck desk, the plate of Up next, the body of its case, and the line of an empty queue.
  * Each plate is three slices of cells: the left end, the middle laid again and again to the width it is laid at, and the
  * right end. A letter in a slice names a color of the plate, and a dot leaves the cell clear. A plate with `again` gets
  * to a height by laying the rows from `again[0]` to `again[1]` again before its last rows, or by leaving out rows just
@@ -249,6 +249,33 @@ export const shelfBoards = (title, records) => (brush) => {
 };
 
 /**
+ * One end arrow of the shelf on the two-deck desk: the wooden pixel button of v0.7.0 (19 x 25 cells with a 2-cell drop
+ * shadow), lit when it can scroll and dim at its end.
+ * @param {-1 | 1} side
+ * @param {boolean} disabled
+ * @returns {Sheet}
+ */
+export const shelfArrow = (side, disabled) => (brush) => {
+  dropped(brush, ARROW_DROP, DROP, (lifted) => {
+    lay(lifted, disabled ? ARROW_OFF : ARROW_ON, 0, 0, brush.width - DROP, brush.height - DROP);
+    /**
+     * @param {number} dx
+     * @param {number} dy
+     * @param {number} color
+     */
+    const chevron = (dx, dy, color) => {
+      for (let row = -4; row <= 4; row++) {
+        const span = 5 - Math.abs(row);
+        const start = side < 0 ? 12 - span : 7;
+        for (let step = 0; step < span; step++) dot(lifted, start + step + dx, 12 + row + dy, color);
+      }
+    };
+    if (!disabled) chevron(1, 1, ARROW_CHEVRON_SHADOW);
+    chevron(0, 0, disabled ? ARROW_CHEVRON_OFF : ARROW_CHEVRON);
+  });
+};
+
+/**
  * The plate of Up next, with its title centered between its screws. The count of the queue follows the title after a
  * dot, in the regular letters, and the two are centered together. With no arguments, paints the bare plate.
  * @param {string} [title]
@@ -285,6 +312,35 @@ export const emptyQueue = (text) => (brush) => {
   writeSmall(brush, text, x, 9, OUTLINE);
   writeSmall(brush, text, x, 8, EMPTY_LETTERS);
 };
+
+/** @type {readonly (readonly [string, string, string])[]} */
+const ARROW_ROWS = [
+  ["...aaa", "a", "aaa..."],
+  ["..abbb", "b", "bbca.."],
+  [".abbdd", "d", "ddcca."],
+  ["abbdee", "e", "eedcca"],
+  ["abdeee", "e", "eeedca"],
+  ["accdee", "e", "eedcca"],
+  [".accdd", "d", "ddcca."],
+  ["..accc", "c", "ccca.."],
+  ["...aaa", "a", "aaa..."],
+];
+/** @type {Plate} */
+const ARROW_ON = {
+  colors: { a: rgb(14, 7, 3), b: rgb(240, 190, 150), c: rgb(200, 146, 110), d: rgb(30, 14, 8), e: rgb(94, 46, 26) },
+  again: [4, 5],
+  rows: ARROW_ROWS,
+};
+/** @type {Plate} */
+const ARROW_OFF = {
+  colors: { a: rgb(14, 7, 3), b: rgb(168, 118, 84), c: rgb(140, 96, 66), d: rgb(30, 14, 8), e: rgb(94, 46, 26) },
+  again: [4, 5],
+  rows: ARROW_ROWS,
+};
+const ARROW_CHEVRON = rgb(247, 235, 214);
+const ARROW_CHEVRON_OFF = rgb(140, 90, 60);
+const ARROW_CHEVRON_SHADOW = rgb(46, 20, 9);
+const ARROW_DROP = rgb(0, 0, 0, 102);
 
 /** @type {Plate} */
 const TOP_BOARD = {

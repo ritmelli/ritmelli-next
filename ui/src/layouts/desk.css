@@ -192,12 +192,13 @@ body { background: var(--house-wall); }
    - the records of Up next stand side by side inside the case, square covers with their cream label (amber for similar
      tracks), remove and save buttons on the label and drag handle at the top corner, running sideways under the mouse
      wheel (layouts/desk.js), with Play similar songs beside Clear the queue on the row of the plate;
-   - the records of the shelf run sideways in one row, with the room of the focus ring around them inside the row, and
-     a title or an error on one line, cut at its end, as on the cards of that shelf; the mouse wheel runs the row
-     (layouts/desk.js), and neither Continue listening nor the line On deck under the record on the deck shows, as
-     there. The quick sounds leave the shelf for the column beside the mixer, as the pads of v0.7.0: fixed, so the grid
-     of the scaled desk places them past the shelf that holds them, and capped at three rows (330 px without the art),
-     scrolling inside with room for the focus ring so they stay inside the desk;
+   - the records of the shelf stand as 130 x 142 px cream cards in one sideways row, each with its cream tag at the
+     foot (shortcut key, song title, artist and duration, and menu button; or download label, error and Retry), its full
+     title in a tooltip, and the room of the focus ring around it inside the row; two end arrows scroll the row and dim
+     at their ends, the mouse wheel runs the row (layouts/desk.js), and neither Continue listening nor the line On deck
+     under the record on the deck shows, as in v0.7.0. The quick sounds leave the shelf for the column beside the mixer,
+     as the pads of v0.7.0: fixed, so the grid of the scaled desk places them past the shelf that holds them, and capped
+     at three rows (330 px without the art), scrolling inside with room for the focus ring so they stay inside the desk;
    - the results of the search drop from the search field in the wooden drawer of v0.7.0, as wide as the field or
      660 px at least, down to 22 px from the foot of the desk; the shelf, the case and the decks stay in sight under
      it, and Back is hidden, as the drawer closes on a click outside or on Escape.
@@ -354,7 +355,7 @@ body { background: var(--house-wall); }
     .desk #queue .save:is(.saved, .retry):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
     .desk #queue .handle:hover { background: #3D271A; color: #FBEFD9; }
   }
-  .desk #shelf { grid-area: shelf; }
+  .desk #shelf { grid-area: shelf; position: relative; }
   .desk #shelf:has(> canvas) { gap: 8px; padding-top: 8px; }
   .desk #shelf .quick { position: fixed; grid-area: pads; inset: 0 auto auto 0; }
   .desk #shelf .quick:has(> canvas) .sounds {
@@ -364,15 +365,83 @@ body { background: var(--house-wall); }
   .desk #shelf .quick:not(:has(> canvas)) {
     inset: 0 0 auto 0; max-height: 330px; padding: 6px; overflow-y: auto; overscroll-behavior-y: contain;
   }
-  .desk #shelf .continue, .desk #shelf .records .on-deck { display: none; }
+  .desk #shelf .continue, .desk #shelf .records :is(.on-deck, .time), .desk #shelf .records:empty { display: none; }
   .desk #shelf .records {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 100px; margin: -8px; padding: 8px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 130px; grid-template-rows: 142px;
+    column-gap: 16px; margin: -6px 20px -8px; padding: 6px 6px 8px;
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
   }
-  .desk #shelf .records :is(.title, .error) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .desk #shelf .records .download:has(.error) .sleeve { aspect-ratio: auto; height: 44px; }
-  .desk #shelf:has(> canvas) > .records { margin-inline: 16px 12px; }
-  .desk #shelf:has(> canvas[data-drawn]) .key { position: absolute; top: 12px; left: 12px; }
+  .desk #shelf > .empty { margin-inline: 20px; }
+  .desk #shelf:has(> canvas) > .records { margin-inline: 20px; }
+  .desk #shelf .records li .play {
+    display: block; height: 100%; padding: 3px; border-radius: 0; background: #E4D7BF;
+    box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45);
+  }
+  .desk #shelf .records .cover { height: 100%; aspect-ratio: auto; border-radius: 0; }
+  .desk #shelf .records .tag {
+    position: absolute; z-index: 2; left: 4px; right: 4px; bottom: 4px; height: 34px; display: block;
+    border-image: var(--mold-tag); background: #EFE6D5; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  }
+  .desk #shelf .records li .key {
+    position: absolute; left: 6px; top: 5px; width: 13px; height: 14px; display: grid; place-items: center; padding: 0;
+    font: 700 .625rem / 1 "Archivo", sans-serif; font-stretch: 85%; color: var(--ink);
+    background: #F8F1E4; border: 1.5px solid var(--ink); border-radius: 2px; box-shadow: 0 1.5px 0 var(--ink);
+  }
+  .desk #shelf .records li[data-id] .title { font-size: 0; }
+  .desk #shelf .records :is(.song, .about) {
+    position: absolute; left: 6px; right: 22px; display: block;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-stretch: 85%;
+  }
+  .desk #shelf .records .song {
+    top: 4px; font-size: .75rem; line-height: 1.15; font-weight: 700; color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+  }
+  .desk #shelf .records .tag:has(.key) .song { left: 23px; }
+  .desk #shelf .records .about { top: 19px; font-size: .625rem; line-height: 1.2; color: #4E3826; }
+  .desk #shelf .records li .more {
+    z-index: 3; top: auto; bottom: 9px; right: 7px; width: 18px; height: 24px;
+    padding: 0; border-radius: 0; background: none; color: var(--ink); font-size: .875rem; line-height: 1;
+  }
+  .desk #shelf .records li .more:focus-visible { outline-color: #8F4A0C; outline-offset: 1px; }
+  .desk #shelf .records li.download {
+    border-radius: 0; background: #E4D7BF;
+    box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45);
+  }
+  .desk #shelf .records .download .sleeve {
+    position: absolute; inset: 3px; aspect-ratio: auto; margin: 0; border-radius: 0; padding-bottom: 34px;
+  }
+  .desk #shelf .records .download:has(.error) .sleeve { align-content: start; padding: 12px 0 0; }
+  .desk #shelf .records .download:has(.error) .hole { width: 50px; }
+  .desk #shelf .records .download .tag {
+    display: grid; align-content: center; gap: 2px; padding: 4px 6px; color: var(--ink);
+  }
+  .desk #shelf .records .download:has(.error) .tag { height: auto; }
+  .desk #shelf .records .download :is(.title, .error) {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-stretch: 85%;
+  }
+  .desk #shelf .records .download .title { font-size: .75rem; line-height: 1.15; }
+  .desk #shelf .records .download .error { font-size: .625rem; line-height: 1.2; color: #4E3826; }
+  .desk #shelf .records .download .retry {
+    min-height: 20px; font-size: .75rem; font-stretch: 85%; font-weight: 700; line-height: 1.2;
+    text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+  .desk #shelf .records .download .retry:focus-visible { outline-color: #8F4A0C; outline-offset: 1px; }
+  .desk #shelf .arrow {
+    position: absolute; top: 99px; width: 26px; height: 44px; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 4px; color: #F7EBD6; background: var(--grain, none), #66301A;
+    border-image: var(--mold-object);
+  }
+  .desk #shelf .arrow.prev { left: 9px; }
+  .desk #shelf .arrow.next { right: 9px; }
+  .desk #shelf .arrow:disabled svg { opacity: .3; }
+  .desk #shelf .arrow:active:not(:disabled) { transform: translateY(2px); border-image: var(--mold-object-pressed); }
+  .desk #shelf .arrow:has(> canvas) {
+    top: 94px; width: 42px; height: 54px; border-radius: 0; background: none; border-image: none;
+  }
+  .desk #shelf .arrow.prev:has(> canvas) { left: -8px; }
+  .desk #shelf .arrow.next:has(> canvas) { right: -8px; }
+  .desk #shelf .arrow:has(> canvas[data-drawn]) svg { display: none; }
+  .desk #shelf .arrow:has(> canvas):active:not(:disabled) { border-image: none; }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
   .desk #next_deck, .desk #effects .half > canvas { display: none; }

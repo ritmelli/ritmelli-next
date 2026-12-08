@@ -37,7 +37,7 @@
   .desk #shelf { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
 }
 #shelf:not(.desk *), #shelf:not(.desk *) .quick { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
-#shelf > :not(h2, .count, canvas), #shelf .quick > .sounds { grid-column: 1 / -1; }
+#shelf > :not(h2, .count, canvas, .arrow), #shelf .quick > .sounds { grid-column: 1 / -1; }
 #shelf > h2, #shelf:not(.desk *) .quick > h2, #shelf .count { align-self: baseline; }
 #shelf .count { font: 400 18.667px "Jersey 10", "Archivo", sans-serif; color: #F0DEC0; text-shadow: var(--thin-outline); }
 .desk #shelf .quick > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -109,6 +109,8 @@
 }
 #shelf .on-deck { display: none; font-size: .75rem; color: var(--amber); }
 #shelf [data-on-deck] .on-deck { display: block; }
+#shelf .tag { display: contents; }
+#shelf :is(.song, .about, .arrow) { display: none; }
 #shelf .more {
   position: absolute; top: 2px; right: 2px; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: color-mix(in srgb, var(--vinyl) 72%, transparent);
@@ -272,10 +274,10 @@
 #shelf:not(.desk *) .records :is(.play, .more, .retry):focus-visible { outline-offset: -3px; }
 #shelf:not(.desk *) .records .download { gap: 0; padding: 0; background: none; }
 #shelf:not(.desk *) .records .download .sleeve { height: round(nearest, 100cqw, 1px); }
-#shelf:not(.desk *) .records .download > .title { bottom: 23px; }
+#shelf:not(.desk *) .records .download .title { bottom: 23px; }
 #shelf:not(.desk *) .records .download:has(.error) .sleeve::before { z-index: 1; }
 #shelf:not(.desk *) .records .download:has(.error) .sleeve::after { background: rgba(18, 10, 6, .82); }
-#shelf:not(.desk *) .records .download:has(.error) > .title { top: 6px; left: 24px; bottom: auto; }
+#shelf:not(.desk *) .records .download:has(.error) .title { top: 6px; left: 24px; bottom: auto; }
 #shelf:not(.desk *) .records .download .error {
   position: absolute; left: 6px; right: 6px; top: 24px;
   font-size: .75rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
@@ -316,7 +318,7 @@
   #shelf:not(.desk *) > h2 { margin-left: 0; }
   #shelf:not(.desk *) > .dots { display: none; }
   #shelf:not(.desk *) .records .title { -webkit-line-clamp: 2; }
-  #shelf:not(.desk *) .records .download:has(.error) > .title { -webkit-line-clamp: 1; }
+  #shelf:not(.desk *) .records .download:has(.error) .title { -webkit-line-clamp: 1; }
   #shelf:not(.desk *) .records .download .error { -webkit-line-clamp: 4; }
 }
 @media (hover: hover) {
