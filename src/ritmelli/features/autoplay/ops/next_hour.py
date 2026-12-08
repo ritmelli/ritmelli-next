@@ -35,10 +35,13 @@ def _fallback_seed(state: State, base: str, played: tuple[Track, ...], /) -> str
         ),
         None,
     )
+    last = state[AutoplayState].last_similar
     if shelved is not None and (
         base not in state[QueueState].played
         or any(
-            not track.similar and VIDEO_KEY.fullmatch(_video(state, track))
+            not track.similar
+            and (video := _video(state, track)) != last
+            and VIDEO_KEY.fullmatch(video)
             for track in played
         )
     ):
@@ -59,8 +62,22 @@ def _seed_title(state: State, /) -> str | None:
         *((deck,) if deck is not None else ()),
         *reversed(queue.history),
     )
+    found = {each.hit.ref for each in autoplay.found}
+    radio = found | {
+        base,
+        *(
+            each.track.ref
+            for each in autoplay.looked_up
+            if each.ref in found and each.track is not None
+        ),
+    }
     queued = next(
-        (each.seed_title for each in queue.items if each.seed_title is not None),
+        (
+            each.seed_title
+            for each in reversed(queue.items)
+            if each.seed_title is not None
+            and (each.ref in radio or _video(state, each) in radio)
+        ),
         None,
     )
     if base == autoplay.last_similar and queued is None:
