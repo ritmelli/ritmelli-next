@@ -19,13 +19,13 @@ RETRY = Constant(
     " autoplay looks again this often, as v0.7.0 did.",
 )
 REACH = Constant(
-    math.log2(1.05),
+    math.log2(1.05 * 1.02),
     "octaves",
     why="How far the start of a similar track may sit from the end of the track before"
-    " it and still count as on the beat: the 5% the transition stretches the next"
-    " track. Below, that is the limit of the transition; above, the transition goes a"
-    " little further, to about 5.3%. One reach serves both sides, as in v0.7.0, which"
-    " also sped the outgoing track up to 2%; the transition of this line does not.",
+    " it and still count as on the beat: the next track stretched up to 5% and the"
+    " outgoing track changed up to 2%, 7.1% above and about 6.6% below, as in v0.7.0."
+    " The transition goes slightly further on both sides (to about 7.4% above and"
+    " 6.7% below); one symmetric reach serves both.",
 )
 SAME_ARTIST = Constant(
     10.0,
