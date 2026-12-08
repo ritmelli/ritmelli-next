@@ -2,8 +2,9 @@ import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
+import { pressUnderFinger } from "../press.js";
 import { noticeQueued } from "../queue/queued.js";
-import { paintSave, pressSave, saveButton, videoOf } from "../save/button.js";
+import { paintSave, pressSave, saveButton, saveLook, videoOf } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -23,12 +24,15 @@ const DRY = 2;
 const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
+const NARROW = matchMedia("(max-width: 899.98px)");
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
 const PLACE = `<form role="search"><button class="back" type="button" hidden>
 <svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true"><path d="M19.5 12h-15M11 5.5L4.5 12l6.5 6.5"/></svg></button>
-<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"></form>
+<input type="search" autocomplete="off" enterkeyhint="search" spellcheck="false"><button class="magnifier" type="submit">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button><button class="clear" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="clear-hole"><rect width="24" height="24" fill="#fff"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="#000" stroke-width="2.2" stroke-linecap="round"/></mask><circle cx="12" cy="12" r="11" fill="currentColor" mask="url(#clear-hole)"/></svg></button></form>
 <div class="found" hidden><h2></h2><p class="status" role="status"></p><p class="error" role="alert"></p>
 <div class="roll"><ul></ul><p class="more" aria-live="polite"></p></div></div>`;
 
@@ -181,8 +185,22 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function mark() {
+    const deck = mirror.state.playback;
     for (const save of /** @type {NodeListOf<HTMLButtonElement>} */ (list.querySelectorAll(".save"))) {
       paintSave(save, mirror.state, t);
+      const { video = "", title = "" } = save.dataset;
+      const li = /** @type {HTMLElement} */ (save.parentElement);
+      const line = /** @type {HTMLElement} */ (li.querySelector(".line"));
+      const from = /** @type {HTMLElement} */ (li.querySelector(".from"));
+      const status =
+        deck?.track && (deck.track.video === video || deck.track.ref === `youtube:${video}`) ? deck.status : "ended";
+      const failed = saveLook(mirror.state, video).look === "retry";
+      li.toggleAttribute("data-on-deck", status !== "ended");
+      li.toggleAttribute("data-loading", status === "loading");
+      from.classList.toggle("failed", failed);
+      from.textContent = failed ? t("search.result.download_failed") : (li.dataset.from ?? "");
+      const play = status === "ended" ? "search.result.play" : "search.result.play_on_deck";
+      line.setAttribute("aria-label", t(play, { title }));
     }
   }
 
@@ -198,7 +216,7 @@ export function mount(root, { send, mirror, t }) {
     const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
     const words = made("span", "words");
     const sub = made("span", "sub");
-    sub.append(made("span", "from", from));
+    sub.append(made("span", "lamp"), made("span", "from", from));
     words.append(made("span", "title", title), sub);
     line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
     if (duration) {
@@ -207,11 +225,11 @@ export function mount(root, { send, mirror, t }) {
     }
     li.append(line);
     if (!video) return li;
+    li.dataset.from = from;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
     const save = saveButton(video, title);
     const queue = made("button", "queue");
     queue.innerHTML = QUEUE;
-    line.setAttribute("aria-label", t("search.result.play", { title }));
     queue.setAttribute("aria-label", t("search.result.queue", { title }));
     line.addEventListener("click", () => send("play_now", about).then(told));
     save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
@@ -222,9 +240,22 @@ export function mount(root, { send, mirror, t }) {
     return li;
   }
 
-  input.placeholder = t(mirror.role === "phone" ? "search.prompt_short" : "search.prompt");
+  const showPrompt = () => {
+    input.placeholder = t(NARROW.matches ? "search.prompt_short" : "search.prompt");
+  };
+  showPrompt();
+  NARROW.addEventListener("change", showPrompt);
   input.setAttribute("aria-label", t("search.prompt"));
   back.setAttribute("aria-label", t("search.back_to_shelf"));
+  pick(".magnifier").setAttribute("aria-label", t("search.submit"));
+  const clear = pick(".clear");
+  clear.title = t("search.clear");
+  clear.addEventListener("click", () => {
+    clearTimeout(timer);
+    input.value = "";
+    input.focus();
+  });
+  pressUnderFinger(root, ".magnifier, .clear");
   input.addEventListener("input", () => {
     clearTimeout(timer);
     const text = input.value.trim();

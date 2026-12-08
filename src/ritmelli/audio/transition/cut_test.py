@@ -15,6 +15,8 @@ from ritmelli.audio.transition.beat_plan_test import (
 )
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
 from ritmelli.audio.transition.fade_plan_test import heard
+from ritmelli.audio.transition.hit import played_beat
+from ritmelli.audio.transition.model_plan_test import Beats
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, played
 
@@ -55,3 +57,20 @@ def test_the_track_on_air_closes_before_its_last_hit_and_echoes_its_last_beat() 
         rms(edge) / tone * np.sqrt(2) for edge in (beats[0][:FIVE_MS], beats[0][-48:])
     ]
     assert edges[0] < 0.7 and edges[1] < 0.3
+
+
+def test_the_echo_keeps_the_beat_of_the_grid_when_the_model_is_not_steady() -> None:
+    silence = np.zeros((30 * RATE, 2), np.float32)
+    assert played_beat(Beats(10.0, 0.1), silence, 0.6) == 0.6
+
+
+def test_the_echo_repeats_at_the_beat_the_model_hears_in_30_s_of_the_next() -> None:
+    splice, model = Splice(3600), Beats(0.5, 0.1)
+    planned = plan(SECO, 0.0, NEXT, -1000.0, splice, GENERATION, downbeat=model)
+    assert isinstance(planned, Planned)
+    a, p = played(splice)[0], planned.plan
+    closed, every = round(p.fade_out * RATE), round(0.5 / p.speed * RATE)
+    echo, size = closed + FIVE_MS, every - FIVE_MS
+    beats = np.stack([a[echo + n * every :][:size] for n in range(6)])
+    assert beats == pytest.approx(beats[0] * 0.5 ** np.arange(6)[:, None], abs=1e-7)
+    assert model.heard == [(30 * RATE,)]

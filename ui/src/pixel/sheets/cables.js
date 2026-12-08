@@ -12,6 +12,13 @@
  * The canvas lies under the pieces of the stage, so the turntable and the receiver cover the ends of the pair, and it
  * takes no click. The sheet measures again when the deck changes size, which is when the lid or the mix can move, and
  * paints again when the browser may have thrown the drawing away: on contextrestored, and when the page shows again.
+ * The loop is the still piece of v0.7.0 that crosses the gap between the receiver and the effects: a white and a red
+ * wire, each with its plug, on a canvas of its own in the effects. As in v0.7.0, the canvas reaches 4 px past each side
+ * of a box of 116 x 48 px whose right is 18 px inside the effects and whose top is 31 px above them, and its points are
+ * those of v0.7.0 moved by those 4 px. It lies over the box and the shadow of the effects and under what they hold, cut
+ * at their top edge, so the wires end there, behind the felt; the receiver stands over it, where the plugs go in. A
+ * plug is a body of 13 x 9 px turned by its angle from its tip: the steel, lit on the side of the light, the ring in the
+ * body color of its wire, and the cap in its light shade, with the outline around.
  * On the one-deck desk, deskCables lays the pair of v0.7.0 from 900 px, with a plug at each end, under the turntable
  * and the mix.
  */
@@ -35,6 +42,7 @@ const METAL = /** @type {Color[]} */ ([[238, 236, 230], [200, 198, 192], [140, 1
 const TURNTABLE_GAP = 24;
 const CASE_SHADOW = 2;
 const CANVAS = "position: absolute; z-index: -1; pointer-events: none; image-rendering: pixelated";
+const LOOP_CANVAS = `${CANVAS}; right: 14px; top: -35px; clip-path: inset(0 0 21px)`;
 
 /**
  * @param {Point} a
@@ -54,6 +62,17 @@ function bezier(a, c1, c2, b) {
   }
   return out;
 }
+
+const LOOP = {
+  wires: [
+    { points: bezier([28.5, 14], [31, 24], [43, 26], [42, 38]), colors: WIRES.white },
+    { points: bezier([45, 14], [48, 25], [57, 26], [55, 38]), colors: WIRES.red },
+  ],
+  plugs: /** @type {Plug[]} */ ([
+    { tip: [31, 2], angle: 72, colors: WIRES.white },
+    { tip: [47, 2], angle: 70, colors: WIRES.red },
+  ]),
+};
 
 /**
  * Each cell near the line, with its distance to it in cells, signed + on the side of the light.
@@ -159,12 +178,18 @@ function draw(canvas, width, height, wires, plugs = [], cell = WIRE_CELL) {
  * @param {HTMLElement} stage
  * @param {HTMLElement} deck
  * @param {HTMLElement} mix
+ * @param {HTMLElement} effects
  */
-export function cables(stage, deck, mix) {
+export function cables(stage, deck, mix, effects) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
   stage.append(canvas);
+  const loop = document.createElement("canvas");
+  loop.setAttribute("aria-hidden", "true");
+  loop.style.cssText = LOOP_CANVAS;
+  effects.append(loop);
+  const paintLoop = () => draw(loop, 124, 56, LOOP.wires, LOOP.plugs);
   const measure = () => {
     const lid = deck.querySelector(":scope > .lid");
     if (!lid) return;
@@ -191,10 +216,14 @@ export function cables(stage, deck, mix) {
       },
     ]);
   };
+  paintLoop();
   new ResizeObserver(measure).observe(deck);
   canvas.addEventListener("contextrestored", measure);
+  loop.addEventListener("contextrestored", paintLoop);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) measure();
+    if (document.hidden) return;
+    measure();
+    paintLoop();
   });
 }
 

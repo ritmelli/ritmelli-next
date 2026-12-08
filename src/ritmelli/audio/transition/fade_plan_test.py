@@ -14,6 +14,7 @@ from ritmelli.audio.transition.beat_plan_test import (
     SECO,
     beats_off_the_grid,
     decoded,
+    goes_on,
     music,
     tone,
 )
@@ -107,6 +108,7 @@ def test_a_quiet_intro_comes_in_12_beats_before_the_swap_at_half_its_level() -> 
     p = planned.plan
     assert 30.5 - 7.5 - 0.01 <= p.at <= 30.5 - 7.2 and p.start == pytest.approx(0.66)
     assert clicks(planned.at_block, b, [30.5]) == pytest.approx([30.5], abs=0.005)
+    goes_on(INTRO, planned, b)
     swap, full = round(p.hold_out * RATE), round(p.full_at * RATE)
     intro = 0.1 * 10 ** (-30 / 20) * kept_low(300 * p.speed)
     gains = (

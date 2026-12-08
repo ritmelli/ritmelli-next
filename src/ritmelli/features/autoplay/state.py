@@ -31,6 +31,7 @@ class AutoplayState:
     analyzing: str | None = None
     analyzing_duration: float | None = None
     looked_up: tuple[VideoAlbumTrack, ...] = ()
+    looking_up: tuple[str, ...] = ()
     failed_lookups: tuple[Similar, ...] = ()
     settled: bool = False
     counted: str | None = None

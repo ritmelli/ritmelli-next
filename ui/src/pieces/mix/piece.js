@@ -23,6 +23,7 @@ const STEP_MS = 66;
 const STILL_DEG = 0.3;
 const DRAWN_DEG = 0.5;
 const MARKUP = `
+<span class="brand" aria-hidden="true"><b>RITMELLI</b><span data-text="mix.plate"></span></span>
 <span class="meters" role="img">
 <span class="meter" data-level="mic"><span class="needle"></span><span class="name"></span></span>
 <span class="meter" data-level="track"><span class="needle"></span><span class="name" data-text="mix.meter.track"></span></span>
