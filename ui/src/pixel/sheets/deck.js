@@ -57,6 +57,8 @@ import { advance, write as engrave } from "../letters.js";
  */
 
 const AMBER = [rgb(255, 214, 110), rgb(240, 170, 54), rgb(178, 106, 28)];
+const AMBER_RIM = [AMBER[2], rgb(255, 238, 178), AMBER[0], rgb(250, 194, 84), AMBER[1], rgb(214, 140, 42)];
+const BRASS_RIM = [rgb(120, 96, 58), rgb(232, 216, 182), rgb(218, 196, 150), rgb(200, 176, 128), rgb(172, 146, 98), rgb(150, 124, 80)];
 const GLASS = rgb(22, 17, 14);
 const TEMPO_TONES = [rgb(176, 154, 124), rgb(243, 167, 60), rgb(127, 227, 245)];
 const TEMPO_DOWN = 21;
@@ -1283,25 +1285,28 @@ function track(brush, bar, D) {
 }
 
 /**
- * The round key of play and pause: the amber rim in a ramp with the light of the top left, and the cream face.
+ * The round key of play and pause: the rim in a ramp with the light of the top left, amber, or the matte brass of
+ * v0.7.0 while the key is off, and the cream face, with its icon faded while off.
  * @param {Brush} brush
  * @param {Box} R
  * @param {boolean} down
  * @param {boolean} pausing
+ * @param {boolean} off
  */
-function roundKey(brush, R, down, pausing) {
+function roundKey(brush, R, down, pausing, off) {
   const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2 + (down ? 1 : 0);
   const Rr = Math.min(18, Math.floor(Math.min(R.x1 - R.x0, R.y1 - R.y0) / 2) - 1);
   const face = sphere(rgb(243, 236, 222), rgb(255, 253, 248), rgb(208, 196, 176), Rr - 5, 1.6, 0.55);
+  const [edge, lit, top, upper, lower, bottom] = off ? BRASS_RIM : AMBER_RIM;
   disc(brush, cx, cy, Rr, (dx, dy, r) => {
     if (r <= Rr - 5) return face(dx, dy, r);
     if (r <= Rr - 4) return OUTLINE;
     const c = -(dx + dy) / (r * Math.SQRT2);
-    if (r > Rr - 1 && c < -0.3) return AMBER[2];
-    if (r <= Rr - 3 && c > 0.62) return rgb(255, 238, 178);
-    return c > 0.5 ? AMBER[0] : c > -0.05 ? rgb(250, 194, 84) : c > -0.55 ? AMBER[1] : rgb(214, 140, 42);
+    if (r > Rr - 1 && c < -0.3) return edge;
+    if (r <= Rr - 3 && c > 0.62) return lit;
+    return c > 0.5 ? top : c > -0.05 ? upper : c > -0.55 ? lower : bottom;
   }, down ? [0, 1] : [1, 2]);
-  icon(brush, pausing ? "pause" : "play", cx + (pausing ? 0 : 1), cy, INK);
+  icon(brush, pausing ? "pause" : "play", cx + (pausing ? 0 : 1), cy, off ? rgb(140, 126, 108) : INK);
 }
 
 /**
@@ -1778,7 +1783,7 @@ export function dress(root, shown) {
     const pausing = root.hasAttribute("data-pausing");
     for (const key of parts.keys) {
       const R = rel(key, D), down = !key.disabled && key.matches(":active");
-      if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
+      if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing, key.disabled);
       else woodKey(brush, R, down, key);
     }
     if (g) zoomed(brush, zoom, (big) => arm(big, g, aim(g)));
