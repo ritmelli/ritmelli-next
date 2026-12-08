@@ -40,8 +40,8 @@
 #search .error strong { color: var(--signal); }
 #search .error .detail { display: block; margin-top: 8px; font-size: .8125rem; overflow-wrap: anywhere; }
 #search .status:empty, #search .error:empty { display: none; }
-#search:not(.desk *) :is(.status, .more, .sub) { color: var(--cream); }
-#search:not(.desk *) .error { color: var(--ivory); }
+#search:not(.desk *) :is(.status, .more, .sub, .detail) { color: var(--cream); }
+#search:not(.desk *) .error strong { color: #FFD1C6; }
 #search ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 #search li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; column-gap: 2px; }
 #search .line {
