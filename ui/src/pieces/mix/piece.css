@@ -103,7 +103,8 @@
 #mix .effect {
   justify-self: stretch; gap: 8px; padding: 4px 8px 4px 5px; text-align: left;
   background: var(--brushed), var(--aluminium-light);
-  border: 2px solid var(--outline); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+  border: 1px solid transparent; box-shadow: none; border-image: var(--mold-object);
+  container-type: inline-size;
 }
 #mix .effect::before { content: none; }
 #mix:not(.desk *) .effect { min-height: 44px; }
@@ -140,6 +141,7 @@
 }
 #mix .effect .name { flex: 1 1 0; font-size: .8125rem; font-weight: 700; line-height: 1.2; }
 #mix .effect .delay { font-size: .625rem; font-weight: 800; letter-spacing: .06em; }
+@container (max-width: 290px) { #mix .effect .delay { display: none; } }
 #mix .effect .arrow { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
 
 /* The three meters of v0.7.0, in its viewBox of 120 x 78: the needle turns on a pivot at 60, 96, under the window, and
