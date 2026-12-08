@@ -6,6 +6,14 @@ pt = "Buscar no YouTube ou colar um link"
 en = "Search or paste a link"
 pt = "Buscar ou colar um link"
 
+["search.submit"]
+en = "Search"
+pt = "Buscar"
+
+["search.clear"]
+en = "Clear search"
+pt = "Limpar a busca"
+
 ["search.results_for"]
 en = "Results for \"{query}\""
 pt = "Resultados para \"{query}\""

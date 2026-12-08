@@ -1,17 +1,19 @@
 import json
 import sys
 from collections import deque
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from functools import cache
 from itertools import islice
 from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
 
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.feeder import Decoder, Kept, OpenDecoder
 from ritmelli.audio.loudness.meter import Loudness
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.transition.beat_plan import long_grid
+from ritmelli.audio.transition.beat_plan import firmed, long_grid
 from ritmelli.audio.transition.choice import choice
 from ritmelli.audio.transition.ending import beginning, ending
 from ritmelli.audio.transition.levels import levels
@@ -23,6 +25,9 @@ from ritmelli.ports.analysis.tuning import (
     START_READ_S,
 )
 from ritmelli.ports.ffmpeg.run import decoder, duration_of, over_http
+from ritmelli.ports.onnx.downbeat import open_downbeat
+
+OpenModel = Callable[[], Downbeat | None]
 
 
 def decoded(source: Decoder) -> Iterator[NDArray[np.float32]]:
@@ -40,27 +45,33 @@ def kept(blocks: Sequence[NDArray[np.float32]]) -> Kept:
     return Kept(0, 0.0, 0, blocks, True, None)
 
 
-def tempo(window: Kept, start: float, end: float) -> float | None:
+def tempo(
+    window: Kept, start: float, end: float, downbeat: OpenModel | None
+) -> float | None:
     found = long_grid(window, start, end)
-    if found is None or not found[1].firm:
+    if found is None:
         return None
-    return found[1].bpm
+    if not found[1].firm and downbeat is not None:
+        found = firmed(window, found, end, downbeat())
+    return found[1].bpm if found[1].firm else None
 
 
-def start_tempo(head: Kept) -> float | None:
+def start_tempo(head: Kept, downbeat: OpenModel | None) -> float | None:
     start = beginning(levels(head))
-    return tempo(head, start, start + GRID_S)
+    return tempo(head, start, start + GRID_S, downbeat)
 
 
-def end_tempo(tail: Kept) -> float | None:
+def end_tempo(tail: Kept, downbeat: OpenModel | None) -> float | None:
     end = ending(levels(tail))
     if end is None:
         return None
     cut = end.drop if choice(end).fade else end.end
-    return tempo(tail, cut - GRID_S, cut)
+    return tempo(tail, cut - GRID_S, cut, downbeat)
 
 
-def analyzed(open_decoder: OpenDecoder, stream: str) -> dict[str, float | None]:
+def analyzed(
+    open_decoder: OpenDecoder, stream: str, downbeat: OpenModel | None = None
+) -> dict[str, float | None]:
     loudness = Loudness()
     read = heard(open_decoder(stream, 0.0), loudness)
     head = list(islice(read, round(START_READ_S * RATE / BLOCK)))
@@ -68,8 +79,8 @@ def analyzed(open_decoder: OpenDecoder, stream: str) -> dict[str, float | None]:
     tail.extend(read)
     return {
         "lufs": loudness.lufs(),
-        "start": start_tempo(kept(head)),
-        "end": end_tempo(kept([*tail])),
+        "start": start_tempo(kept(head), downbeat),
+        "end": end_tempo(kept([*tail]), downbeat),
     }
 
 
@@ -83,14 +94,21 @@ def excerpt(
 
 
 def analyzed_ends(
-    open_decoder: OpenDecoder, stream: str, duration: float
+    open_decoder: OpenDecoder,
+    stream: str,
+    duration: float,
+    downbeat: OpenModel | None,
 ) -> dict[str, float | None]:
     tail_from = duration - END_READ_S
     tail_seconds = END_READ_S + DURATION_SLACK_S
     return {
         "lufs": None,
-        "start": start_tempo(excerpt(open_decoder, stream, 0.0, START_READ_S)),
-        "end": end_tempo(excerpt(open_decoder, stream, tail_from, tail_seconds)),
+        "start": start_tempo(
+            excerpt(open_decoder, stream, 0.0, START_READ_S), downbeat
+        ),
+        "end": end_tempo(
+            excerpt(open_decoder, stream, tail_from, tail_seconds), downbeat
+        ),
     }
 
 
@@ -105,13 +123,15 @@ def main(_args: Sequence[str]) -> int:
         asked = json.loads(sys.stdin.readline())
         ffmpeg, stream = Path(asked["ffmpeg"]), asked["stream"]
         open_decoder = decoder(ffmpeg)
+        raw = asked.get("downbeat")
+        downbeat = cache(lambda: open_downbeat(Path(raw))) if raw else None
         duration = asked.get("duration") or None
         if duration is None and over_http(stream):
             duration = stream_duration(ffmpeg, stream)
         if duration is None:
-            answer = analyzed(open_decoder, stream)
+            answer = analyzed(open_decoder, stream, downbeat)
         else:
-            answer = analyzed_ends(open_decoder, stream, duration)
+            answer = analyzed_ends(open_decoder, stream, duration, downbeat)
     except Exception as error:
         answer = {"error": f"{type(error).__name__}: {error}"}
     print(json.dumps(answer))
