@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from math import ceil
 
 import numpy as np
@@ -9,14 +10,23 @@ from ritmelli.audio.beat.model_grid import model_grid, model_phase
 from ritmelli.audio.effects import Grid, Plan
 from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import BLOCK, RATE
-from ritmelli.audio.stretch.stretch import Stretched, stretch_head
-from ritmelli.audio.transition.beats import bass_swap, last_beat, on_grid, ratio
+from ritmelli.audio.stretch.stretch import Stretched, stretch_head, stretch_out
+from ritmelli.audio.transition.beats import (
+    bass_swap,
+    last_beat,
+    nearest_beat,
+    on_grid,
+    phase_excerpt_start,
+    ramp_out,
+    ratio,
+    speed_out,
+)
 from ritmelli.audio.transition.ending import BlockLevels, Ending
 from ritmelli.audio.transition.entry import dj_entry, low_intro
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.hit import cut, last_hit, played_beat
 from ritmelli.audio.transition.levels import block_at, second
-from ritmelli.audio.transition.render import Coming, Draft, unstretched
+from ritmelli.audio.transition.render import Bend, Coming, Draft, unstretched
 from ritmelli.audio.transition.tuning import (
     COMB_MIN,
     CUT_LEAD_MAX_S,
@@ -30,6 +40,7 @@ from ritmelli.audio.transition.tuning import (
     HARD_FADE_OUT_S,
     HARD_OVERLAP_S,
     HELD_BEATS,
+    OUT_HEADROOM_S,
     PHASE_BEFORE_S,
     PHASE_IN_S,
     PHASE_MIN_S,
@@ -173,14 +184,15 @@ def on_beat(
     starts: NDArray[np.float64],
     in_levels: BlockLevels,
     downbeat: Downbeat | None,
-) -> Draft | str:
+    now: Callable[[], float],
+) -> Draft | str | None:
     found = measured(out, into, end.end, end.end, start, downbeat)
     if isinstance(found, str):
         return found
     (out_at, out_grid), coming = found
     period, in_grid = out_grid.period, coming[1]
     if in_grid.firm and low_intro(in_levels, start, period):
-        return dj(out, into, end, start, starts, found, in_levels, downbeat)
+        return dj(out, into, end, start, starts, found, in_levels, downbeat, now)
     near = out_at + out_grid.phase
     beat = placed(out, end.end - PHASE_S, end.end, period, near, downbeat)
     if beat is None:
@@ -249,11 +261,112 @@ def on_fade(
     starts: NDArray[np.float64],
     in_levels: BlockLevels,
     downbeat: Downbeat | None,
-) -> Draft | str:
+    now: Callable[[], float],
+) -> Draft | str | None:
     found = measured(out, into, end.low, end.drop, start, downbeat)
     if isinstance(found, str):
         return found
-    return dj(out, into, end, start, starts, found, in_levels, downbeat)
+    return dj(out, into, end, start, starts, found, in_levels, downbeat, now)
+
+
+def dj_begins(
+    into: Kept,
+    start: float,
+    period: float,
+    coming: tuple[float, BeatGrid],
+    in_levels: BlockLevels,
+    speed: float,
+) -> tuple[int, float]:
+    in_at, in_grid = coming
+    beats, begins, _ = dj_entry(
+        in_levels, start, period, in_grid.period, speed, in_at + in_grid.phase
+    )
+    entry = ceil((begins - into.seconds - 1e-9) * RATE / BLOCK) - into.first
+    return beats, second(into, entry)
+
+
+def bent_out(
+    out: Kept,
+    starts: NDArray[np.float64],
+    going: tuple[float, BeatGrid],
+    points: tuple[float, float, float, int, float],
+    downbeat: Downbeat | None,
+) -> tuple[int, float, NDArray[np.float32], NDArray[np.float64], float, int] | str:
+    turn, swap, sa, ramp, ramp_at = points
+    index = int(np.searchsorted(starts, ramp_at))
+    t_r = float(starts[index])
+    audio, phi = stretch_out(np.concatenate(out.blocks[index:]), sa, ramp)
+    out_at, out_grid = going
+    period, out_period = out_grid.period, out_grid.period / sa
+    i2 = int(np.searchsorted(phi, (swap - t_r) * RATE))
+    before = int(np.searchsorted(phi, (turn - PHASE_BEFORE_S - t_r) * RATE))
+    i1 = int(phase_excerpt_start(before, i2))
+    near_t = nearest_beat(out_at + out_grid.phase, period, turn)
+    near = (int(np.searchsorted(phi, (near_t - t_r) * RATE)) - i1) / RATE % out_period
+    found = beat_in(audio[i1:i2], out_period, near, downbeat)
+    return (
+        "no_phase" if found is None else (index, t_r, audio, phi, i1 + found * RATE, i2)
+    )
+
+
+def dj_both(
+    out: Kept,
+    into: Kept,
+    end: Ending,
+    start: float,
+    starts: NDArray[np.float64],
+    found: Measured,
+    in_levels: BlockLevels,
+    downbeat: Downbeat | None,
+    now: Callable[[], float],
+    speeds: tuple[float, float],
+) -> Draft | str | None:
+    (out_at, out_grid), (in_at, in_grid) = found
+    period, (speed, sa) = out_grid.period, speeds
+    sb = speed * sa
+    beats, begins = dj_begins(into, start, period, (in_at, in_grid), in_levels, sb)
+    turn = end.drop - beats * period
+    ramp, ramp_at = ramp_out(sa, turn)
+    if ramp_at < now() + OUT_HEADROOM_S:
+        return None
+    points = (turn, end.drop, sa, ramp, ramp_at)
+    bent = bent_out(out, starts, (out_at, out_grid), points, downbeat)
+    if isinstance(bent, str):
+        return bent
+    index, t_r, audio, phi, a0, i2 = bent
+    out_p = period / sa * RATE
+    fading = DJ_OUT_BEATS * out_p
+    held = int(beats * out_p + fading)
+    seconds = max(PHASE_MIN_S, held / RATE + PHASE_RAMP_S)
+    taken = lead_in(into, begins, (sb, held, seconds), (in_at, in_grid), downbeat)
+    if isinstance(taken, str):
+        return taken
+    lead, stretch = taken
+    i_v = int(np.searchsorted(phi, (turn - t_r) * RATE))
+    t0 = round(on_grid(a0, out_p, i_v, lead * RATE))
+    j, pad = divmod(t0, BLOCK)
+    _, since, full = bass_swap(a0, out_p, i2, t0, pad, 1)
+    fall = round((since + fading) / BLOCK)
+    blocks = [audio[u : u + BLOCK] for u in range(0, len(audio), BLOCK)]
+    labels = [t_r + float(phi[u]) / RATE for u in range(0, len(audio), BLOCK)]
+    hand = Handover(labels[j], 0, pad)
+    shaped = head(into, begins, sb, stretch, hand, fall)
+    if shaped is None:
+        return "short_start"
+    fades = (fall * BLOCK / RATE, since / RATE, since / RATE, DJ_IN_LEVEL, full / RATE)
+    at, beat_out = t_r + float(phi[t0]) / RATE, t_r + float(phi[round(a0)]) / RATE
+    grid_out = Grid(out_grid.bpm, period, beat_out, out_at, end.drop)
+    grid_in = Grid(
+        in_grid.bpm, in_grid.period, begins + lead * sb, begins, begins + GRID_S
+    )
+    bass, grids, curve = (
+        (since / RATE, full / RATE),
+        (grid_out, grid_in),
+        (sa, ramp / RATE, t_r),
+    )
+    plan = Plan(True, at, begins, at, *shaped[1], *fades, bass, *grids, None, *curve)
+    bend = Bend(out.first + index, blocks, labels)
+    return Draft(hand, *shaped[0], fall * BLOCK, since, plan, None, bend)
 
 
 def dj(
@@ -265,18 +378,21 @@ def dj(
     found: Measured,
     in_levels: BlockLevels,
     downbeat: Downbeat | None,
-) -> Draft | str:
+    now: Callable[[], float],
+) -> Draft | str | None:
     (out_at, out_grid), (in_at, in_grid) = found
     if not in_grid.firm:
         return "unsteady_start"
     period = out_grid.period
     speed = ratio(period, in_grid.period)
     if abs(speed - 1) > TEMPO_MAX:
-        return "far_tempos"
-    near = in_at + in_grid.phase
-    beats, begins, _ = dj_entry(in_levels, start, period, in_grid.period, speed, near)
-    entry = ceil((begins - into.seconds - 1e-9) * RATE / BLOCK) - into.first
-    begins = second(into, entry)
+        sa = speed_out(speed)
+        if sa is None:
+            return "far_tempos"
+        return dj_both(
+            out, into, end, start, starts, found, in_levels, downbeat, now, (speed, sa)
+        )
+    beats, begins = dj_begins(into, start, period, (in_at, in_grid), in_levels, speed)
     turn = end.drop - beats * period
     if block_at(out, turn - PHASE_BEFORE_S) < 0:
         return "short_end"

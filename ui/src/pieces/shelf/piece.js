@@ -4,6 +4,7 @@ import { woodenBox } from "../../pixel/sheets/quick.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
 import { noticeQueued } from "../queue/queued.js";
+import { dragToDeck } from "./drag.js";
 
 /** @import { Commands, LibraryDownload, LibraryRecord } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -271,6 +272,7 @@ export function mount(root, { send, mirror, t }) {
       drawn = shown;
       menu.hidePopover();
       records.replaceChildren(...shelf.map(record), ...downloadItems);
+      syncDrag();
       cards.replaceChildren(...shelf.filter(stopped).slice(0, RESUME_CARDS).map(card));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
       soundCount.textContent = counted(sounds.childElementCount, "shelf.sound_count_one", "shelf.sound_count");
@@ -304,6 +306,25 @@ export function mount(root, { send, mirror, t }) {
     if (!each || typing || held || menu.matches(":popover-open") || document.querySelector("dialog[open]")) return;
     event.preventDefault();
     ask("play", { id: each.id });
+  });
+  /** @param {string} id */
+  function openMenu(id) {
+    const current = shelf.find((each) => each.id === id);
+    const more = records.querySelector(`li[data-id="${CSS.escape(id)}"] .more`);
+    if (!current || !(more instanceof HTMLButtonElement)) return;
+    menu.hidePopover();
+    opener = more;
+    opened(current);
+    menu.showPopover({ source: more });
+  }
+
+  const syncDrag = dragToDeck(root, records, {
+    record: (id) => shelf.find((each) => each.id === id),
+    play: (each) => ask("play", { id: each.id }),
+    playNext: (each) => enqueue(each, true),
+    openMenu,
+    mirror,
+    t,
   });
   mirror.subscribe(draw);
   draw();

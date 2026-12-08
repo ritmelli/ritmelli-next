@@ -239,7 +239,7 @@ export function mount(root, { send, mirror, t }) {
     if (event.code === "Space") {
       event.preventDefault();
       if (!event.repeat) toggle();
-    } else if (event.key === "Escape" && mirror.state.playback?.track) {
+    } else if (event.key === "Escape" && mirror.state.playback?.track && !document.querySelector("#offline:not([hidden])")) {
       event.preventDefault();
       send("stop", {}).then(told);
     }

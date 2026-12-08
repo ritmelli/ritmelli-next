@@ -35,8 +35,9 @@
   }
   .desk > .top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
   .desk > .wall {
-    min-height: 0; margin-inline: -10px; padding: 8px 10px 12px;
+    min-height: 0; margin-inline: -10px; padding: 8px 10px 12px; scroll-padding-block: 8px;
     overflow-y: auto; overscroll-behavior: contain;
+    container: shelf-wall / size;
   }
 
   /* The field of the search sits in the top. While its results are open, they take the area of the wall and the wall
@@ -243,6 +244,12 @@ body { background: var(--house-wall); }
   .desk #deck:has(> canvas[data-drawn])::before { content: none; }
   .desk #deck :is(.shuffle, .repeat) { display: none; }
   .desk :is(#deck, #next_deck) .side { display: grid; }
+  .desk :is(#deck, #next_deck)[data-drop-target] { outline: 4px solid var(--amber); outline-offset: 2px; }
+  .desk :is(#deck, #next_deck)[data-drop-target]::after {
+    content: attr(data-drop-target); position: absolute; left: 50%; top: 0; translate: -50% -50%; pointer-events: none;
+    padding: 8px 14px 9px; white-space: nowrap; font-size: 1.25rem; font-weight: 700; line-height: 1;
+    color: var(--ink); background: var(--amber); border: 2px solid var(--outline); box-shadow: 4px 4px 0 rgba(12, 2, 0, .5);
+  }
   .desk #visor { grid-area: visor; height: auto; }
   .desk #visor:has(> .cabinet:not([hidden])) { margin-bottom: 56px; }
   .desk #mix { grid-area: mix; align-self: start; overflow: clip; isolation: auto; }
@@ -251,7 +258,7 @@ body { background: var(--house-wall); }
     position: fixed; grid-area: pads; inset: auto 2px 2px; z-index: 1; padding: 5px 8px; font-size: .75rem; line-height: 1.25;
     color: var(--ink); background: #E2D3B3; border-image: var(--mold-tag);
   }
-  .desk #mix .countdown { display: none; }
+  .desk #mix :is(.effect, .countdown) { display: none; }
   .desk #effects .half { position: relative; grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
   .desk #effects .half:last-child { grid-area: board-b; justify-content: end; }
   .desk #effects .half > button { display: none; }
