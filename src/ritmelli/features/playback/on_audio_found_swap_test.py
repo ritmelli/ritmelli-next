@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Literal
 
 import pytest
@@ -29,9 +30,13 @@ def _start(deck: PlaybackState, /) -> State:
     return State().put(library).put(deck)
 
 
-def test_the_deck_on_the_stream_goes_on_from_the_file_with_its_anchor() -> None:
-    start = _start(PlaybackState(STREAM, "playing", anchor=AT))
-    track = Track("shelf:two", "Two", 180.0, "Mock", "thumb", BPM)
+@pytest.mark.parametrize("similar", [False, True])
+def test_the_deck_on_the_stream_goes_on_from_the_file_with_its_anchor(
+    similar: bool,
+) -> None:
+    stream = replace(STREAM, similar=similar)
+    start = _start(PlaybackState(stream, "playing", anchor=AT))
+    track = Track("shelf:two", "Two", 180.0, "Mock", "thumb", BPM, similar=similar)
     deck = PlaybackState(track, "playing", anchor=AT)
     heard = LibraryState((ONE, TWO), DOWNLOADS, listen_ref="shelf:two")
     assert audio_found(start, FOUND) == Outcome(

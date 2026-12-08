@@ -8,7 +8,7 @@ back. An empty deck plays the last record, or with none refuses. See
 
 from dataclasses import dataclass, replace
 
-from ritmelli.audio.effects import ReadPosition
+from ritmelli.audio.effects import ReadPosition, SeekDeck
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
 from ritmelli.features.queue.on_position_read import RESTART
 from ritmelli.features.queue.ops.went_back import WentBack, went_back
@@ -29,8 +29,10 @@ class Previous(Command):
             case PlaybackState(starting=True, anchor=Anchor(seconds=start)) as deck if (
                 not history or start > RESTART
             ):
+                seek = (SeekDeck(0.0),) if deck.load_sent else ()
                 return Outcome(
                     state.put(replace(deck, anchor=Anchor(0, 0.0))),
+                    effects=seek,
                     result=WentBack("start"),
                 )
             case _:

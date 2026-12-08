@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.audio.effects import DeckPaused, LoadDeck, PauseDeck
 from ritmelli.features.playback.on_deck_paused import deck_paused
 from ritmelli.features.playback.ops.load import load
@@ -18,7 +20,8 @@ def test_a_deck_paused_while_it_loads_loads_on_and_starts_at_its_second() -> Non
     assert resumed(late) == Outcome(loading)
     deck = LoadDeck("memory:shelf:r1", 30.0, False, None, lane="deck.load")
     found = AudioFound(FindAudio("r1"), "memory:shelf:r1")
-    assert play_stream(loading, found) == Outcome(loading, reply_on=deck)
+    told = loading.put(replace(loading[PlaybackState], load_sent=True))
+    assert play_stream(loading, found) == Outcome(told, reply_on=deck)
 
 
 def test_a_playing_deck_stays_as_it_is() -> None:

@@ -20,7 +20,9 @@ def test_an_ended_deck_goes_on_to_the_first_entry_and_one_on_pause_waits() -> No
     first, second = entry("q0", "fits0000001"), entry("q1", "fits0000002")
     queued = State().put(QueueState(items=(first, second), next_qid=2))
     ended = queued.put(PlaybackState(DECK, "ended"))
-    track = Track(first.ref, first.title, 200.0, "Channel", video="fits0000001")
+    track = Track(
+        first.ref, first.title, 200.0, "Channel", video="fits0000001", similar=True
+    )
     loading = PlaybackState(track, "loading", anchor=Anchor(0, 0.0), starting=True)
     left = QueueState(items=(second,), history=(DECK,), played=(DECK.ref,), next_qid=2)
     loaded, moved = (Resolve(first.ref, lane="deck.load"),), (DeckChanged(moved=True),)

@@ -63,8 +63,11 @@ def test_while_it_loads_it_goes_back_up_to_3_s_and_otherwise_starts_over() -> No
         result=WentBack("previous"),
     )
     held = replace(two, status="paused", anchor=Anchor(0, 30.0))
-    for start in (State().put(history).put(held), State().put(two)):
-        rewound = replace(start[PlaybackState], anchor=Anchor(0, 0.0))
-        assert run(start, Previous()) == Outcome(
-            start.put(rewound), result=WentBack("start")
-        )
+    for load_sent in (False, True):
+        effects = (SeekDeck(0.0),) if load_sent else ()
+        for start in (State().put(history).put(held), State().put(two)):
+            deck = replace(start[PlaybackState], load_sent=load_sent)
+            rewound = replace(deck, anchor=Anchor(0, 0.0))
+            assert run(start.put(deck), Previous()) == Outcome(
+                start.put(rewound), effects=effects, result=WentBack("start")
+            )
