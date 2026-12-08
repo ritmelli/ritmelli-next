@@ -85,7 +85,7 @@
 #mix:not(.desk *) > .feet { z-index: 1; }
 
 #mix .effect {
-  position: relative; display: flex; align-items: center; justify-self: stretch; gap: 8px;
+  position: relative; display: flex; align-items: center; gap: 8px;
   padding: 4px 8px 4px 5px; text-align: left; border-radius: 4px;
   background: var(--brushed), var(--aluminium-light);
   border: 1px solid transparent; border-image: var(--mold-object);
