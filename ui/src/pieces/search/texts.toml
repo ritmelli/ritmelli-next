@@ -58,6 +58,14 @@ pt = "Canal desconhecido"
 en = "Play: {title}"
 pt = "Tocar: {title}"
 
+["search.result.play_on_deck"]
+en = "On the platter. Play: {title}"
+pt = "No prato. Tocar: {title}"
+
+["search.result.download_failed"]
+en = "Download failed"
+pt = "Falha no download"
+
 ["search.result.queue"]
 en = "Add to queue: {title}"
 pt = "Adicionar à fila: {title}"

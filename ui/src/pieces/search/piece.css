@@ -6,7 +6,17 @@
 }
 #search input::placeholder { color: var(--ivory-2); opacity: 1; }
 #search .found { margin-top: 16px; }
-#search h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 600; }
+#search h2 {
+  flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px;
+  color: #FBEFD9;
+  text-shadow:
+    2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 2px 0 var(--outline), 0 -2px 0 var(--outline),
+    2px 2px 0 var(--outline), -2px 2px 0 var(--outline), 2px -2px 0 var(--outline), -2px -2px 0 var(--outline),
+    0 4px 0 var(--outline), 2px 4px 0 var(--outline), -2px 4px 0 var(--outline);
+}
+/* Under 900 px the field above already shows what was searched: the title is for screen readers only. */
+@media (max-width: 899.98px) { #search h2 { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); } }
 #search .status, #search .error, #search .more { padding-top: 8px; color: var(--ivory-2); }
 #search .status, #search .error { max-width: 60ch; }
 #search .error { color: var(--signal); }
@@ -38,12 +48,25 @@
 #search .words { min-width: 0; }
 #search .title {
   display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
-  font-size: .9375rem; font-weight: 600; line-height: 1.25;
+  font-size: .9375rem; font-weight: 600; line-height: 1.25; font-stretch: 96%;
 }
+#search [data-on-deck] .title { color: var(--amber-light); }
 #search .sub {
-  display: flex; gap: 4px; margin-top: 3px; color: var(--ivory-2); font-size: .8125rem; white-space: nowrap;
+  display: flex; align-items: center; gap: 4px; margin-top: 3px; color: var(--ivory-2); font-size: .8125rem;
+  line-height: 1.3; white-space: nowrap;
 }
+#search .lamp {
+  flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #FFF2C8, var(--amber) 55%, #B9701C);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--amber) 55%, transparent);
+}
+#search li:not([data-on-deck]) .lamp { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #search [data-loading] .lamp { animation: search-blink 1.1s steps(2, jump-none) infinite; }
+}
+@keyframes search-blink { 50% { opacity: .25; } }
 #search .from { overflow: hidden; text-overflow: ellipsis; }
+#search .failed { color: var(--signal); }
 #search .sub .time { display: none; font-variant-numeric: tabular-nums; }
 #search .save, #search .queue, #search .back {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
@@ -63,10 +86,17 @@
 #search .save:active, #search .queue:active { background: rgba(255, 240, 220, .12); }
 #search .back:active { background: rgba(255, 240, 220, .08); }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
+/* On the one-deck desk the results lie on the wall of the house (ui/src/layouts/desk.css), as on the wall of v0.7.0:
+   the small texts take the cream that v0.7.0 gave the small texts on its wall, and the error its ivory. */
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
+  .desk #search :is(.status, .more, .sub) { color: var(--cream); }
+  .desk #search .error { color: var(--ivory); }
+}
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
 @media (max-width: 720px) {
   #search .line { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: 60px; gap: 12px; }
   #search .cover { border-radius: 4px; box-shadow: 2px 2px 6px rgba(0, 0, 0, .4); }
+  #search .title { line-height: 1.22; }
   #search .line > .time { display: none; }
   #search .sub .time { display: inline; }
 }

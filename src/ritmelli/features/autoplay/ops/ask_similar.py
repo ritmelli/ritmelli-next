@@ -15,7 +15,7 @@ LONGEST = Constant(600.0, "s", why="A longer one is an hour-long mix or a live."
 
 def deck_video(state: State, /) -> str | None:
     track = state[PlaybackState].track
-    video = video_of(state, track.ref) if track else ""
+    video = video_of(state, track.ref, track.video) if track else ""
     return video if state[AutoplayState].on and VIDEO_KEY.fullmatch(video) else None
 
 
