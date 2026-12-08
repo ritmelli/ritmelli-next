@@ -4,5 +4,5 @@
     {"file": "src/ritmelli/storage/phones/run_test.py", "rule": "uv run pytest", "time": "2026-12-08T02:51:07+00:00", "tool": "pytest"},
     {"file": "src/ritmelli/sources/conformance_test.py", "rule": "uv run pytest", "time": "2026-12-08T02:51:07+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "a3a6f403fbba4992473bb49a23f01bb29518c1c7dec844e6f69294f988b324dc"
+  "fingerprint": "08c8fadf61753a3cff75d342ffc7c9bade9d2c2e64ad1d250f84c8cfd43d0787"
 }
