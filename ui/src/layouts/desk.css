@@ -174,7 +174,8 @@ body { background: var(--house-wall); }
   .desk #deck, .desk:has(#next_deck[data-left]) #next_deck { grid-area: left; }
   .desk #next_deck, .desk:has(#next_deck[data-left]) #deck { grid-area: right; }
   .desk :is(#deck, #next_deck):has(> canvas[data-drawn]) {
-    grid-template-columns: minmax(0, 1fr); align-content: center; padding-inline: calc(100% - 224px) 20px;
+    grid-template-columns: minmax(0, 1fr); align-content: center; padding-block: 14px 16px;
+    padding-inline: calc(100% - 224px) 20px;
   }
   .desk #deck:has(> canvas[data-drawn])::before { content: none; }
   .desk #deck :is(.shuffle, .repeat) { display: none; }

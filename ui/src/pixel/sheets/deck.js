@@ -316,6 +316,8 @@ const SPEED_FACE = {
   " ": [".."],
 };
 const NAMEPLATE_HIGH = 22;
+const NAMEPLATE_GAP = 10;
+const NAMEPLATE_SHADOW = 2;
 const NAMEPLATE_LINE = rgb(198, 182, 156);
 const NAMEPLATE_SPEEDS = rgb(48, 34, 26);
 const LETTERING_SIZE = 0.024;
@@ -895,11 +897,11 @@ function zoomed(brush, zoom, draw) {
  * @param {boolean} corners
  * @param {Box | null} hole the canvas of the cover, in cells of the turntable
  * @param {string} letter the letter of the side on the two-deck desk, A or B, else none
- * @param {Box | null} column the glass of the title, where the two-deck desk draws the nameplate, else none
+ * @param {Box | null} plate the column and foot of the nameplate on the two-deck desk, else none
  * @param {Box | null} printed the cells of the printed nameplate, else none
  * @param {number} rim the cells of wood of the case
  */
-function still(W, H, g, zoom, corners, hole, letter, column, printed, rim) {
+function still(W, H, g, zoom, corners, hole, letter, plate, printed, rim) {
   const brush = { cells: new Uint32Array(W * H), width: W, height: H };
   const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
@@ -913,7 +915,7 @@ function still(W, H, g, zoom, corners, hole, letter, column, printed, rim) {
       r < 1.5 ? OUTLINE : sphere(rgb(228, 222, 210), rgb(255, 252, 244), rgb(176, 168, 154), 4.5, 1.1, 0.42)(dx, dy, r), [1, 2]);
   }
   if (g) zoomed(brush, zoom, (big) => platter(big, g, !letter));
-  if (column) nameplate(brush, column.x0, column.x1, y1);
+  if (plate) nameplate(brush, plate.x0, plate.x1, plate.y1);
   if (hole) for (let y = hole.y0 * zoom; y < hole.y1 * zoom; y++) for (let x = hole.x0 * zoom; x < hole.x1 * zoom; x++) {
     if (brush.cells[y * W + x] === LABEL) brush.cells[y * W + x] = 0;
   }
@@ -1580,6 +1582,7 @@ export function dress(root, shown) {
     keys: [.../** @type {NodeListOf<HTMLButtonElement>} */ (root.querySelectorAll(".buttons button"))],
   };
   const side = part("side");
+  const buttons = part("buttons");
   let shiftX = 0;
   let shiftY = 0;
   let cached = "";
@@ -1794,11 +1797,14 @@ export function dress(root, shown) {
     root.toggleAttribute("data-corners", !beside && corners);
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
     root.toggleAttribute("data-plaque", Boolean(g && letter));
-    const column = g && letter ? screen : null;
+    const plateFoot = rel(buttons, D).y1 + NAMEPLATE_GAP + NAMEPLATE_HIGH;
+    const plate = g && letter && !errorHeight && plateFoot + NAMEPLATE_SHADOW <= H - CASE_SHADOW - rim
+      ? { ...screen, y1: plateFoot }
+      : null;
     const printed = g && !letter ? printPlate(Math.min(W, lid.x1 - lid.x0 + LID_ROOM), W - CASE_SHADOW - rim - LETTERING_GAP, lid.y1) : null;
     if (!printed) printedPlate.hidden = true;
-    const layout = [W, H, rim, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter, printed?.x0, printed?.y0].join();
-    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter, column, printed, rim)];
+    const layout = [W, H, rim, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter, plate?.x0, plate?.x1, plate?.y1, printed?.x0, printed?.y0].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter, plate, printed, rim)];
     brush.cells.set(base);
     const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     const title = SHORT.get(written) ?? written;

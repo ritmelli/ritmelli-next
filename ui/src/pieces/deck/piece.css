@@ -225,11 +225,10 @@
 }
 #deck[data-corners]:has(> canvas[data-drawn]) .error { margin-inline: 32px; }
 /* The nameplate RITMELLI 33 / 45 RPM of the turntable of v0.7.0. On the two-deck desk the sheet draws it under the keys,
-   as the DJ desk of v0.7.0 did, 10 cells under them and 22 high, on the edge of the plate: 86 px under the keys with
-   the wood. On the phone and on the one-deck desk it is printed, in the letters, the mold and the cream of v0.7.0,
-   where the sheet lays it, under the canvas, which leaves its cells clear so the arm passes over it; its spread in the
-   color of the plate fills those cells. */
-:is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) { padding-bottom: 86px; }
+   as the DJ desk of v0.7.0 did, 10 cells under them and 22 high inside the 14 / 16 px vertical padding of
+   ui/src/layouts/desk.css, when the plate leaves it room. On the phone and on the one-deck desk it is printed, in the
+   letters, the mold and the cream of v0.7.0, where the sheet lays it, under the canvas, which leaves its cells clear so
+   the arm passes over it; its spread in the color of the plate fills those cells. */
 :is(#deck, #deck > .lid) > .nameplate {
   position: absolute; z-index: 0; display: inline-flex; flex-direction: column; align-items: flex-end; gap: .3em;
   padding: .4em .6em .35em; border: 1px solid; border-image: var(--mold-tag); background: #E9E3D8;
