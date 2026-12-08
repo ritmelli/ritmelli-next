@@ -37,6 +37,7 @@
   .desk > .wall {
     min-height: 0; margin-inline: -10px; padding: 8px 10px 12px; scroll-padding-block: 8px;
     overflow-y: auto; overscroll-behavior: contain;
+    container: shelf-wall / size;
   }
 
   /* The field of the search sits in the top. While its results are open, they take the area of the wall and the wall
