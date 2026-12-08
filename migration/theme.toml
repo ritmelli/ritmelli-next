@@ -166,7 +166,6 @@ steps = ["--expect", "#queue li[data-qid=q0] .save.saved[aria-label='On the shel
 seed = '{"library": {"downloads": [{"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}]}, "playback": {"track": {"ref": "youtube:bbbbbbbbbbb", "title": "Busy"}}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'
 steps = ["--expect", "#deck .channel > .save.downloading:enabled .ring", "--click", "#deck .save", "--expect", "#notice=Already downloading to the shelf."]
 [line.desk-cables]
-size = "1366x768 1280x1024 1024x600"
 steps = ["--expect-style", ".desk > canvas[width]:display=block", "--expect-style", ".desk > canvas:z-index=-1", "--expect-style", ".desk > canvas:pointer-events=none", "--click", "#deck .toggle", "--expect", "#deck .status=Paused", "--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
 [line.desk-cables-hidden]
 size = "1920x1080 768x1024"

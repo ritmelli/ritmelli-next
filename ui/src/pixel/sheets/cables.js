@@ -205,16 +205,19 @@ export function cables(stage, deck, mix) {
  * the engine inside the whole cells of the deck, where its hard shadow begins. The curves are shares of the gap, so the
  * pair always reaches both sides, and with a narrow gap the plugs go further in. On a window just wide enough for the
  * desk the mix wraps under the effects, lower than v0.7.0 ever laid its receiver, and the canvas reaches down to its
- * plugs. The cell is the whole px of the screen nearest to 4/3 px, and the corner of the canvas falls on the grid of
- * the screen. The sheet measures again when the window, the deck or the mix changes size, when the fonts arrive, which
- * can wrap the effects before the mix again, and when the sheet of the deck moves it to its grid; it paints only when
- * the measure changes, as v0.7.0, and again as the pair of the stage does. desk.css shows the canvas on the one-deck
- * desk from 900 px alone, where v0.7.0 drew this pair.
+ * plugs; when the receiver scrolls, the pair tracks the mix, stays at or below the top of the receiver, and hides while
+ * the mix's plugs lie outside the receiver's visible bounds. The cell is the whole px of the screen nearest to 4/3 px,
+ * and the corner of the canvas falls on the grid of the screen. The sheet measures again when the window, the deck, the
+ * mix or the first half of the effects changes size, when the receiver scrolls, when the fonts arrive, which can wrap
+ * the effects before the mix again, and when the sheet of the deck moves it to its grid; it paints only when the
+ * measure changes, as v0.7.0, and again as the pair of the stage does. desk.css shows the canvas on the one-deck desk
+ * from 900 px alone, where v0.7.0 drew this pair.
  * @param {HTMLElement} desk
  * @param {HTMLElement} deck
  * @param {HTMLElement} mix
  */
 export function deskCables(desk, deck, mix) {
+  const receiver = /** @type {HTMLElement} */ (mix.parentElement);
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
@@ -223,16 +226,24 @@ export function deskCables(desk, deck, mix) {
   const measure = () => {
     if (document.hidden || !canvas.checkVisibility()) return;
     const o = desk.getBoundingClientRect(), t = deck.getBoundingClientRect(), m = mix.getBoundingClientRect();
+    const r = receiver.getBoundingClientRect();
     const ratio = devicePixelRatio, cell = Math.max(1, Math.round(ratio * WIRE_CELL)) / ratio;
     /** @param {number} px */
     const whole = (px) => Math.round(px * ratio) / ratio;
     const width = (Math.floor(deck.clientWidth / CELL) - CASE_SHADOW) * CELL, height = width * 0.8;
     const right = t.left - o.left + width, top = t.top - o.top, left = m.left - o.left, mixTop = m.top - o.top;
-    const measured = [right, top, width, left, mixTop, ratio].join();
+    const recTop = r.top - o.top, recBottom = r.bottom - o.top;
+    const clipped = mixTop + 44 < recTop || mixTop + 61 > recBottom;
+    const measured = clipped ? "hidden" : [right, top, width, left, mixTop, recTop, ratio].join();
     if (measured === drawn) return;
     drawn = measured;
-    const x0 = whole(right - 32), y0 = whole(Math.min(top, mixTop) + 20);
-    const low = Math.max(top + 60, Math.min(top + height - 40, top + Math.min(190, Math.max(120, height * 0.3))));
+    if (clipped) {
+      Object.assign(canvas, { width: 0, height: 0 });
+      Object.assign(canvas.style, { left: "0px", top: "0px", width: "0px", height: "0px" });
+      return;
+    }
+    const x0 = whole(right - 32), y0 = whole(Math.max(recTop, Math.min(top, mixTop) + 20));
+    const low = top + Math.min(190, Math.max(120, height * 0.3));
     const into = Math.max(3, (78 - (left - right)) / 2);
     /**
      * A plug by the middle of its tip, with its tail, where its wire leaves.
@@ -277,6 +288,8 @@ export function deskCables(desk, deck, mix) {
   const resized = new ResizeObserver(measure);
   resized.observe(deck);
   resized.observe(mix);
+  resized.observe(/** @type {HTMLElement} */ (receiver.querySelector(".half")));
+  receiver.addEventListener("scroll", measure, { passive: true });
   new MutationObserver(measure).observe(deck, { attributeFilter: ["style"] });
   document.fonts.ready.then(measure);
   addEventListener("resize", measure);
