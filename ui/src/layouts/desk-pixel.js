@@ -33,17 +33,30 @@ function cellsIn(host, part) {
 }
 
 /**
- * The plate of Up next with the count of the queue, painted again when the count changes. A letter that the faces lack,
- * in the title or in the count, takes the plate off and leaves both in the HTML.
+ * The plate of Up next with the count of the queue, painted again when the count changes while the page is shown and
+ * at least 900 px wide, or when either holds again after a change. A letter that the faces lack, in the title or in
+ * the count, takes the plate off and leaves both in the HTML.
  * @param {HTMLElement} queue
  */
 function plated(queue) {
   const title = /** @type {HTMLElement} */ (queue.querySelector("h2"));
   const count = /** @type {HTMLElement} */ (queue.querySelector(".count"));
+  const wide = matchMedia("(min-width: 900px)");
+  let dirty = false;
   const again = () => {
+    if (document.hidden || !wide.matches) {
+      dirty = true;
+      return;
+    }
+    dirty = false;
     const [text, counted] = [title.textContent, count.textContent];
     paint(title, bold(text) && covers(counted, REGULAR) ? casePlate(text, counted) : null);
   };
+  const flush = () => {
+    if (dirty) again();
+  };
+  document.addEventListener("visibilitychange", flush);
+  wide.addEventListener("change", flush);
   new MutationObserver(again).observe(count, { childList: true });
   again();
 }
