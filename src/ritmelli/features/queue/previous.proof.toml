@@ -15,4 +15,4 @@ role = "remote"
 command = "previous"
 args = {}
 reply = {ok = true, data = {did = "previous"}}
-state = {"playback.track" = {title = "One"}, "playback.status" = "playing", "queue.items" = [{qid = "q2", title = "Two"}, {qid = "q1", title = "Three"}], "queue.history" = [], "library.shelf" = [{id = "r2", last_position = 0.0}]}
+state = {"playback.track" = {title = "One"}, "playback.status" = "playing", "queue.items" = [{qid = "q2", title = "Two", similar = false}, {qid = "q1", title = "Three"}], "queue.history" = [], "library.shelf" = [{id = "r2", last_position = 0.0}]}

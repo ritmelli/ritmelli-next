@@ -36,9 +36,12 @@ def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
         return Outcome(state, effects=(saved,), events=(SwapAsked(video),))
     match state[PlaybackState]:
         case PlaybackState(
-            track=Track(ref), status="loading", repeat=repeat, anchor=Anchor(seconds=at)
+            track=Track(ref, similar=similar),
+            status="loading",
+            repeat=repeat,
+            anchor=Anchor(seconds=at),
         ) if ref == event.of.ref:
-            asked = DeckAsked(track, at, repeat)
+            asked = DeckAsked(replace(track, similar=similar), at, repeat)
             return Outcome(state, effects=(saved,), events=(asked,))
         case _:
             return Outcome(state, effects=(saved,))
