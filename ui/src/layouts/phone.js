@@ -5,11 +5,12 @@ import { mount as devices } from "../pieces/devices/piece.js";
 import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
-import { pressUnderFinger } from "../pieces/press.js";
+import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
 import { encase } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
+import { cables } from "../pixel/sheets/cables.js";
 
 /** @import { Tools } from "../main.js" */
 
@@ -21,7 +22,6 @@ const PULL_PX = 160;
 const PULL_SHARE = 0.22;
 const FLICK_PX = 40;
 const FLICK_PX_PER_MS = 0.5;
-const PRESS_MS = 90;
 const LOAD = performance.timeOrigin;
 const DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
 stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>`;
@@ -43,8 +43,9 @@ await new Promise((done) => {
 /**
  * @param {HTMLElement} stage
  * @param {() => void} shut
+ * @param {() => void} moved
  */
-function pulled(stage, shut) {
+function pulled(stage, shut, moved) {
   /** @type {{id: number, x: number, y: number, last: number, at: number, speed: number} | null} */
   let pull = null;
   const settle = () => {
@@ -70,6 +71,7 @@ function pulled(stage, shut) {
     pull.last = event.clientY;
     pull.at = event.timeStamp;
     stage.style.transform = `translateY(${Math.max(0, down)}px)`;
+    moved();
   });
   stage.addEventListener("pointerup", (event) => {
     if (!pull || event.pointerId !== pull.id) return;
@@ -78,7 +80,10 @@ function pulled(stage, shut) {
     settle();
     if (far) shut();
   });
-  stage.addEventListener("pointercancel", settle);
+  stage.addEventListener("pointercancel", () => {
+    settle();
+    moved();
+  });
   /** @param {TouchEvent} event */
   const swallow = (event) => {
     if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
@@ -125,9 +130,21 @@ export function mount(root, tools) {
   search(places.search, tools);
   shelf(places.shelf, tools);
   pressUnderFinger(places.devices, "#devices > button");
+  pressUnderFinger(root, PRESSABLE);
+  cables(stage, places.deck, places.mix);
   const open = /** @type {HTMLElement} */ (strip.querySelector(".open"));
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");
+
+  let haloFrame = 0;
+  const syncHalo = () => {
+    stage.toggleAttribute("data-halo", stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top);
+    if (!haloFrame && stage.getAnimations().length) haloFrame = requestAnimationFrame(stepHalo);
+  };
+  const stepHalo = () => {
+    haloFrame = 0;
+    syncHalo();
+  };
 
   /** @param {boolean} on */
   function show(on) {
@@ -135,6 +152,7 @@ export function mount(root, tools) {
     for (const each of [...page, strip]) each.inert = on;
     open.setAttribute("aria-expanded", String(on));
     (on ? stage : open).focus({ preventScroll: true });
+    syncHalo();
   }
   function shut() {
     if (!stage.hasAttribute("data-open")) return;
@@ -158,7 +176,7 @@ export function mount(root, tools) {
     shut();
   }, true);
   close.addEventListener("click", shut);
-  pulled(stage, shut);
+  pulled(stage, shut, syncHalo);
   const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
@@ -170,32 +188,15 @@ export function mount(root, tools) {
   function drawMute() {
     const muted = Boolean(tools.mirror.state.voice?.muted);
     mute.setAttribute("aria-pressed", String(muted));
-    mute.title = tools.t(muted ? "stage.muted_tap" : "bar.mute");
+    mute.title = tools.t(muted ? "bar.muted_tap" : "bar.mute");
   }
   mute.addEventListener("click", async () => {
     const on = !tools.mirror.state.voice?.muted;
     const reply = await tools.send("mute", { on });
     if (!reply.ok) notice(reply.error);
-    else noticeDone(tools.t(on ? "stage.muted_notice" : "stage.back_notice"));
+    else noticeDone(tools.t(on ? "bar.muted_notice" : "bar.back_notice"));
   });
-  let pressed = 0;
-  let lifting = 0;
-  /** @param {number} ms */
-  const lift = (ms) => {
-    lifting = setTimeout(() => mute.classList.remove("down"), ms);
-  };
-  mute.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
-    clearTimeout(lifting);
-    mute.classList.add("down");
-    pressed = performance.now();
-  });
-  mute.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") lift(PRESS_MS - (performance.now() - pressed));
-  });
-  mute.addEventListener("pointercancel", (event) => {
-    if (event.pointerType === "touch") lift(0);
-  });
+  pressUnderFinger(head, ".mute");
   tools.mirror.subscribe(drawMute);
   drawMute();
 }

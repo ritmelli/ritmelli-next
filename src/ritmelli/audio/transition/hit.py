@@ -4,6 +4,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import signal
 
+from ritmelli.audio.beat.downbeat import Downbeat
+from ritmelli.audio.beat.model_grid import steady
 from ritmelli.audio.messages import CHANNELS, RATE
 from ritmelli.audio.transition.handover import Handover, handover
 from ritmelli.audio.transition.render import HIGH_PASS
@@ -46,6 +48,15 @@ def last_hit(heard: Heard, beat: float, period: float, drop: float) -> float | N
         if hit >= lowest and (level := peak(heard, hit)) is not None and level >= floor
     )
     return next(loud, None)
+
+
+def played_beat(
+    downbeat: Downbeat | None, x: NDArray[np.float32], period: float
+) -> float:
+    if downbeat is None:
+        return period
+    gaps = np.diff(downbeat.beats(x.mean(axis=1), RATE)[0])
+    return float(np.median(gaps)) if steady(gaps) else period
 
 
 def cut_echo(heard: Heard, hit: float, beat: float, offset: int) -> NDArray[np.float64]:

@@ -35,6 +35,12 @@ change = "False -> True"
 why = "The only False of Deck.__init__ is the first value of _accepted, which answer never reads, as the entry above says."
 
 [[mutant]]
+file = "src/ritmelli/audio/core/splice.py"
+function = "Splice.__init__"
+change = "self.outgoing = self._outgoing -> pass"
+why = "The mixer reads outgoing only after a take that gave a block, and that take sets it. The line is there for reportUninitializedInstanceVariable of pyright."
+
+[[mutant]]
 file = "src/ritmelli/audio/core/deck.py"
 function = "Deck.offer"
 change = "np.float32 -> *()"
