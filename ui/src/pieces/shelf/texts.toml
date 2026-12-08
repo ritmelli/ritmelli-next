@@ -153,3 +153,7 @@ pt = "Discos anteriores"
 ["shelf.next"]
 en = "More records"
 pt = "Mais discos"
+
+["shelf.untitled"]
+en = "Untitled"
+pt = "Sem título"

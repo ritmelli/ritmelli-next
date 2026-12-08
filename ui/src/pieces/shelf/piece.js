@@ -43,11 +43,14 @@ document.head.append(Object.assign(document.createElement("link"), { rel: "style
 /** @param {string} text */
 const fold = (text) => text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 
-/** @param {LibraryRecord} each */
-function splitTitle(each) {
+/**
+ * @param {LibraryRecord} each
+ * @param {string} untitled
+ */
+function splitTitle(each, untitled) {
   const channel = (each.channel ?? "").replace(/ - Topic$/, "");
   if (each.album_title) return { song: each.album_title, artist: each.album_artist || channel };
-  let song = each.title.replace(TITLE_NOISE, "").trim();
+  let song = (each.title || untitled).replace(TITLE_NOISE, "").trim();
   let artist = channel;
   const cut = song.indexOf(" - ");
   if (cut > 0) {
@@ -141,6 +144,7 @@ export function mount(root, { send, mirror, t }) {
   /** @type {string[]} */
   const order = [];
   let drawn = "";
+  let labelsDrawn = "";
   /** @type {HTMLLIElement[]} */
   let downloadItems = [];
   let downloadsDrawn = "";
@@ -212,6 +216,13 @@ export function mount(root, { send, mirror, t }) {
     };
   }
 
+  /** @param {LibraryRecord} each */
+  function tagText(each) {
+    const { song, artist } = splitTitle(each, t("shelf.untitled"));
+    const time = each.duration ? clock(each.duration) : "";
+    return { song, about: [artist, time].filter(Boolean).join(" · "), time };
+  }
+
   /**
    * @param {LibraryRecord} each
    * @param {number} index
@@ -238,10 +249,14 @@ export function mount(root, { send, mirror, t }) {
       key.title = t("shelf.key_hint", { n: index + 1 });
       tag.append(key);
     }
-    const { song, artist } = splitTitle(each);
-    const time = made("span", "time", each.duration ? clock(each.duration) : "");
-    const about = made("span", "about", [artist, time.textContent].filter(Boolean).join(" · "));
-    tag.append(made("span", "title", each.title), made("span", "song", song), about, time, made("span", "on-deck", t("shelf.on_deck")));
+    const { song, about, time } = tagText(each);
+    tag.append(
+      made("span", "title", each.title),
+      made("span", "song", song),
+      made("span", "about", about),
+      made("span", "time", time),
+      made("span", "on-deck", t("shelf.on_deck")),
+    );
     play.append(tag);
     const more = made("button", "more", "⋯");
     more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
@@ -361,11 +376,9 @@ export function mount(root, { send, mirror, t }) {
   function draw() {
     shelf = ordered(mirror.state.library?.shelf ?? []);
     const files = mirror.state.library?.unread ?? [];
-    const fields = shelf.map((each) => [
-      each.id, each.title, each.duration, each.quick, each.last_position, each.thumb,
-      each.channel, each.album_title, each.album_artist,
-    ]);
+    const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position, each.thumb]);
     const shown = JSON.stringify([fields, files]);
+    const labels = JSON.stringify(shelf.map((each) => [each.channel, each.album_title, each.album_artist]));
     const downloads = (mirror.state.library?.downloads ?? []).filter((each) => each.status !== "done");
     const downloadsShown = JSON.stringify(downloads.map(({ id, label, status, error }) => [id, label, status, error]));
     let changed = false;
@@ -379,6 +392,7 @@ export function mount(root, { send, mirror, t }) {
     downloads.forEach((each, at) => downloadItems[at].style.setProperty("--progress", `${Math.round(each.progress * 100)}%`));
     if (shown !== drawn) {
       drawn = shown;
+      labelsDrawn = labels;
       menu.hidePopover();
       records.replaceChildren(...shelf.map(record), ...downloadItems);
       syncDrag();
@@ -389,6 +403,14 @@ export function mount(root, { send, mirror, t }) {
       unread.replaceChildren(...files.map(warning));
       unread.hidden = !files.length;
       changed = true;
+    } else if (labels !== labelsDrawn) {
+      labelsDrawn = labels;
+      shelf.forEach((each, at) => {
+        const li = records.children[at];
+        const { song, about } = tagText(each);
+        /** @type {HTMLElement} */ (li.querySelector(".song")).textContent = song;
+        /** @type {HTMLElement} */ (li.querySelector(".about")).textContent = about;
+      });
     }
     if (changed && !onDesk) paginate();
     quickSounds.hidden = !sounds.childElementCount;
