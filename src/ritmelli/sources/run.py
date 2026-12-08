@@ -1,7 +1,7 @@
 import math
-import queue
 import sys
 import threading
+from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -59,6 +59,11 @@ FIND_TIMEOUT = Constant(
 CHANNEL_TIMEOUT = Constant(
     10, "s", why="The channel only shows on the screen: nobody waits on it."
 )
+ALBUM_LOOKUPS_AT_ONCE = Constant(
+    5,
+    "lookups",
+    why="5 children at once answer about as fast as 1; 17 take 4 times as long.",
+)
 
 
 @runs(Resolve, rail="sources")
@@ -84,25 +89,16 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
         emit(Resolved(effect, **found))
 
 
-channels_asked: queue.SimpleQueue[tuple[FindChannel, Emit]] = queue.SimpleQueue()
-asking_one_channel = threading.Lock()
-
-
 @runs(FindChannel, rail="sources")
 def find_channel(effect: FindChannel, emit: Emit, /) -> None:
-    channels_asked.put((effect, emit))
-    while not channels_asked.empty() and asking_one_channel.acquire(blocking=False):
-        try:
-            while not channels_asked.empty():
-                _ask_channel(*channels_asked.get())
-        finally:
-            asking_one_channel.release()
+    threading.Thread(target=_ask_channel, args=(effect, emit), daemon=True).start()
 
 
 def _ask_channel(effect: FindChannel, emit: Emit) -> None:
     try:
         name, target = children.split(effect.ref)
-        found = children.ask(name, {"op": "channel", "target": target}, CHANNEL_TIMEOUT)
+        request = {"op": "channel", "target": target}
+        found = children.ask_reserve(name, request, CHANNEL_TIMEOUT)
     except Exception as error:
         print(f"channel: couldn't look up {effect.ref}: {error}", file=sys.stderr)
     else:
@@ -202,8 +198,41 @@ def _answered(cover: bool, track: AlbumTrack | None) -> str:
     return f"the audio version {track.ref.partition(':')[2]} ({track.duration} s)"
 
 
+album_lookups_waiting: deque[tuple[FindAlbumTrack, Emit]] = deque()
+album_lookups_pending: set[str] = set()
+album_lookups_lock = threading.Lock()
+
+
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
+    if effect.tag == "cover":
+        _look_up_album_track(effect, emit)
+        return
+    with album_lookups_lock:
+        if effect.hit.ref in album_lookups_pending:
+            return
+        album_lookups_pending.add(effect.hit.ref)
+        album_lookups_waiting.append((effect, emit))
+    _start_album_lookups()
+
+
+def _start_album_lookups() -> None:
+    with album_lookups_lock:
+        running = len(album_lookups_pending) - len(album_lookups_waiting)
+        if running >= ALBUM_LOOKUPS_AT_ONCE or not album_lookups_waiting:
+            return
+        effect, emit = album_lookups_waiting.popleft()
+
+    def ended(event: Event) -> None:
+        with album_lookups_lock:
+            album_lookups_pending.discard(effect.hit.ref)
+        emit(event)
+        _start_album_lookups()
+
+    _look_up_album_track(effect, ended)
+
+
+def _look_up_album_track(effect: FindAlbumTrack, emit: Emit) -> None:
     title, cover = effect.hit.title, effect.tag == "cover"
     prefix = "cover" if cover else "audio"
 
