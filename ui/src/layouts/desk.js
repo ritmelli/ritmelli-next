@@ -6,6 +6,7 @@ import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
+import { whole } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -99,6 +100,26 @@ function sideways(row) {
 }
 
 /**
+ * Standing records in the case of the two-deck desk take the full, band-cropped YouTube cover of queue/case.js, as
+ * v0.7.0 ran capaInteira on its queue; outside that desk, the observer stays off so the one-deck desk stays untouched.
+ * @param {HTMLElement} list
+ */
+function wholeCovers(list) {
+  const paint = () => list.querySelectorAll("img").forEach(whole);
+  const watch = new MutationObserver(paint);
+  const bind = () => {
+    if (TWO_DECK.matches) {
+      watch.observe(list, { childList: true });
+      paint();
+    } else {
+      watch.disconnect();
+    }
+  };
+  TWO_DECK.addEventListener("change", bind);
+  bind();
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -131,6 +152,8 @@ export function mount(root, tools) {
   deskCables(desk, places.deck, places.mix);
   pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
+  const queueList = /** @type {HTMLElement} */ (places.queue.querySelector("ol"));
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
-  sideways(/** @type {HTMLElement} */ (places.queue.querySelector("ol")));
+  sideways(queueList);
+  wholeCovers(queueList);
 }
