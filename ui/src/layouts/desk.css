@@ -13,6 +13,7 @@
 .desk > .turntable { grid-area: turntable; }
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
+.desk #queue .plate { display: contents; }
 
 /* From 900 px the page never scrolls. On the one-deck desk the height of the screen sets the width of the turntable;
    what is left goes to the wall, which scrolls inside. */
@@ -60,17 +61,27 @@
   .desk > .wall, .desk #search .roll { scrollbar-width: thin; scrollbar-color: #8a5a40 rgba(0, 0, 0, .18); }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 
-  /* The pixel art of desk-pixel.js: each title takes the size of its plate, and the real text of each host, still there
-     for screen readers, turns transparent once the canvas is drawn. */
+  /* The pixel art of desk-pixel.js: the shelf title takes the size of its plate, and its text and the empty queue line
+     turn transparent once their canvas is drawn. The queue plate holds both the title and the count: when pixel letters
+     fit, both texts leave the row for screen readers; when a letter is missing, the bare plate stays behind them in the
+     dark ink of v0.7.0. */
   .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
-  .desk #queue header:has(> h2 > canvas) { align-items: center; }
-  .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
+  .desk #queue header:has(> .plate > canvas) { align-items: center; }
+  .desk #queue .plate:has(> canvas) {
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 4px;
+    width: 302px; height: 34px; padding: 0 2px 2px 0;
+  }
+  .desk #queue .plate > canvas { z-index: -1; }
   .desk #queue .empty:has(> canvas) { position: relative; }
-  .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
-  /* The count of the queue is drawn on the plate of its title: its text, still there for screen readers, leaves the row
-     of the header. */
-  .desk #queue header:has(> h2 > canvas[data-drawn]) > .count {
+  .desk :is(#shelf > h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
+  .desk #queue .plate[data-drawn]:has(> canvas[data-drawn]) > :is(h2, .count) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) h2 {
+    font-size: 1rem; font-weight: 800; color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) .count {
+    color: #3A2618; text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
   }
 
   /* The boards of the shelf and the body of the case lie under their pieces, with room for their shadow. The records
@@ -182,7 +193,7 @@ body { background: var(--house-wall); }
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
    v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
-  .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }

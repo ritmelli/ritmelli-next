@@ -250,15 +250,16 @@ export const shelfBoards = (title, records) => (brush) => {
 
 /**
  * The plate of Up next, with its title centered between its screws. The count of the queue follows the title after a
- * dot, in the regular letters, and the two are centered together.
- * @param {string} title
- * @param {string} count
+ * dot, in the regular letters, and the two are centered together. With no title, paints the bare plate.
+ * @param {string} [title]
+ * @param {string} [count]
  * @returns {Sheet}
  */
-export const casePlate = (title, count) => (brush) => {
+export const casePlate = (title = "", count = "") => (brush) => {
+  lay(brush, CASE, 0, 0, brush.width);
+  if (!title) return;
   const after = count && `· ${count}`;
   const width = advance(title, BOLD) - 1 + (after ? COUNT_GAP + advance(after, REGULAR) : 0);
-  lay(brush, CASE, 0, 0, brush.width);
   const pen = write(brush, title, BOLD, Math.round(CASE_AXIS - width / 2), 12, INK);
   write(brush, after, REGULAR, pen + COUNT_GAP, 12, INK);
 };
