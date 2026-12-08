@@ -1,4 +1,5 @@
 @import url(top.css);
+@import url(house-wall.css);
 /* The areas of the desk, as in v0.7.0. Each piece keeps its own look; the art of each area comes later, on top. */
 .desk {
   display: grid;
@@ -52,7 +53,7 @@
   .desk #search .found {
     position: absolute; grid-area: wall; inset: 0;
     margin: 0 -10px;
-    display: flex; flex-direction: column; background: Canvas;
+    display: flex; flex-direction: column;
   }
   .desk #search .roll { max-height: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
@@ -83,6 +84,11 @@
   }
   .desk #queue:has(> canvas) header { flex-wrap: wrap; }
 }
+
+/* At every width the one-deck desk stands on the wall of the house of v0.7.0 (house-wall.css), and so do the results
+   of the search; the two-deck desk lies on the wood of its table (below). The line of the body turns the wall on:
+   without it the desk lies on the dark page. */
+body { background: var(--house-wall); }
 
 /* A window under 700 px high, where the visor has no room for its cabinet: the padding and the row gap of the
    one-deck desk tighten, as the one-deck desk of v0.7.0 did under 700 px, and further than its 12 and 14 px, as its
@@ -212,7 +218,7 @@
   .desk #shelf .records .download:has(.error) .sleeve { aspect-ratio: auto; height: 44px; }
   .desk #shelf:has(> canvas) > .records { margin-inline: 16px 12px; }
   .desk #shelf:has(> canvas[data-drawn]) .key { position: absolute; top: 12px; left: 12px; }
-  .desk #search .found { grid-area: shelf-start / right-start / right-end / right-end; margin: 0; }
+  .desk #search .found { grid-area: shelf-start / right-start / right-end / right-end; margin: 0; background: Canvas; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: visible; }
   .desk:has(#search .found:not([hidden])) :is(#shelf, #next_deck:not([data-left]), #deck:has(~ #next_deck[data-left])) {
     visibility: hidden;
