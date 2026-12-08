@@ -37,9 +37,8 @@ def test_the_album_track_found_frees_its_place_and_picks_the_next_in_the_hour() 
     )
     out = (VIDEO.ref, *(each.hit.ref for each in clips[:4]))
     start = State().put(QueueState(items=(VIDEO, OTHER), next_qid=4))
-    done = swap_for_album_track(
-        start.put(AutoplayState(found=clips, looking_up=out)), found(COVER)
-    )
+    state = start.put(AutoplayState(found=clips, looking_up=out))
+    done = swap_for_album_track(state, found(COVER))
     assert done.effects[1:] == (FindAlbumTrack(clips[4].hit, "video"),)
     assert done.state[AutoplayState].looking_up == (*out[1:], clips[4].hit.ref)
 

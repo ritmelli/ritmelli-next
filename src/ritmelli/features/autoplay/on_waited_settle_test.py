@@ -24,6 +24,7 @@ SONGS = tuple(
     Similar(Hit(f"youtube:song000000{n}", f"Song {n}", 720.0, None, None), "song")
     for n in range(5)
 )
+FULL = tuple(f"youtube:busy000000{n}" for n in range(5))
 
 
 def test_at_31_s_the_record_on_the_deck_is_asked_and_the_library_told() -> None:
@@ -34,23 +35,16 @@ def test_at_31_s_the_record_on_the_deck_is_asked_and_the_library_told() -> None:
     assert waited(start, TICK) == Outcome(after, effects=(again,), events=events)
 
 
-FULL = tuple(f"youtube:busy000000{n}" for n in range(5))
-
-
 @pytest.mark.parametrize(
     ("items", "autoplay", "asked"),
     [
-        (
-            (),
-            AutoplayState(found=(CLIP,), looking_up=FULL[:1]),
-            (FindAlbumTrack(CLIP.hit, "upload"),),
-        ),
+        ((), AutoplayState(found=(CLIP,)), (FindAlbumTrack(CLIP.hit, "upload"),)),
         ((), AutoplayState(False, found=(CLIP,)), ()),
         ((), AutoplayState(found=(*SONGS, CLIP)), ()),
         ((), AutoplayState(found=(CLIP,), looking_up=FULL), ()),
         (
             (QUEUED,),
-            AutoplayState(found=(*SONGS, CLIP)),
+            AutoplayState(found=(*SONGS, CLIP), looking_up=FULL[:1]),
             (FindAlbumTrack(CLIP.hit, "upload"),),
         ),
     ],

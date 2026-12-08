@@ -9,13 +9,16 @@ from pathlib import Path
 from threading import Timer
 from typing import Any
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import wanted_lookups
 from ritmelli.kernel import Constant, Emit, Event, runs
+from ritmelli.kernel.keeper import Keeper
 from ritmelli.sources import children
 from ritmelli.sources.children import SourceFailed
 from ritmelli.sources.effects import (
     AlbumTrack,
     AlbumTrackFailed,
     AlbumTrackFound,
+    AlbumTrackSkipped,
     ChannelFound,
     DownloadAudio,
     Downloaded,
@@ -195,6 +198,12 @@ def _answered(cover: bool, track: AlbumTrack | None) -> str:
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
     title, cover = effect.hit.title, effect.tag == "cover"
+    owner = None if cover else getattr(emit, "__self__", None)
+    if isinstance(owner, Keeper) and effect.hit.ref not in wanted_lookups(
+        owner.snapshot().state
+    ):
+        emit(AlbumTrackSkipped(effect))
+        return
     prefix = "cover" if cover else "audio"
 
     def found(answer: Mapping[str, Any] | None) -> Event:

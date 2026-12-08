@@ -46,12 +46,8 @@ def test_a_measure_brings_in_the_one_that_fits_from_the_next_hour_of_the_list() 
         found = tuple(map(listed, map(str, range(20)), lengths, kinds))
         pairs = zip(found, bpms, strict=True)
         tempos = (VideoTempo(each.hit.ref, Tempo(bpm, bpm)) for each, bpm in pairs)
-        autoplay = AutoplayState(
-            on,
-            found=found,
-            analyzed=(*BEFORE, *tempos),
-            looking_up=(found[0].hit.ref,),
-        )
+        autoplay = AutoplayState(on, found=found, analyzed=(*BEFORE, *tempos))
+        autoplay = replace(autoplay, looking_up=(found[0].hit.ref,))
         first, *rest = map(entry, qids, found)
         items = (replace(first, pinned=bool(pin)), *rest)
         queue = QueueState(items, shuffle=True, built_order=qids, next_qid=5)

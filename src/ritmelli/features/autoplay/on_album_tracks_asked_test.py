@@ -16,16 +16,14 @@ def test_an_order_that_brings_no_clip_asks_autoplay_for_nothing() -> None:
 def test_the_lookups_of_an_order_elsewhere_go_out_from_autoplay() -> None:
     listed = Similar(CLIP.hit, "video")
     start = State().put(AutoplayState(found=(listed,), looking_up=(BUSY, CLIP.hit.ref)))
-    asked = ask_album_tracks(Outcome(start, effects=(CLIP,)))
-    assert [album_tracks_asked(start, each) for each in asked] == [
-        Outcome(start, effects=(CLIP,))
-    ]
+    [asked] = ask_album_tracks(Outcome(start, effects=(CLIP,)))
+    assert album_tracks_asked(start, asked) == Outcome(start, effects=(CLIP,))
 
 
 def test_a_stale_lookup_leaves_looking_up_and_fills_from_the_state_of_now() -> None:
     [asked] = ask_album_tracks(Outcome(State(), effects=(CLIP,)))
     moved = State().put(AutoplayState(found=(OTHER,), looking_up=(BUSY, CLIP.hit.ref)))
+    end = State().put(AutoplayState(found=(OTHER,), looking_up=(BUSY, OTHER.hit.ref)))
     assert album_tracks_asked(moved, asked) == Outcome(
-        State().put(AutoplayState(found=(OTHER,), looking_up=(BUSY, OTHER.hit.ref))),
-        effects=(FindAlbumTrack(OTHER.hit, "video"),),
+        end, effects=(FindAlbumTrack(OTHER.hit, "video"),)
     )
