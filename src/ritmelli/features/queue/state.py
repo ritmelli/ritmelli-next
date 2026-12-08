@@ -21,6 +21,7 @@ class Entry:
     pinned: bool = False
     tempo: Tempo | None = None
     video: str | None = None
+    seed_title: str | None = None
 
 
 @slice_
