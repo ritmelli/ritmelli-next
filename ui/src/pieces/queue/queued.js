@@ -10,13 +10,15 @@ import { notice, noticeDone } from "../../notice.js";
 /** @import { Reply } from "../../send.js" */
 
 const LIT_MS = 1200;
+let unlit = 0;
 
 /** @param {HTMLElement} queue */
 function opened(queue) {
   /** @type {HTMLElement | null} */ (queue.querySelector(".lid[aria-expanded=false]"))?.click();
   queue.scrollIntoView();
   queue.classList.add("lit");
-  setTimeout(() => queue.classList.remove("lit"), LIT_MS);
+  clearTimeout(unlit);
+  unlit = setTimeout(() => queue.classList.remove("lit"), LIT_MS);
 }
 
 /**
