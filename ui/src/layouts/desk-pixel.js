@@ -63,18 +63,27 @@ function plated(queue) {
 
 /**
  * The boards of the shelf under its records, measured at each paint, and painted again when a record comes, goes or
- * goes on the deck.
+ * goes on the deck, and when the row of the two-deck desk runs sideways: each record within the part of the row in
+ * sight.
  * @param {HTMLElement} shelf
  */
 function boarded(shelf) {
   const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > h2"));
   const records = /** @type {HTMLElement} */ (shelf.querySelector(".records"));
   /** @type {Sheet} */
-  const sheet = (brush) => shelfBoards(cellsIn(shelf, title).y, [...records.children].map((li) => cellsIn(shelf, li)))(brush);
+  const sheet = (brush) => {
+    const row = cellsIn(shelf, records);
+    const shown = [...records.children].map((li) => cellsIn(shelf, li)).flatMap((box) => {
+      const x = Math.max(box.x, row.x), end = Math.min(box.x + box.width, row.x + row.width);
+      return end > x ? [{ ...box, x, width: end - x }] : [];
+    });
+    shelfBoards(cellsIn(shelf, title).y, shown)(brush);
+  };
   const again = () => paint(shelf, sheet);
   new MutationObserver((changes) => {
     if (changes.some(({ type, target }) => type === "attributes" || target === records)) again();
   }).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
+  records.addEventListener("scroll", again);
   again();
 }
 

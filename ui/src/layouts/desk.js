@@ -22,6 +22,7 @@ const FOOT_PX = 14;
 const PAST_MOST = 1.012;
 const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
+const LINE_PX = 40;
 const AREAS = {
   top: ["search", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
@@ -75,6 +76,19 @@ function scaled(desk) {
 }
 
 /**
+ * The mouse wheel, which scrolls up and down, runs a row that overflows to the side, as v0.7.0 ran the shelf of its
+ * DJ desk (ui-events.js).
+ * @param {HTMLElement} row
+ */
+function sideways(row) {
+  row.addEventListener("wheel", (event) => {
+    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || row.scrollWidth <= row.clientWidth + 1) return;
+    event.preventDefault();
+    row.scrollLeft += event.deltaY * (event.deltaMode === 1 ? LINE_PX : event.deltaMode === 2 ? row.clientWidth : 1);
+  }, { passive: false });
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -106,4 +120,5 @@ export function mount(root, tools) {
   dress(desk, places);
   pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
+  sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
 }
