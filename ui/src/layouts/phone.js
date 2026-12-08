@@ -6,6 +6,7 @@ import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
+import { encase } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -19,6 +20,8 @@ const PLACES = [...PAGE, "stage", ...STAGE, "bar", "offline"];
 const SURE_PX = 6;
 const PULL_PX = 160;
 const PULL_SHARE = 0.22;
+const LIFT_SHARE = 0.2;
+const LANDED_MS = 450;
 const FLICK_PX = 40;
 const FLICK_PX_PER_MS = 0.5;
 const LOAD = performance.timeOrigin;
@@ -42,9 +45,10 @@ await new Promise((done) => {
 /**
  * @param {HTMLElement} stage
  * @param {() => void} shut
+ * @param {() => void} land
  * @param {() => void} moved
  */
-function pulled(stage, shut, moved) {
+function pulled(stage, shut, land, moved) {
   /** @type {{id: number, x: number, y: number, last: number, at: number, speed: number} | null} */
   let pull = null;
   const settle = () => {
@@ -54,7 +58,7 @@ function pulled(stage, shut, moved) {
   };
   stage.addEventListener("pointerdown", (event) => {
     const from = /** @type {Element} */ (event.target);
-    if (event.pointerType !== "touch" || stage.scrollTop > 0 || from.closest("input[type=range]")) return;
+    if (event.pointerType !== "touch" || stage.scrollTop > 0 || stage.hasAttribute("data-pulling") || from.closest("input[type=range]")) return;
     pull = { id: event.pointerId, x: event.clientX, y: event.clientY, last: event.clientY, at: event.timeStamp, speed: 0 };
   });
   stage.addEventListener("pointermove", (event) => {
@@ -64,6 +68,7 @@ function pulled(stage, shut, moved) {
     if (!stage.hasAttribute("data-pulling")) {
       if (Math.hypot(down, aside) < SURE_PX) return;
       if (down <= aside) return settle();
+      land();
       stage.toggleAttribute("data-pulling", true);
     }
     if (event.timeStamp > pull.at) pull.speed = (event.clientY - pull.last) / (event.timeStamp - pull.at);
@@ -98,6 +103,85 @@ function pulled(stage, shut, moved) {
 }
 
 /**
+ * @param {HTMLElement} strip
+ * @param {HTMLElement} stage
+ * @param {HTMLElement} head
+ * @param {() => void} raise
+ * @param {() => void} moved
+ */
+function lifted(strip, stage, head, raise, moved) {
+  /** @type {{id: number, x: number, y: number, up: number, last: number, at: number, speed: number} | null} */
+  let lift = null;
+  let landing = 0;
+  const heads = /** @type {HTMLElement[]} */ ([...head.children]);
+  const reach = () => stage.offsetHeight - strip.offsetHeight;
+  /** @param {number} y */
+  const carry = (y) => {
+    const span = reach();
+    const shown = (3 * y) / span - 2;
+    strip.style.transform = `translateY(${y - span}px)`;
+    strip.style.opacity = String(shown);
+    for (const each of heads) each.style.opacity = String(1 - 2 * shown);
+  };
+  const rest = () => {
+    clearTimeout(landing);
+    stage.removeAttribute("data-lifting");
+    stage.style.removeProperty("transform");
+    for (const each of [strip, ...heads]) each.style.removeProperty("opacity");
+    strip.style.removeProperty("transform");
+    moved();
+  };
+  strip.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || stage.hasAttribute("data-pulling")) return;
+    lift = { id: event.pointerId, x: event.clientX, y: event.clientY, up: 0, last: event.clientY, at: event.timeStamp, speed: 0 };
+  });
+  strip.addEventListener("pointermove", (event) => {
+    if (!lift || event.pointerId !== lift.id) return;
+    const up = lift.y - event.clientY;
+    const aside = Math.abs(event.clientX - lift.x);
+    if (!stage.hasAttribute("data-pulling")) {
+      if (Math.hypot(up, aside) < SURE_PX) return;
+      if (aside > up) {
+        lift = null;
+        return;
+      }
+      clearTimeout(landing);
+      stage.scrollTop = 0;
+      stage.toggleAttribute("data-pulling", true);
+      stage.toggleAttribute("data-lifting", true);
+    }
+    if (event.timeStamp > lift.at) lift.speed = (lift.last - event.clientY) / (event.timeStamp - lift.at);
+    lift.last = event.clientY;
+    lift.at = event.timeStamp;
+    lift.up = up;
+    const span = reach();
+    const y = Math.min(Math.max(span - up, 0), span);
+    stage.style.transform = `translateY(${y}px)`;
+    carry(y);
+    moved();
+  });
+  /** @param {PointerEvent} event */
+  const drop = (event) => {
+    if (!lift || event.pointerId !== lift.id) return;
+    const far = lift.up > innerHeight * LIFT_SHARE || lift.speed > FLICK_PX_PER_MS;
+    lift = null;
+    if (!stage.hasAttribute("data-pulling")) return;
+    if (far) raise();
+    stage.removeAttribute("data-pulling");
+    stage.style.transform = far ? "" : `translateY(${reach()}px)`;
+    carry(far ? 0 : reach());
+    moved();
+    landing = setTimeout(rest, LANDED_MS);
+  };
+  strip.addEventListener("pointerup", drop);
+  strip.addEventListener("pointercancel", drop);
+  strip.addEventListener("touchmove", (event) => {
+    if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  return rest;
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -116,7 +200,10 @@ export function mount(root, tools) {
   head.append(close);
   head.insertAdjacentHTML("beforeend", PLATE);
   head.append(mute);
-  stage.append(head, ...STAGE.map((id) => places[id]));
+  const rows = STAGE.map((id) => places[id]);
+  const inside = [head, ...rows];
+  for (const each of inside) each.inert = true;
+  stage.append(...inside);
   root.append(...page, stage, strip, places.offline);
   bar(places.bar, tools);
   deck(places.deck, tools);
@@ -125,6 +212,7 @@ export function mount(root, tools) {
   mix(places.mix, tools);
   offline(places.offline, tools);
   queue(places.queue, tools);
+  encase(places.queue, tools);
   search(places.search, tools);
   shelf(places.shelf, tools);
   pressUnderFinger(places.devices, "#devices > button");
@@ -136,7 +224,9 @@ export function mount(root, tools) {
 
   let haloFrame = 0;
   const syncHalo = () => {
-    stage.toggleAttribute("data-halo", stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top);
+    const shown = getComputedStyle(stage).visibility === "visible";
+    const lifting = stage.hasAttribute("data-lifting");
+    stage.toggleAttribute("data-halo", shown && (lifting || stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top));
     if (!haloFrame && stage.getAnimations().length) haloFrame = requestAnimationFrame(stepHalo);
   };
   const stepHalo = () => {
@@ -146,8 +236,10 @@ export function mount(root, tools) {
 
   /** @param {boolean} on */
   function show(on) {
+    if (!stage.hasAttribute("data-pulling")) land();
     stage.toggleAttribute("data-open", on);
     for (const each of [...page, strip]) each.inert = on;
+    for (const each of inside) each.inert = !on;
     open.setAttribute("aria-expanded", String(on));
     (on ? stage : open).focus({ preventScroll: true });
     syncHalo();
@@ -157,12 +249,13 @@ export function mount(root, tools) {
     show(false);
     history.back();
   }
-  history.replaceState({ load: LOAD }, "");
-  open.addEventListener("click", () => {
+  function raise() {
     stage.scrollTop = 0;
     history.pushState({ load: LOAD }, "");
     show(true);
-  });
+  }
+  history.replaceState({ load: LOAD }, "");
+  open.addEventListener("click", raise);
   addEventListener("popstate", (event) => {
     if (stage.hasAttribute("data-open")) show(false);
     if (event.state && event.state.load !== LOAD) history.back();
@@ -174,8 +267,8 @@ export function mount(root, tools) {
     shut();
   }, true);
   close.addEventListener("click", shut);
-  pulled(stage, shut, syncHalo);
-  const rows = STAGE.map((id) => places[id]);
+  const land = lifted(strip, stage, head, raise, syncHalo);
+  pulled(stage, shut, land, syncHalo);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
     const end = last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(stage).paddingBottom);

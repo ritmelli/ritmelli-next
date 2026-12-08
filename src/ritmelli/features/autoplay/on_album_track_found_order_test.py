@@ -30,15 +30,17 @@ def test_the_album_track_with_no_tempo_yet_goes_after_the_one_in_reach() -> None
     ]
 
 
-def test_the_album_track_found_brings_a_clip_of_the_list_and_asks_its_own() -> None:
+def test_the_album_track_found_frees_its_place_and_picks_the_next_in_the_hour() -> None:
     clips = tuple(
         Similar(Hit(f"youtube:clip000000{n}", "Clip", 200.0, None, None), "video")
-        for n in range(2, 7)
+        for n in range(2, 8)
     )
+    out = (VIDEO.ref, *(each.hit.ref for each in clips[:4]))
     start = State().put(QueueState(items=(VIDEO, OTHER), next_qid=4))
-    done = swap_for_album_track(start.put(AutoplayState(found=clips)), found(COVER))
-    asked = tuple(FindAlbumTrack(each.hit, "video") for each in clips[:3])
-    assert done.effects[1:] == asked
+    state = start.put(AutoplayState(found=clips, looking_up=out))
+    done = swap_for_album_track(state, found(COVER))
+    assert done.effects[1:] == (FindAlbumTrack(clips[4].hit, "video"),)
+    assert done.state[AutoplayState].looking_up == (*out[1:], clips[4].hit.ref)
 
 
 def test_a_second_answer_for_a_video_replaces_its_row() -> None:

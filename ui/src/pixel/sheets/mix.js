@@ -4,7 +4,8 @@
  * marks on both sides, the dark rail with the amber rising from its foot, the cream knob, the ring of the keyboard
  * focus and the value under it.
  * It reads where the piece put each element when it draws: the rail runs the length of the range, which the piece.css
- * stands upright, and the value is the text of its output. The labels and the text stay in the HTML, over smooth metal.
+ * stands upright, and the value is the text of its output. The labels, the buttons and the text stay in the HTML;
+ * the labels and the text sit over smooth metal.
  * The canvas holds no cell past the piece, so the panel leaves its last cells, right and below, to its shadow.
  *
  * The three meters of v0.7.0, once dressMeters() laid its layer in the window of the meters and while their faces

@@ -13,6 +13,7 @@
 .desk > .turntable { grid-area: turntable; }
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
+.desk #queue .plate { display: contents; }
 #mute > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px; white-space: nowrap;
@@ -71,17 +72,27 @@
   .desk > .wall, .desk #search .roll { scrollbar-width: thin; scrollbar-color: #8a5a40 rgba(0, 0, 0, .18); }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 
-  /* The pixel art of desk-pixel.js: each title takes the size of its plate, and the real text of each host, still there
-     for screen readers, turns transparent once the canvas is drawn. */
+  /* The pixel art of desk-pixel.js: the shelf title takes the size of its plate, and its text and the empty queue line
+     turn transparent once their canvas is drawn. The queue plate holds both the title and the count: when pixel letters
+     fit, both texts leave the row for screen readers; when a letter is missing, the bare plate stays behind them in the
+     dark ink of v0.7.0. */
   .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
-  .desk #queue header:has(> h2 > canvas) { align-items: center; }
-  .desk #queue h2:has(> canvas) { position: relative; width: 302px; height: 34px; }
+  .desk #queue header:has(> .plate > canvas) { align-items: center; }
+  .desk #queue .plate:has(> canvas) {
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 4px;
+    width: 302px; height: 34px; padding: 0 2px 2px 0;
+  }
+  .desk #queue .plate > canvas { z-index: -1; }
   .desk #queue .empty:has(> canvas) { position: relative; }
-  .desk :is(#shelf > h2, #queue h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
-  /* The count of the queue is drawn on the plate of its title: its text, still there for screen readers, leaves the row
-     of the header. */
-  .desk #queue header:has(> h2 > canvas[data-drawn]) > .count {
+  .desk :is(#shelf > h2, #queue .empty):has(> canvas[data-drawn]) { color: transparent; }
+  .desk #queue .plate[data-drawn]:has(> canvas[data-drawn]) > :is(h2, .count) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) h2 {
+    font-size: 1rem; font-weight: 800; color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
+  }
+  .desk #queue .plate:not([data-drawn]):has(> canvas[data-drawn]) .count {
+    color: #3A2618; text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
   }
 
   /* The boards of the shelf and the body of the case lie under their pieces, with room for their shadow. The records
@@ -122,6 +133,32 @@ body { background: var(--house-wall); }
   .desk { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
 }
 
+/* On the one-deck desk with the mini pedalboard, the two felt halves stand beside the mixer from 1280 px up (where
+   each half still keeps room for an 80 px pedal, its 6 px focus ring on each side and a thin scrollbar even when the
+   turntable reaches 42vw), keeping the height of the mixer and scrolling inside so the wall stays in view; narrower
+   windows place the mixer over both halves and scroll the receiver inside. */
+@media (min-width: 1280px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  .desk:has(#effects[data-mini]) > .receiver {
+    display: grid; grid-template-columns: minmax(0, 1fr) 23rem minmax(0, 1fr); padding-bottom: 8px;
+  }
+  .desk:has(#effects[data-mini]) > .receiver > #mix { grid-column: 2; grid-row: 1; }
+  .desk:has(#effects[data-mini]) #effects .half {
+    grid-row: 1; grid-column: 3; height: 0; min-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .desk:has(#effects[data-mini]) #effects .half:first-child { grid-column: 1; }
+}
+@media (min-width: 900px) and (max-width: 1279.98px) {
+  .desk:has(#effects[data-mini]) > .receiver {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 8px;
+  }
+  .desk:has(#effects[data-mini]) > .receiver > #mix { grid-column: 1 / -1; justify-self: center; }
+  .desk:has(#effects[data-mini]) #effects .half:first-child { order: 1; }
+}
+@media (min-width: 900px) and (max-width: 1279.98px) and (min-height: 500px) {
+  .desk:has(#effects[data-mini]) { grid-template-rows: auto minmax(0, 1fr) minmax(6rem, 1fr); }
+}
+
 /* From 1400 px wide, on a screen at least 20/19 as wide as high, the desk has two decks, as the DJ desk of v0.7.0. The
    deck on air moves to the other side at each handover, while the next deck has data-left. Elsewhere the next deck is
    hidden.
@@ -142,10 +179,13 @@ body { background: var(--house-wall); }
      plate), giving the faders the height left over (174 px), while Mute voice sits in the top bar and Automatic volume
      sits in the devices dialog. It clips its art, as a stompbox clips its canvas: a canvas at an old size, until it is
      painted again, would spill onto the pieces around it;
-   - each half of the effect board is a row of stompboxes from 38 px under the top of its row, 8 px between them and
-     8 px from the outer edge of the deck, as v0.7.0 laid its pedals, and No effect does not show, as there: the lit
-     stompbox turns its effect off, as the 0 key does;
-   - the list of Up next scrolls inside the height of its row;
+   - each half of the effect board is a row of stompboxes on the felt and cables of pixel/sheets/board.js, their painted
+     bodies 38 px under the top of the row, 8 px apart and 8 px from the outer edge of the deck (98 px bodies with six
+     normal stompboxes, 88 px beside the 148 px voice changer pedal), as v0.7.0 laid its pedals, and No effect does not
+     show, as there: the lit stompbox turns its effect off, as the 0 key does;
+   - the records of Up next stand side by side inside the case, square covers with their cream label (amber for similar
+     tracks), remove and save buttons on the label and drag handle at the top corner, running sideways under the mouse
+     wheel (layouts/desk.js), with Play similar songs beside Clear the queue on the row of the plate;
    - the records of the shelf run sideways in one row, with the room of the focus ring around them inside the row, and
      a title or an error on one line, cut at its end, as on the cards of that shelf; the mouse wheel runs the row
      (layouts/desk.js), and neither Continue listening nor the line On deck under the record on the deck shows, as
@@ -209,7 +249,7 @@ body { background: var(--house-wall); }
   .desk :is(#deck, #next_deck) .side { display: grid; }
   .desk #visor { grid-area: visor; height: auto; }
   .desk #visor:has(> .cabinet:not([hidden])) { margin-bottom: 56px; }
-  .desk #mix { grid-area: mix; align-self: start; overflow: clip; }
+  .desk #mix { grid-area: mix; align-self: start; overflow: clip; isolation: auto; }
   .desk #mix:has(> canvas) {
     align-self: stretch; padding: 16px 16px 14px; row-gap: 0;
     grid-template-rows: 70px minmax(0, 1fr) 44px 54px;
@@ -222,18 +262,79 @@ body { background: var(--house-wall); }
   }
   .desk #mix:has(> canvas) .crossfader { align-self: center; margin: 0; }
   .desk #mix:has(> canvas) .automatic { align-self: center; justify-content: center; }
-  .desk #mix .countdown { display: none; }
-  .desk #effects .half { grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
+  .desk #mix :is(.effect, .countdown) { display: none; }
+  .desk #effects .half { position: relative; grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
   .desk #effects .half:last-child { grid-area: board-b; justify-content: end; }
-  .desk #effects .half > :not(.group) { display: none; }
+  .desk #effects .half > button { display: none; }
+  .desk #effects .half:has(> .group > button > canvas) { gap: 4px; padding: 37px 5px 0 7px; }
   .desk #effects .group:has(> button > canvas) {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 92px; column-gap: 8px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 102px; column-gap: 4px;
   }
   .desk #effects .group:has(> button > canvas):has(> .pedal) { grid-auto-columns: auto; }
   .desk #effects .group:has(> button > canvas) > .pedal { width: 152px; }
-  .desk #queue { grid-area: queue; }
-  .desk #queue:has(> canvas) { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
-  .desk #queue ol { max-height: none; }
+  .desk #queue {
+    grid-area: queue;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); gap: 2px 0;
+  }
+  .desk #queue:has(> canvas) { min-height: 0; }
+  .desk #queue header { align-items: center; }
+  .desk #queue .autoplay { grid-area: 1 / 2; align-self: center; margin-left: 12px; padding: 4px 6px; font-size: .875rem; }
+  .desk #queue :is(ol, .empty) { grid-area: 2 / 1 / 3 / -1; }
+  .desk #queue .empty { margin-top: 6px; }
+  .desk #queue ol {
+    display: flex; gap: 10px; max-height: none; padding: 6px;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .desk #queue ol:empty { display: none; }
+  .desk #queue li { position: relative; flex: none; display: block; aspect-ratio: 1; }
+  .desk #queue li::before {
+    content: ""; position: absolute; z-index: 1; left: 4px; right: 4px; bottom: 4px; height: 34px; pointer-events: none;
+    background: #EFE6D5; border-image: var(--mold-tag); box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  }
+  .desk #queue li.similar::before { background: #F5B851; }
+  .desk #queue li.dragged { z-index: 5; }
+  .desk #queue .play {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: end; align-items: stretch;
+    padding: 0 26px 9px 10px; border-radius: 0;
+  }
+  .desk #queue li:has(> .save:not([hidden])) .play { padding-right: 46px; }
+  .desk #queue .cover {
+    position: absolute; inset: 0; width: auto; height: auto; border: 3px solid #E4D7BF; border-radius: 0;
+    background: #E4D7BF; box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45); pointer-events: none;
+  }
+  .desk #queue .cover:not(:has(img)) { padding-bottom: 34px; font-size: 2.25rem; }
+  .desk #queue :is(.title, .about) { position: relative; z-index: 2; font-stretch: 85%; }
+  .desk #queue .title { font-size: .75rem; font-weight: 700; line-height: 1.15; color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
+  .desk #queue .about { font-size: .625rem; line-height: 1.2; min-height: 1.2em; color: #4E3826; }
+  .desk #queue .similar .about { color: #4A2A08; }
+  .desk #queue :is(.remove, .save) {
+    position: absolute; z-index: 3; bottom: 9px; width: 20px; height: 24px; border-radius: 0; color: var(--ink);
+  }
+  .desk #queue .remove { right: 6px; }
+  .desk #queue .remove svg { width: 15px; height: 15px; }
+  .desk #queue .save { right: 26px; }
+  .desk #queue .save.saved { color: #C77A23; }
+  .desk #queue .save.retry { color: #B23A26; }
+  .desk #queue .save svg { width: 16px; height: 16px; }
+  .desk #queue .save .ring {
+    width: 15px; height: 15px; background: conic-gradient(#C77A23 var(--p), color-mix(in srgb, var(--ink) 22%, transparent) 0);
+    -webkit-mask: radial-gradient(circle, transparent 4.5px, #000 5px); mask: radial-gradient(circle, transparent 4.5px, #000 5px);
+  }
+  .desk #queue :is(.remove, .save):focus-visible { outline-color: #8F4A0C; outline-offset: 1px; }
+  .desk #queue .handle {
+    position: absolute; z-index: 3; right: 4px; top: 4px; width: 22px; height: 18px; border-radius: 0; opacity: 0;
+    color: #FBEFD9; background: #2B1B12; box-shadow: 0 0 0 2px var(--outline);
+  }
+  .desk #queue .handle svg { width: 14px; height: 14px; }
+  .desk #queue .handle:focus-visible { outline-offset: 1px; box-shadow: 0 0 0 6px var(--outline); }
+  .desk #queue li:is(:hover, :focus-within, .dragged) .handle { opacity: 1; }
+  .desk #queue li.dragged .handle { cursor: grabbing; }
+  .desk #queue .save:is(:active, .down) { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+  @media (hover: hover) {
+    .desk #queue :is(.remove, .save:not(.saved, .retry)):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+    .desk #queue .save:is(.saved, .retry):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+    .desk #queue .handle:hover { background: #3D271A; color: #FBEFD9; }
+  }
   .desk #shelf { grid-area: shelf; }
   .desk #shelf:has(> canvas) { gap: 8px; padding-top: 8px; }
   .desk #shelf .quick { position: fixed; grid-area: pads; inset: 0 auto auto 0; }
@@ -261,7 +362,10 @@ body { background: var(--house-wall); }
   .desk:has(#search .found:not([hidden])) #shelf .quick { visibility: visible; }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
-  .desk #next_deck { display: none; }
+  .desk #next_deck, .desk #effects .half > canvas { display: none; }
+  /* On the one-deck desk the queue list never scrolls on its own, as in v0.7.0: the wall scrolls it from 900 px and
+     the page scrolls it below. On the two-deck desk it scrolls inside the 245 px row of Up next. */
+  .desk #queue ol { max-height: none; overflow-y: visible; }
 }
 /* The canvas of the pair of cables of ui/src/pixel/sheets/cables.js shows on the one-deck desk from 900 px alone, where
    v0.7.0 drew it, behind the turntable and the mixer. */
@@ -272,7 +376,7 @@ body { background: var(--house-wall); }
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
    v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
-  .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }

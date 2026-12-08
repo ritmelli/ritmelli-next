@@ -7,6 +7,7 @@ import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
+import { restore, whole } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -25,6 +26,7 @@ const PAST_MOST = 1.012;
 const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
 const LINE_PX = 40;
+const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const AREAS = {
   top: ["search", "mute", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
@@ -81,16 +83,46 @@ function scaled(desk) {
 }
 
 /**
- * The mouse wheel, which scrolls up and down, runs a row that overflows to the side, as v0.7.0 ran the shelf of its
- * DJ desk (ui-events.js).
+ * The mouse wheel, which scrolls up and down, runs a row that overflows to the side on the two-deck desk, as v0.7.0
+ * ran the shelf and the queue of its DJ desk (ui-events.js): the non-passive listener stays off outside that desk so
+ * scrolling boxes there keep their layer.
  * @param {HTMLElement} row
  */
 function sideways(row) {
-  row.addEventListener("wheel", (event) => {
+  /** @param {WheelEvent} event */
+  const turn = (event) => {
     if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || row.scrollWidth <= row.clientWidth + 1) return;
     event.preventDefault();
     row.scrollLeft += event.deltaY * (event.deltaMode === 1 ? LINE_PX : event.deltaMode === 2 ? row.clientWidth : 1);
-  }, { passive: false });
+  };
+  const bind = () => {
+    if (TWO_DECK.matches) row.addEventListener("wheel", turn, { passive: false });
+    else row.removeEventListener("wheel", turn);
+  };
+  TWO_DECK.addEventListener("change", bind);
+  bind();
+}
+
+/**
+ * Standing records in the case of the two-deck desk take the full, band-cropped YouTube cover of queue/case.js, as
+ * v0.7.0 ran capaInteira on its queue; outside that desk, the observer stops and every cover returns to its original
+ * thumbnail with no crop so the one-deck desk stays untouched.
+ * @param {HTMLElement} list
+ */
+function wholeCovers(list) {
+  const paint = () => list.querySelectorAll("img").forEach(whole);
+  const watch = new MutationObserver(paint);
+  const bind = () => {
+    if (TWO_DECK.matches) {
+      watch.observe(list, { childList: true });
+      paint();
+    } else {
+      watch.disconnect();
+      list.querySelectorAll("img").forEach(restore);
+    }
+  };
+  TWO_DECK.addEventListener("change", bind);
+  bind();
 }
 
 /**
@@ -153,5 +185,8 @@ export function mount(root, tools) {
   deskCables(desk, places.deck, places.mix);
   pressUnderFinger(desk, "#mute > button, #pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
+  const queueList = /** @type {HTMLElement} */ (places.queue.querySelector("ol"));
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
+  sideways(queueList);
+  wholeCovers(queueList);
 }
