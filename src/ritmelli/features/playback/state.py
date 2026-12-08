@@ -14,6 +14,7 @@ class Track:
     thumb: str | None = None
     tempo: Tempo | None = None
     video: str | None = None
+    similar: bool = False
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class PlaybackState:
     on_top: tuple[QuickSound, ...] = shown((), to={Role.PHONE})
     gain_db: float | None = shown(None, to={Role.PHONE})
     starting: bool = False
+    load_sent: bool = False
 
 
 @dataclass(frozen=True)

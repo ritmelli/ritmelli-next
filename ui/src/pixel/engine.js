@@ -11,6 +11,7 @@
  * Paint again when what the sheet shows changes. The engine paints again by itself when the host changes size, and
  * when the browser gives the canvas back blank: on contextrestored, and when the page shows again with no color in
  * the first cell the last paint colored, as after a long time hidden, with no event.
+ * paint(host, null) takes the canvas off the host until the next paint.
  */
 
 /** @typedef {{cells: Uint32Array<ArrayBuffer>, width: number, height: number}} Brush */
@@ -88,7 +89,7 @@ export function dot(brush, x, y, color) {
   brush.cells[at] = rgb(blend(0), blend(8), blend(16), Math.max(under >>> 24, alpha));
 }
 
-/** @type {WeakMap<HTMLElement, (sheet: Sheet) => void>} */
+/** @type {WeakMap<HTMLElement, (sheet: Sheet | null) => void>} */
 const painters = new WeakMap();
 const probe = /** @type {CanvasRenderingContext2D} */ (
   Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })
@@ -106,7 +107,7 @@ function blank(canvas, cell) {
 
 /**
  * @param {HTMLElement} host
- * @param {Sheet} sheet
+ * @param {Sheet | null} sheet
  */
 export function paint(host, sheet) {
   const painter = painters.get(host) ?? painterOf(host);
@@ -119,13 +120,17 @@ function painterOf(host) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
-  /** @type {Sheet} */
-  let sheet;
+  /** @type {Sheet | null} */
+  let sheet = null;
   const size = () => [Math.floor(host.clientWidth / CELL), Math.floor(host.clientHeight / CELL)];
   let colored = -1;
   const draw = () => {
     const [width, height] = size();
     colored = -1;
+    if (!sheet) {
+      canvas.remove();
+      return;
+    }
     Object.assign(canvas, { width, height });
     Object.assign(canvas.style, { width: `${width * CELL}px`, height: `${height * CELL}px` });
     if (canvas.parentElement !== host) host.append(canvas);
@@ -145,7 +150,7 @@ function painterOf(host) {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && colored >= 0 && blank(canvas, colored)) draw();
   });
-  return (/** @type {Sheet} */ next) => {
+  return (/** @type {Sheet | null} */ next) => {
     sheet = next;
     draw();
   };
