@@ -14,6 +14,17 @@
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
 .desk #queue .plate { display: contents; }
+#mute > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 2.5rem; padding: .5rem .875rem; border-radius: 7px; white-space: nowrap;
+  background: rgba(255, 240, 220, .04); border: 1px solid color-mix(in srgb, var(--ivory) 28%, transparent); font-weight: 500;
+}
+#mute > button svg { width: 1.125rem; height: 1.125rem; }
+#mute > button[aria-pressed="false"] .slash { display: none; }
+#app #mute > button[aria-pressed="true"] { color: #8E1E14; background-color: #EFC3B7; }
+@media (hover: hover) {
+  #app #mute > button[aria-pressed="true"]:hover { background-color: #F3CFC5; }
+}
 
 /* From 900 px the page never scrolls. On the one-deck desk the height of the screen sets the width of the turntable;
    what is left goes to the wall, which scrolls inside. */
@@ -44,7 +55,7 @@
      is hidden, as the results of v0.7.0 took the place of the shelf. */
   .desk #search { display: contents; }
   .desk #search form { flex: 1 1 420px; }
-  .desk > .top > #pairing { margin-left: auto; }
+  .desk > .top > #mute { margin-left: auto; }
 
   /* The effect board in two halves, one on each side of the mixer, as in v0.7.0. A receiver too narrow for the three
      wraps them onto more lines and scrolls inside. */
@@ -165,11 +176,10 @@ body { background: var(--house-wall); }
      the keys on its right, 8 px from it, as v0.7.0 drew its turntables 414 px wide. Shuffle and repeat do not show, as
      the keys of the set had left that desk;
    - the screen of the visor fills its row, in its cabinet;
-   - the mixer takes its height from its parts, 4 px apart, so its faders keep their 120 px under the visor; its art is
-     painted again when that height changes, as when its stylesheet loads after the first paint. It clips its art, as a
-     stompbox clips its canvas: a canvas at an old size, until it is painted again, would spill onto the pieces around
-     it. The text under Automatic volume, how much it turned the song, has no room left there, and sits on a tag at the
-     foot of the column of the quick sounds, as fixed as they are;
+   - the mixer fills its 439 px space in the four rows of v0.7.0 (meters, upright faders, crossfader and automatic
+     plate), giving the faders the height left over (174 px), while Mute voice sits in the top bar and Automatic volume
+     sits in the devices dialog. It clips its art, as a stompbox clips its canvas: a canvas at an old size, until it is
+     painted again, would spill onto the pieces around it;
    - each half of the effect board is a row of stompboxes on the felt and cables of pixel/sheets/board.js, their painted
      bodies 38 px under the top of the row, 8 px apart and 8 px from the outer edge of the deck (98 px bodies with six
      normal stompboxes, 88 px beside the 148 px voice changer pedal), as v0.7.0 laid its pedals, and No effect does not
@@ -182,7 +192,7 @@ body { background: var(--house-wall); }
      (layouts/desk.js), and neither Continue listening nor the line On deck under the record on the deck shows, as
      there. The quick sounds leave the shelf for the column beside the mixer, as the pads of v0.7.0: fixed, so the grid
      of the scaled desk places them past the shelf that holds them, and capped at three rows (330 px without the art),
-     scrolling inside with room for the focus ring so they stay clear of the automatic volume tag below them;
+     scrolling inside with room for the focus ring so they stay inside the desk;
    - the results of the search drop from the search field in the wooden drawer of v0.7.0, as wide as the field or
      660 px at least, down to 22 px from the foot of the desk; the shelf, the case and the decks stay in sight under
      it, and Back is hidden, as the drawer closes on a click outside or on Escape.
@@ -253,11 +263,20 @@ body { background: var(--house-wall); }
   .desk #visor { grid-area: visor; height: auto; }
   .desk #visor:has(> .cabinet:not([hidden])) { margin-bottom: 56px; }
   .desk #mix { grid-area: mix; align-self: start; overflow: clip; isolation: auto; }
-  .desk #mix:has(> canvas) { row-gap: 4px; }
-  .desk #mix-auto-level {
-    position: fixed; grid-area: pads; inset: auto 2px 2px; z-index: 1; padding: 5px 8px; font-size: .75rem; line-height: 1.25;
-    color: var(--ink); background: #E2D3B3; border-image: var(--mold-tag);
+  .desk #mix:has(> canvas) {
+    align-self: stretch; padding: 16px 16px 14px; row-gap: 0;
+    grid-template-rows: 70px minmax(0, 1fr) 44px 54px;
   }
+  .desk #mix:has(> canvas) .meters { margin-top: 2px; align-self: start; }
+  .desk #mix:has(> canvas) > div { container-type: size; grid-template-rows: 40px minmax(0, 1fr) 26px; }
+  .desk #mix:has(> canvas) small {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .desk #mix:has(> canvas) input {
+    --w: round(down, calc(100cqh - 66px), 2px); width: var(--w); top: calc(40px + var(--w) / 2);
+  }
+  .desk #mix:has(> canvas) .crossfader { align-self: center; margin: 0; }
+  .desk #mix:has(> canvas) .automatic { align-self: center; justify-content: center; }
   .desk #mix :is(.effect, .countdown) { display: none; }
   .desk #effects .half { position: relative; grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
   .desk #effects .half:last-child { grid-area: board-b; justify-content: end; }

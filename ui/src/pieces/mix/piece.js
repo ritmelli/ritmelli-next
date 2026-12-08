@@ -15,7 +15,7 @@ const FINGER_PX = 24;
 const MINUS = "−";
 const NONE = "none";
 const PEDAL = "voice-changer";
-const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true, auto_level: true };
+const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true };
 const DEFAULT_VOICE = { mic_volume: 1, muted: false };
 const LEVELS = /** @type {const} */ (["mic", "track", "out"]);
 const FLOOR_DB = -50;
@@ -32,7 +32,6 @@ const MARKUP = `
 <span class="meter" data-level="track"><span class="needle"></span><span class="name" data-text="mix.meter.track"></span></span>
 <span class="meter" data-level="out"><span class="needle"></span><span class="name" data-text="mix.meter.out"></span></span>
 </span>
-<button class="mute" type="button" data-text="mix.mute"></button>
 <button class="effect" type="button">
 <span class="dial" aria-hidden="true"><svg class="marks" viewBox="0 0 40 40"></svg><span class="cap"><span class="pointer"></span></span></span>
 <span class="visor"><span class="sr" data-text="mix.effect_label"></span><span class="name"></span><span class="sr delay-sr"></span><span class="delay" aria-hidden="true"></span></span>
@@ -45,14 +44,20 @@ const MARKUP = `
 <div class="mic-volume">
 <label for="mix-mic-volume" data-text="mix.mic_volume"><small data-text="mix.mic_volume_where"></small></label>
 <output for="mix-mic-volume"></output><input id="mix-mic-volume" type="range" min="0" max="100"></div>
-<button class="auto-level" type="button" aria-describedby="mix-auto-level" data-text="mix.auto_level"></button>
-<p id="mix-auto-level"></p>
 <figure class="crossfader" role="img" hidden>
 <span class="side">A</span><span class="rail"><span class="knob"></span></span><span class="side">B</span></figure>
 <p class="automatic" hidden><span class="lamp"></span><span data-text="mix.automatic"></span><span class="countdown"></span></p>
 <span class="feet" aria-hidden="true"></span>`;
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const sheet = Object.assign(document.createElement("link"), {
+  rel: "stylesheet",
+  href: new URL("piece.css", import.meta.url).href,
+});
+document.head.append(sheet);
+await new Promise((done) => {
+  sheet.onload = sheet.onerror = done;
+});
 
 /** @param {Reply} reply */
 function answered(reply) {
@@ -95,8 +100,6 @@ function goEffects() {
  * @param {Tools} tools
  */
 export function mount(root, { send, mirror, t }) {
-  const sheet = { rel: "stylesheet", href: new URL("piece.css", import.meta.url).href };
-  document.head.append(Object.assign(document.createElement("link"), sheet));
   root.setAttribute("aria-label", t("mix.label"));
   root.innerHTML = MARKUP;
   for (const each of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll("[data-text]"))) {
@@ -117,16 +120,13 @@ export function mount(root, { send, mirror, t }) {
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   if (root.closest(".receiver")) dressMeters(root, LEVELS.map((key) => t(`mix.meter.${key}`)));
   const phoneNeedles = root.closest(".desk") ? null : dressPhoneMeters(meters, angleOfDb);
-  const mute = /** @type {HTMLElement} */ (root.querySelector(".mute"));
   const effectButton = /** @type {HTMLElement} */ (root.querySelector(".effect"));
   const marks = /** @type {SVGElement} */ (effectButton.querySelector(".marks"));
   const pointer = /** @type {HTMLElement} */ (effectButton.querySelector(".pointer"));
   const effectLabel = /** @type {HTMLElement} */ (effectButton.querySelector(".name"));
   const effectDelay = /** @type {HTMLElement} */ (effectButton.querySelector(".delay"));
   const effectDelaySr = /** @type {HTMLElement} */ (effectButton.querySelector(".delay-sr"));
-  const autoLevel = /** @type {HTMLElement} */ (root.querySelector(".auto-level"));
   let marksCount = 0;
-  const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
   const crossfader = /** @type {HTMLElement} */ (root.querySelector(".crossfader"));
   const sides = crossfader.querySelectorAll(".side");
   const plate = /** @type {HTMLElement} */ (root.querySelector(".automatic"));
@@ -226,15 +226,6 @@ export function mount(root, { send, mirror, t }) {
     });
   }
 
-  /** @param {boolean} on */
-  function autoLevelText(on) {
-    if (!on) return t("mix.auto_level_off");
-    const gain = mirror.state.playback?.gain_db;
-    if (!gain) return t("mix.auto_level_on");
-    const moved = t(gain > 0 ? "mix.auto_level_up" : "mix.auto_level_down", { db: decibels.format(Math.abs(gain)) });
-    return `${t("mix.auto_level_on")} ${moved}`;
-  }
-
   function travel() {
     const { playback, queue, transition } = mirror.state;
     const { coming, done } = transition ?? {};
@@ -296,12 +287,9 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function draw() {
-    const { mix, voice } = now();
+    const { voice } = now();
     for (const each of faders) each();
-    mute.setAttribute("aria-pressed", String(voice.muted));
     drawEffect();
-    autoLevel.setAttribute("aria-pressed", String(mix.auto_level));
-    autoLevelSaid.textContent = autoLevelText(mix.auto_level);
     voiceMeter.toggleAttribute("data-muted", voice.muted);
     voiceName.textContent = t(voice.muted ? "mix.meter.mic_muted" : "mix.meter.mic");
     if (mirror.rev >= 0) {
@@ -346,9 +334,7 @@ export function mount(root, { send, mirror, t }) {
   fader("mic-volume", false, () => now().voice.mic_volume, (level) => {
     soon("mic_volume", () => send("mic_volume", { level }));
   });
-  mute.addEventListener("click", () => send("mute", { on: !now().voice.muted }).then(answered));
   effectButton.addEventListener("click", goEffects);
-  autoLevel.addEventListener("click", () => send("auto_level", { on: !now().mix.auto_level }).then(answered));
   crossfader.hidden = plate.hidden = !root.closest(".desk");
   root.addEventListener("focusin", art);
   root.addEventListener("focusout", art);

@@ -80,33 +80,24 @@
   background: color-mix(in srgb, var(--ink) 28%, transparent); box-shadow: 0 1px 0 rgba(255, 255, 255, .5);
 }
 #mix:not(.desk *) :is(label, output) { color: var(--ink); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
-#mix:not(.desk *) p { color: var(--ink-2); }
 #mix:not(.desk *) :focus-visible { outline-color: #8F4A0C; }
 #mix:not(.desk *) .meters { margin-bottom: 4px; }
 #mix:not(.desk *) > .feet { z-index: 1; }
 
-#mix button {
-  position: relative; display: flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;
-  border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--rosewood-2);
-}
-/* As the aluminium key of v0.7.0, a mixer key sinks on a press (and from the touch, by the class that pieces/press.js
-   puts, since a phone gives :active late). A layer keeps its old top under the pointer, so a press on its top edge
-   still clicks it. */
-#mix button:is(:active, .down) {
-  transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25), 0 1px 0 rgba(0, 0, 0, .35);
-}
-#mix button:is(:active, .down)::after { content: ""; position: absolute; inset: -3px -2px 0; }
-#mix button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--vinyl); }
-#mix button[aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-#mix .mute[aria-pressed="true"] { color: #8E1E14; background: #E2B5A7; }
-#mix .mute[aria-pressed="true"]::before { background: var(--signal); box-shadow: 0 0 6px var(--signal); }
 #mix .effect {
-  justify-self: stretch; gap: 8px; padding: 4px 8px 4px 5px; text-align: left;
+  position: relative; display: flex; align-items: center; gap: 8px;
+  padding: 4px 8px 4px 5px; text-align: left; border-radius: 4px;
   background: var(--brushed), var(--aluminium-light);
-  border: 1px solid transparent; box-shadow: none; border-image: var(--mold-object);
+  border: 1px solid transparent; border-image: var(--mold-object);
   container-type: inline-size;
 }
-#mix .effect::before { content: none; }
+/* As the aluminium key of v0.7.0, the effect key sinks on a press (and from the touch, by the class that pieces/press.js
+   puts, since a phone gives :active late). A layer keeps its old top under the pointer, so a press on its top edge
+   still clicks it. */
+#mix .effect:is(:active, .down) {
+  transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25), 0 1px 0 rgba(0, 0, 0, .35);
+}
+#mix .effect:is(:active, .down)::after { content: ""; position: absolute; inset: -3px -2px 0; }
 #mix:not(.desk *) .effect { min-height: 44px; }
 #mix .dial { position: relative; flex: none; width: 28px; height: 28px; }
 #mix .marks { position: absolute; inset: 0; overflow: visible; }
@@ -143,7 +134,6 @@
 #mix .effect .delay { font-size: .625rem; font-weight: 800; letter-spacing: .06em; }
 @container (max-width: 290px) { #mix .effect .delay { display: none; } }
 #mix .effect .arrow { flex: none; width: 18px; height: 18px; color: var(--ink-2); }
-
 /* The three meters of v0.7.0, in its viewBox of 120 x 78: the needle turns on a pivot at 60, 96, under the window, and
    reaches 3 past the arc of radius 66. The band of the name covers the window from 54.5 down. */
 #mix .meters { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -182,12 +172,6 @@
 }
 #mix:not(.desk *) .meter[data-muted] .name { padding-left: .02em; font-size: min(18.667px, 24cqw); letter-spacing: .02em; }
 #mix:not(.desk *) .meter[data-muted] .name:lang(pt) { font-size: min(18.667px, 19.1cqw); }
-/* On a screen under 700 px high, the meters sit beside the mute and add no height to the receiver, but on the two-deck
-   desk, which keeps its height of 1026 px in any window (ui/src/layouts/desk.css). */
-@media (max-height: 699.98px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
-  #mix:has(> canvas) .meters { position: absolute; grid-row: 1; top: 0; right: 0; width: 11.75rem; }
-  #mix:has(> canvas) .meter .name { font-stretch: 62%; }
-}
 
 #mix .crossfader { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 4px 0 0; }
 #mix .side {
@@ -208,8 +192,8 @@
 #mix .countdown { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* The pixel art of ui/src/pixel/sheets/mix.js, once piece.js laid its canvas in the piece on the receiver of the desk.
-   The faders stand upright side by side, as on the mixer of v0.7.0, between the mute and the automatic volume. The
-   canvas sits under the HTML, and the range and the output it draws are transparent. */
+   The faders stand upright side by side, as on the mixer of v0.7.0, between the meters and the crossfader. The canvas
+   sits under the HTML, and the range and the output it draws are transparent. */
 #mix:has(> canvas) {
   position: relative; isolation: isolate; width: min(100%, 23rem);
   grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 4px; padding: 18px 18px 20px; color: var(--ink);
@@ -229,13 +213,8 @@
   transform: translate(-50%, -50%) rotate(-90deg); touch-action: none;
 }
 #mix:has(> canvas) input::-webkit-slider-thumb { width: 24px; height: 40px; margin-top: -16px; }
-#mix:has(> canvas) button {
-  grid-column: 1 / -1; padding: 6px 12px; background: var(--aluminium-light);
-  border: 2px solid var(--ink); box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 35%, transparent);
-}
-#mix:has(> canvas) .effect { padding: 3px 8px 3px 5px; }
+#mix:has(> canvas) .effect { grid-column: 1 / -1; padding: 3px 8px 3px 5px; }
 #mix:has(> canvas) .effect:focus-visible { outline-color: #8F4A0C; }
-#mix:has(> canvas) .auto-level { margin-top: 14px; }
 #mix:has(> canvas) p { grid-column: 1 / -1; color: var(--ink-2); }
 #mix:has(> canvas) .crossfader { grid-column: 1 / -1; }
 /* The meters of v0.7.0 in pixel art, while their faces fit: the faces on the canvas of the mixer, and the needles on
