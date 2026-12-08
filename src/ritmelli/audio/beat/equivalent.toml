@@ -48,7 +48,7 @@ why = "Only a point at exactly KNEE_MEL tells them apart, and no point of the ba
 
 [[mutant]]
 file = "src/ritmelli/audio/beat/model_grid.py"
-function = "_steady"
+function = "steady"
 change = "np.abs(gaps / np.median(gaps) - 1) <= 0.08 -> np.abs(gaps / np.median(gaps) - 1) < 0.08"
 why = "Only a gap exactly 8% off the median in floating point tells them apart. The beats of the model sit on its frames, and their gaps land near that ratio but not on it, such as 27 frames against a median of 25."
 

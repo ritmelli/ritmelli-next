@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 
 from ritmelli.audio import messages
 from ritmelli.audio.a_to_b_test import Clocked, Told, next_track, rigged, started
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.deck_test import block
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
@@ -96,10 +97,11 @@ def test_a_plan_that_raises_answers_failed_and_the_planner_answers_the_next(
         gen: int,
         now: Callable[[], float],
         bend: Callable[..., bool],
+        downbeat: Downbeat | None,
     ) -> Planned | Plan:
         if fell:
             raise fell.pop()
-        return plan(out, out_db, into, in_db, splice, gen, now, bend)
+        return plan(out, out_db, into, in_db, splice, gen, now, bend, downbeat)
 
     monkeypatch.setattr("ritmelli.audio.sound.plan", falls)
     a = Tape(music(*[0.25] * 400), None)
