@@ -272,6 +272,7 @@ export function mount(root, { send, mirror, t }) {
       drawn = shown;
       menu.hidePopover();
       records.replaceChildren(...shelf.map(record), ...downloadItems);
+      syncDrag();
       cards.replaceChildren(...shelf.filter(stopped).slice(0, RESUME_CARDS).map(card));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
       soundCount.textContent = counted(sounds.childElementCount, "shelf.sound_count_one", "shelf.sound_count");
@@ -306,17 +307,18 @@ export function mount(root, { send, mirror, t }) {
     event.preventDefault();
     ask("play", { id: each.id });
   });
-  /** @param {LibraryRecord} each */
-  function openMenu(each) {
-    const more = records.querySelector(`li[data-id="${CSS.escape(each.id)}"] .more`);
-    if (!(more instanceof HTMLButtonElement)) return;
+  /** @param {string} id */
+  function openMenu(id) {
+    const current = shelf.find((each) => each.id === id);
+    const more = records.querySelector(`li[data-id="${CSS.escape(id)}"] .more`);
+    if (!current || !(more instanceof HTMLButtonElement)) return;
     menu.hidePopover();
     opener = more;
-    opened(each);
+    opened(current);
     menu.showPopover({ source: more });
   }
 
-  dragToDeck(root, records, {
+  const syncDrag = dragToDeck(root, records, {
     record: (id) => shelf.find((each) => each.id === id),
     play: (each) => ask("play", { id: each.id }),
     playNext: (each) => enqueue(each, true),

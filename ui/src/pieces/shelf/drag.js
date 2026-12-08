@@ -19,21 +19,22 @@ const TWO_DECKS = "(min-width: 1400px) and (min-aspect-ratio: 20/19)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
 
 /**
- * @typedef {{id: number, touch: boolean, li: HTMLLIElement, cover: HTMLElement, record: LibraryRecord,
- *   x0: number, y0: number, x: number, y: number, xl: number, yl: number, dx: number, dy: number,
- *   phase: "waiting" | "lifted" | "dragging", timer: number, target: HTMLElement | null,
- *   flying: HTMLDivElement | null}} Drag
+ * @typedef {{id: number, touch: boolean, origin: Element, li: HTMLLIElement, cover: HTMLElement,
+ *   record: LibraryRecord, x0: number, y0: number, x: number, y: number, xl: number, yl: number,
+ *   dx: number, dy: number, phase: "waiting" | "lifted" | "dragging", timer: number,
+ *   target: HTMLElement | null, flying: HTMLDivElement | null}} Drag
  */
 
 /**
  * @param {HTMLElement} root
  * @param {HTMLElement} records
  * @param {{record: (id: string) => LibraryRecord | undefined, play: (each: LibraryRecord) => void,
- *   playNext: (each: LibraryRecord) => void, openMenu: (each: LibraryRecord) => void,
+ *   playNext: (each: LibraryRecord) => void, openMenu: (id: string) => void,
  *   mirror: Tools["mirror"], t: Tools["t"]}} actions
+ * @returns {() => void}
  */
 export function dragToDeck(root, records, { record: find, play, playNext, openMenu, mirror, t }) {
-  if (!root.closest(".desk")) return;
+  if (!root.closest(".desk")) return () => {};
   const twoDecks = matchMedia(TWO_DECKS);
   const reduced = matchMedia(REDUCED);
   /** @type {Drag | null} */
@@ -82,12 +83,27 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
   function finish() {
     if (!drag) return;
     clearTimeout(drag.timer);
+    if (drag.touch) drag.origin.removeEventListener("touchmove", lockTouch);
     if (drag.target) delete drag.target.dataset.dropTarget;
     drag.flying?.remove();
     drag.li.classList.remove("lifted");
     document.body.classList.remove("dragging-record");
     if (drag.touch) touchedAt = Date.now();
     drag = null;
+  }
+
+  function sync() {
+    if (!drag) return;
+    const li = records.querySelector(`li[data-id="${CSS.escape(drag.record.id)}"]`);
+    const cover = li?.querySelector(".cover");
+    if (!(li instanceof HTMLLIElement) || !(cover instanceof HTMLElement)) {
+      swallow = drag.id;
+      finish();
+      return;
+    }
+    drag.li = li;
+    drag.cover = cover;
+    if (drag.phase !== "waiting") li.classList.add("lifted");
   }
 
   /** @param {Drag} active */
@@ -149,21 +165,25 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
   records.addEventListener("pointerdown", (event) => {
     if (swallow === event.pointerId) swallow = null;
     if (drag || !twoDecks.matches || event.button !== 0 || !event.isPrimary) return;
-    const button = event.target instanceof Element ? event.target.closest(".play") : null;
+    const origin = event.target instanceof Element ? event.target : null;
+    const button = origin?.closest(".play");
     const li = button?.closest("li[data-id]");
     const cover = button?.querySelector(".cover");
-    if (!(li instanceof HTMLLIElement) || !(cover instanceof HTMLElement)) return;
+    if (!origin || !(li instanceof HTMLLIElement) || !(cover instanceof HTMLElement)) return;
     const record = find(li.dataset.id ?? "");
     if (!record) return;
     /** @type {Drag} */
     const active = {
-      id: event.pointerId, touch: event.pointerType !== "mouse", li, cover, record,
+      id: event.pointerId, touch: event.pointerType !== "mouse", origin, li, cover, record,
       x0: event.clientX, y0: event.clientY, x: event.clientX, y: event.clientY,
       xl: event.clientX, yl: event.clientY, dx: 0, dy: 0, phase: "waiting",
       timer: 0, target: null, flying: null,
     };
     drag = active;
-    if (active.touch) active.timer = setTimeout(() => lift(active), HOLD_MS);
+    if (active.touch) {
+      origin.addEventListener("touchmove", lockTouch, { passive: false });
+      active.timer = setTimeout(() => lift(active), HOLD_MS);
+    }
   });
 
   addEventListener("pointermove", (event) => {
@@ -199,14 +219,16 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
     const { record, phase, flying } = drag;
     if (phase === "lifted") {
       finish();
-      setTimeout(() => { if (twoDecks.matches) openMenu(record); }, 0);
+      setTimeout(() => { if (twoDecks.matches) openMenu(record.id); }, 0);
       return;
     }
     const found = twoDecks.matches ? targetAt(event.clientX, event.clientY) : null;
     if (!found) return flying ? returnBack(drag, flying) : finish();
     finish();
-    if (found.action === "now") play(record);
-    else if (!sameNext(record)) playNext(record);
+    const current = find(record.id);
+    if (!current) return;
+    if (found.action === "now") play(current);
+    else if (!sameNext(current)) playNext(current);
   });
 
   addEventListener("pointercancel", (event) => {
@@ -236,7 +258,7 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
     if (twoDecks.matches && event.target instanceof Element && event.target.closest(".play")) event.preventDefault();
   });
 
-  /** @param {TouchEvent} event */
+  /** @param {Event} event */
   function lockTouch(event) {
     if (drag?.touch && drag.phase !== "waiting" && event.cancelable) event.preventDefault();
   }
@@ -250,4 +272,5 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
     syncTouchLock();
     if (!twoDecks.matches) finish();
   });
+  return sync;
 }
