@@ -154,7 +154,7 @@ function draw(canvas, width, height, wires, plugs = []) {
         else if (lx > 13 && lx <= 19 && Math.abs(ly - 4.5) <= 3.1 - (lx - 13) * 0.15) inside.set(j * W + k, colors[2]);
       }
     for (const i of inside.keys())
-      for (const v of [i - 1, i + 1, i - W, i + W]) if (!inside.has(v)) put(v, OUTLINE);
+      for (const v of [i - 1, i + 1, i - W, i + W]) put(v, OUTLINE);
     for (const [i, color] of inside) put(i, color);
   }
   Object.assign(canvas, { width: W, height: H });
