@@ -81,7 +81,7 @@ function fillCells(ctx, cells, color) {
  * @param {(db: number) => number} angleOfDb
  */
 function drawFace(slot, angleOfDb) {
-  const w = Math.round(slot.meter.clientWidth - 8);
+  const w = slot.meter.clientWidth - 8;
   if (w < 20) return;
   const s = w / 120;
   const geo = { w, h: Math.round(78 * s), s, px: 60 * s, py: 96 * s, r: 66 * s };
@@ -169,7 +169,7 @@ export function dressPhoneMeters(strip, angleOfDb) {
   const paintAll = () => {
     if (!visible()) return;
     for (const slot of slots.values()) {
-      const w = Math.round(slot.meter.clientWidth - 8);
+      const w = slot.meter.clientWidth - 8;
       if (slot.geo?.w !== w) drawFace(slot, angleOfDb);
       drawNeedle(slot);
     }
