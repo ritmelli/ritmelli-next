@@ -102,7 +102,7 @@ steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--
 [line.8-escape-over-results]
 role = "phone"
 size = "390x844"
-steps = ["--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#shelf li[data-id=r2] .more", "--key", "Escape", "--expect", "#shelf .menu:not(:popover-open)", "--click", "#devices .open", "--key", "Escape", "--expect", "#devices dialog:not([open])", "--click", "#bar .open", "--key", "Escape", "--expect", "#stage:not([data-open])", "--expect", "#search .found:not([hidden])"]
+steps = ["--click", "#shelf li[data-id=r2] .more", "--key", "Escape", "--expect", "#shelf .menu:not(:popover-open)", "--type", "#search input=one", "--expect", "#search li .title=One", "--click", "#devices .open", "--key", "Escape", "--expect", "#devices dialog:not([open])", "--click", "#bar .open", "--key", "Escape", "--expect", "#stage:not([data-open])", "--expect", "#search .found:not([hidden])"]
 [line.8-zero]
 waits = "the voice effects piece"
 [line.9-offline]
