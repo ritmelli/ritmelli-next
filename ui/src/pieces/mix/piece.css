@@ -86,9 +86,16 @@
 #mix:not(.desk *) > .feet { z-index: 1; }
 
 #mix button {
-  display: flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;
+  position: relative; display: flex; align-items: center; gap: 10px; justify-self: start; padding: 8px 14px;
   border: 1px solid var(--aluminium-dark); border-radius: 4px; background: var(--rosewood-2);
 }
+/* As the aluminium key of v0.7.0, a mixer key sinks on a press (and from the touch, by the class that pieces/press.js
+   puts, since a phone gives :active late). A layer keeps its old top under the pointer, so a press on its top edge
+   still clicks it. */
+#mix button:is(:active, .down) {
+  transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .25), 0 1px 0 rgba(0, 0, 0, .35);
+}
+#mix button:is(:active, .down)::after { content: ""; position: absolute; inset: -3px -2px 0; }
 #mix button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--vinyl); }
 #mix button[aria-pressed="true"]::before { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
 #mix .mute[aria-pressed="true"] { color: #8E1E14; background: #E2B5A7; }
