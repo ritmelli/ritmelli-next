@@ -24,7 +24,7 @@
 #search .magnifier svg { width: 1.125rem; height: 1.125rem; }
 #search .found { margin-top: 16px; }
 #search h2 {
-  flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: "Jersey 10", "Archivo", sans-serif; font-size: 37.333px; font-weight: 400; line-height: 36px;
   color: #FBEFD9;
   text-shadow:
@@ -44,7 +44,7 @@
 #search .to-shelf { display: none; }
 @media (min-width: 900px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
   .desk #search .found > header { display: flex; gap: 14px; }
-  .desk #search h2 { flex: 1 1 0; min-width: 0; }
+  .desk #search h2 { flex: 1 1 0; }
   .desk #search .to-shelf {
     display: block; padding: .5rem .875rem; border-radius: 7px; white-space: nowrap;
     background: rgba(255,240,220,.04); border: 1px solid color-mix(in srgb, var(--ivory) 28%, transparent);
