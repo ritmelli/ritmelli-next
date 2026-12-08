@@ -147,7 +147,16 @@ body { background: var(--house-wall); }
   .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
   .desk #mix { overflow: clip; }
   .desk #queue ol { max-height: calc(var(--desk-height) / 2); }
-  .desk #search .found { background: Canvas; }
+  /* The results lie in the wooden drawer of v0.7.0, above the pieces around it: the vertical grain on a dark wood, a
+     bevel of lighter wood, the outline and a deep shadow. */
+  .desk #search .found {
+    z-index: 30; padding: 14px 16px 10px; border-radius: 6px;
+    background:
+      var(--vertical-grain),
+      linear-gradient(180deg, #5A2A12 0%, #44200D 50%, #331708 100%);
+    box-shadow:
+      inset 0 0 0 5px #7A3C1B, inset 0 0 0 6px rgba(0, 0, 0, .45), 0 0 0 1px var(--outline), 0 22px 44px 6px rgba(0, 0, 0, .72);
+  }
   .desk > .turntable {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "deck next" "visor visor";
     gap: 0 20px; align-content: start;
@@ -163,7 +172,12 @@ body { background: var(--house-wall); }
   .desk #next_deck { display: none; }
 }
 
-/* Under 900 px the desk is one column, with no art. */
+/* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
+   v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
+  .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
+  .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
+  .desk > .top > #search form { max-width: none; }
+  .desk > .top > #shutdown { margin-right: 16px; }
 }

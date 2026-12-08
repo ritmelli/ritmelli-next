@@ -131,7 +131,7 @@ export function mount(root, tools) {
   shelf(places.shelf, tools);
   pressUnderFinger(places.devices, "#devices > button");
   pressUnderFinger(root, PRESSABLE);
-  cables(stage, places.deck, places.mix);
+  cables(stage, places.deck, places.mix, places.effects);
   const open = /** @type {HTMLElement} */ (strip.querySelector(".open"));
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");

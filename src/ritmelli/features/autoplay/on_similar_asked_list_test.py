@@ -28,7 +28,8 @@ def test_a_similar_track_that_starts_fills_from_the_list_then_asks_with_room_lef
 ) -> None:
     deck = PlaybackState(Track(DECK, "Similar", 200.0), "playing")
     queue = QueueState(items=TAIL[:tail], next_qid=4)
-    start = State().put(deck).put(queue).put(AutoplayState(found=(NEXT,)))
+    listed = AutoplayState(found=(NEXT,), last_similar=DECK)
+    start = State().put(deck).put(queue).put(listed)
     done = similar_asked(start, SimilarAsked(new_track=True, track=DECK))
     refs = tuple(each.ref for each in done.state[QueueState].items)
     queued = tuple(each.ref for each in TAIL[:tail])
