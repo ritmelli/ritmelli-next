@@ -1,5 +1,4 @@
 import math
-import queue
 import sys
 import threading
 from collections import deque
@@ -90,25 +89,16 @@ def resolve(effect: Resolve, emit: Emit, /) -> None:
         emit(Resolved(effect, **found))
 
 
-channels_asked: queue.SimpleQueue[tuple[FindChannel, Emit]] = queue.SimpleQueue()
-asking_one_channel = threading.Lock()
-
-
 @runs(FindChannel, rail="sources")
 def find_channel(effect: FindChannel, emit: Emit, /) -> None:
-    channels_asked.put((effect, emit))
-    while not channels_asked.empty() and asking_one_channel.acquire(blocking=False):
-        try:
-            while not channels_asked.empty():
-                _ask_channel(*channels_asked.get())
-        finally:
-            asking_one_channel.release()
+    threading.Thread(target=_ask_channel, args=(effect, emit), daemon=True).start()
 
 
 def _ask_channel(effect: FindChannel, emit: Emit) -> None:
     try:
         name, target = children.split(effect.ref)
-        found = children.ask(name, {"op": "channel", "target": target}, CHANNEL_TIMEOUT)
+        request = {"op": "channel", "target": target}
+        found = children.ask_reserve(name, request, CHANNEL_TIMEOUT)
     except Exception as error:
         print(f"channel: couldn't look up {effect.ref}: {error}", file=sys.stderr)
     else:

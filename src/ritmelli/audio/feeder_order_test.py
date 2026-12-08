@@ -125,10 +125,10 @@ def test_a_cue_inside_a_block_plays_on_from_that_frame_and_keeps_the_seconds_tru
     polls, deck, taken = Polls(monkeypatch), Deck(4), list[NDArray[np.float32]]()
     feeder = Feeder(deck, opener(Tape(numbered(12 * BLOCK + 100), None)), 4, 4, {})
     with feeding(feeder):
-        feeder.prepare(next_track(), 6)
+        feeder.prepare(Feed(1, "b.webm", 10.0, False, False), 6)
         assert polls.began.wait(1)
-        feeder.cue(1, INSIDE / RATE)
-        deck.switch(1, INSIDE / RATE)
+        feeder.cue(1, 10 + INSIDE / RATE)
+        deck.switch(1, 10 + INSIDE / RATE)
         assert polls.until(lambda: deck.space() == 0)
         feeder.keep(1)
         assert polls.until(lambda: feeder.kept() is not None)
@@ -136,7 +136,7 @@ def test_a_cue_inside_a_block_plays_on_from_that_frame_and_keeps_the_seconds_tru
         kept = feeder.kept()
     assert kept is not None and {b.dtype for b in kept.blocks} == {np.dtype(np.float32)}
     at = kept.seconds * RATE + kept.first * BLOCK
-    assert (at, kept.blocks[0][0, 0]) == pytest.approx((INSIDE, INSIDE))
+    assert (at, kept.blocks[0][0, 0]) == pytest.approx((10 * RATE + INSIDE, INSIDE))
     assert np.concatenate(taken).tolist() == from_inside(12 * BLOCK + 100)
 
 

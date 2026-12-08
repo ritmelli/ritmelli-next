@@ -3,7 +3,7 @@ import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
 import { noticeQueued } from "../queue/queued.js";
-import { paintSave, pressSave, saveButton, videoOf } from "../save/button.js";
+import { paintSave, pressSave, saveButton, saveLook, videoOf } from "../save/button.js";
 
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
@@ -181,8 +181,22 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function mark() {
+    const deck = mirror.state.playback;
     for (const save of /** @type {NodeListOf<HTMLButtonElement>} */ (list.querySelectorAll(".save"))) {
       paintSave(save, mirror.state, t);
+      const { video = "", title = "" } = save.dataset;
+      const li = /** @type {HTMLElement} */ (save.parentElement);
+      const line = /** @type {HTMLElement} */ (li.querySelector(".line"));
+      const from = /** @type {HTMLElement} */ (li.querySelector(".from"));
+      const status =
+        deck?.track && (deck.track.video === video || deck.track.ref === `youtube:${video}`) ? deck.status : "ended";
+      const failed = saveLook(mirror.state, video).look === "retry";
+      li.toggleAttribute("data-on-deck", status !== "ended");
+      li.toggleAttribute("data-loading", status === "loading");
+      from.classList.toggle("failed", failed);
+      from.textContent = failed ? t("search.result.download_failed") : (li.dataset.from ?? "");
+      const play = status === "ended" ? "search.result.play" : "search.result.play_on_deck";
+      line.setAttribute("aria-label", t(play, { title }));
     }
   }
 
@@ -198,7 +212,7 @@ export function mount(root, { send, mirror, t }) {
     const from = link ? t("search.pasted_link") : (channel ?? t("search.result.no_channel"));
     const words = made("span", "words");
     const sub = made("span", "sub");
-    sub.append(made("span", "from", from));
+    sub.append(made("span", "lamp"), made("span", "from", from));
     words.append(made("span", "title", title), sub);
     line.append(cover({ ref, title: link && !thumb ? from : title, thumb }, false), words);
     if (duration) {
@@ -207,11 +221,11 @@ export function mount(root, { send, mirror, t }) {
     }
     li.append(line);
     if (!video) return li;
+    li.dataset.from = from;
     const about = link ? { url: link } : { youtube_id: video, title, channel, thumb, duration };
     const save = saveButton(video, title);
     const queue = made("button", "queue");
     queue.innerHTML = QUEUE;
-    line.setAttribute("aria-label", t("search.result.play", { title }));
     queue.setAttribute("aria-label", t("search.result.queue", { title }));
     line.addEventListener("click", () => send("play_now", about).then(told));
     save.addEventListener("click", () => pressSave(save, { send, mirror, t }));

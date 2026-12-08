@@ -82,3 +82,18 @@ def test_a_stream_cued_inside_a_block_keeps_the_columns_of_its_whole_audio(
         assert tape.closed.wait(1)
     wave = feeder.waveform("https://b")
     assert wave is not None and np.array_equal(wave, columns(audio.mean(axis=1), RATE))
+
+
+def test_a_stream_cued_inside_a_block_after_its_last_frame_keeps_its_whole_measure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    polls, deck, tape = Polls(monkeypatch), Deck(200), Tape(noise(1.0, 1), None)
+    measures: dict[str, tuple[float, bool]] = {}
+    feeder = Feeder(deck, opener(tape), 200, 200, measures)
+    with feeding(feeder):
+        feeder.prepare(Feed(1, "https://b", 0.0, True, False), 100)
+        assert polls.began.wait(1)
+        feeder.cue(1, INSIDE / RATE)
+        deck.switch(1, INSIDE / RATE)
+        assert tape.closed.wait(1)
+    assert [whole for _, whole in measures.values()] == [True]

@@ -5,7 +5,7 @@ import { mount as devices } from "../pieces/devices/piece.js";
 import { mount as effects } from "../pieces/effects/piece.js";
 import { mount as mix } from "../pieces/mix/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
-import { pressUnderFinger } from "../pieces/press.js";
+import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
 import { mount as queue } from "../pieces/queue/piece.js";
 import { mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
@@ -42,8 +42,9 @@ await new Promise((done) => {
 /**
  * @param {HTMLElement} stage
  * @param {() => void} shut
+ * @param {() => void} moved
  */
-function pulled(stage, shut) {
+function pulled(stage, shut, moved) {
   /** @type {{id: number, x: number, y: number, last: number, at: number, speed: number} | null} */
   let pull = null;
   const settle = () => {
@@ -69,6 +70,7 @@ function pulled(stage, shut) {
     pull.last = event.clientY;
     pull.at = event.timeStamp;
     stage.style.transform = `translateY(${Math.max(0, down)}px)`;
+    moved();
   });
   stage.addEventListener("pointerup", (event) => {
     if (!pull || event.pointerId !== pull.id) return;
@@ -77,7 +79,10 @@ function pulled(stage, shut) {
     settle();
     if (far) shut();
   });
-  stage.addEventListener("pointercancel", settle);
+  stage.addEventListener("pointercancel", () => {
+    settle();
+    moved();
+  });
   /** @param {TouchEvent} event */
   const swallow = (event) => {
     if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
@@ -123,10 +128,21 @@ export function mount(root, tools) {
   search(places.search, tools);
   shelf(places.shelf, tools);
   pressUnderFinger(places.devices, "#devices > button");
+  pressUnderFinger(root, PRESSABLE);
   cables(stage, places.deck, places.mix);
   const open = /** @type {HTMLElement} */ (strip.querySelector(".open"));
   open.setAttribute("aria-controls", stage.id);
   open.setAttribute("aria-expanded", "false");
+
+  let haloFrame = 0;
+  const syncHalo = () => {
+    stage.toggleAttribute("data-halo", stage.getBoundingClientRect().top <= strip.getBoundingClientRect().top);
+    if (!haloFrame && stage.getAnimations().length) haloFrame = requestAnimationFrame(stepHalo);
+  };
+  const stepHalo = () => {
+    haloFrame = 0;
+    syncHalo();
+  };
 
   /** @param {boolean} on */
   function show(on) {
@@ -134,6 +150,7 @@ export function mount(root, tools) {
     for (const each of [...page, strip]) each.inert = on;
     open.setAttribute("aria-expanded", String(on));
     (on ? stage : open).focus({ preventScroll: true });
+    syncHalo();
   }
   function shut() {
     if (!stage.hasAttribute("data-open")) return;
@@ -157,7 +174,7 @@ export function mount(root, tools) {
     shut();
   }, true);
   close.addEventListener("click", shut);
-  pulled(stage, shut);
+  pulled(stage, shut, syncHalo);
   const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
