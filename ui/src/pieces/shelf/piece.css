@@ -184,8 +184,8 @@
    record stands on a wooden board with an outlined cover and a hard shadow; under 900 px wide the shelf turns in pages
    of 3 by 3 covers with pilot lamps at the foot of the panel. The count stays 16 px from the title. */
 #shelf:not(.desk *) { row-gap: 0; }
-#shelf:not(.desk *) > .unread { grid-row: 1; margin-bottom: 12px; }
-#shelf:not(.desk *) > .quick { grid-row: 2; margin-bottom: 24px; }
+#shelf:not(.desk *) > .unread { margin-bottom: 12px; }
+#shelf:not(.desk *) > .quick { margin-bottom: 24px; }
 #shelf:not(.desk *) > h2 { grid-row: 3; grid-column: 1; height: 52px; margin-left: -8px; padding: 16px 0 0 16px; }
 #shelf:not(.desk *) > .count { grid-row: 3; grid-column: 2; }
 #shelf:not(.desk *) > :is(.records, .empty) { grid-row: 4; }
@@ -215,7 +215,7 @@
 }
 #shelf:not(.desk *) > .records > li:last-child::after { margin-right: -200vw; }
 #shelf:not(.desk *) .records .play {
-  position: relative; display: block; height: round(nearest, 100cqw, 1px);
+  position: relative; height: round(nearest, 100cqw, 1px);
   padding: 0; border-radius: 3px; background: none;
   transition: transform .25s cubic-bezier(.2, .8, .2, 1);
 }
@@ -253,26 +253,26 @@
   background: radial-gradient(circle at 35% 35%, #FFF2C8 0 1.5px, var(--amber) 1.5px);
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--amber) 60%, transparent);
 }
-#shelf:not(.desk *) .records .more { z-index: 2; }
 #shelf:not(.desk *) .records [data-on-deck] .more { transform: translateY(-10px); }
 #shelf:not(.desk *) .records :is(.play, .more, .retry):focus-visible { outline-offset: -3px; }
-#shelf:not(.desk *) .records .download { gap: 0; padding: 0; border-radius: 0; background: none; }
+#shelf:not(.desk *) .records .download { gap: 0; padding: 0; background: none; }
 #shelf:not(.desk *) .records .download .sleeve { height: round(nearest, 100cqw, 1px); }
 #shelf:not(.desk *) .records .download > .title { bottom: 23px; }
+#shelf:not(.desk *) .records .download:has(.error) .sleeve::before { z-index: 1; }
 #shelf:not(.desk *) .records .download:has(.error) .sleeve::after { background: rgba(18, 10, 6, .82); }
 #shelf:not(.desk *) .records .download:has(.error) > .title { top: 6px; left: 24px; bottom: auto; }
 #shelf:not(.desk *) .records .download .error {
-  position: absolute; left: 6px; right: 6px; top: 24px; z-index: 1;
+  position: absolute; left: 6px; right: 6px; top: 24px;
   font-size: .75rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
-#shelf:not(.desk *) .records .download .retry { position: absolute; left: 6px; bottom: 20px; z-index: 1; min-height: 0; font-size: .75rem; }
+#shelf:not(.desk *) .records .download .retry { position: absolute; left: 6px; bottom: 20px; min-height: 0; font-size: .75rem; }
 @media (max-width: 899.98px) {
   #shelf:not(.desk *) > .records {
     --gap: 10px;
-    grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(3, auto);
+    grid-template-columns: none; grid-template-rows: repeat(3, auto);
     grid-auto-columns: calc((100% - 2 * var(--gap)) / 3);
     margin: 2px 2px 16px; padding: 12px 0 4px;
-    overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
   }
   #shelf:not(.desk *):has(> .dots:not([hidden])) > .records { margin-bottom: 0; }
   #shelf:not(.desk *) > .records > li { grid-column: var(--column); grid-row: var(--row); }
@@ -281,6 +281,8 @@
   #shelf:not(.desk *) .records .key { display: none; }
   #shelf:not(.desk *) .records [data-on-deck] .on-deck { left: 4px; gap: 4px; padding: 2px 6px 2px 5px; font-size: .625rem; }
   #shelf:not(.desk *) .records [data-on-deck] .more { top: 28px; }
+  #shelf:not(.desk *) .records .download .retry { font-size: .6875rem; }
+  #shelf:not(.desk *) .records .download .retry::after { content: ""; position: absolute; inset: -6px -4px; }
   #shelf:not(.desk *) > .dots {
     display: flex; gap: 10px; width: fit-content; margin: 12px auto 16px; padding: 5px 14px; border-radius: 99px; background: #1A0E08;
     box-shadow: inset 0 0 0 2px rgba(255, 236, 214, .3), inset 0 4px 0 rgba(0, 0, 0, .6), 0 0 0 2.5px var(--outline), 0 4px 0 2.5px rgba(20, 8, 2, .62);
@@ -299,6 +301,7 @@
   #shelf:not(.desk *) > h2 { margin-left: 0; }
   #shelf:not(.desk *) > .dots { display: none; }
   #shelf:not(.desk *) .records .title { -webkit-line-clamp: 2; }
+  #shelf:not(.desk *) .records .download:has(.error) > .title { -webkit-line-clamp: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   #shelf:not(.desk *) .records .play { transition: none; }
