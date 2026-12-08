@@ -256,7 +256,9 @@ body { background: var(--house-wall); }
   }
   .desk #mix:has(> canvas) .meters { margin-top: 2px; align-self: start; }
   .desk #mix:has(> canvas) > div { container-type: size; grid-template-rows: 40px minmax(0, 1fr) 26px; }
-  .desk #mix:has(> canvas) small { display: none; }
+  .desk #mix:has(> canvas) small {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
   .desk #mix:has(> canvas) input {
     --w: round(down, calc(100cqh - 66px), 2px); width: var(--w); top: calc(40px + var(--w) / 2);
   }
