@@ -7,9 +7,9 @@ import { mount as nextDeck } from "../pieces/next_deck/piece.js";
 import { mount as offline } from "../pieces/offline/piece.js";
 import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
-import { restore, whole } from "../pieces/queue/case.js";
+import { encase } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
-import { TWO_DECK, mount as search } from "../pieces/search/piece.js";
+import { NARROW, TWO_DECK, mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
@@ -104,28 +104,6 @@ function sideways(row) {
 }
 
 /**
- * Standing records in the case of the two-deck desk take the full, band-cropped YouTube cover of queue/case.js, as
- * v0.7.0 ran capaInteira on its queue; outside that desk, the observer stops and every cover returns to its original
- * thumbnail with no crop so the one-deck desk stays untouched.
- * @param {HTMLElement} list
- */
-function wholeCovers(list) {
-  const paint = () => list.querySelectorAll("img").forEach(whole);
-  const watch = new MutationObserver(paint);
-  const bind = () => {
-    if (TWO_DECK.matches) {
-      watch.observe(list, { childList: true });
-      paint();
-    } else {
-      watch.disconnect();
-      list.querySelectorAll("img").forEach(restore);
-    }
-  };
-  TWO_DECK.addEventListener("change", bind);
-  bind();
-}
-
-/**
  * Measures the search field on the two-deck desk so the results drawer drops from it, as v0.7.0 did (dj-desk.js),
  * and keeps the pieces covered by the open drawer inert so Tab does not move focus under it.
  * @param {HTMLElement} desk
@@ -206,6 +184,7 @@ export function mount(root, tools) {
   offline(places.offline, tools);
   pairing(places.pairing, tools);
   queue(places.queue, tools);
+  encase(places.queue, tools, NARROW, TWO_DECK);
   search(places.search, tools);
   shelf(places.shelf, tools);
   shutdown(places.shutdown, tools);
@@ -217,8 +196,6 @@ export function mount(root, tools) {
   placeSearch(desk, places);
   pressUnderFinger(desk, "#mute > button, #pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
-  const queueList = /** @type {HTMLElement} */ (places.queue.querySelector("ol"));
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
-  sideways(queueList);
-  wholeCovers(queueList);
+  sideways(/** @type {HTMLElement} */ (places.queue.querySelector("ol")));
 }

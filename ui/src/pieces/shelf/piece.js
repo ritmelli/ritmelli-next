@@ -130,7 +130,7 @@ export function mount(root, { send, mirror, t }) {
    * @param {boolean} next
    */
   async function enqueue(each, next) {
-    noticeQueued(await send("enqueue", { id: each.id, next }), each.title, next, { mirror, t });
+    noticeQueued(await send("enqueue", { id: each.id, next }), each.title, next, { t });
   }
 
   /**
