@@ -8,7 +8,14 @@ from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
-from ritmelli.sources.effects import FindAlbumTrack, Hit, Resolve, Similar, SimilarFound
+from ritmelli.sources.effects import (
+    FindAlbumTrack,
+    FindSimilar,
+    Hit,
+    Resolve,
+    Similar,
+    SimilarFound,
+)
 
 
 def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> None:
@@ -61,9 +68,13 @@ def test_the_look_asks_the_first_to_measure_once_ordered_by_tempo() -> None:
 
 
 def test_an_answer_for_a_video_the_deck_left_for_a_chosen_one_is_dropped() -> None:
+    chosen = "youtube:chosen00001"
     answer = SimilarFound(ASKED, (similar("new00000000"),))
-    video = State().put(PlaybackState(Track("youtube:chosen00001", "Chosen")))
-    assert similar_found(video, answer).state[QueueState].items == ()
+    deck = PlaybackState(Track(chosen, "Chosen"))
+    asking = AutoplayState(found_of=chosen, asking_similar=True)
+    done = similar_found(State().put(deck).put(asking), answer)
+    asked = [each.ref for each in done.effects if isinstance(each, FindSimilar)]
+    assert (done.state[QueueState].items, asked) == ((), [chosen])
 
 
 @pytest.mark.parametrize(

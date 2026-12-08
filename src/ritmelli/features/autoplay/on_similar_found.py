@@ -25,7 +25,7 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     refs = {each.hit.ref for each in kept}
     new = (each for each in event.tracks if each.hit.ref not in refs)
     listed, last = (*kept, *new) or autoplay.found, autoplay.last_similar
-    base = last if not listed and last not in {None, radio} else radio
+    base = last if not listed and last is not None else radio
     if left_to_add(state):
         listed, base = autoplay.found, autoplay.found_of
     listing = replace(autoplay, found=listed, found_of=base)

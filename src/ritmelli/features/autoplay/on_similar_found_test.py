@@ -123,5 +123,5 @@ def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
 
 
 def test_with_autoplay_off_the_answer_does_not_go_in() -> None:
-    start = State().put(AutoplayState(on=False))
-    assert similar_found(start, FOUND) == Outcome(start)
+    start = State().put(AutoplayState(on=False, asking_similar=True))
+    assert similar_found(start, FOUND) == Outcome(State().put(AutoplayState(on=False)))

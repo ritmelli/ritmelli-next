@@ -2,6 +2,7 @@ import pytest
 
 from ritmelli.features.autoplay.on_similar_found import similar_found
 from ritmelli.features.autoplay.on_waited import waited
+from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import QueueState
@@ -11,7 +12,10 @@ from ritmelli.sources.effects import FindSimilar, Hit, Similar, SimilarFound
 
 BASE = "youtube:chosen00001"
 LAST = "youtube:similar0001"
+NEWER = "youtube:similar0002"
 LANE = "autoplay.similar"
+USED = Similar(Hit("youtube:played00001", "Played", 200.0, "Played", None), "song")
+DECK = PlaybackState(Track(NEWER, "Newer"), "playing")
 
 
 def radio(video: str, /) -> FindSimilar:
@@ -52,15 +56,19 @@ def test_a_short_radio_of_the_chosen_track_goes_on_to_the_last_similar_track(
     assert (radios(done), done.state[AutoplayState].found_of) == (asked, base)
 
 
-def test_an_answer_for_a_base_a_chosen_track_replaced_asks_for_that_track() -> None:
-    chosen = "youtube:chosen00002"
-    deck = PlaybackState(Track(chosen, "Chosen"), "playing")
-    asking = AutoplayState(found_of=chosen, last_similar=LAST, asking_similar=True)
-    done = similar_found(State().put(deck).put(asking), answer(BASE, 6))
-    assert (done.state[QueueState].items, radios(done)) == ((), [chosen])
+def _asking(last: str, /) -> State:
+    used = AutoplayState(
+        found=(USED,), found_of=BASE, last_similar=last, asking_similar=True
+    )
+    return State().put(DECK).put(QueueState(played=(USED.hit.ref,))).put(used)
 
 
-def test_an_answer_with_autoplay_off_ends_the_radio_in_flight() -> None:
-    off = AutoplayState(on=False, found_of=BASE, asking_similar=True)
-    done = similar_found(State().put(off), answer(BASE, 6))
-    assert done == Outcome(State().put(AutoplayState(on=False, found_of=BASE)))
+def test_the_radio_of_the_last_similar_track_is_the_list_after_a_newer_one() -> None:
+    done = similar_found(_asking(NEWER), answer(LAST, 2))
+    autoplay, queued = done.state[AutoplayState], done.state[QueueState].items
+    assert (autoplay.found_of, len(queued), radios(done)) == (LAST, 2, [NEWER])
+
+
+def test_an_empty_radio_of_the_last_similar_track_keeps_the_used_list() -> None:
+    done = similar_found(_asking(LAST), answer(LAST, 0))
+    assert (radios(done), ask_similar(done.state).effects) == ([], ())
