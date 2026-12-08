@@ -1783,7 +1783,7 @@ export function dress(root, shown) {
     root.style.setProperty("--error-room", `${errorHeight && errorHeight + 4}px`);
     const D = boxOf(root), W = brush.width, H = brush.height;
     const deck = shown(), status = root.dataset.status ?? "idle";
-    const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, statusBox = rel(parts.status, D);
+    const statusBox = rel(parts.status, D);
     const beside = statusBox.x0 > (W - CASE_SHADOW) / 2, rim = beside ? CASE_BESIDE : CASE;
     const lid = beside ? lidBeside(statusBox.x0, H) : lidAbove(statusBox.y0, W);
     const lidH = lid.y1 - lid.y0, lidW = lidH * 1.25;
@@ -1797,6 +1797,7 @@ export function dress(root, shown) {
     root.toggleAttribute("data-corners", !beside && corners);
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
     root.toggleAttribute("data-plaque", Boolean(g && letter));
+    const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 };
     const plateFoot = rel(buttons, D).y1 + NAMEPLATE_GAP + NAMEPLATE_HIGH;
     const plate = g && letter && !errorHeight && plateFoot + NAMEPLATE_SHADOW <= H - CASE_SHADOW - rim
       ? { ...screen, y1: plateFoot }

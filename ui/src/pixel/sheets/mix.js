@@ -550,7 +550,10 @@ export function mixer(piece) {
     });
     const values = faders.map(({ column, foot }) => ({ x0: column - 9, y0: foot + 3, x1: column + 10, y1: foot + 10 }));
     const texts = [...piece.querySelectorAll("label, p")].map(cells).map((box) => ({ ...box, x0: box.x0 - 2, x1: box.x1 + 2 }));
-    const under = cells(/** @type {Element} */ (piece.querySelector(".auto-level"))).y0;
+    const autoLevel = /** @type {Element} */ (piece.querySelector(".auto-level"));
+    const under = Math.round(
+      (boxOf(autoLevel).top - origin.top - new DOMMatrixReadOnly(getComputedStyle(autoLevel).transform).f) / CELL,
+    );
     const split = Math.floor((Math.max(...faders.map(({ foot }) => foot + 8)) + under) / 2);
     const width = brush.width - SHADE, height = brush.height - SHADE;
     wallShadow(brush, width, height);
