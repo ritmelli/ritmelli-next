@@ -13,13 +13,7 @@ from ritmelli.audio.messages import RATE
 from ritmelli.audio.stretch.stretch_test import CLICK
 from ritmelli.audio.transition.beat_plan_test import BEAT, CLICKS, decoded, music
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
-from ritmelli.audio.transition.fade_plan_test import (
-    OUT,
-    bass,
-    heard,
-    kept_low,
-    quiet,
-)
+from ritmelli.audio.transition.fade_plan_test import OUT, bass, heard, kept_low, quiet
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION
 from ritmelli.audio.transition.stretched_beat_test import swayed
@@ -170,6 +164,7 @@ def test_outgoing_ramp_runs_only_with_12_s_of_headroom() -> None:
     late = plan(OUT, 0.0, NEXT_94, 0.0, sp, GENERATION, lambda: 1.0, record)
     assert isinstance(late, Planned)
     assert (late.plan.beat, late.plan.reason, called) == (False, None, False)
-    in_time = plan(OUT, 0.0, NEXT_94, 0.0, sp, GENERATION, lambda: 0.9, record)
+    at_limit = 0.9233122646198844
+    in_time = plan(OUT, 0.0, NEXT_94, 0.0, sp, GENERATION, lambda: at_limit, record)
     assert isinstance(in_time, Planned)
     assert (in_time.plan.beat, in_time.plan.reason, called) == (True, None, True)

@@ -359,31 +359,14 @@ def dj_both(
     grid_in = Grid(
         in_grid.bpm, in_grid.period, begins + lead * sb, begins, begins + GRID_S
     )
-    bass = (since / RATE, full / RATE)
-    plan = Plan(
-        True,
-        at,
-        begins,
-        at,
-        *shaped[1],
-        *fades,
-        bass,
-        grid_out,
-        grid_in,
-        None,
-        sa,
-        ramp / RATE,
-        t_r,
+    bass, grids, curve = (
+        (since / RATE, full / RATE),
+        (grid_out, grid_in),
+        (sa, ramp / RATE, t_r),
     )
-    return Draft(
-        hand,
-        *shaped[0],
-        fall * BLOCK,
-        since,
-        plan,
-        None,
-        Bend(out.first + index, blocks, labels),
-    )
+    plan = Plan(True, at, begins, at, *shaped[1], *fades, bass, *grids, None, *curve)
+    bend = Bend(out.first + index, blocks, labels)
+    return Draft(hand, *shaped[0], fall * BLOCK, since, plan, None, bend)
 
 
 def dj(

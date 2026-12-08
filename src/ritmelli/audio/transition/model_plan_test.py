@@ -86,17 +86,9 @@ def test_the_model_places_the_bent_outgoing_beat_when_the_comb_falls_under_3(
 
     into = decoded(music(60.0, 94.0, 0.43, 0.1, CLICKS))
     monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
-    without = plan(OUT, 0.0, into, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
-    with_model = plan(
-        OUT,
-        0.0,
-        into,
-        0.0,
-        Splice(CAPACITY),
-        GENERATION,
-        bend=accept,
-        downbeat=Beats(0.6 / 0.987, 0.45),
-    )
+    sp, model = Splice(CAPACITY), Beats(0.6 / 0.987, 0.45)
+    without = plan(OUT, 0.0, into, 0.0, sp, GENERATION, bend=accept)
+    with_model = plan(OUT, 0.0, into, 0.0, sp, GENERATION, bend=accept, downbeat=model)
     assert isinstance(without, Planned) and isinstance(with_model, Planned)
     assert (without.plan.beat, without.plan.reason) == (False, "no_phase")
     assert (with_model.plan.beat, with_model.plan.reason) == (True, None)

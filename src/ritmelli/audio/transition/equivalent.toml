@@ -95,7 +95,7 @@ change = "return False -> pass"
 why = "With no return, refused gives None, which the planner reads as it reads False: the bend is refused either way."
 
 [[mutant]]
-file = "src/ritmelli/audio/transition/beat_plan.py"
-function = "dj_both"
-change = "ramp_at < now() + OUT_HEADROOM_S -> ramp_at <= now() + OUT_HEADROOM_S"
-why = "Only a clock reading exactly OUT_HEADROOM_S before the float ramp_at tells them apart, and the audio clock does not land on that float."
+file = "src/ritmelli/audio/transition/render.py"
+function = "render"
+change = "2 -> 3"
+why = "LOW_PASS is a second-order 180 Hz Butterworth filter at 48 kHz; past RATE // 3 (0.333 s) its backward impulse decays below 1e-115, so RATE // 2 (0.5 s) and RATE // 3 give bit-identical float32 audio."
