@@ -8,7 +8,7 @@ why = "Only a child whose output ends exactly ANALYZE_S after it opened tells th
 file = "src/ritmelli/ports/analysis/child.py"
 function = "kept"
 change = "0 -> 1"
-why = "A window is read only by levels and long_grid. They read no generation, and a first block one later moves every second of the window alike, so no tempo changes."
+why = "A window is read only by levels, long_grid and firmed. They read no generation, and a first block one later moves every second of the window alike, so no tempo changes."
 
 [[mutant]]
 file = "src/ritmelli/ports/analysis/child.py"
@@ -20,4 +20,4 @@ why = "The second of block 0 moves every second of the window alike: the blocks 
 file = "src/ritmelli/ports/analysis/child.py"
 function = "kept"
 change = "True -> False"
-why = "Nothing that reads a window reads ended: levels, beginning, ending and long_grid read only its blocks and their seconds."
+why = "Nothing that reads a window reads ended: levels, beginning, ending, long_grid and firmed read only its blocks and their seconds."

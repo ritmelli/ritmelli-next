@@ -1,10 +1,8 @@
 import sys
-import traceback
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.device import Nothing
 from ritmelli.audio.messages import RATE
 from ritmelli.audio.ring import Chain, Layout, Ring
@@ -15,6 +13,7 @@ from ritmelli.kernel import Emit
 from ritmelli.ports.analysis import run as analysis
 from ritmelli.ports.ffmpeg.run import FileLoudness, decoder, waveform_decoder
 from ritmelli.ports.ffmpeg.tuning import WAVE_RATE
+from ritmelli.ports.onnx.downbeat import open_downbeat
 from ritmelli.ports.realtime.run import above_normal, sound_thread
 from ritmelli.ports.shared_memory.run import open_existing, tick_ms
 from ritmelli.ports.sound_device.effects import (
@@ -24,7 +23,6 @@ from ritmelli.ports.sound_device.effects import (
     MicChecked,
 )
 from ritmelli.ports.sound_device.rescan import rescan
-from ritmelli.ports.sound_device.tuning import MODEL_THREADS
 from ritmelli.ports.sound_device.wasapi import Opened, open_devices, target_of_mic
 from ritmelli.ports.sound_device.watch import watch
 from ritmelli.ports.voice_dll.run import voice_dll
@@ -77,17 +75,6 @@ def chain_of() -> Callable[[bytes], Chain | str]:
     return chain
 
 
-def _downbeat(path: Path | None) -> Downbeat | None:
-    try:
-        from ritmelli.ports.onnx.session import on_cpu
-
-        session = None if path is None else on_cpu(path, int(MODEL_THREADS))
-    except Exception:
-        traceback.print_exc()
-        return None
-    return None if session is None else Downbeat(session.run)
-
-
 def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
     global _opened, _sound
     above_normal()
@@ -127,7 +114,7 @@ def start(post: Emit, setup: SoundSetup) -> Callable[[], None]:
         report_filter(post, opened.mic, target)
     loudness = FileLoudness(setup.ffmpeg)
     attach(sound, post, loudness.measure)
-    sound.downbeat = _downbeat(setup.downbeat)
+    sound.downbeat = open_downbeat(setup.downbeat)
     sound.start()
     analysis.use(setup.ffmpeg, setup.downbeat)
     stop_volume = start_volume(_active_mic, post)
