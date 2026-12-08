@@ -132,9 +132,10 @@ body { background: var(--house-wall); }
      stompbox clips its canvas: a canvas at an old size, until it is painted again, would spill onto the pieces around
      it. The text under Automatic volume, how much it turned the song, has no room left there, and sits on a tag at the
      foot of the column of the quick sounds, as fixed as they are;
-   - each half of the effect board is a row of stompboxes from 38 px under the top of its row, 8 px between them and
-     8 px from the outer edge of the deck, as v0.7.0 laid its pedals, and No effect does not show, as there: the lit
-     stompbox turns its effect off, as the 0 key does;
+   - each half of the effect board is a row of stompboxes on the felt and cables of pixel/sheets/board.js, their painted
+     bodies 38 px under the top of the row, 8 px apart and 8 px from the outer edge of the deck (98 px bodies with six
+     normal stompboxes, 88 px beside the 148 px voice changer pedal), as v0.7.0 laid its pedals, and No effect does not
+     show, as there: the lit stompbox turns its effect off, as the 0 key does;
    - the list of Up next scrolls inside the height of its row;
    - the records of the shelf run sideways in one row, with the room of the focus ring around them inside the row, and
      a title or an error on one line, cut at its end, as on the cards of that shelf; the mouse wheel runs the row
@@ -199,18 +200,19 @@ body { background: var(--house-wall); }
   .desk :is(#deck, #next_deck) .side { display: grid; }
   .desk #visor { grid-area: visor; height: auto; }
   .desk #visor:has(> .cabinet:not([hidden])) { margin-bottom: 56px; }
-  .desk #mix { grid-area: mix; align-self: start; overflow: clip; }
+  .desk #mix { grid-area: mix; align-self: start; overflow: clip; isolation: auto; }
   .desk #mix:has(> canvas) { row-gap: 4px; }
   .desk #mix-auto-level {
-    position: fixed; grid-area: pads; inset: auto 2px 2px; padding: 5px 8px; font-size: .75rem; line-height: 1.25;
+    position: fixed; grid-area: pads; inset: auto 2px 2px; z-index: 1; padding: 5px 8px; font-size: .75rem; line-height: 1.25;
     color: var(--ink); background: #E2D3B3; border-image: var(--mold-tag);
   }
   .desk #mix .countdown { display: none; }
-  .desk #effects .half { grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
+  .desk #effects .half { position: relative; grid-area: board-a; display: flex; align-items: start; gap: 8px; padding: 38px 8px 0; }
   .desk #effects .half:last-child { grid-area: board-b; justify-content: end; }
-  .desk #effects .half > :not(.group) { display: none; }
+  .desk #effects .half > button { display: none; }
+  .desk #effects .half:has(> .group > button > canvas) { gap: 4px; padding: 37px 5px 0 7px; }
   .desk #effects .group:has(> button > canvas) {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 92px; column-gap: 8px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 102px; column-gap: 4px;
   }
   .desk #effects .group:has(> button > canvas):has(> .pedal) { grid-auto-columns: auto; }
   .desk #effects .group:has(> button > canvas) > .pedal { width: 152px; }
@@ -244,7 +246,7 @@ body { background: var(--house-wall); }
   .desk:has(#search .found:not([hidden])) #shelf .quick { visibility: visible; }
 }
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
-  .desk #next_deck { display: none; }
+  .desk #next_deck, .desk #effects .half > canvas { display: none; }
 }
 
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in

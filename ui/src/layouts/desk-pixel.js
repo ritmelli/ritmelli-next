@@ -1,5 +1,6 @@
 import { CELL, boxOf, paint } from "../pixel/engine.js";
 import { BOLD, REGULAR, covers } from "../pixel/letters.js";
+import { board } from "../pixel/sheets/board.js";
 import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
@@ -89,10 +90,10 @@ function boarded(shelf) {
 
 /**
  * The pixel art of the desk over its pieces: the plate and the boards of the shelf with its records, the plate with the
- * count and the body of the case of Up next, the line of an empty queue, and the search field that ends where the
- * shelf begins. On the two-deck desk the keys of the top take widths in whole cells, so their pixel mold stays sharp
- * at the scale of the desk, and share the part of the row that the search gives up at the shelf, as v0.7.0 did
- * (mesa-topo.js).
+ * count and the body of the case of Up next, the line of an empty queue, the felt and cables of the two-deck effect
+ * board, and the search field that ends where the shelf begins. On the two-deck desk the keys of the top take widths in
+ * whole cells, so their pixel mold stays sharp at the scale of the desk, and share the part of the row that the search
+ * gives up at the shelf, as v0.7.0 did (mesa-topo.js).
  * @param {HTMLElement} desk
  * @param {Record<string, HTMLElement>} places
  */
@@ -102,6 +103,7 @@ export function dress(desk, places) {
   dressed(places.queue, ".empty", coversSmall, emptyQueue);
   boarded(places.shelf);
   paint(places.queue, caseBody);
+  board(desk, places.effects, places.mix, places.shelf);
   const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
   const keys = [places.pairing, places.devices, places.shutdown].map(
     (place) => /** @type {HTMLElement} */ (place.querySelector(":scope > button")),
