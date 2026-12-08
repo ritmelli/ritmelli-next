@@ -5,6 +5,11 @@
   margin-left: auto; padding: 4px 6px; border: 0; background: none; color: var(--ivory-2); font-size: .8125rem;
   text-decoration: underline;
 }
+/* Under 900 px the queue of the desk has no art, and its small texts sit on the wall of the house
+   (ui/src/layouts/desk.css), in the cream that v0.7.0 gave the small texts on its wall. */
+@media (max-width: 899.98px) {
+  .desk #queue :is(.clear, .empty, li:not(.similar) .about) { color: var(--cream); }
+}
 #queue ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 50vh; overflow-y: auto; }
 #queue li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; border-radius: 8px; }
 #queue li:has(> .save:not([hidden])) { grid-template-columns: minmax(0, 1fr) 44px 44px 44px; }

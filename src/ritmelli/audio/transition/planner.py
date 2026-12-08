@@ -7,6 +7,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import NDArray
 
+from ritmelli.audio.beat.downbeat import Downbeat
 from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept
@@ -64,6 +65,7 @@ def plan(
     bend: Callable[
         [int, Sequence[NDArray[np.float32]], Sequence[float]], bool
     ] = refused,
+    downbeat: Downbeat | None = None,
 ) -> Planned | Plan:
     end = ending(levels(out))
     if end is None:
@@ -79,7 +81,7 @@ def plan(
         return replace(VOLUME, reason="short_start")
     try:
         draft = (on_fade if chosen.fade else on_beat)(
-            out, into, end, start, starts, in_levels
+            out, into, end, start, starts, in_levels, downbeat
         )
     except Exception:
         traceback.print_exc()
@@ -110,6 +112,6 @@ def plan(
             break
         draft = None
     at = draft.plan.at if draft.plan.beat else cross
-    resumed = draft.from_block
+    resumed = float(draft.seconds[-1])
     made = replace(draft.plan, at=at, cross=cross)
-    return Planned(at_block, latest, resumed, second(into, resumed), in_db, made)
+    return Planned(at_block, latest, draft.from_block, resumed, in_db, made)

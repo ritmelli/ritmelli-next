@@ -74,7 +74,8 @@ export function mount(root, { send, mirror, t }) {
   const [heading, line, elapsed, error] = ["title", "marquee", "elapsed", "error"].map(part);
   const errorText = /** @type {HTMLElement} */ (error.lastElementChild);
   const bar = /** @type {HTMLInputElement} */ (part("bar"));
-  const toggler = part("toggle");
+  const toggler = /** @type {HTMLButtonElement} */ (part("toggle"));
+  const previous = /** @type {HTMLButtonElement} */ (part("previous"));
   const next = /** @type {HTMLButtonElement} */ (part("next"));
   const [tempo, speedPart] = ["tempo", "speed"].map(part);
   const save = saveButton("", "");
@@ -158,6 +159,9 @@ export function mount(root, { send, mirror, t }) {
     root.toggleAttribute("data-pausing", quick || status === "playing" || status === "loading");
     toggler.title = t("deck.with_space", { action: t(quick ? "deck.pause" : ACTIONS[status]) });
     next.disabled = !mirror.state.queue?.items.length;
+    const empty = !deck?.track && !mirror.state.queue?.history.length;
+    previous.disabled = empty;
+    toggler.disabled = empty && !quick;
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
     const ref = deck?.track?.ref ?? "";
@@ -195,7 +199,7 @@ export function mount(root, { send, mirror, t }) {
   part("unit").textContent = t("deck.bpm");
   tempo.hidden = !root.closest(".desk");
   bar.setAttribute("aria-label", t("deck.position"));
-  part("previous").addEventListener("click", () => send("previous", {}).then(told));
+  previous.addEventListener("click", () => send("previous", {}).then(told));
   next.addEventListener("click", () => send("skip", {}).then(told));
   part("shuffle").addEventListener("click", () => send("shuffle", { on: !mirror.state.queue?.shuffle }).then(told));
   part("repeat").addEventListener("click", () => send("repeat", { on: !mirror.state.playback?.repeat }).then(told));

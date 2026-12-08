@@ -10,7 +10,6 @@ from ritmelli.audio.core.splice import Splice
 from ritmelli.audio.effects import Plan
 from ritmelli.audio.feeder import Kept, relabel
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
-from ritmelli.audio.stretch.stretch import Stretched, ramp_frames, vinyl
 from ritmelli.audio.transition.handover import Handover
 from ritmelli.audio.transition.levels import block_at, second
 from ritmelli.audio.transition.tuning import BASS_HZ
@@ -49,31 +48,12 @@ def as_played(out: Kept, bend: Bend | None) -> Kept:
 
 
 def unstretched(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
-    audio = np.concatenate(into.blocks[entry : entry + blocks])
-    ends = (second(into, entry), second(into, entry + blocks))
-    return begins, audio, np.linspace(*ends, len(audio) + 1), entry + blocks
-
-
-def eased(into: Kept, entry: int, blocks: int, begins: int) -> Coming:
-    took = min(len(into.blocks) - 1, entry + blocks + ramp_frames(1.0) // BLOCK)
-    off = (begins + BLOCK // 2) % BLOCK - BLOCK // 2
-    held, made = blocks * BLOCK, (took - entry) * BLOCK - off
-    moved = np.interp(np.arange(made + 1), (0, held, made), (0, held, made + off))
-    audio = vinyl(np.concatenate(into.blocks[entry:took]), moved[:-1])
-    return begins, audio, second(into, entry) + moved / RATE, took
-
-
-def fit_ramp(
-    made: Stretched, window: int, begins: int
-) -> tuple[NDArray[np.float32], NDArray[np.float64]]:
-    off = (begins + len(made.audio) + BLOCK // 2) % BLOCK - BLOCK // 2
-    frames = len(made.audio) - off
-    rise = np.linspace(0.0, 1.0, frames - window + 1)
-    at = np.arange(frames + 1, dtype=np.float64)
-    at[window:] += off * (rise - np.sin(2 * np.pi * rise) / (2 * np.pi))
-    read = at[:-1]
-    positions = np.interp(read, np.arange(len(made.audio)), made.positions)
-    return vinyl(made.audio, read), positions
+    inside = begins % BLOCK
+    frames = blocks * BLOCK - inside
+    audio = np.concatenate(into.blocks[entry : entry + blocks])[:frames]
+    ends = (second(into, entry), second(into, entry + blocks) - inside / RATE)
+    going_on = (entry * BLOCK + len(audio)) // BLOCK
+    return begins, audio, np.linspace(*ends, len(audio) + 1), going_on
 
 
 def render(
@@ -111,6 +91,7 @@ def render(
     flat[hold:frames] *= np.cos(fade)[:, None]
     if draft.echo is not None:
         flat[: len(draft.echo)] += draft.echo * gains[0]
+    splice.write_outgoing(mix, gains)
     rise = np.minimum(after[begins:] / max(draft.rise, 1), 1.0)
     level = plan.in_level * np.sin(rise * (np.pi / 2))
     full = round(plan.full_at * RATE)

@@ -61,7 +61,7 @@ steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-
 [line.4-meters]
 fails = "#880"
 [line.5-results]
-steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock · 3:00"]
+steps = ["--type", "#search input=one", "--expect", "#search .found li .title=One", "--expect", "#search .found li .sub=Mock", "--expect", "#search .line > .time=3:00", "--expect-style", "#search .sub .time:display=none"]
 [line.5-memory-hit]
 steps = ["--type", "#search input=one", "--expect", "#search li:not(:has(.queue)) .title=One"]
 [line.5-on-the-shelf]
@@ -176,11 +176,11 @@ steps = ["--touch", "--click", "#deck .bar", "--click", "#mix-volume", "--wait",
 [line.phone-bar]
 role = "phone"
 size = "390x844"
-steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect-style", "#app:display=block"]
+steps = ["--expect-style", "#bar:position=fixed", "--click", "#bar .play", "--expect", "#bar .play[title=Resume]", "--click", "#bar .play", "--expect", "#bar .play[title=Pause]", "--click", "#bar .mute", "--expect", "#bar .mute[aria-pressed=true]", "--expect", "#notice=Voice muted: nobody in the game can hear you, but the music keeps playing.", "--expect", "#bar .mute[title='Voice muted: tap to unmute']", "--click", "#bar .mute", "--expect", "#notice=Your voice is back in the game.", "--expect", "#bar .mute[title='Mute voice']", "--expect-style", "#app:display=block"]
 [line.phone-volume]
 role = "phone"
 size = "390x844"
-steps = ["--click", "#bar .open", "--expect-style", "#stage:position=fixed", "--expect-style", "#stage:transform=none", "--click", "#mix-volume", "--wait", "1000", "--expect", "#mix .volume output=50%"]
+steps = ["--click", "#bar .open", "--expect-style", "#stage:position=fixed", "--expect-style", "#stage:transform=none", "--click", "#mix-volume", "--key", "End", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--key", "PageDown", "--wait", "1000", "--expect", "#mix .volume output=50%"]
 [line.phone-quick-sounds]
 role = "phone"
 size = "390x844"
