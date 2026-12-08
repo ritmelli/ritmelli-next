@@ -78,7 +78,7 @@ function shown(img, picture) {
  * biggest picture YouTube has, loaded once a video, with CORS so its bands can be measured and cut.
  * @param {HTMLImageElement} img
  */
-export function whole(img) {
+function whole(img) {
   const id = YOUTUBE_PICTURE.exec(img.src)?.[1];
   if (!id) return;
   if (!originals.has(img)) originals.set(img, { id, src: img.src });
@@ -106,11 +106,11 @@ export function whole(img) {
 }
 
 /**
- * Undoes whole() on a cover when its queue leaves the two-deck desk: drops it from any pending probe, clears the
- * inline crop, and restores its original thumbnail without CORS.
+ * Undoes whole() on a cover when its queue leaves both the record case and the two-deck desk: drops it from any pending
+ * probe, clears the inline crop, and restores its original thumbnail without CORS.
  * @param {HTMLImageElement} img
  */
-export function restore(img) {
+function restore(img) {
   const original = originals.get(img);
   if (!original) return;
   const known = pictures.get(original.id);
@@ -123,12 +123,17 @@ export function restore(img) {
 }
 
 /**
- * Puts the queue in the record case of v0.7.0: shut, it shows the next record, and its key opens and shuts it; the list
- * of a shut case takes no touch and no focus. Each record knows its place, so it stands against the wall of the box.
+ * Puts the queue in the record case of v0.7.0 while `when` matches (always when omitted, as on the phone; under 900 px
+ * on the desk): shut, it shows the next record, and its key opens and shuts it; the list of a shut case takes no touch
+ * and no focus. Each record knows its place, so it stands against the wall of the box. Covers take the full,
+ * band-cropped YouTube picture while the case is active or `alsoCovers` matches (the two-deck desk), and return to
+ * their original thumbnail when neither matches.
  * @param {HTMLElement} root
  * @param {Pick<Tools, "t">} tools
+ * @param {MediaQueryList} [when]
+ * @param {MediaQueryList} [alsoCovers]
  */
-export function encase(root, { t }) {
+export function encase(root, { t }, when, alsoCovers) {
   const sheet = Object.assign(document.createElement("link"), { rel: "stylesheet" });
   sheet.href = new URL("case.css", import.meta.url).href;
   document.head.append(sheet);
@@ -140,28 +145,61 @@ export function encase(root, { t }) {
   const lid = Object.assign(document.createElement("button"), { type: "button", className: "lid", innerHTML: ARROW });
   const front = Object.assign(document.createElement("span"), { className: "front" });
   front.setAttribute("aria-hidden", "true");
-  Object.assign(clear, { textContent: t("queue.clear_short"), title: t("queue.clear") });
-  clear.setAttribute("aria-label", clear.title);
   header.append(lid);
   header.before(box);
   box.append(header, list, front);
   box.style.setProperty("--next", JSON.stringify(t("queue.next")));
-  const show = (/** @type {boolean} */ open) => {
-    box.classList.toggle("open", open);
-    lid.setAttribute("aria-expanded", String(open));
-    lid.title = t(open ? "queue.close_list" : "queue.open_list");
+  const cased = () => !when || when.matches;
+  const full = () => cased() || Boolean(alsoCovers?.matches);
+  let open = false;
+  const show = (/** @type {boolean} */ on) => {
+    open = on;
+    box.classList.toggle("open", on);
+    lid.setAttribute("aria-expanded", String(on));
+    lid.title = t(on ? "queue.close_list" : "queue.open_list");
     lid.setAttribute("aria-label", lid.title);
-    list.inert = !open;
+    list.inert = cased() && !on;
   };
-  const placed = () => {
+  const place = () => {
     box.style.setProperty("--n", String(list.children.length));
     list.querySelectorAll("li").forEach((li, at) => li.style.setProperty("--i", String(at)));
-    list.querySelectorAll("img").forEach(whole);
-    if (!list.children.length && box.contains(document.activeElement) && autoplay instanceof HTMLElement) autoplay.focus();
   };
-  lid.addEventListener("click", () => show(!box.classList.contains("open")));
-  new MutationObserver(placed).observe(list, { childList: true });
+  const placed = () => {
+    if (cased()) {
+      place();
+      if (!list.children.length && box.contains(document.activeElement) && autoplay instanceof HTMLElement) autoplay.focus();
+    }
+    list.querySelectorAll("img").forEach(whole);
+  };
+  const watch = new MutationObserver(placed);
+  const syncCovers = () => {
+    if (full()) {
+      watch.observe(list, { childList: true });
+      list.querySelectorAll("img").forEach(whole);
+    } else {
+      watch.disconnect();
+      list.querySelectorAll("img").forEach(restore);
+    }
+  };
+  const sync = () => {
+    const on = cased();
+    root.toggleAttribute("data-cased", on);
+    lid.hidden = front.hidden = !on;
+    clear.textContent = t(on ? "queue.clear_short" : "queue.clear");
+    if (on) {
+      clear.title = t("queue.clear");
+      clear.setAttribute("aria-label", clear.title);
+      place();
+    } else {
+      clear.removeAttribute("title");
+      clear.removeAttribute("aria-label");
+    }
+    show(open);
+    syncCovers();
+  };
+  lid.addEventListener("click", () => show(!open));
   pressUnderFinger(root, ".lid");
-  show(false);
-  placed();
+  sync();
+  when?.addEventListener("change", sync);
+  alsoCovers?.addEventListener("change", syncCovers);
 }

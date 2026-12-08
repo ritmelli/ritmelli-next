@@ -291,7 +291,7 @@ export function mount(root, { send, mirror, t }) {
     line.addEventListener("click", () => send("play_now", about).then(told));
     save.addEventListener("click", () => pressSave(save, { send, mirror, t }));
     queue.addEventListener("click", () => {
-      send("enqueue", about).then((reply) => noticeQueued(reply, title, false, { mirror, t }));
+      send("enqueue", about).then((reply) => noticeQueued(reply, title, false, { t }));
     });
     li.append(save, queue);
     return li;

@@ -78,6 +78,7 @@
      fit, both texts leave the row for screen readers; when a letter is missing, the bare plate stays behind them in the
      dark ink of v0.7.0. */
   .desk #shelf > h2:has(> canvas) { position: relative; width: 184px; height: 42px; }
+  .desk #queue .case { display: contents; }
   .desk #queue header:has(> .plate > canvas) { align-items: center; }
   .desk #queue .plate:has(> canvas) {
     position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 4px;
@@ -382,8 +383,8 @@ body { background: var(--house-wall); }
   .desk > canvas { display: none; }
 }
 
-/* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
-   v0.7.0; the square keys of top.css keep them in one row. */
+/* Under 900 px the desk is one column without its wide-desk canvases (the queue uses the record case of case.js), and
+   its keys stand at the right edge over the search, as in v0.7.0; the square keys of top.css keep them in one row. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
