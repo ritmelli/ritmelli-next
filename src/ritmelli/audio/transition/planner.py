@@ -81,7 +81,7 @@ def plan(
         return replace(VOLUME, reason="short_start")
     try:
         draft = (on_fade if chosen.fade else on_beat)(
-            out, into, end, start, starts, in_levels, downbeat
+            out, into, end, start, starts, in_levels, downbeat, now
         )
     except Exception:
         traceback.print_exc()
