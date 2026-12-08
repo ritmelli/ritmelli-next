@@ -1,6 +1,7 @@
 import pytest
 
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
+from ritmelli.features.autoplay.ops.order_by_tempo_test import queued, similar
 from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
 from ritmelli.features.library.state import LibraryState, Record, Tempo
 from ritmelli.features.queue.state import Entry, QueueState
@@ -43,3 +44,16 @@ def test_similar_entries_climb_from_the_tempo_of_a_queued_live_link(
     )
     ordered = [each.qid for each in order_by_tempo(start).state[QueueState].items]
     assert ordered == ["q1", "s2", "s1"]
+
+
+def test_a_similar_track_within_7_percent_counts_as_on_the_beat_and_8_does_not() -> (
+    None
+):
+    tempos = {
+        "deck": Tempo(100.0, 100.0),
+        "near": Tempo(106.5, 100.0),
+        "far": Tempo(108.0, 108.0),
+    }
+    items = (similar("far"), similar("u"), similar("near"))
+    done = order_by_tempo(queued(items, tempos)).state[QueueState].items
+    assert [each.qid for each in done] == ["near", "u", "far"]
