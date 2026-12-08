@@ -2,6 +2,8 @@ import { notice } from "../../notice.js";
 
 /** @import { Tools } from "../../main.js" */
 
+const POWER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0"/></svg>`;
+
 /**
  * @param {HTMLElement} root
  * @param {Tools} tools
@@ -9,10 +11,8 @@ import { notice } from "../../notice.js";
 export function mount(root, { send, mirror, t }) {
   const style = { rel: "stylesheet", href: new URL("piece.css", import.meta.url).href };
   document.head.append(Object.assign(document.createElement("link"), style));
-  const button = Object.assign(document.createElement("button"), {
-    title: t("shutdown.hint"),
-    textContent: t("shutdown.button"),
-  });
+  const button = Object.assign(document.createElement("button"), { title: t("shutdown.hint"), innerHTML: POWER });
+  button.append(Object.assign(document.createElement("span"), { textContent: t("shutdown.button") }));
   const title = Object.assign(document.createElement("h2"), { id: "confirm-title", textContent: t("shutdown.title") });
   const no = Object.assign(document.createElement("button"), {
     className: "no",

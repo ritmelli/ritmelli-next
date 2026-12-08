@@ -496,9 +496,12 @@ export function woodenBox(section) {
       return { x: x0, y: y0, size: x1 - x0, name: cells(part(button, ".title")).y0, tone, colors: PLATE };
     });
     const { y, size } = pads[pads.length - 1];
-    const grid = cells(part(section, ".sounds"));
+    const sounds = part(section, ".sounds"), grid = cells(sounds), style = getComputedStyle(sounds);
+    const padLeft = Math.round(parseFloat(style.paddingLeft) / CELL);
+    const padRight = Math.round(parseFloat(style.paddingRight) / CELL);
+    const innerX0 = grid.x0 + padLeft, innerX1 = grid.x1 - padRight;
     for (let column = pads.length % COLUMNS || COLUMNS; column < COLUMNS; column++) {
-      const x = Math.round(grid.x0 + (column * (grid.x1 - grid.x0 - size)) / (COLUMNS - 1));
+      const x = Math.round(innerX0 + (column * (innerX1 - innerX0 - size)) / (COLUMNS - 1));
       pads.push({ x, y, size, name: y + size + 2, tone: EMPTY_PAD, colors: EMPTY_PLATE });
     }
     const width = brush.width - SHADE, height = brush.height - SHADE;
@@ -509,9 +512,18 @@ export function woodenBox(section) {
     panel(brush, width, height);
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) corner(brush, width, height, sx, sy);
     if (written) title(brush, text, Math.floor((width - advance(text, LETTERS) + 1) / 2));
+    const clipped = style.overflowY !== "visible";
+    const top = clipped ? Math.max(FRAME, grid.y0) : 0;
+    const bottom = clipped ? Math.min(height - FRAME, grid.y1) : brush.height;
+    const kept = clipped ? brush.cells.slice() : null;
     for (const each of pads) {
+      if (each.name + tall < top || each.y >= bottom) continue;
       pad(brush, each.x, each.y, each.size, each.tone);
       plate(brush, { x0: each.x, y0: each.name, x1: each.x + each.size, y1: each.name + tall }, each.colors);
+    }
+    if (kept) {
+      brush.cells.set(kept.subarray(0, top * brush.width), 0);
+      brush.cells.set(kept.subarray(bottom * brush.width), bottom * brush.width);
     }
   };
 }

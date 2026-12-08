@@ -21,7 +21,8 @@
  * pixel on part of a screen px, at whole screen px, as v0.7.0 did (see onScreen()). The sheet puts it under the LED
  * each time the engine paints the stompbox, so it moves with the cells and comes back when the browser gives the
  * canvases back blank.
- * Its cap goes down from the press until the release, and for PRESS_MS at least, so a quick tap still shows it.
+ * Its cap goes down while its button has the class down, which ui/src/pieces/press.js puts on a press of the mouse or of
+ * a finger and keeps past the release of a quick tap, so the tap still shows it.
  * The voice changer pedal fills the box the piece.css gives it, as in v0.7.0, with the same wall, screws, LED and
  * footswitch, at the rows of v0.7.0 from the top, and its wall and its lower screws two rows higher, as on the other
  * stompboxes. Its enamel sits in a gold frame of FRAME cells. Over it go the head with the two faces, a canvas of its
@@ -42,6 +43,7 @@
  * shows are drawn at 2 screen px a cell, as on the desk at a scale of 1.
  */
 
+import { pressUnderFinger } from "../../pieces/press.js";
 import { CELL, OUTLINE, dot, paint, rgb, scale } from "../engine.js";
 import { covers } from "../letters.js";
 
@@ -104,7 +106,6 @@ const NAME_TOP = { 1: 51, 2: 46, 3: 41 };
 const LED_TOP = 70;
 const FOOT_TOP = 85;
 const FOOT = 36;
-const PRESS_MS = 90;
 const WALL_ROWS = 4;
 const CAP = 7;
 const ACCENT = 3;
@@ -1410,27 +1411,9 @@ function fine(large, small) {
   return { canvas, lay, show };
 }
 
-/**
- * A footswitch, released; press() shows it pressed, and lift() released again, at once when `now` and else once it has
- * been pressed for PRESS_MS.
- */
+/** A footswitch, released; show(1) shows it pressed, and show(0) released again. */
 function footswitch() {
-  const piece = fine([RELEASED, PRESSED], [SMALL_RELEASED, SMALL_PRESSED]);
-  let since = 0;
-  let timer = 0;
-  return {
-    ...piece,
-    press() {
-      clearTimeout(timer);
-      since = performance.now();
-      piece.show(1);
-    },
-    /** @param {boolean} now */
-    lift(now) {
-      const left = now ? 0 : PRESS_MS - (performance.now() - since);
-      timer = setTimeout(() => piece.show(0), left);
-    },
-  };
+  return fine([RELEASED, PRESSED], [SMALL_RELEASED, SMALL_PRESSED]);
 }
 
 /**
@@ -1447,8 +1430,6 @@ export function dress(root, effects) {
   const facesOf = new WeakMap();
   /** @type {WeakMap<HTMLButtonElement, Screen>} */
   const screens = new WeakMap();
-  /** @type {Set<Footswitch>} */
-  const down = new Set();
   let hovered = "";
   let out = false;
   let blinking = 0;
@@ -1526,18 +1507,12 @@ export function dress(root, effects) {
   root.addEventListener("pointerover", (event) => hover(event.target));
   root.addEventListener("pointerout", (event) => hover(event.relatedTarget));
   reducedMotion.addEventListener("change", update);
-  root.addEventListener("pointerdown", (event) => {
-    const button = event.target instanceof Element ? event.target.closest("button") : null;
-    const foot = button && feet.get(button);
-    if (!foot) return;
-    foot.press();
-    down.add(foot);
-  });
-  for (const type of ["pointerup", "pointercancel"]) {
-    document.addEventListener(type, () => {
-      for (const foot of down) foot.lift(type === "pointercancel");
-      down.clear();
-    });
-  }
+  pressUnderFinger(root, "button", true);
+  new MutationObserver((changes) => {
+    for (const { target } of changes) {
+      const button = /** @type {HTMLButtonElement} */ (target);
+      feet.get(button)?.show(Number(button.classList.contains("down")));
+    }
+  }).observe(root, { subtree: true, attributeFilter: ["class"] });
   update();
 }

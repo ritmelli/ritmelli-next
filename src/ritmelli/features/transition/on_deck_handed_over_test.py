@@ -35,7 +35,7 @@ def test_the_next_track_takes_the_deck_and_the_overlap_keeps_the_plan() -> None:
     on_air = PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
     left = State().put(on_air).put(QueueState(history=(ONE,))).put(_overlap(TWO))
     assert deck_handed_over(state, HANDED) == Outcome(
-        left.put(AutoplayState()),
+        left.put(AutoplayState(found_of=two.ref)),
         effects=(ADOPTED,),
         events=(
             DeckHeard("youtube:bbbbbbbbbbb", 0.5, True),
@@ -76,7 +76,11 @@ def test_a_similar_track_keeps_the_other_similar_tracks_in_the_queue() -> None:
     two = Entry("q2", "youtube:bbbbbbbbbbb", "Two", similar=True)
     state = State().put(PlaybackState(ONE, "playing")).put(_armed(two))
     state = state.put(QueueState(items=(two, SIMILAR)))
-    assert deck_handed_over(state, HANDED).state[QueueState].items == (SIMILAR,)
+    done = deck_handed_over(state, HANDED).state
+    assert (done[QueueState].items, done[AutoplayState].last_similar) == (
+        (SIMILAR,),
+        two.ref,
+    )
 
 
 def test_the_track_going_out_keeps_the_position_it_had_before_the_handover() -> None:

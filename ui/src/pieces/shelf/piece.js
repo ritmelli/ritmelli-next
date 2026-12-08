@@ -69,8 +69,8 @@ function made(tag, name, text = "") {
  */
 export function mount(root, { send, mirror, t }) {
   root.innerHTML = `<div class="unread" role="status"></div>
-<section class="quick"><h2>${t("shelf.quick")}</h2><div class="sounds"></div></section>
-<h2>${t("shelf.title")}</h2><ul class="records"></ul>
+<section class="quick"><h2>${t("shelf.quick")}</h2><p class="count"></p><div class="sounds"></div></section>
+<h2>${t("shelf.title")}</h2><p class="count"></p><ul class="records"></ul>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
 <section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
 <div class="menu" popover><button class="resume"></button><button class="next">${t("shelf.play_next")}</button>
@@ -88,6 +88,7 @@ export function mount(root, { send, mirror, t }) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [unread, quickSounds, sounds, continueListening, cards, records, empty, menu] =
     ["unread", "quick", "sounds", "continue", "cards", "records", "empty", "menu"].map(part);
+  const [soundCount, recordCount] = root.querySelectorAll(".count");
   const [toResume, toPlayNext, toQueue, toQuick, toRename, toYoutube, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
   const [cancel] = renaming.querySelectorAll("button");
@@ -122,6 +123,15 @@ export function mount(root, { send, mirror, t }) {
    */
   async function enqueue(each, next) {
     noticeQueued(await send("enqueue", { id: each.id, next }), each.title, next, { mirror, t });
+  }
+
+  /**
+   * @param {number} n
+   * @param {string} one
+   * @param {string} many
+   */
+  function counted(n, one, many) {
+    return t(n === 1 ? one : many, { n: n.toLocaleString(document.documentElement.lang) });
   }
 
   /** @param {LibraryRecord} each */
@@ -223,7 +233,8 @@ export function mount(root, { send, mirror, t }) {
       const target = each.id.replace(/^youtube:/, "");
       const retry = made("button", "retry", t("shelf.retry"));
       retry.addEventListener("click", () => ask("save", { query: target, title: each.label }, t("save.started")));
-      li.append(made("p", "error", said(each.error)), retry);
+      const failed = said(each.error);
+      li.append(Object.assign(made("p", "error", failed), { title: failed }), retry);
     }
     return li;
   }
@@ -262,6 +273,8 @@ export function mount(root, { send, mirror, t }) {
       records.replaceChildren(...shelf.map(record), ...downloadItems);
       cards.replaceChildren(...shelf.filter(stopped).slice(0, RESUME_CARDS).map(card));
       sounds.replaceChildren(...shelf.filter(quick).map(sound));
+      soundCount.textContent = counted(sounds.childElementCount, "shelf.sound_count_one", "shelf.sound_count");
+      recordCount.textContent = counted(shelf.length, "shelf.record_count_one", "shelf.record_count");
       unread.replaceChildren(...files.map(warning));
       unread.hidden = !files.length;
     }
@@ -281,6 +294,9 @@ export function mount(root, { send, mirror, t }) {
 
   cancel.addEventListener("click", () => renaming.close());
   menu.addEventListener("click", () => menu.hidePopover());
+  sounds.addEventListener("scroll", () => {
+    if (quickSounds.querySelector(":scope > canvas")) paint(quickSounds, woodenBox(quickSounds));
+  });
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);

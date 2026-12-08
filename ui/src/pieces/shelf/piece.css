@@ -9,7 +9,40 @@
 /* Under 900 px the shelf of the desk has no art, and its small texts sit on the wall of the house
    (ui/src/layouts/desk.css), in the cream that v0.7.0 gave the small texts on its wall. */
 @media (max-width: 899.98px) {
-  .desk #shelf > h2, .desk #shelf :is(section > h2, .from, .empty) { color: var(--cream); }
+  .desk #shelf :is(section > h2, .from, .empty) { color: var(--cream); }
+}
+/* Where no drawn plate or box carries them, the titles take the pixel letter of v0.7.0 with its outline: out of the
+   desk; on the desk, Continue listening out of the two-deck desk, which hid it, and the title of the shelf under 900 px,
+   where the desk hides its plate. The count of the quick sounds and of the shelf sits on the line of their title, in
+   the letter at half the size, outlined with no shadow below; next to a title the art carries, it is for screen readers
+   only. */
+#shelf {
+  --title-letter: 400 37.333px / 36px "Jersey 10", "Archivo", sans-serif;
+  --thin-outline: 2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 2px 0 var(--outline), 0 -2px 0 var(--outline),
+    2px 2px 0 var(--outline), -2px 2px 0 var(--outline), 2px -2px 0 var(--outline), -2px -2px 0 var(--outline);
+  --title-outline: var(--thin-outline), 0 4px 0 var(--outline), 2px 4px 0 var(--outline), -2px 4px 0 var(--outline);
+}
+#shelf:not(.desk *) > h2, #shelf:not(.desk *) section > h2 {
+  font: var(--title-letter); letter-spacing: 0; text-transform: none; color: #FBEFD9; text-shadow: var(--title-outline);
+}
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
+  .desk #shelf .continue > h2 {
+    font: var(--title-letter); letter-spacing: 0; text-transform: none; color: #FBEFD9; text-shadow: var(--title-outline);
+  }
+}
+@media (max-width: 899.98px) {
+  .desk #shelf > h2 {
+    font: var(--title-letter); letter-spacing: 0; text-transform: none; color: #FBEFD9; text-shadow: var(--title-outline);
+  }
+  .desk #shelf { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
+}
+#shelf:not(.desk *), #shelf:not(.desk *) .quick { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
+#shelf > :not(h2, .count, canvas), #shelf .quick > .sounds { grid-column: 1 / -1; }
+#shelf > h2, #shelf:not(.desk *) .quick > h2, #shelf .count { align-self: baseline; }
+#shelf .count { font: 400 18.667px "Jersey 10", "Archivo", sans-serif; color: #F0DEC0; text-shadow: var(--thin-outline); }
+.desk #shelf .quick > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 900px) {
+  .desk #shelf > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 #shelf .quick { display: grid; gap: 8px; }
 #shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -66,6 +99,12 @@
   position: absolute; top: 2px; right: 2px; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: color-mix(in srgb, var(--vinyl) 72%, transparent);
 }
+#shelf :is(.play, .card):is(:active, .down) .cover { filter: brightness(.88); }
+@media (max-width: 899.98px) {
+  #shelf :is(.play, .card) .cover { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  #shelf :is(.play, .card):is(:active, .down) .cover { filter: none; transform: scale(.98); }
+  #shelf .more:is(:active, .down) { background: rgba(255, 240, 220, .12); }
+}
 #shelf .download {
   display: grid; align-content: start; gap: 2px; padding: 8px 8px 10px; border-radius: 6px; background: var(--rosewood-2);
 }
@@ -92,6 +131,8 @@
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ivory) 40%, transparent); text-underline-offset: 3px;
 }
 #shelf .empty { color: var(--ivory-2); }
+#shelf:where(:not(.desk *)) > h2, #shelf:where(:not(.desk *)) section > h2, #shelf:not(.desk *) :is(.from, .empty) { color: var(--cream); }
+#shelf:not(.desk *) .empty strong { display: block; margin-bottom: 4px; color: var(--ivory); font-size: 1.125rem; font-weight: 600; }
 #shelf .menu {
   position-area: bottom span-left; position-try-fallbacks: flip-block; margin: 4px 0; padding: 4px;
   border: 1px solid var(--aluminium-dark); border-radius: 6px; color: var(--ivory); background: var(--rosewood);
@@ -110,7 +151,11 @@
 @media (hover: hover) { #shelf dialog .delete:hover { background: #A93A27; } }
 #shelf form { display: grid; gap: 14px; }
 #shelf label { display: grid; gap: 6px; font-family: "Jersey 10", "Archivo", sans-serif; font-size: 18.667px; line-height: 1.1; }
-#shelf input { padding: 6px 8px; font-family: "Archivo", system-ui, sans-serif; font-size: .9375rem; line-height: normal; }
+#shelf input {
+  height: 46px; padding: 0 12px; border: 3px solid var(--outline); border-radius: 15px; border-image: var(--mold-recess);
+  font-family: "Archivo", system-ui, sans-serif; font-size: .9375rem; line-height: normal; color: var(--ivory); background: #16110E;
+}
+#shelf input:focus-visible { outline-style: none; border-image: var(--mold-recess-focus); }
 #shelf form p:last-child { display: flex; flex-wrap: wrap; justify-content: end; gap: 14px; margin-top: 4px; }
 
 /* The wooden box of ui/src/pixel/sheets/quick.js, once piece.js laid its canvas in the quick sounds on the desk: three
@@ -133,3 +178,20 @@
   padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
   font-size: 12px; font-stretch: 70%; line-height: 20px; letter-spacing: -.01em; color: var(--ink);
 }
+
+/* The panel of v0.7.0 behind the shelf of the phone: a lighter rosewood under the vertical grain of the layout, in the
+   pixel frame of a case, with a wooden rim and a dark inner line. It is the ::before of the records, or of the text of an
+   empty shelf, and goes up 64 px, under the title and the gap of the shelf. The quick sounds and Continue listening keep
+   24 px from it, as in v0.7.0. */
+#shelf:not(.desk *) > .quick { margin-bottom: 12px; }
+#shelf:not(.desk *) > .continue { margin-top: 12px; }
+#shelf:not(.desk *) > h2 { height: 52px; margin-inline: -8px; padding: 16px 16px 0; }
+#shelf:not(.desk *) > :is(.records, .empty) { position: relative; margin-inline: -8px; padding: 2px 10px 16px; }
+#shelf:not(.desk *) > .records:empty { display: none; }
+#shelf:not(.desk *) > :is(.records, .empty)::before {
+  content: ""; position: absolute; z-index: -1; inset: -64px 0 0;
+  background: var(--vertical-grain, none) 0 0 / 420px 900px, #48210E;
+  border-image: var(--mold-case);
+  box-shadow: inset 0 0 0 6px #9A4E25, inset 0 2px 0 6px rgba(255, 200, 145, .55), inset 0 0 0 9px var(--outline), inset 0 12px 0 0 rgba(0, 0, 0, .2);
+}
+@media (min-width: 900px) { #shelf:not(.desk *) > :is(h2, .records, .empty) { margin-inline: 0; } }

@@ -6,6 +6,7 @@ import pytest
 
 from ritmelli.audio.sound import Sound
 from ritmelli.kernel import Event
+from ritmelli.ports.onnx import downbeat
 from ritmelli.ports.sound_device import start
 from ritmelli.ports.sound_device.start import SoundSetup
 from ritmelli.ports.sound_device.start_test import FFMPEG, MODEL, UMC, Pc, voiced
@@ -35,7 +36,7 @@ def test_the_sound_starts_with_the_model_of_the_setup_or_none_when_it_does_not_o
         begin(sound)
 
     monkeypatch.setattr("ritmelli.ports.onnx.session.on_cpu", opened)
-    monkeypatch.setattr(start, "Downbeat", made)
+    monkeypatch.setattr(downbeat, "Downbeat", made)
     monkeypatch.setattr(Sound, "start", started)
     Pc(monkeypatch, None, voiced(lambda: None), 0)
     setup = SoundSetup(UMC, None, FFMPEG, layout, None, model, None)
