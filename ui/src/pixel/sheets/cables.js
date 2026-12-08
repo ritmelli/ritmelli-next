@@ -142,13 +142,13 @@ function draw(canvas, width, height, wires, plugs = []) {
   for (const [d, [light, body, shade, dark]] of lines)
     for (const [i, s] of d) put(i, Math.abs(s) > 2 ? OUTLINE : s > 1 ? light : s > 0 ? body : s > -1 ? shade : dark);
   for (const { tip: [tx, ty], angle, colors } of plugs) {
-    const a = (angle * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a), side = Math.sign(sn - cs);
+    const a = (angle * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
     /** @type {Map<number, Color>} */
     const inside = new Map();
-    for (let j = Math.max(0, Math.floor((ty - 22) / CELL)); j <= Math.min(H - 1, Math.floor((ty + 22) / CELL)); j++)
-      for (let k = Math.max(0, Math.floor((tx - 22) / CELL)); k <= Math.min(W - 1, Math.floor((tx + 22) / CELL)); k++) {
+    for (let j = Math.floor((ty - 22) / CELL); j <= Math.floor((ty + 22) / CELL); j++)
+      for (let k = Math.floor((tx - 22) / CELL); k <= Math.floor((tx + 22) / CELL); k++) {
         const ex = (k + 0.5) * CELL - tx, ey = (j + 0.5) * CELL - ty, lx = ex * cs + ey * sn, ly = -ex * sn + ey * cs;
-        const u = (ly - 4.5) * side;
+        const u = ly - 4.5;
         if (lx >= 0 && lx <= 13 && ly >= 0 && ly <= 9)
           inside.set(j * W + k, lx >= 3 && lx <= 5.4 ? colors[1] : u > 1.5 ? METAL[0] : u < -1.5 ? METAL[2] : METAL[1]);
         else if (lx > 13 && lx <= 19 && Math.abs(ly - 4.5) <= 3.1 - (lx - 13) * 0.15) inside.set(j * W + k, colors[2]);
