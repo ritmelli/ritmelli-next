@@ -69,8 +69,9 @@
     display: flex; flex-direction: column;
   }
   .desk #search .roll { max-height: none; }
-  /* Both boxes that scroll in the wall area take the thin bar in the wall colors of v0.7.0. */
-  .desk > .wall, .desk #search .roll { scrollbar-width: thin; scrollbar-color: #8a5a40 rgba(0, 0, 0, .18); }
+  /* The wall, the receiver and the search roll take the thin bar in the wall colors of v0.7.0; the effect board halves
+     inherit the colors from the receiver. */
+  .desk > .wall, .desk > .receiver, .desk #search .roll { scrollbar-width: thin; scrollbar-color: #8a5a40 rgba(0, 0, 0, .18); }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: hidden; }
 
   /* The pixel art of desk-pixel.js: the shelf title takes the size of its plate, and its text and the empty queue line
@@ -384,11 +385,13 @@ body { background: var(--house-wall); }
 }
 
 /* Under 900 px the desk is one column without its wide-desk canvases (the queue uses the record case of case.js), and
-   its keys stand at the right edge over the search, as in v0.7.0; the square keys of top.css keep them in one row. */
+   its keys stand at the right edge over the search, as in v0.7.0; the square keys of top.css keep them in one row.
+   While the search results are open, the shelf is hidden, as in v0.7.0. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }
   .desk > .top > #shutdown { margin-right: 16px; }
+  .desk:has(#search .found:not([hidden])) #shelf { display: none; }
 }
