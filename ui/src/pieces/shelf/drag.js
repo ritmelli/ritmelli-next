@@ -251,7 +251,14 @@ export function dragToDeck(root, records, { record: find, play, playNext, openMe
     if (drag?.touch || Date.now() - touchedAt < CONTEXT_MS) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      return;
     }
+    if (event.button !== 2) return;
+    const id = event.target.closest(".cover, .key")?.closest("li[data-id]")?.getAttribute("data-id");
+    if (!id) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!drag) openMenu(id);
   }, true);
 
   records.addEventListener("dragstart", (event) => {
