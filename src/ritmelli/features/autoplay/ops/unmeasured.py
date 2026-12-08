@@ -29,7 +29,11 @@ def unmeasured(state: State, /) -> dict[str, float | None]:
     items, track = state[QueueState].items, state[PlaybackState].track
     tail = _tail(items)
     measured = {each.ref for each in state[AutoplayState].analyzed}
-    on_deck = (replace(track, ref=video_left(state, track.ref)),) if track else ()
+    on_deck = (
+        (replace(track, ref=ref_by_video(video_left(state, track.ref), track.video)),)
+        if track
+        else ()
+    )
     chosen = (
         replace(each, ref=ref_by_video(each.ref, each.video))
         for each in items[tail - 1 : tail]
