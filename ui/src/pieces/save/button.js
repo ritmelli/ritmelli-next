@@ -90,7 +90,7 @@ export function saveLook(state, video) {
 export function showsSave(state, video, alwaysShown) {
   if (!video) return false;
   for (const each of state.library?.downloads ?? []) {
-    if (each.status === "done" && each.record_id && offShelf.has(videoOf(each.id))) offShelf.add(each.record_id);
+    if (each.record_id && offShelf.has(videoOf(each.id))) offShelf.add(each.record_id);
   }
   if (saveLook(state, video).look !== "saved") offShelf.add(video);
   return alwaysShown || offShelf.has(video);
