@@ -97,7 +97,6 @@ function sideways(row) {
  */
 function placeSearch(desk, search) {
   const form = /** @type {HTMLFormElement} */ (search.querySelector("form"));
-  const found = /** @type {HTMLElement} */ (search.querySelector(".found"));
   const measure = () => {
     if (!getComputedStyle(desk).getPropertyValue("--desk-width")) return;
     const box = boxOf(form);
@@ -106,11 +105,7 @@ function placeSearch(desk, search) {
     desk.style.setProperty("--search-w", `${Math.round(box.width)}px`);
   };
   new ResizeObserver(measure).observe(form);
-  new MutationObserver(() => {
-    if (!found.hidden) measure();
-  }).observe(found, { attributes: true, attributeFilter: ["hidden"] });
   addEventListener("resize", measure);
-  measure();
 }
 
 /**

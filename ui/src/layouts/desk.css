@@ -181,9 +181,9 @@ body { background: var(--house-wall); }
      grain on a dark wood, a bevel of lighter wood, the outline and a deep shadow. The shelf, the case and the decks
      stay in sight under it, and Back is hidden. */
   .desk #search .found {
-    position: fixed; grid-area: auto; z-index: 30;
+    z-index: 30;
     inset: var(--search-y, 70px) auto 22px var(--search-x, 200px);
-    width: max(var(--search-w, 540px), 660px); min-height: 0; margin: 0; padding: 14px 16px 10px; border-radius: 6px;
+    width: max(var(--search-w, 540px), 660px); margin: 0; padding: 14px 16px 10px; border-radius: 6px;
     background:
       var(--vertical-grain),
       linear-gradient(180deg, #5A2A12 0%, #44200D 50%, #331708 100%);

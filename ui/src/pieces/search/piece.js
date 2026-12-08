@@ -319,8 +319,6 @@ export function mount(root, { send, mirror, t }) {
       event.button !== 0 ||
       !staged() ||
       !looked ||
-      found.hidden ||
-      root.inert ||
       document.querySelector(MODAL) ||
       (target && (root.contains(target) || target.closest(OUTSIDE_SKIP)))
     ) {
