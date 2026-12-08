@@ -25,13 +25,15 @@ NEW_TRACK = SimilarAsked(new_track=True)
 
 def test_a_new_track_waits_again_and_the_measure_in_flight_goes_on() -> None:
     deck = QUEUED.put(MEASURING)
-    after = deck.put(AutoplayState(analyzing=MEASURING.analyzing, counted=VIDEO))
+    measuring = AutoplayState(analyzing=MEASURING.analyzing, counted=VIDEO)
+    after = deck.put(replace(measuring, asking_similar=True))
     assert similar_asked(deck, NEW_TRACK) == Outcome(after, effects=(ASKED, WAIT))
 
 
 def test_the_video_of_the_counted_record_started_again_keeps_its_count() -> None:
-    deck = QUEUED.put(replace(MEASURING, counted="shelf:abcdefghijk"))
-    assert similar_asked(deck, NEW_TRACK) == Outcome(deck, effects=(ASKED,))
+    counted = replace(MEASURING, counted="shelf:abcdefghijk")
+    asking = QUEUED.put(replace(counted, asking_similar=True))
+    assert similar_asked(QUEUED.put(counted), NEW_TRACK) == Outcome(asking, (ASKED,))
 
 
 def test_with_autoplay_off_nothing_is_asked_and_the_wait_still_counts() -> None:
@@ -44,8 +46,10 @@ def test_with_autoplay_off_nothing_is_asked_and_the_wait_still_counts() -> None:
 def test_a_removed_similar_entry_or_a_clear_keeps_the_measure_and_the_wait(
     settled: bool,
 ) -> None:
-    deck = QUEUED.put(AutoplayState(analyzing=MEASURING.analyzing, settled=settled))
-    assert similar_asked(deck, SimilarAsked()) == Outcome(deck, effects=(ASKED,))
+    measuring = AutoplayState(analyzing=MEASURING.analyzing, settled=settled)
+    asking = QUEUED.put(replace(measuring, asking_similar=True))
+    done = similar_asked(QUEUED.put(measuring), SimilarAsked())
+    assert done == Outcome(asking, effects=(ASKED,))
 
 
 def test_a_record_with_no_video_on_the_deck_orders_the_similar_entries() -> None:
