@@ -10,6 +10,7 @@ from ritmelli.audio.effects import (
     AdoptDeck,
     ArmTransition,
     DeckEnded,
+    DeckHandedOver,
     DeckStarted,
     GainAimed,
     LoudnessMeasured,
@@ -89,11 +90,14 @@ def test_a_load_while_the_tick_takes_the_handover_waits_and_goes_to_the_deck_on_
         run.load_deck(C, posted.append)
         lock.step("loaded")
 
-    def meanwhile(_deck: int) -> None:
+    def meanwhile(
+        arm: ArmTransition, frame: int, seconds: float, out_seconds: float
+    ) -> DeckHandedOver:
         threading.Thread(target=person).start()
-        assert lock.until("waits", "loaded")
+        assert lock.until("waits")
+        return DeckHandedOver(arm, frame, seconds, out_seconds)
 
-    monkeypatch.setattr(sound, "halt", meanwhile)
+    monkeypatch.setattr("ritmelli.audio.run.DeckHandedOver", meanwhile)
     run.on_event(HANDED)
     assert lock.until("loaded")
     run.on_event(Started(4, 96000, 0.0))

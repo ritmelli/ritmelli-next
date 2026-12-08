@@ -2,13 +2,14 @@ from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.ask_similar import ask_similar
 from ritmelli.features.autoplay.ops.keep_tempo import keep_tempo
-from ritmelli.features.autoplay.ops.order_by_tempo import order_with_next_hour
+from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.songs import leave_out_songs
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import AutoplayState, SimilarAsked
 from ritmelli.features.autoplay.tuning import MEASURE_AFTER
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.ops.spread_tempo import spread_tempo
+from ritmelli.features.queue.ops.video_of import ref_by_video
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.ports.clock.effects import Wait
 
@@ -35,15 +36,15 @@ def similar_asked(state: State, event: SimilarAsked, /) -> Outcome[Result]:
     autoplay = state[AutoplayState]
     counted = autoplay.counted
     match state[PlaybackState].track, event.new_track:
-        case Track(ref=ref) as track, True if _id_of(ref) != _id_of(counted):
-            counted, new, started = ref, True, (track,)
+        case Track(ref=ref, video=video) as track, True if _id_of(
+            seen := ref_by_video(ref, video)
+        ) != _id_of(counted):
+            counted, new, started = seen, True, (track,)
         case _:
             new, started = False, ()
     settled = autoplay.settled and not new
     wait = (Wait(MEASURE_AFTER, lane="autoplay.settle"),) if new else ()
     known = _with_tempo_of_video(state, event)
     kept = replace(known[AutoplayState], settled=settled, counted=counted)
-    filled = order_with_next_hour(leave_out_songs(known.put(kept), started))
-    left = filled.state
-    effects = (*ask_similar(left), *wait, *filled.effects)
-    return Outcome(left, effects=effects, events=filled.events)
+    left = order_by_tempo(leave_out_songs(known.put(kept), started))
+    return replace(left, effects=(*ask_similar(left.state), *wait, *left.effects))

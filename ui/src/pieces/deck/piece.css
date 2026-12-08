@@ -52,16 +52,6 @@
 #deck:not(.desk *) > .time { margin-top: calc(14px - .5rem); gap: 14px; }
 #deck:not(.desk *) :is(.elapsed, .length) { min-width: 5ch; font-size: .9375rem; font-weight: 700; text-shadow: 0 2px 0 var(--outline); }
 #deck:not(.desk *) .length { text-align: right; color: var(--ivory-2); }
-#deck:not(.desk *) > .error {
-  display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; color: var(--ivory);
-  background: color-mix(in srgb, var(--signal) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); font-size: .875rem;
-}
-#deck:not(.desk *) > .error > .lamp {
-  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20);
-  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--signal) 50%, transparent);
-}
 #deck:not(.desk *) .save { margin-right: -13px; }
 #deck:not(.desk *) .save.downloading { margin-right: -11px; }
 #deck:not(.desk *) .marquee:not(:has(> :nth-child(2))) { display: inline; }
@@ -150,19 +140,58 @@
 @media (hover: hover) {
   #deck:not(.desk *) .buttons button:not(.toggle):hover:not(:disabled) { background: var(--grain, none), #74391A; }
 }
+/* On the phone, the play is the pixel play of v0.7.0, 68 px across. Its face, 80 px with its outline, has a grey rim,
+   or an amber one while the deck plays or loads or a quick sound plays over it, with the pixel icon of play or pause on
+   it and its hard shadow 4 px under it, all under the focus ring. An empty round layer over the face takes a press on
+   its outline too; the row of the buttons holds it under the four keys, so on a narrow phone, where the face reaches a
+   key, the key keeps its press. While pressed, under a finger from the touch as the keys, the play sinks 2 px and its
+   shadow stays, and the layer grows over the 2 px it leaves and 1 px more around, so the pressed round holds the round
+   at rest, and a press that starts on its edge still plays and pauses. An error sits 10 px under the buttons, the gap
+   of the rows of the track of v0.7.0, past that shadow. */
+#deck:not(.desk *) .buttons .toggle {
+  --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40' shape-rendering='crispEdges'%3E%3Cpath fill='%231A0B04' d='M16 0h8v1h-8zM16 6h8v1h-8zM16 33h8v1h-8zM16 39h8v1h-8zM13 1h14v1h-14zM13 38h14v1h-14zM11 2h5v1h-5zM11 37h5v1h-5zM24 2h5v1h-5zM24 37h5v1h-5zM9 3h4v1h-4zM9 36h4v1h-4zM27 3h4v1h-4zM27 36h4v1h-4zM8 4h3v1h-3zM8 35h3v1h-3zM29 4h3v1h-3zM29 35h3v1h-3zM7 5h2v1h-2zM7 34h2v1h-2zM31 5h2v1h-2zM31 34h2v1h-2zM6 6h2v1h-2zM6 33h2v1h-2zM32 6h2v1h-2zM32 33h2v1h-2zM5 7h2v1h-2zM5 32h2v1h-2zM14 7h2v1h-2zM14 32h2v1h-2zM24 7h2v1h-2zM24 32h2v1h-2zM33 7h2v1h-2zM33 32h2v1h-2zM4 8h2v1h-2zM4 31h2v1h-2zM12 8h2v1h-2zM12 31h2v1h-2zM26 8h2v1h-2zM26 31h2v1h-2zM34 8h2v1h-2zM34 31h2v1h-2zM3 9h2v2h-2zM3 29h2v2h-2zM11 9h1v1h-1zM11 30h1v1h-1zM28 9h1v1h-1zM28 30h1v1h-1zM35 9h2v2h-2zM35 29h2v2h-2zM10 10h1v1h-1zM10 29h1v1h-1zM29 10h1v1h-1zM29 29h1v1h-1zM2 11h2v2h-2zM2 27h2v2h-2zM9 11h1v1h-1zM9 28h1v1h-1zM30 11h1v1h-1zM30 28h1v1h-1zM36 11h2v2h-2zM36 27h2v2h-2zM8 12h1v2h-1zM8 26h1v2h-1zM31 12h1v2h-1zM31 26h1v2h-1zM1 13h2v3h-2zM1 24h2v3h-2zM37 13h2v3h-2zM37 24h2v3h-2zM7 14h1v2h-1zM7 24h1v2h-1zM32 14h1v2h-1zM32 24h1v2h-1zM0 16h2v8h-2zM6 16h1v8h-1zM33 16h1v8h-1zM38 16h2v8h-2z'/%3E%3Cpath fill='%23DED7CB' d='M16 2h8v1h-8zM16 37h8v1h-8zM13 3h3v1h-3zM13 36h3v1h-3zM24 3h3v1h-3zM24 36h3v1h-3zM11 4h2v1h-2zM11 35h2v1h-2zM27 4h2v1h-2zM27 35h2v1h-2zM9 5h2v1h-2zM9 34h2v1h-2zM29 5h2v1h-2zM29 34h2v1h-2zM8 6h2v1h-2zM8 33h2v1h-2zM30 6h2v1h-2zM30 33h2v1h-2zM7 7h1v1h-1zM7 32h1v1h-1zM32 7h1v1h-1zM32 32h1v1h-1zM6 8h1v1h-1zM6 31h1v1h-1zM33 8h1v1h-1zM33 31h1v1h-1zM5 9h2v1h-2zM5 30h2v1h-2zM33 9h2v1h-2zM33 30h2v1h-2zM5 10h1v1h-1zM5 29h1v1h-1zM34 10h1v1h-1zM34 29h1v1h-1zM4 11h1v2h-1zM4 27h1v2h-1zM35 11h1v2h-1zM35 27h1v2h-1zM3 13h1v3h-1zM3 24h1v3h-1zM36 13h1v3h-1zM36 24h1v3h-1zM2 16h1v8h-1zM37 16h1v8h-1z'/%3E%3Cpath fill='%239B9283' d='M16 3h8v1h-8zM16 35h8v1h-8zM13 4h14v1h-14zM11 5h18v1h-18zM10 6h6v1h-6zM10 33h6v1h-6zM24 6h6v1h-6zM8 7h6v1h-6zM8 32h6v1h-6zM26 7h6v1h-6zM7 8h5v1h-5zM7 31h5v1h-5zM28 8h5v1h-5zM7 9h4v1h-4zM7 30h4v1h-4zM29 9h4v1h-4zM6 10h4v1h-4zM6 29h4v1h-4zM30 10h4v1h-4zM5 11h4v1h-4zM5 28h4v1h-4zM31 11h4v1h-4zM5 12h3v1h-3zM5 27h3v1h-3zM32 12h3v2h-3zM32 26h3v1h-3zM4 13h4v1h-4zM4 26h4v1h-4zM4 14h3v2h-3zM4 24h3v2h-3zM33 14h2v2h-2zM33 24h2v2h-2zM3 16h3v8h-3zM34 16h2v8h-2zM32 27h2v1h-2zM31 28h3v1h-3zM30 29h3v1h-3zM29 30h3v1h-3zM28 31h3v1h-3zM26 32h4v1h-4zM24 33h5v1h-5zM11 34h16v1h-16z'/%3E%3Cpath fill='%23FFFCF4' d='M16 7h8v1h-8zM14 8h12v1h-12zM12 9h5v1h-5zM23 9h3v1h-3zM11 10h3v1h-3zM10 11h3v1h-3zM9 12h3v1h-3zM9 13h2v1h-2zM8 14h2v2h-2zM8 24h2v2h-2zM7 16h3v1h-3zM7 23h3v1h-3zM7 17h2v6h-2z'/%3E%3Cpath fill='%23EEE7DA' d='M17 9h6v1h-6zM17 30h6v1h-6zM26 9h2v1h-2zM14 10h15v1h-15zM13 11h17v1h-17zM12 12h19v1h-19zM11 13h20v1h-20zM10 14h20v3h-20zM10 23h20v3h-20zM9 17h22v6h-22zM9 26h20v1h-20zM9 27h19v1h-19zM10 28h17v1h-17zM11 29h15v1h-15zM12 30h2v1h-2z'/%3E%3Cpath fill='%236F665A' d='M35 13h1v3h-1zM35 24h1v3h-1zM36 16h1v8h-1zM34 27h1v2h-1zM33 29h1v1h-1zM32 30h1v1h-1zM31 31h2v1h-2zM30 32h2v1h-2zM29 33h1v1h-1zM27 34h2v1h-2zM13 35h3v1h-3zM24 35h3v1h-3zM16 36h8v1h-8z'/%3E%3Cpath fill='%23D4CAB9' d='M30 14h2v2h-2zM30 24h2v2h-2zM30 16h3v1h-3zM30 23h3v1h-3zM31 17h2v6h-2zM29 26h2v1h-2zM28 27h3v1h-3zM27 28h3v1h-3zM26 29h3v1h-3zM14 30h3v1h-3zM23 30h5v1h-5zM14 31h12v1h-12zM16 32h8v1h-8z'/%3E%3C/svg%3E");
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%232A1812' d='M4 2h2v1h-2zM4 13h2v1h-2zM4 3h4v1h-4zM4 12h4v1h-4zM4 4h5v1h-5zM4 11h5v1h-5zM4 5h7v1h-7zM4 10h7v1h-7zM4 6h9v1h-9zM4 9h9v1h-9zM4 7h10v2h-10z'/%3E%3C/svg%3E");
+  position: relative; width: 68px; height: 68px; background: none;
+}
+#deck[data-pausing]:not(.desk *) .buttons .toggle {
+  --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40' shape-rendering='crispEdges'%3E%3Cpath fill='%231A0B04' d='M16 0h8v1h-8zM16 6h8v1h-8zM16 33h8v1h-8zM16 39h8v1h-8zM13 1h14v1h-14zM13 38h14v1h-14zM11 2h5v1h-5zM11 37h5v1h-5zM24 2h5v1h-5zM24 37h5v1h-5zM9 3h4v1h-4zM9 36h4v1h-4zM27 3h4v1h-4zM27 36h4v1h-4zM8 4h3v1h-3zM8 35h3v1h-3zM29 4h3v1h-3zM29 35h3v1h-3zM7 5h2v1h-2zM7 34h2v1h-2zM31 5h2v1h-2zM31 34h2v1h-2zM6 6h2v1h-2zM6 33h2v1h-2zM32 6h2v1h-2zM32 33h2v1h-2zM5 7h2v1h-2zM5 32h2v1h-2zM14 7h2v1h-2zM14 32h2v1h-2zM24 7h2v1h-2zM24 32h2v1h-2zM33 7h2v1h-2zM33 32h2v1h-2zM4 8h2v1h-2zM4 31h2v1h-2zM12 8h2v1h-2zM12 31h2v1h-2zM26 8h2v1h-2zM26 31h2v1h-2zM34 8h2v1h-2zM34 31h2v1h-2zM3 9h2v2h-2zM3 29h2v2h-2zM11 9h1v1h-1zM11 30h1v1h-1zM28 9h1v1h-1zM28 30h1v1h-1zM35 9h2v2h-2zM35 29h2v2h-2zM10 10h1v1h-1zM10 29h1v1h-1zM29 10h1v1h-1zM29 29h1v1h-1zM2 11h2v2h-2zM2 27h2v2h-2zM9 11h1v1h-1zM9 28h1v1h-1zM30 11h1v1h-1zM30 28h1v1h-1zM36 11h2v2h-2zM36 27h2v2h-2zM8 12h1v2h-1zM8 26h1v2h-1zM31 12h1v2h-1zM31 26h1v2h-1zM1 13h2v3h-2zM1 24h2v3h-2zM37 13h2v3h-2zM37 24h2v3h-2zM7 14h1v2h-1zM7 24h1v2h-1zM32 14h1v2h-1zM32 24h1v2h-1zM0 16h2v8h-2zM6 16h1v8h-1zM33 16h1v8h-1zM38 16h2v8h-2z'/%3E%3Cpath fill='%23FFDEA0' d='M16 2h8v1h-8zM16 37h8v1h-8zM13 3h3v1h-3zM13 36h3v1h-3zM24 3h3v1h-3zM24 36h3v1h-3zM11 4h2v1h-2zM11 35h2v1h-2zM27 4h2v1h-2zM27 35h2v1h-2zM9 5h2v1h-2zM9 34h2v1h-2zM29 5h2v1h-2zM29 34h2v1h-2zM8 6h2v1h-2zM8 33h2v1h-2zM30 6h2v1h-2zM30 33h2v1h-2zM7 7h1v1h-1zM7 32h1v1h-1zM32 7h1v1h-1zM32 32h1v1h-1zM6 8h1v1h-1zM6 31h1v1h-1zM33 8h1v1h-1zM33 31h1v1h-1zM5 9h2v1h-2zM5 30h2v1h-2zM33 9h2v1h-2zM33 30h2v1h-2zM5 10h1v1h-1zM5 29h1v1h-1zM34 10h1v1h-1zM34 29h1v1h-1zM4 11h1v2h-1zM4 27h1v2h-1zM35 11h1v2h-1zM35 27h1v2h-1zM3 13h1v3h-1zM3 24h1v3h-1zM36 13h1v3h-1zM36 24h1v3h-1zM2 16h1v8h-1zM37 16h1v8h-1z'/%3E%3Cpath fill='%23F3A73C' d='M16 3h8v1h-8zM16 35h8v1h-8zM13 4h14v1h-14zM11 5h18v1h-18zM10 6h6v1h-6zM10 33h6v1h-6zM24 6h6v1h-6zM8 7h6v1h-6zM8 32h6v1h-6zM26 7h6v1h-6zM7 8h5v1h-5zM7 31h5v1h-5zM28 8h5v1h-5zM7 9h4v1h-4zM7 30h4v1h-4zM29 9h4v1h-4zM6 10h4v1h-4zM6 29h4v1h-4zM30 10h4v1h-4zM5 11h4v1h-4zM5 28h4v1h-4zM31 11h4v1h-4zM5 12h3v1h-3zM5 27h3v1h-3zM32 12h3v2h-3zM32 26h3v1h-3zM4 13h4v1h-4zM4 26h4v1h-4zM4 14h3v2h-3zM4 24h3v2h-3zM33 14h2v2h-2zM33 24h2v2h-2zM3 16h3v8h-3zM34 16h2v8h-2zM32 27h2v1h-2zM31 28h3v1h-3zM30 29h3v1h-3zM29 30h3v1h-3zM28 31h3v1h-3zM26 32h4v1h-4zM24 33h5v1h-5zM11 34h16v1h-16z'/%3E%3Cpath fill='%23FFFCF4' d='M16 7h8v1h-8zM14 8h12v1h-12zM12 9h5v1h-5zM23 9h3v1h-3zM11 10h3v1h-3zM10 11h3v1h-3zM9 12h3v1h-3zM9 13h2v1h-2zM8 14h2v2h-2zM8 24h2v2h-2zM7 16h3v1h-3zM7 23h3v1h-3zM7 17h2v6h-2z'/%3E%3Cpath fill='%23EEE7DA' d='M17 9h6v1h-6zM17 30h6v1h-6zM26 9h2v1h-2zM14 10h15v1h-15zM13 11h17v1h-17zM12 12h19v1h-19zM11 13h20v1h-20zM10 14h20v3h-20zM10 23h20v3h-20zM9 17h22v6h-22zM9 26h20v1h-20zM9 27h19v1h-19zM10 28h17v1h-17zM11 29h15v1h-15zM12 30h2v1h-2z'/%3E%3Cpath fill='%23C77A23' d='M35 13h1v3h-1zM35 24h1v3h-1zM36 16h1v8h-1zM34 27h1v2h-1zM33 29h1v1h-1zM32 30h1v1h-1zM31 31h2v1h-2zM30 32h2v1h-2zM29 33h1v1h-1zM27 34h2v1h-2zM13 35h3v1h-3zM24 35h3v1h-3zM16 36h8v1h-8z'/%3E%3Cpath fill='%23D4CAB9' d='M30 14h2v2h-2zM30 24h2v2h-2zM30 16h3v1h-3zM30 23h3v1h-3zM31 17h2v6h-2zM29 26h2v1h-2zM28 27h3v1h-3zM27 28h3v1h-3zM26 29h3v1h-3zM14 30h3v1h-3zM23 30h5v1h-5zM14 31h12v1h-12zM16 32h8v1h-8z'/%3E%3C/svg%3E");
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%232A1812' d='M2 2h5v12h-5zM9 2h5v12h-5z'/%3E%3C/svg%3E");
+}
+#deck:not(.desk *) .buttons .toggle svg { visibility: hidden; }
+#deck:not(.desk *) .buttons .toggle::before {
+  content: ""; position: absolute; z-index: -1; left: -6px; top: -6px; width: 80px; height: 84px; pointer-events: none;
+  background: var(--icon) 24px 24px / 32px 32px no-repeat, var(--face) 0 0 / 80px 80px no-repeat,
+    var(--play-shadow) 0 4px / 80px 80px no-repeat;
+}
+#deck:not(.desk *) .buttons .toggle:is(:active, .down) { transform: translateY(2px); }
+#deck:not(.desk *) .buttons .toggle:is(:active, .down)::before { background-position: 24px 24px, 0 0, 0 2px; }
+#deck:not(.desk *) .buttons { isolation: isolate; }
+#deck:not(.desk *) .buttons .toggle::after { content: ""; position: absolute; z-index: -1; inset: -6px; border-radius: 50%; }
+#deck:not(.desk *) .buttons .toggle:is(:active, .down)::after { inset: -9px -7px -7px; }
+#deck:not(.desk *) > .error { margin-top: calc(10px - .5rem); }
 #deck .toggle .pause, #deck[data-pausing] .toggle .play { display: none; }
 #deck[data-pausing] .toggle .pause { display: block; }
-#deck .error { color: var(--signal); }
-#deck:not(.desk *) .error {
-  padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); border-radius: 8px;
-  background: color-mix(in srgb, var(--signal) 12%, transparent); color: var(--ivory); font-size: .875rem;
+/* On every screen an error shows in the box of v0.7.0, with the alert lamp before its text. On the two-deck desk the
+   box is the smaller one of that desk. With the sheet drawn, the text takes the ink of the plate under it, and the box
+   keeps clear of the corners the sheet draws. */
+#deck .error {
+  display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; color: var(--ivory);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); font-size: .875rem;
 }
+#deck .error > .lamp {
+  flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #FFD1C6, var(--signal) 55%, #9B2F20);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--signal) 50%, transparent);
+}
+@media (min-width: 1400px) and (min-aspect-ratio: 20/19) { .desk #deck .error { padding: 6px 8px; font-size: .75rem; line-height: 1.3; } }
 /* With the pixel art drawn (ui/src/pixel/sheets/deck.js): room for its case around the piece and for its lid on top,
    5 by 4, as wide as the column, or as the height that --rest leaves in the window, or in the --desk-height of the
    two-deck desk (ui/src/layouts/desk.css), less --lid-side, and none when that is under 181 px, one cell above the 72
    cells of the smallest turntable the sheet draws (LID_LEAST of ui/src/pixel/sheets/deck.js).
-   While the error shows, the lid gives up its height; with no lid to give, the error stays on one line, cut at its
-   end, but on the two-deck desk, whose height always leaves a lid.
+   While the error shows, the lid gives up its height. In a window at least 900 px wide with no lid to give, the error
+   stays on one line, cut at its end, in its box with no padding above and below, but on the two-deck desk, whose
+   height always leaves a lid.
    The parts stay over the canvas, see through, with their click and their focus. */
 #deck:has(> canvas[data-drawn]) {
   --lid: min(100%, (var(--desk-height, 100dvh) - var(--rest, 0px) - var(--error-room, 0px)) * 1.25 - var(--lid-side, 0px));
@@ -187,8 +216,11 @@
 /* The save over its ring on the glass, whose middle is 11 px above the middle of the channel line. */
 #deck:has(> canvas[data-drawn]) .save { translate: 0 -11px; }
 #deck:has(> canvas[data-drawn]) .save > * { visibility: hidden; }
-@media (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) { #deck:has(> canvas[data-drawn]) .error { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
-#deck[data-corners]:has(> canvas[data-drawn]) .error { padding-inline: 40px; }
+@media (min-width: 900px) and (max-height: 556px) and (not ((min-width: 1400px) and (min-aspect-ratio: 20/19))) {
+  #deck:has(> canvas[data-drawn]) .error { min-width: 0; padding-block: 0; }
+  #deck:has(> canvas[data-drawn]) .error > :last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+#deck[data-corners]:has(> canvas[data-drawn]) .error { margin-inline: 32px; }
 /* The nameplate RITMELLI 33 / 45 RPM of the turntable of v0.7.0. On the two-deck desk the sheet draws it under the keys,
    as the DJ desk of v0.7.0 did, 10 cells under them and 22 high, on the edge of the plate: 86 px under the keys with
    the wood. On the phone and on the one-deck desk it is printed, in the letters, the mold and the cream of v0.7.0,
@@ -216,3 +248,15 @@
    middle, and 18 px above the wooden frame of the glass. */
 #deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(6px + min(100%, 340px) * .8 + 18px); }
 #deck:not(.desk *) > .lid { position: absolute; top: 6px; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }
+/* Under the turntable, the two brass feet of v0.7.0, each with its hard shadow under it alone. As there, they hang from
+   1 px under the top of the outline at the bottom of the case, 25 px in from its sides: the case the sheet draws ends
+   4 px inside the right and the bottom of the lid, past its shadow, and its outline is 2 px tall. */
+#deck:not(.desk *) > .lid::after {
+  content: ""; position: absolute; left: 25px; right: 29px; bottom: -4px; height: 9px;
+  background:
+    linear-gradient(90deg, #160F0C 0 8px, #C89B54 8px 18px, #160F0C 18px 26px, transparent 26px calc(100% - 26px),
+      #160F0C calc(100% - 26px) calc(100% - 18px), #C89B54 calc(100% - 18px) calc(100% - 8px), #160F0C calc(100% - 8px))
+      0 0 / 100% 7px no-repeat,
+    linear-gradient(90deg, rgba(0, 0, 0, .45) 0 26px, transparent 26px calc(100% - 26px), rgba(0, 0, 0, .45) calc(100% - 26px))
+      0 100% / 100% 2px no-repeat;
+}

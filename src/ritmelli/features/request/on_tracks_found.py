@@ -2,6 +2,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, replace
 
+from ritmelli.features.autoplay.ops.ask_album_tracks import ask_album_tracks
 from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
 from ritmelli.features.autoplay.state import TempoAsked
@@ -57,8 +58,8 @@ def _same_song(song: str, hit: Hit, /) -> bool:
 
 def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
     queue, deck = state[QueueState], state[PlaybackState].track or Track("", "")
-    refs = (deck.ref, *queue.played, *(each.ref for each in queue.items))
-    seen = {video_of(state, ref) for ref in refs}
+    refs = (*queue.played, *(each.ref for each in queue.items))
+    seen = {video_of(state, deck.ref, deck.video), *(video_of(state, r) for r in refs)}
     song = _plain(BRACKETS.sub(" ", deck.title.split(" - ")[-1]), NOT_A_LETTER)
     fits = (hit for hit in hits if hit.ref not in seen and not _same_song(song, hit))
     return next(fits, None)
@@ -103,8 +104,9 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     placed, at = place(counted, entry, False)
     ordered = order_by_tempo(placed)
     said = Requested("queued", track.title, at + 1)
-    events = (*next_changed(state, ordered), TempoAsked())
-    return Outcome(ordered, events=events, result=said)
+    events = (*next_changed(state, ordered.state), TempoAsked())
+    events = (*events, *ask_album_tracks(ordered))
+    return Outcome(ordered.state, events=events, result=said)
 
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
@@ -128,7 +130,9 @@ def answered(state: State, event: TracksFound | SongsFound, /) -> Outcome[Reques
         return Outcome(state, result=Requested("no_other_found", None, None))
     track = _picked(state, hit)
     deck = state[PlaybackState]
-    deck_video = video_of(state, deck.track.ref) if deck.track else None
+    deck_video = (
+        video_of(state, deck.track.ref, deck.track.video) if deck.track else None
+    )
     on_deck = deck_video == video_of(state, track.ref)
     if on_deck and deck.status in ("loading", "playing", "paused"):
         going = resumed(state)

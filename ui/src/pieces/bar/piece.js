@@ -1,5 +1,6 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { cover } from "../cover.js";
+import { pressUnderFinger } from "../press.js";
 
 /** @import { State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
@@ -57,7 +58,7 @@ export function mount(root, { send, mirror, t }) {
   let since = 0;
   let covered = "";
   let ticking = 0;
-  mute.title = t("bar.mute");
+  mute.setAttribute("aria-label", t("bar.mute"));
 
   function drawTime() {
     const playback = mirror.state.playback;
@@ -85,6 +86,7 @@ export function mount(root, { send, mirror, t }) {
       label.replaceChildren(...(track ? [cover(track, true)] : []));
     }
     mute.setAttribute("aria-pressed", String(Boolean(voice?.muted)));
+    mute.title = t(voice?.muted ? "bar.muted_tap" : "bar.mute");
     const on = voice?.effect ?? "none";
     effectName.textContent = t(`effect.${on}.name`).replaceAll("\u00AD", "");
     effect.setAttribute("aria-label", t("bar.effect_on", { name: effectName.textContent }));
@@ -94,6 +96,7 @@ export function mount(root, { send, mirror, t }) {
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
     play.disabled = !track && !over;
     play.title = t(word);
+    root.toggleAttribute("data-pausing", word === "bar.pause");
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
     const anchored = `${status} ${playback?.anchor?.frame} ${playback?.anchor?.seconds}`;
     if (anchored !== mark) {
@@ -105,12 +108,18 @@ export function mount(root, { send, mirror, t }) {
     drawTime();
   }
 
-  mute.addEventListener("click", () => told(send("mute", { on: !mirror.state.voice?.muted })));
+  mute.addEventListener("click", async () => {
+    const on = !mirror.state.voice?.muted;
+    const reply = await send("mute", { on });
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(t(on ? "bar.muted_notice" : "bar.back_notice"));
+  });
   effect.addEventListener("click", () => told(send("voice_effect", { id: "none" })));
   play.addEventListener("click", () => {
     const playback = mirror.state.playback;
     told(playback?.on_top.length && !busy(playback) ? send("pause", {}) : send("toggle", {}));
   });
+  pressUnderFinger(root, "button");
   mirror.subscribe(draw);
   draw();
 }

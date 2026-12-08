@@ -282,7 +282,7 @@ class Sound:
 
     def arm(self, start: StartTransition) -> None:
         self._armed = start
-        self._feeders[start.in_deck].cue(start.in_generation, start.in_from_block)
+        self._feeders[start.in_deck].cue(start.in_generation, start.in_seconds)
         self.send(start)
 
     def drop(self) -> None:
@@ -295,6 +295,9 @@ class Sound:
 
     def remember(self, key: str, lufs: float) -> None:
         self._measures[key] = (lufs, True)
+
+    def measured_whole(self, key: str) -> bool:
+        return key in self._measures and self._measures[key][1]
 
     def _claimed(self, stream: str, seconds: float) -> Decoder:
         return self._claims.track(stream, self._open_decoder(stream, seconds))
