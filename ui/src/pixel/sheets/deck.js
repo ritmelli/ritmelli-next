@@ -2,7 +2,8 @@
  * The turntable of the desk in pixel art, over the deck piece or the next deck piece, as v0.7.0 drew it.
  *
  * The case of wood around the cream plate, with two screws and the round knob of the corner; on the two-deck desk, the
- * plaque with the letter of the side of the deck in place of the upper screw, as v0.7.0 drew it. On the lid: the platter
+ * plaque with the letter of the side of the deck in place of the upper screw, as v0.7.0 drew it, and a thinner case
+ * where the parts lie beside the lid, as on the DJ desk of v0.7.0. On the lid: the platter
  * with its strobe marks, the record with its grooves and its label, or the bare mat with no record, the spindle, the
  * base of the pivot, the rest and the arm. Under the lid, or on its right where the two-deck desk lays the parts beside
  * it, as the DJ desk of v0.7.0 did: the label of the state with its lamp on
@@ -81,10 +82,13 @@ const SHORT = new Map([
 ]);
 const LABEL = rgb(94, 28, 37);
 const CASE = 9;
+const CASE_BESIDE = 5;
 const CASE_CORNER = 4;
 const CASE_SHADOW = 2;
 const LID_TOP = CASE + 4;
 const LID_GAP = 6;
+const LID_LEFT_BESIDE = CASE_BESIDE + 2;
+const LID_GAP_BESIDE = 4;
 const LID_LEAST = 72;
 const UNIT_MOST = 2;
 const HEAD = 16;
@@ -561,15 +565,16 @@ export const hash = (a, b, c = 0) => {
 };
 
 /**
- * The wood of the case, 9 cells around the plate: the outline with corners in steps of 4, the light on the top and the
- * left, the shade at the bottom and the right, the grain in short strokes along each side, and the dark line where
+ * The wood of the case, `rim` cells around the plate: the outline with corners in steps of 4, the light on the top and
+ * the left, the shade at the bottom and the right, the grain in short strokes along each side, and the dark line where
  * the plate sits; then the cream plate, with the shade of the wood on its top and left.
  * @param {Brush} brush
  * @param {number} W
  * @param {number} H
+ * @param {number} rim
  */
-function woodCase(brush, W, H) {
-  const x0 = CASE, y0 = CASE, x1 = W - CASE, y1 = H - CASE;
+function woodCase(brush, W, H, rim) {
+  const x0 = rim, y0 = rim, x1 = W - rim, y1 = H - rim;
   /**
    * @param {number} x
    * @param {number} y
@@ -594,7 +599,7 @@ function woodCase(brush, W, H) {
       color = v < 0.2 ? WOOD[5] : v < 0.3 ? WOOD[3] : v < 0.36 ? WOOD[6] : WOOD[4];
       if (along ? y > H / 2 : x > W / 2) {
         if (depth === 2 || depth === 3) color = v < 0.3 ? WOOD[5] : WOOD[8];
-        else if (depth >= CASE - 3) color = v < 0.3 ? WOOD[3] : WOOD[4];
+        else if (depth >= rim - 3) color = v < 0.3 ? WOOD[3] : WOOD[4];
       } else if (depth === 2 || depth === 3) color = v < 0.3 ? WOOD[1] : WOOD[2];
     }
     dot(brush, x, y, color);
@@ -635,10 +640,11 @@ function screw(brush, x, y) {
  * @param {string} letter A or B
  * @param {Turntable} g
  * @param {number} zoom
+ * @param {number} rim the cells of wood of the case
  */
-function plaque(brush, letter, g, zoom) {
-  const near = Math.hypot(g.cx * zoom - CASE - 28, g.cy * zoom - CASE - 24) < (g.Rp + 1) * zoom + 1;
-  const [face, light, shade, line] = PLAQUE_TONES, x0 = CASE + (near ? 1 : 5), y0 = CASE + (near ? 1 : 4);
+function plaque(brush, letter, g, zoom, rim) {
+  const near = Math.hypot(g.cx * zoom - rim - 28, g.cy * zoom - rim - 24) < (g.Rp + 1) * zoom + 1;
+  const [face, light, shade, line] = PLAQUE_TONES, x0 = rim + (near ? 1 : 5), y0 = rim + (near ? 1 : 4);
   const x1 = x0 + 23, y1 = y0 + 19;
   boxShadow(brush, x0, y0, x1, y1, 1, 2, 2);
   box(brush, x0, y0, x1, y1, face, light, shade, 2);
@@ -806,18 +812,19 @@ function zoomed(brush, zoom, draw) {
  * @param {boolean} corners
  * @param {Box | null} hole the canvas of the cover, in cells of the turntable
  * @param {string} letter the letter of the side on the two-deck desk, A or B, else none
+ * @param {number} rim the cells of wood of the case
  */
-function still(W, H, g, zoom, corners, hole, letter) {
+function still(W, H, g, zoom, corners, hole, letter, rim) {
   const brush = { cells: new Uint32Array(W * H), width: W, height: H };
   const cw = W - CASE_SHADOW, ch = H - CASE_SHADOW;
   boxShadow(brush, 0, 0, cw, ch, CASE_SHADOW, CASE_SHADOW, CASE_CORNER);
-  woodCase(brush, cw, ch);
-  const x1 = cw - CASE, y1 = ch - CASE;
-  if (g && letter) plaque(brush, letter, g, zoom);
-  else if (g) screw(brush, CASE + 4, CASE + 4);
+  woodCase(brush, cw, ch, rim);
+  const x1 = cw - rim, y1 = ch - rim;
+  if (g && letter) plaque(brush, letter, g, zoom, rim);
+  else if (g) screw(brush, rim + 4, rim + 4);
   if (corners) {
     screw(brush, x1 - 11, y1 - 12);
-    disc(brush, CASE + 13, y1 - 13, 4.5, (dx, dy, r) =>
+    disc(brush, rim + 13, y1 - 13, 4.5, (dx, dy, r) =>
       r < 1.5 ? OUTLINE : sphere(rgb(228, 222, 210), rgb(255, 252, 244), rgb(176, 168, 154), 4.5, 1.1, 0.42)(dx, dy, r), [1, 2]);
   }
   if (g) zoomed(brush, zoom, (big) => platter(big, g));
@@ -1451,15 +1458,16 @@ function lidAbove(statusY0, W) {
 }
 
 /**
- * The lid left of the parts, as the DJ desk of v0.7.0 laid its turntables: 5 by 4, as wide as the room left of the
- * label of the state, in the middle of the height.
+ * The lid left of the parts, as the DJ desk of v0.7.0 laid its turntables: in the thinner case of that desk, 2 cells
+ * inside its plate and 4 cells from the parts, 5 by 4, as wide as the room left of the label of the state, in the
+ * middle of the height.
  * @param {number} statusX0 the left of the label of the state, in cells
  * @param {number} H
  * @returns {Box}
  */
 function lidBeside(statusX0, H) {
-  const width = statusX0 - LID_GAP - LID_TOP, y0 = Math.round((H - CASE_SHADOW - width / 1.25) / 2);
-  return { x0: LID_TOP, y0, x1: LID_TOP + width, y1: Math.round(y0 + width / 1.25) };
+  const width = statusX0 - LID_GAP_BESIDE - LID_LEFT_BESIDE, y0 = Math.round((H - CASE_SHADOW - width / 1.25) / 2);
+  return { x0: LID_LEFT_BESIDE, y0, x1: LID_LEFT_BESIDE + width, y1: Math.round(y0 + width / 1.25) };
 }
 
 /**
@@ -1660,19 +1668,20 @@ export function dress(root, shown) {
     const D = boxOf(root), W = brush.width, H = brush.height;
     const deck = shown(), status = root.dataset.status ?? "idle";
     const screen = { ...rel(parts.title, D), y1: rel(parts.tempo, D).y1 }, statusBox = rel(parts.status, D);
-    const lid = statusBox.x0 > (W - CASE_SHADOW) / 2 ? lidBeside(statusBox.x0, H) : lidAbove(statusBox.y0, W);
+    const beside = statusBox.x0 > (W - CASE_SHADOW) / 2, rim = beside ? CASE_BESIDE : CASE;
+    const lid = beside ? lidBeside(statusBox.x0, H) : lidAbove(statusBox.y0, W);
     const lidH = lid.y1 - lid.y0, lidW = lidH * 1.25;
     const zoom = Math.max(1, Math.round(lidW / 100 / UNIT_MOST));
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
     const box = turnLabel(g, zoom);
     const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
-    const corners = ends[0].x0 > CASE + 21 && ends[1].x1 < W - CASE_SHADOW - CASE - 12;
+    const corners = ends[0].x0 > rim + 21 && ends[1].x1 < W - CASE_SHADOW - rim - 12;
     root.toggleAttribute("data-corners", corners);
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
     root.toggleAttribute("data-plaque", Boolean(g && letter));
-    const layout = [W, H, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
-    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter)];
+    const layout = [W, H, rim, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
+    if (layout !== cached) [cached, base] = [layout, still(W, H, g, zoom, corners, box, letter, rim)];
     brush.cells.set(base);
     const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     const title = SHORT.get(written) ?? written;
@@ -1716,7 +1725,7 @@ export function dress(root, shown) {
     const hole = turnLabel(g, 1), layout = [W, H, Boolean(hole)].join();
     if (layout !== cached) {
       cached = layout;
-      [bare, base] = [still(W, H, turntableOf(lid, false), 1, true, null, ""), still(W, H, turntableOf(lid, true), 1, true, hole, "")];
+      [bare, base] = [still(W, H, turntableOf(lid, false), 1, true, null, "", CASE), still(W, H, turntableOf(lid, true), 1, true, hole, "", CASE)];
     }
     if (settle || reducedMotion.matches) arrival = { since: -Infinity, coming: g.record };
     else if (g.record !== arrival.coming) arrival = { since: now, coming: g.record };

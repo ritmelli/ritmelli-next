@@ -223,7 +223,8 @@ export function mount(root, { send, mirror, t }) {
       const target = each.id.replace(/^youtube:/, "");
       const retry = made("button", "retry", t("shelf.retry"));
       retry.addEventListener("click", () => ask("save", { query: target, title: each.label }, t("save.started")));
-      li.append(made("p", "error", said(each.error)), retry);
+      const failed = said(each.error);
+      li.append(Object.assign(made("p", "error", failed), { title: failed }), retry);
     }
     return li;
   }
