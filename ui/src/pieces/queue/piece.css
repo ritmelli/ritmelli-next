@@ -63,5 +63,5 @@
 #queue dialog::backdrop { background: color-mix(in srgb, var(--vinyl) 60%, transparent); }
 #queue form { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; }
 #queue form p { flex-basis: 100%; font-weight: 600; }
-#queue form button { padding: 8px 14px; border: 1px solid var(--ink-2); border-radius: 4px; background: none; }
-#queue form [value=yes] { border-color: var(--wine); background: var(--wine); color: var(--ivory); }
+#queue form button { padding: 8px 14px; }
+#queue form [value=yes] { background: var(--wine); color: var(--ivory); }
