@@ -44,8 +44,9 @@ await new Promise((done) => {
 /**
  * @param {HTMLElement} stage
  * @param {() => void} shut
+ * @param {() => void} land
  */
-function pulled(stage, shut) {
+function pulled(stage, shut, land) {
   /** @type {{id: number, x: number, y: number, last: number, at: number, speed: number} | null} */
   let pull = null;
   const settle = () => {
@@ -65,6 +66,7 @@ function pulled(stage, shut) {
     if (!stage.hasAttribute("data-pulling")) {
       if (Math.hypot(down, aside) < SURE_PX) return;
       if (down <= aside) return settle();
+      land();
       stage.toggleAttribute("data-pulling", true);
     }
     if (event.timeStamp > pull.at) pull.speed = (event.clientY - pull.last) / (event.timeStamp - pull.at);
@@ -109,13 +111,15 @@ function lifted(strip, stage, head, raise) {
   /** @param {number} y */
   const carry = (y) => {
     const span = reach();
-    const shown = Math.max((3 * y) / span - 2, 0);
+    const shown = (3 * y) / span - 2;
     strip.style.transform = `translateY(${y - span}px)`;
     strip.style.opacity = String(shown);
-    for (const each of heads) each.style.opacity = String(Math.max(1 - 2 * shown, 0));
+    for (const each of heads) each.style.opacity = String(1 - 2 * shown);
   };
   const rest = () => {
+    clearTimeout(landing);
     stage.removeAttribute("data-lifting");
+    stage.style.removeProperty("transform");
     for (const each of [strip, ...heads]) each.style.removeProperty("opacity");
     strip.style.removeProperty("transform");
   };
@@ -155,7 +159,7 @@ function lifted(strip, stage, head, raise) {
     if (!stage.hasAttribute("data-pulling")) return;
     if (far) raise();
     stage.removeAttribute("data-pulling");
-    stage.style.transform = "";
+    stage.style.transform = far ? "" : `translateY(${reach()}px)`;
     carry(far ? 0 : reach());
     landing = setTimeout(rest, LANDED_MS);
   };
@@ -164,6 +168,7 @@ function lifted(strip, stage, head, raise) {
   strip.addEventListener("touchmove", (event) => {
     if (stage.hasAttribute("data-pulling") && event.cancelable) event.preventDefault();
   }, { passive: false });
+  return rest;
 }
 
 /**
@@ -204,6 +209,7 @@ export function mount(root, tools) {
 
   /** @param {boolean} on */
   function show(on) {
+    if (!stage.hasAttribute("data-pulling")) land();
     stage.toggleAttribute("data-open", on);
     for (const each of [...page, strip]) each.inert = on;
     open.setAttribute("aria-expanded", String(on));
@@ -232,8 +238,8 @@ export function mount(root, tools) {
     shut();
   }, true);
   close.addEventListener("click", shut);
-  pulled(stage, shut);
-  lifted(strip, stage, head, raise);
+  const land = lifted(strip, stage, head, raise);
+  pulled(stage, shut, land);
   const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {

@@ -103,4 +103,4 @@
 body:has(#stage[data-open]) { overflow: hidden; }
 [data-role="phone"]:not(:has(#stage[data-open])) #notice { bottom: calc(var(--bar-height) + 14px + env(safe-area-inset-bottom)); }
 :root:has(#stage[data-open]) { overscroll-behavior-y: none; }
-@media (prefers-reduced-motion: reduce) { #stage, #stage[data-lifting]:not([data-pulling]) + #bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #stage { transition: none; } #stage[data-lifting]:not([data-pulling]) + #bar { transition: opacity .22s ease; } }
