@@ -32,6 +32,22 @@ def test_a_deck_with_no_anchor_loads_the_stream_from_second_0() -> None:
     assert play_stream(state, RESOLVED) == Outcome(state, reply_on=deck)
 
 
+def test_play_stream_cuts_the_anchor_against_the_duration_the_stream_gives() -> None:
+    loading = PlaybackState(
+        Track("mock:one", "One"), "loading", anchor=Anchor(0, 150.0)
+    )
+    found = Resolved(
+        Resolve("mock:one", lane="deck.load"), "memory:mock:one", duration=100.0
+    )
+    told = PlaybackState(
+        Track("mock:one", "One", 100.0), "loading", anchor=Anchor(0, 99.95)
+    )
+    load_deck = LoadDeck("memory:mock:one", 99.95, False, None, lane="deck.load")
+    assert play_stream(State().put(loading), found) == Outcome(
+        State().put(told), reply_on=load_deck
+    )
+
+
 @pytest.mark.parametrize(
     ("track", "found", "lufs", "tag"),
     [
