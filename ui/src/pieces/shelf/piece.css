@@ -232,6 +232,7 @@
   position: relative; display: block; height: round(nearest, 100cqw, 1px);
   padding: 0; border-radius: 3px; background: none;
   transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+  -webkit-touch-callout: none; user-select: none;
 }
 #shelf:not(.desk *) .records .play::after {
   content: ""; position: absolute; inset: 0; border-radius: 3px;
@@ -316,6 +317,15 @@
   #shelf:not(.desk *) > .dots { display: none; }
   #shelf:not(.desk *) .records .title { -webkit-line-clamp: 2; }
   #shelf:not(.desk *) .records .download:has(.error) > .title { -webkit-line-clamp: 1; }
+  #shelf:not(.desk *) .records .download .error { -webkit-line-clamp: 4; }
+}
+@media (hover: hover) {
+  #shelf:not(.desk *) .records .play:hover:not(:active, .down) .cover { filter: brightness(1.08); }
+}
+@media (hover: hover) and (pointer: fine) {
+  #shelf:not(.desk *) .records .more { opacity: 0; }
+  #shelf:not(.desk *) .records li:is(:hover, :focus-within) .more,
+  #shelf:not(.desk *) .records .more[aria-expanded="true"] { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   #shelf:not(.desk *) .records .play { transition: none; }

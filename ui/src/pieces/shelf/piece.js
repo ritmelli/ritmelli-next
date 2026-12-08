@@ -17,6 +17,10 @@ const RESUME_CARDS = 12;
 const KEYS = 9;
 const PAGE_SIZE = 9;
 const PAGE_COLUMNS = 3;
+const HOLD_MS = 450;
+const HOLD_MOVE_PX = 8;
+const CONTEXT_GUARD_MS = 800;
+const CLICK_GUARD_MS = 400;
 const SHELF_FILE = "library/shelf.json";
 const TYPED = [
   "textarea, select, [contenteditable=true]",
@@ -192,9 +196,13 @@ export function mount(root, { send, mirror, t }) {
     play.append(made("span", "title", each.title), time, made("span", "on-deck", t("shelf.on_deck")));
     const more = made("button", "more", "⋯");
     more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
+    more.setAttribute("aria-expanded", "false");
     more.popoverTargetElement = menu;
     more.addEventListener("click", () => {
-      if (opener !== more) menu.hidePopover();
+      if (opener !== more) {
+        opener?.setAttribute("aria-expanded", "false");
+        menu.hidePopover();
+      }
       opener = more;
       opened(each);
     });
@@ -259,7 +267,18 @@ export function mount(root, { send, mirror, t }) {
 
   function markPage() {
     if (dots.hidden) return;
-    const current = Math.round(records.scrollLeft / Math.max(1, records.scrollWidth / dots.childElementCount));
+    const limit = records.scrollWidth - records.clientWidth;
+    const origin = records.getBoundingClientRect().left - records.scrollLeft;
+    let current = 0;
+    let nearest = Infinity;
+    records.querySelectorAll(":scope > li.page").forEach((page, at) => {
+      const stop = Math.min(limit, page.getBoundingClientRect().left - origin);
+      const distance = Math.abs(records.scrollLeft - stop);
+      if (distance < nearest) {
+        nearest = distance;
+        current = at;
+      }
+    });
     [...dots.children].forEach((dot, at) => dot.classList.toggle("here", at === current));
   }
 
@@ -325,6 +344,12 @@ export function mount(root, { send, mirror, t }) {
 
   cancel.addEventListener("click", () => renaming.close());
   menu.addEventListener("click", () => menu.hidePopover());
+  menu.addEventListener("toggle", () => {
+    if (!opener) return;
+    const open = menu.matches(":popover-open");
+    opener.setAttribute("aria-expanded", String(open));
+    if (!open) opener = null;
+  });
   sounds.addEventListener("scroll", () => {
     if (quickSounds.querySelector(":scope > canvas")) paint(quickSounds, woodenBox(quickSounds));
   });
@@ -341,10 +366,12 @@ export function mount(root, { send, mirror, t }) {
     const current = shelf.find((each) => each.id === id);
     const more = records.querySelector(`li[data-id="${CSS.escape(id)}"] .more`);
     if (!current || !(more instanceof HTMLButtonElement)) return;
+    opener?.setAttribute("aria-expanded", "false");
     menu.hidePopover();
     opener = more;
     opened(current);
     menu.showPopover({ source: more });
+    more.setAttribute("aria-expanded", "true");
   }
 
   const syncDrag = dragToDeck(root, records, {
@@ -355,7 +382,67 @@ export function mount(root, { send, mirror, t }) {
     mirror,
     t,
   });
-  if (!onDesk) records.addEventListener("scroll", () => requestAnimationFrame(markPage), { passive: true });
+  if (!onDesk) {
+    records.addEventListener("scroll", () => requestAnimationFrame(markPage), { passive: true });
+    /** @type {{id: number, recordId: string, x: number, y: number, ready: boolean, timer: number} | null} */
+    let hold = null;
+    let touchedAt = 0;
+    let suppressClick = false;
+    let suppressTimer = 0;
+
+    /** @param {NonNullable<typeof hold>} active */
+    function cancelHold(active) {
+      clearTimeout(active.timer);
+      hold = null;
+    }
+
+    records.addEventListener("click", (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      clearTimeout(suppressTimer);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+
+    records.addEventListener("pointerdown", (event) => {
+      suppressClick = false;
+      clearTimeout(suppressTimer);
+      if (hold || event.pointerType === "mouse" || event.button !== 0 || !event.isPrimary) return;
+      const recordId = event.target instanceof Element ? event.target.closest(".play")?.closest("li[data-id]")?.getAttribute("data-id") : null;
+      if (!recordId) return;
+      const active = { id: event.pointerId, recordId, x: event.clientX, y: event.clientY, ready: false, timer: 0 };
+      active.timer = setTimeout(() => { active.ready = true; }, HOLD_MS);
+      hold = active;
+    });
+
+    addEventListener("pointermove", (event) => {
+      if (!hold || event.pointerId !== hold.id) return;
+      if (Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > HOLD_MOVE_PX) cancelHold(hold);
+    });
+
+    addEventListener("pointerup", (event) => {
+      if (!hold || event.pointerId !== hold.id) return;
+      const { recordId, ready } = hold;
+      cancelHold(hold);
+      if (!ready) return;
+      touchedAt = Date.now();
+      suppressClick = true;
+      suppressTimer = setTimeout(() => { suppressClick = false; }, CLICK_GUARD_MS);
+      setTimeout(() => openMenu(recordId), 0);
+    });
+
+    addEventListener("pointercancel", (event) => {
+      if (hold?.id === event.pointerId) cancelHold(hold);
+    });
+
+    records.addEventListener("contextmenu", (event) => {
+      const recordId = event.target instanceof Element ? event.target.closest(".play")?.closest("li[data-id]")?.getAttribute("data-id") : null;
+      if (!recordId) return;
+      event.preventDefault();
+      if (hold || Date.now() - touchedAt < CONTEXT_GUARD_MS) return;
+      openMenu(recordId);
+    });
+  }
   mirror.subscribe(draw);
   draw();
 }
