@@ -165,9 +165,9 @@ export function mount(root, { send, mirror, t }) {
     part("shuffle").setAttribute("aria-pressed", String(Boolean(mirror.state.queue?.shuffle)));
     part("repeat").setAttribute("aria-pressed", String(Boolean(deck?.repeat)));
     const ref = deck?.track?.ref ?? "";
-    const found = videoOn(mirror.state, ref);
-    if (found) videos.set(ref, found);
     const onTrack = deck?.track?.video ?? "";
+    const found = videoOn(mirror.state, ref, onTrack);
+    if (found) videos.set(ref, found);
     const video = videos.get(ref) ?? onTrack;
     Object.assign(save.dataset, { video, title });
     const trackShown = showsSave(mirror.state, onTrack, false);

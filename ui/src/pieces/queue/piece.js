@@ -76,22 +76,24 @@ function splitTitle(entry) {
 /**
  * @param {QueueEntry} entry
  * @param {Tools["t"]} t
- * @param {string} video
  */
-function row(entry, t, video) {
+function row(entry, t) {
   const { title } = entry;
   const { song, artist } = splitTitle(entry);
   const li = Object.assign(document.createElement("li"), { className: entry.similar ? "similar" : "" });
   li.dataset.qid = entry.qid;
   const length = entry.duration !== null && clock(entry.duration);
   const about = line("about", "");
-  const save = saveButton(video, title);
+  const save = saveButton("", title);
   const play = button("play", t("queue.play", { title }), "");
   play.append(cover(entry, true), line("title", song), about);
   li.append(play, save, button("remove", t("queue.remove", { title }), CROSS), button("handle", t("queue.move", { title }), GRIP));
   /** @param {State} state */
   const paint = (state) => {
+    const video = videoOn(state, entry.ref, entry.video);
+    save.dataset.video = video;
     const { look, percent } = saveLook(state, video);
+    showsSave(state, entry.video ?? "", false);
     save.hidden = !showsSave(state, video, entry.similar);
     if (!save.hidden) paintSave(save, state, t);
     const bpm = tempoOf(entry);
@@ -137,7 +139,7 @@ export function mount(root, { send, mirror, t }) {
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
     const built = seen !== last && !dragging;
-    if (built) rows = items.map((entry) => row(entry, t, videoOn(mirror.state, entry.ref)));
+    if (built) rows = items.map((entry) => row(entry, t));
     for (const { paint } of rows) paint(mirror.state);
     if (!built) return;
     last = seen;
