@@ -17,13 +17,13 @@ import { boxShadow, hash } from "./deck.js";
 /** @typedef {{left: number, right: number, bottom: number}} MixerBox */
 /** @typedef {{m: Map<number, Color>, x: number, y: number}} Plug */
 
-const DESK_HEIGHT = 1026;
+export const DESK_HEIGHT = 1026;
 const SHADE = 2;
 const FELT_TOP = 8;
 const FELT_PAD = 8;
 const JACK_ROW = 40;
 const HALF_THICK = 1.5;
-const EPS = 1e-3;
+export const EPS = 1e-3;
 const FELT_CANVAS = "position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; image-rendering: pixelated";
 const CABLE_CANVAS = "position: absolute; z-index: 0; pointer-events: none; image-rendering: pixelated";
 
@@ -56,7 +56,7 @@ const JACK_MID = /** @type {Color} */ ([154, 145, 137]);
 const JACK_DARK = /** @type {Color} */ ([96, 90, 84]);
 
 /** @param {number} v */
-const even = (v) => Math.round(v / CELL + EPS) * CELL;
+export const even = (v) => Math.round(v / CELL + EPS) * CELL;
 
 /**
  * @param {number} i
@@ -72,7 +72,7 @@ function cableRand(i, k) {
  * @param {Point[]} points
  * @returns {Point[]}
  */
-function bspline(points) {
+export function bspline(points) {
   const q = [points[0], points[0], ...points, points[points.length - 1], points[points.length - 1]];
   /** @type {Point[]} */
   const out = [];
@@ -96,7 +96,7 @@ function bspline(points) {
  * @param {number} W
  * @param {number} H
  */
-function cableGrid(W, H) {
+export function cableGrid(W, H) {
   const px = new Uint8ClampedArray(W * H * 4);
   const owner = new Int16Array(W * H).fill(-1);
   let ids = 0;
@@ -140,9 +140,10 @@ function cableGrid(W, H) {
     },
     /**
      * @param {Point[]} pts
+     * @param {readonly Color[]} [palette]
      * @returns {Map<number, Color>}
      */
-    wire(pts) {
+    wire(pts, palette = BLACK_WIRE) {
       /** @type {Map<number, number>} */
       const d = new Map();
       for (let i = 0; i < pts.length - 1; i++) {
@@ -165,7 +166,7 @@ function cableGrid(W, H) {
       const m = new Map();
       const k = 3 / HALF_THICK;
       for (const [c, s] of d) {
-        m.set(c, s * k >= 2 ? BLACK_WIRE[0] : s * k >= 1 ? BLACK_WIRE[1] : s * k >= -1 ? BLACK_WIRE[2] : BLACK_WIRE[3]);
+        m.set(c, s * k >= 2 ? palette[0] : s * k >= 1 ? palette[1] : s * k >= -1 ? palette[2] : palette[3]);
       }
       return m;
     },
@@ -206,17 +207,33 @@ function cableGrid(W, H) {
 /** @typedef {ReturnType<typeof cableGrid>} Grid */
 
 /**
- * Horizontal cream ribbed plug with nickel nut at the left (dir = -2) or right (dir = 2) side of the mixer.
+ * Cream ribbed plug with nickel nut: pointing down from the bottom of an element (dir = 1), or sideways at the left
+ * (dir = -2) or right (dir = 2) side of the mixer.
  * @param {Grid} T
  * @param {number} col
  * @param {number} row
- * @param {-2 | 2} dir
+ * @param {1 | -2 | 2} dir
  * @returns {Plug}
  */
-function mixerPlug(T, col, row, dir) {
+export function mixerPlug(T, col, row, dir) {
   /** @type {Map<number, Color>} */
   const m = new Map();
   const [light, mid, dark] = PLUG_CREAM;
+  if (dir === 1) {
+    for (let y = row; y < row + 2; y++) {
+      for (let x = col - 3; x < col + 4; x++) {
+        const k = T.cell(x, y);
+        if (k >= 0) m.set(k, y === row || x === col - 3 ? NICKEL[0] : NICKEL[2]);
+      }
+    }
+    for (let j = 0; j < 5; j++) {
+      for (let i = -2; i <= 2; i++) {
+        const k = T.cell(col + i, row + 2 + j);
+        if (k >= 0) m.set(k, i === -2 ? light : i === 2 ? dark : j % 2 ? dark : i === -1 ? light : mid);
+      }
+    }
+    return { m, x: col + 0.5, y: row + 6.5 };
+  }
   const nx = dir > 0 ? col : col - 1, cx0 = dir > 0 ? col + 2 : col - 6;
   for (let y = row - 3; y < row + 4; y++) {
     for (let x = nx; x < nx + 2; x++) {
@@ -487,15 +504,36 @@ function drawFelt(canvas, halfBox, rects, bottomPx) {
 }
 
 /**
+ * Painted panel rectangle of a pixel-art host in unscaled desk px, excluding its SHADE-cell drop shadow.
+ * @param {HTMLElement} element
+ */
+export function paintedBox(element) {
+  const box = boxOf(element);
+  const width = (Math.floor(element.clientWidth / CELL) - SHADE) * CELL;
+  const height = (Math.floor(element.clientHeight / CELL) - SHADE) * CELL;
+  return { left: box.left, right: box.left + width, bottom: box.top + height, width };
+}
+
+/**
+ * Right-side mixer jack Y coordinates in unscaled desk px (jacksMesa of v0.7.0): red and white RCA from quick sounds
+ * (`v`, `b`), and the right effect board pair (`p`, `p2`).
+ * @param {{bottom: number}} M
+ * @param {{bottom: number}} P
+ */
+export function rightJacks(M, P) {
+  const end = even(M.bottom - 24);
+  const v = Math.min(even(P.bottom + 22), end - 60);
+  return { v, b: v + 18, p: v + 40, p2: v + 60 };
+}
+
+/**
  * Mixer jack Y coordinates in unscaled desk px (jacksMesa of v0.7.0).
  * @param {DOMRect} G
  * @param {MixerBox} M
  * @param {{right: number, bottom: number}} P
  */
 function mixerJacks(G, M, P) {
-  const end = even(M.bottom - 24);
-  const v = Math.min(even(P.bottom + 22), end - 60);
-  return { a: even(G.top + 26), a2: even(M.bottom - 30), p: v + 40, p2: v + 60 };
+  return { a: even(G.top + 26), a2: even(M.bottom - 30), ...rightJacks(M, P) };
 }
 
 /**
@@ -691,21 +729,10 @@ export function board(desk, effects, mix, shelf) {
 
   const draw = () => {
     if (document.hidden || !getComputedStyle(desk).getPropertyValue("--desk-width")) return;
-    const mBox = boxOf(mix);
-    const M = {
-      left: mBox.left,
-      right: mBox.left + (Math.floor(mix.clientWidth / CELL) - SHADE) * CELL,
-      bottom: mBox.top + (Math.floor(mix.clientHeight / CELL) - SHADE) * CELL,
-    };
+    const M = paintedBox(mix);
     const rightHalfBox = boxOf(halves[1]);
     const leftHalfBox = boxOf(halves[0]);
-    const qBox = quick.offsetWidth ? boxOf(quick) : null;
-    const P = qBox
-      ? {
-          right: qBox.left + (Math.floor(quick.clientWidth / CELL) - SHADE) * CELL,
-          bottom: qBox.top + (Math.floor(quick.clientHeight / CELL) - SHADE) * CELL,
-        }
-      : { right: rightHalfBox.left - 12, bottom: leftHalfBox.top };
+    const P = quick.offsetWidth ? paintedBox(quick) : { right: rightHalfBox.left - 12, bottom: leftHalfBox.top };
 
     for (const { half, left, felt, cables } of layers) {
       const buttons = pedalsOf(half);

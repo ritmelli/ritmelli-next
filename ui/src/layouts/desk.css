@@ -376,17 +376,11 @@ body { background: var(--house-wall); }
      the page scrolls it below. On the two-deck desk it scrolls inside the 245 px row of Up next. */
   .desk #queue ol { max-height: none; overflow-y: visible; }
 }
-/* The canvas of the pair of cables of ui/src/pixel/sheets/cables.js shows on the one-deck desk from 900 px alone, where
-   v0.7.0 drew it, behind the turntable and the mixer. */
-@media (max-width: 899.98px), (min-width: 1400px) and (min-aspect-ratio: 20/19) {
-  .desk > canvas { display: none; }
-}
-
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
    v0.7.0; the square keys of top.css keep them in one row. While the search results are open, the shelf is hidden, as
    in v0.7.0. */
 @media (max-width: 899.98px) {
-  .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
+  .desk > canvas, .desk :is(#shelf, #shelf > h2, #queue, #queue .plate, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }

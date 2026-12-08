@@ -20,10 +20,12 @@
  * plug is a body of 13 x 9 px turned by its angle from its tip: the steel, lit on the side of the light, the ring in the
  * body color of its wire, and the cap in its light shade, with the outline around.
  * On the one-deck desk, deskCables lays the pair of v0.7.0 from 900 px, with a plug at each end, under the turntable
- * and the mix.
+ * and the mix. On the two-deck desk, it lays the red and white RCA pair of v0.7.0 (cabosDaMesa) in 2 px cells from the
+ * bottom of the quick sounds box into two steel jacks on the right side of the mix.
  */
 
 import { CELL } from "../engine.js";
+import { DESK_HEIGHT, EPS, bspline, cableGrid, even, mixerPlug, paintedBox, rightJacks } from "./board.js";
 
 /** @typedef {[number, number]} Point */
 /** @typedef {[number, number, number]} Color */
@@ -37,6 +39,10 @@ const SHADOW_ALPHA = 115;
 const WIRES = {
   white: /** @type {Color[]} */ ([[255, 252, 245], [240, 234, 226], [205, 201, 188], [130, 132, 126]]),
   red: /** @type {Color[]} */ ([[250, 90, 88], [246, 50, 50], [214, 16, 18], [128, 0, 0]]),
+};
+const DESK_WIRES = {
+  red: /** @type {readonly Color[]} */ ([[246, 122, 106], [226, 66, 58], [196, 36, 32], [128, 16, 14]]),
+  white: /** @type {readonly Color[]} */ ([[255, 253, 248], [242, 237, 228], [222, 215, 203], [168, 161, 148]]),
 };
 const METAL = /** @type {Color[]} */ ([[238, 236, 230], [200, 198, 192], [140, 138, 132]]);
 const TURNTABLE_GAP = 24;
@@ -228,32 +234,85 @@ export function cables(stage, deck, mix, effects) {
 }
 
 /**
- * The pair of the one-deck desk, as v0.7.0 drew it from 900 px: each wire leaves a plug in the right side of the
- * turntable, hangs in the gap, under what stands there, and goes into a plug in the left side of the mix. The
- * turntable is the top of the case of the deck, 5 by 4 as the turntable of v0.7.0; the case ends CASE_SHADOW cells of
- * the engine inside the whole cells of the deck, where its hard shadow begins. The curves are shares of the gap, so the
- * pair always reaches both sides, and with a narrow gap the plugs go further in. On a window just wide enough for the
- * desk the mix wraps under the effects, lower than v0.7.0 ever laid its receiver, and the canvas reaches down to its
- * plugs; when the receiver scrolls, the pair tracks the mix, stays inside the top and bottom of the receiver, and hides
- * while the mix's plugs lie outside the receiver's visible bounds. The cell is the whole px of the screen nearest to
- * 4/3 px, and the corner of the canvas falls on the grid of the screen. The sheet measures again when the window, the
- * deck, the mix or the first half of the effects changes size, when the receiver scrolls, when the fonts arrive, which
- * can wrap the effects before the mix again, and when the sheet of the deck moves it to its grid; it paints only when
- * the measure changes, as v0.7.0, and again as the pair of the stage does. desk.css shows the canvas on the one-deck
- * desk from 900 px alone, where v0.7.0 drew this pair.
+ * The RCA pair of the desk, as v0.7.0 drew it from 900 px:
+ * - on the one-deck desk, each wire leaves a plug in the right side of the turntable, hangs in the gap, under what
+ *   stands there, and goes into a plug in the left side of the mix. The turntable is the top of the case of the deck,
+ *   5 by 4 as the turntable of v0.7.0; the case ends CASE_SHADOW cells of the engine inside the whole cells of the deck,
+ *   where its hard shadow begins. The curves are shares of the gap, so the pair always reaches both sides, and with a
+ *   narrow gap the plugs go further in. On a window just wide enough for the desk the mix wraps under the effects,
+ *   lower than v0.7.0 ever laid its receiver, and the canvas reaches down to its plugs; when the receiver scrolls, the
+ *   pair tracks the mix, stays inside the top and bottom of the receiver, and hides while the mix's plugs lie outside
+ *   the receiver's visible bounds. The cell is the whole px of the screen nearest to 4/3 px, and the corner of the
+ *   canvas falls on the grid of the screen;
+ * - on the two-deck desk, the red and white wires (cabosDaMesa of v0.7.0) leave cream ribbed plugs under the quick
+ *   sounds box in 2 px cells, drop with slack without crossing, and enter two steel jacks on the right side of the mix;
+ *   when no quick sounds are shown, the canvas clears to 0 x 0.
+ * The sheet measures again when the window, the deck, the mix, the quick sounds or the first half of the effects
+ * changes size, when the receiver scrolls, when the fonts arrive, and when the sheet of the deck moves it to its grid;
+ * it paints only when the measure changes, as v0.7.0, and again as the pair of the stage does. desk.css hides the
+ * canvas under 900 px.
  * @param {HTMLElement} desk
  * @param {HTMLElement} deck
  * @param {HTMLElement} mix
+ * @param {HTMLElement} shelf
  */
-export function deskCables(desk, deck, mix) {
+export function deskCables(desk, deck, mix, shelf) {
   const receiver = /** @type {HTMLElement} */ (mix.parentElement);
+  const quick = /** @type {HTMLElement} */ (shelf.querySelector(".quick"));
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
   desk.append(canvas);
   let drawn = "";
+  /** @param {string} state */
+  const clear = (state) => {
+    if (drawn === state) return;
+    drawn = state;
+    Object.assign(canvas, { width: 0, height: 0 });
+    Object.assign(canvas.style, { left: "0px", top: "0px", width: "0px", height: "0px" });
+  };
   const measure = () => {
     if (document.hidden || !canvas.checkVisibility()) return;
+    if (getComputedStyle(desk).getPropertyValue("--desk-width")) {
+      if (!quick.offsetWidth) {
+        clear("empty");
+        return;
+      }
+      const P = paintedBox(quick), M = paintedBox(mix);
+      const { v, b } = rightJacks(M, P);
+      const measured = ["two", Math.round(P.left), Math.round(P.width), Math.round(P.bottom), Math.round(M.right), v].join();
+      if (measured === drawn) return;
+      drawn = measured;
+      const x0 = even(M.right - 10), x1 = even(P.left + P.width * 0.5), y0 = even(P.bottom - 6);
+      const W = (x1 - x0) / CELL, H = (DESK_HEIGHT - y0) / CELL;
+      const T = cableGrid(W, H);
+      /** @param {number} px */
+      const cx = (px) => Math.floor((px - x0) / CELL + EPS);
+      /** @param {number} px */
+      const cy = (px) => Math.floor((px - y0) / CELL + EPS);
+      T.jack(cx(M.right) - 5, cy(v));
+      T.jack(cx(M.right) - 5, cy(b));
+      /** @type {readonly [number, number, readonly Color[], number][]} */
+      const pair = [
+        [0.15, v, DESK_WIRES.red, 6],
+        [0.29, b, DESK_WIRES.white, 8],
+      ];
+      for (const [share, jackY, colors, dip] of pair) {
+        const a = mixerPlug(T, cx(P.left + P.width * share), cy(P.bottom), 1);
+        const plug = mixerPlug(T, cx(M.right), cy(jackY), 2);
+        const yb = plug.y + dip;
+        const wireId = T.piece(T.wire(bspline([
+          [a.x, a.y], [a.x, a.y + 4], [a.x - 1, yb - 3], [a.x - 6, yb],
+          [plug.x + 9, yb - 1], [plug.x + 3, plug.y + 1], [plug.x, plug.y],
+        ]), colors));
+        T.piece(a.m, [wireId]);
+        T.piece(plug.m, [wireId]);
+      }
+      T.shadow();
+      Object.assign(canvas.style, { left: `${x0}px`, top: `${y0}px`, width: `${W * CELL}px`, height: `${H * CELL}px` });
+      T.commit(canvas);
+      return;
+    }
     const o = desk.getBoundingClientRect(), t = deck.getBoundingClientRect(), m = mix.getBoundingClientRect();
     const r = receiver.getBoundingClientRect();
     const ratio = devicePixelRatio, cell = Math.max(1, Math.round(ratio * WIRE_CELL)) / ratio;
@@ -263,16 +322,15 @@ export function deskCables(desk, deck, mix) {
     const right = t.left - o.left + width, top = t.top - o.top, left = m.left - o.left, mixTop = m.top - o.top;
     const recTop = r.top - o.top, recBottom = r.bottom - o.top;
     const clipped = mixTop + 44 < recTop || mixTop + 61 > recBottom;
-    const low = top + Math.min(190, Math.max(120, height * 0.3));
-    const bottom = Math.min(recBottom, Math.max(low, mixTop + 61) + 32);
-    const measured = clipped ? "hidden" : [right, top, width, left, mixTop, bottom, ratio].join();
-    if (measured === drawn) return;
-    drawn = measured;
     if (clipped) {
-      Object.assign(canvas, { width: 0, height: 0 });
-      Object.assign(canvas.style, { left: "0px", top: "0px", width: "0px", height: "0px" });
+      clear("hidden");
       return;
     }
+    const low = top + Math.min(190, Math.max(120, height * 0.3));
+    const bottom = Math.min(recBottom, Math.max(low, mixTop + 61) + 32);
+    const measured = [right, top, width, left, mixTop, bottom, ratio].join();
+    if (measured === drawn) return;
+    drawn = measured;
     const x0 = whole(right - 32), y0 = whole(Math.max(recTop, Math.min(top, mixTop) + 20));
     const into = Math.max(3, (78 - (left - right)) / 2);
     /**
@@ -318,6 +376,7 @@ export function deskCables(desk, deck, mix) {
   const resized = new ResizeObserver(measure);
   resized.observe(deck);
   resized.observe(mix);
+  resized.observe(quick);
   resized.observe(/** @type {HTMLElement} */ (receiver.querySelector(".half")));
   receiver.addEventListener("scroll", measure, { passive: true });
   new MutationObserver(measure).observe(deck, { attributeFilter: ["style"] });

@@ -213,7 +213,7 @@ export function mount(root, tools) {
   usage(places.usage, tools);
   visor(places.visor, tools);
   dress(desk, places);
-  deskCables(desk, places.deck, places.mix);
+  deskCables(desk, places.deck, places.mix, places.shelf);
   placeSearch(desk, places);
   pressUnderFinger(desk, "#mute > button, #pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
