@@ -1,14 +1,19 @@
 from dataclasses import replace
 
+from ritmelli.features.queue.ops.video_of import ref_by_video
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
 
 
 def forget(state: State, ref: str, /) -> State:
     queue = state[QueueState]
-    gone = {item.qid for item in queue.items if item.ref == ref}
-    items = tuple(item for item in queue.items if item.ref != ref)
+    gone = {
+        item.qid for item in queue.items if ref_by_video(item.ref, item.video) == ref
+    }
+    items = tuple(item for item in queue.items if item.qid not in gone)
     order = tuple(qid for qid in queue.built_order if qid not in gone)
-    history = tuple(track for track in queue.history if track.ref != ref)
+    history = tuple(
+        track for track in queue.history if ref_by_video(track.ref, track.video) != ref
+    )
     left = replace(queue, items=items, built_order=order, history=history)
     return state.put(left)

@@ -24,6 +24,7 @@ SONGS = tuple(
     Similar(Hit(f"youtube:song000000{n}", f"Song {n}", 720.0, None, None), "song")
     for n in range(5)
 )
+FULL = tuple(f"youtube:busy000000{n}" for n in range(5))
 
 
 def test_at_31_s_the_record_on_the_deck_is_asked_and_the_library_told() -> None:
@@ -40,9 +41,10 @@ def test_at_31_s_the_record_on_the_deck_is_asked_and_the_library_told() -> None:
         ((), AutoplayState(found=(CLIP,)), (FindAlbumTrack(CLIP.hit, "upload"),)),
         ((), AutoplayState(False, found=(CLIP,)), ()),
         ((), AutoplayState(found=(*SONGS, CLIP)), ()),
+        ((), AutoplayState(found=(CLIP,), looking_up=FULL), ()),
         (
             (QUEUED,),
-            AutoplayState(found=(*SONGS, CLIP)),
+            AutoplayState(found=(*SONGS, CLIP), looking_up=FULL[:1]),
             (FindAlbumTrack(CLIP.hit, "upload"),),
         ),
     ],
@@ -52,4 +54,6 @@ def test_a_failed_lookup_of_a_clip_queued_or_in_the_next_hour_is_asked_again(
 ) -> None:
     queue = State().put(QueueState(items=items))
     start = queue.put(replace(autoplay, failed_lookups=(CLIP,)))
-    assert waited(start, LOOKUP) == Outcome(queue.put(autoplay), effects=asked)
+    looking = (*autoplay.looking_up, *(each.hit.ref for each in asked))
+    after = queue.put(replace(autoplay, looking_up=looking))
+    assert waited(start, LOOKUP) == Outcome(after, effects=asked)

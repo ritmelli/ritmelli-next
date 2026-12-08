@@ -2,6 +2,14 @@
 en = "Up next"
 pt = "A seguir"
 
+["queue.count_one"]
+en = "{n} record"
+pt = "{n} disco"
+
+["queue.count_other"]
+en = "{n} records"
+pt = "{n} discos"
+
 ["queue.no_entries"]
 en = "The queue is empty."
 pt = "A fila está vazia."
@@ -42,6 +50,10 @@ pt = "Tocar parecidas"
 en = "Clear the queue"
 pt = "Limpar a fila"
 
+["queue.clear_short"]
+en = "Clear"
+pt = "Limpar"
+
 ["queue.clear_asked"]
 en = "Clear the queue?"
 pt = "Limpar a fila?"
@@ -69,3 +81,15 @@ pt = "Abrir"
 ["queue.cleared"]
 en = "Queue cleared."
 pt = "Fila limpa."
+
+["queue.open_list"]
+en = "Open the Up next list"
+pt = "Abrir a lista A seguir"
+
+["queue.close_list"]
+en = "Close the Up next list"
+pt = "Fechar a lista A seguir"
+
+["queue.next"]
+en = "Next:"
+pt = "Próxima:"

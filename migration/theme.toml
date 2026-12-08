@@ -55,7 +55,7 @@ steps = ["--expect", "#mix .volume output=100%", "--click", "#mix-volume", "--wa
 [line.3-headphones]
 steps = ["--send", "pc", "monitor", '{"on": false}', "--expect", "#mix .monitor-volume output=0%", "--click", "#mix-monitor-volume", "--wait", "1000", "--expect", "#mix .monitor-volume output=50%"]
 [line.3-mute]
-steps = ["--click", "#mix .mute", "--expect", "#mix .mute[aria-pressed=true]"]
+steps = ["--click", "#mute > button", "--expect", "#mute > button[aria-pressed=true]", "--expect", "#mute > button=Voice muted", "--expect", "#notice=Voice muted: nobody in the game can hear you, but the music keeps playing.", "--click", "#mute > button", "--expect", "#mute > button[aria-pressed=false]", "--expect", "#mute > button=Mute voice", "--expect", "#notice=Your voice is back in the game."]
 [line.3-voice]
 steps = ["--click", "#mix-mic-volume", "--wait", "1000", "--expect", "#mix .mic-volume output=50%"]
 [line.4-meters]
@@ -135,7 +135,7 @@ out = "the switch to the new line"
 
 [line.fits-desk]
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
-steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mix .mute", "--expect", "#shelf .records li"]
+steps = ["--expect", "#deck .title", "--expect", "#queue h2", "--expect", "#search input", "--expect", "#mute > button", "--expect", "#mix-volume", "--expect", "#shelf .records li"]
 [line.fits-phone]
 role = "phone"
 size = "1024x600 1280x650 1280x720 1366x657 1366x768 1436x765 1440x900 1536x730 1600x900 1920x960 1920x1080 2560x1300 1180x820 915x412 932x430 390x844 360x780 768x1024"
@@ -165,6 +165,11 @@ steps = ["--expect", "#queue li[data-qid=q0] .save.saved[aria-label='On the shel
 [line.deck-downloading]
 seed = '{"library": {"downloads": [{"id": "youtube:bbbbbbbbbbb", "kind": "download", "label": "Busy", "status": "running", "progress": 0.5, "error": null, "record_id": null, "play": false, "started": 0.0}]}, "playback": {"track": {"ref": "youtube:bbbbbbbbbbb", "title": "Busy"}}, "telemetry": {"choice": "off"}, "window": {"welcome_seen": true}}'
 steps = ["--expect", "#deck .channel > .save.downloading:enabled .ring", "--click", "#deck .save", "--expect", "#notice=Already downloading to the shelf."]
+[line.desk-cables]
+steps = ["--expect-style", ".desk > canvas[width]:display=block", "--expect-style", ".desk > canvas:z-index=-1", "--expect-style", ".desk > canvas:pointer-events=none", "--click", "#deck .toggle", "--expect", "#deck .status=Paused", "--click", "#mix-volume", "--wait", "1000", "--expect", "#mix .volume output=50%"]
+[line.desk-cables-hidden]
+size = "1920x1080 768x1024"
+steps = ["--expect-style", ".desk > canvas:not([width]):display=none"]
 [line.smooth-scroll]
 out = "the pixel art"
 [line.reduced-motion]

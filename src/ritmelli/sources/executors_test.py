@@ -26,6 +26,7 @@ FEATURE_OF = {
     effects.SimilarFailed: None,
     effects.AlbumTrackFound: None,
     effects.AlbumTrackFailed: None,
+    effects.AlbumTrackSkipped: None,
     effects.DownloadProgressed: "library",
     effects.Downloaded: None,
     effects.DownloadFailed: None,

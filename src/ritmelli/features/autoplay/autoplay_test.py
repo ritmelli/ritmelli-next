@@ -56,7 +56,7 @@ def test_on_fills_from_the_list_tells_an_ended_deck_and_asks_with_none_left() ->
     lookup = FindAlbumTrack(left.hit, "video")
     assert run(start, Autoplay(on=True)) == Outcome(
         start.put(QueueState(items=(*QUEUE.items, added), next_qid=1)).put(
-            replace(listed, asking_similar=True)
+            replace(listed, asking_similar=True, looking_up=(left.hit.ref,))
         ),
         effects=(SaveSettings("autoplay.on", True), ASKED, lookup),
         events=(SimilarOrderedAfterEnd(),),
