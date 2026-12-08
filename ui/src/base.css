@@ -65,12 +65,12 @@ dialog :focus-visible { outline-color: #8F4A0C; }
   background: var(--brushed), var(--aluminium-light); color: var(--ink);
   font-size: .9375rem; font-weight: 600; font-stretch: 104%; line-height: 1.1;
 }
-:where(dialog, .dialog) button:active:not(:disabled) {
+:where(dialog, .dialog) button:is(:active, .down):not(:disabled) {
   transform: translateY(3px); box-shadow: inset 0 3px 0 color-mix(in srgb, var(--ink) 16%, transparent);
   border-image: var(--mold-object-pressed);
 }
 :where(dialog, .dialog) button::before { content: ""; position: absolute; inset: -4px -4px -8px; }
-:where(dialog, .dialog) button:active:not(:disabled)::before { top: -7px; }
+:where(dialog, .dialog) button:is(:active, .down):not(:disabled)::before { top: -7px; }
 :where(dialog, .dialog) button:disabled { opacity: .45; }
 @media (hover: hover) { :where(dialog, .dialog) button:hover:not(:disabled) { background: var(--brushed), #EEE8DD; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
