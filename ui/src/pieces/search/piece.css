@@ -17,7 +17,7 @@
   place-items: center; border-radius: 0 8px 8px 0; background: none;
 }
 #search .magnifier { display: grid; width: 44px; margin-left: -49px; color: var(--ivory-2); }
-#search .clear { display: none; width: 48px; margin-left: -53px; color: var(--ivory); }
+#search .clear { display: none; width: 48px; margin-left: -53px; }
 #search :is(.magnifier, .clear):is(:active, .down) { background: rgba(255, 240, 220, .08); }
 #search input:not(:placeholder-shown) + .magnifier { display: none; }
 #search input:not(:placeholder-shown) ~ .clear { display: grid; }

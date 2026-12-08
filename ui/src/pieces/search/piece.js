@@ -236,7 +236,6 @@ export function mount(root, { send, mirror, t }) {
   pick(".magnifier").setAttribute("aria-label", t("search.submit"));
   const clear = pick(".clear");
   clear.title = t("search.clear");
-  clear.setAttribute("aria-label", t("search.clear"));
   clear.addEventListener("click", () => {
     clearTimeout(timer);
     input.value = "";

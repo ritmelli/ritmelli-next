@@ -162,5 +162,6 @@
   .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
+  .desk > .top > #search form { max-width: none; }
   .desk > .top > #shutdown { margin-right: 16px; }
 }
