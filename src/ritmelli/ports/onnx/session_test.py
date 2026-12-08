@@ -125,8 +125,8 @@ def test_a_cpu_session_has_no_arena_no_memory_pattern_and_no_spinning(
         return real(path, chosen, providers=providers)
 
     monkeypatch.setattr(onnxruntime, "InferenceSession", probe)
-    assert session.on_cpu(tmp_path / "missing.onnx", 2, 1) is None
-    on_cpu = session.on_cpu(identity(tmp_path), 2, 1)
+    assert session.on_cpu(tmp_path / "missing.onnx", 2) is None
+    on_cpu = session.on_cpu(identity(tmp_path), 2)
     [(chosen, providers)] = opened
     assert providers == CPU
     assert (chosen.enable_cpu_mem_arena, chosen.enable_mem_pattern) == (False, False)
