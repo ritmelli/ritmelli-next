@@ -17,7 +17,7 @@ def deck_asked(state: State, event: DeckAsked, /) -> Outcome[Result]:
     same = {asked, video_of(state, asked), fetched.get(asked)}
     kept = leaving is not None and leaving.ref in same
     retired, read = retire(state)
-    left = state if kept else follow(retired, asked)
+    left = state if kept else follow(retired, event.track)
     state, resolve = load(left, event.track, event.start, event.repeat)
     changed = DeckChanged(moved=True)
     return Outcome(state, effects=(*read, resolve), events=(changed,))
