@@ -1,17 +1,18 @@
 from ritmelli.features.autoplay.on_album_track_found import swap_for_album_track
 from ritmelli.features.autoplay.on_album_track_found_test import (
     ALBUM,
+    ASKED,
     COVER,
     OTHER,
     VIDEO,
     found,
 )
-from ritmelli.features.autoplay.state import AutoplayState, VideoTempo
+from ritmelli.features.autoplay.state import AutoplayState, VideoAlbumTrack, VideoTempo
 from ritmelli.features.library.state import Tempo
 from ritmelli.features.playback.state import PlaybackState, Track
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import State
-from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
+from ritmelli.sources.effects import AlbumTrackFound, FindAlbumTrack, Hit, Similar
 
 
 def test_the_album_track_with_no_tempo_yet_goes_after_the_one_in_reach() -> None:
@@ -38,3 +39,10 @@ def test_the_album_track_found_brings_a_clip_of_the_list_and_asks_its_own() -> N
     done = swap_for_album_track(start.put(AutoplayState(found=clips)), found(COVER))
     asked = tuple(FindAlbumTrack(each.hit, "video") for each in clips[:3])
     assert done.effects[1:] == asked
+
+
+def test_a_second_answer_for_a_video_replaces_its_row() -> None:
+    first = swap_for_album_track(State(), found(COVER)).state
+    done = swap_for_album_track(first, AlbumTrackFound(ASKED, None)).state
+    rows = (VideoAlbumTrack(VIDEO.ref, None),)
+    assert done[AutoplayState].looked_up == rows
