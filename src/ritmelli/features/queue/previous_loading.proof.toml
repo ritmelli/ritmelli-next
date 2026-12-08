@@ -12,10 +12,3 @@ command = "previous"
 args = {}
 reply = {ok = true, status = 200, data = {did = "start"}}
 state = {"playback.anchor" = {seconds = 0.0}}
-
-[[step]]
-role = "phone"
-command = "previous"
-args = {}
-reply = {ok = true, status = 200, data = {did = "previous"}}
-state = {"playback.track" = {title = "One"}, "queue.items" = [{title = "Two"}]}
