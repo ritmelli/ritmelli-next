@@ -97,7 +97,7 @@ def analyzed_ends(
     open_decoder: OpenDecoder,
     stream: str,
     duration: float,
-    downbeat: OpenModel | None = None,
+    downbeat: OpenModel | None,
 ) -> dict[str, float | None]:
     tail_from = duration - END_READ_S
     tail_seconds = END_READ_S + DURATION_SLACK_S
