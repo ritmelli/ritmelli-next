@@ -32,6 +32,7 @@ export const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 2
 const SWALLOW_MS = 500;
 const TOUCH_EVENTS = ["touchstart", "touchmove", "touchend"];
 const MODAL = "dialog[open], #offline:not([hidden])";
+const ESCAPE_BLOCKED = `${MODAL}, :popover-open`;
 const OUTSIDE_SKIP = "#notice, :popover-open";
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
@@ -368,10 +369,15 @@ export function mount(root, { send, mirror, t }) {
   addEventListener("contextmenu", swallow, true);
   TWO_DECK.addEventListener("change", watchTouch);
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    if (root.inert || document.querySelector(ESCAPE_BLOCKED)) {
+      event.preventDefault();
+      return;
+    }
+    close();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !looked || root.inert || document.querySelector("dialog[open], :popover-open")) return;
+    if (event.key !== "Escape" || !looked || root.inert || document.querySelector(ESCAPE_BLOCKED)) return;
     event.stopPropagation();
     const inside = root.contains(document.activeElement);
     if (staged()) {
