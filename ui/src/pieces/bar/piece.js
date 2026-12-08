@@ -10,7 +10,7 @@ const TICK_MS = 500;
 const PLAY = '<path d="M7 4.5v15l12.5-7.5z"/>';
 const PAUSE = '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>';
 const SHAPE = `<button class="open" type="button"></button>
-<span class="disc" aria-hidden="true"><span class="label"></span></span>
+<span class="disc" aria-hidden="true"><span class="turn"><span class="label"></span></span></span>
 <span class="title" aria-hidden="true"></span>
 <span class="sub" aria-hidden="true"></span>
 <button class="effect" type="button" hidden><span></span><svg viewBox="0 0 8 8" shape-rendering="crispEdges"
