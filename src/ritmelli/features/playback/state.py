@@ -14,6 +14,7 @@ class Track:
     thumb: str | None = None
     tempo: Tempo | None = None
     video: str | None = None
+    similar: bool = False
 
 
 @dataclass(frozen=True)
