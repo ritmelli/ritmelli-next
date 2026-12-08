@@ -66,3 +66,4 @@ channel = {type = "str | None", default = "None"}
 thumb = {type = "str | None", default = "None"}
 tempo = {type = "Tempo | None", default = "None"}
 video = {type = "str | None", default = "None"}
+similar = {type = "bool", default = "False"}
