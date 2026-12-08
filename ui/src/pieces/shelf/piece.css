@@ -200,6 +200,7 @@
 /* Dragging a record from the shelf onto a deck on the two-deck desk, as in v0.7.0: the lifted cover follows the
    pointer tilted with a hard shadow, its slot on the shelf dims, and dropping outside returns it to the shelf. */
 @media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  .desk #shelf .play { -webkit-touch-callout: none; user-select: none; }
   .desk #shelf li.lifted { opacity: .35; }
   body.dragging-record, body.dragging-record * { cursor: grabbing !important; user-select: none; }
   body > .flying-record { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; will-change: transform; }

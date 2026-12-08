@@ -306,10 +306,21 @@ export function mount(root, { send, mirror, t }) {
     event.preventDefault();
     ask("play", { id: each.id });
   });
+  /** @param {LibraryRecord} each */
+  function openMenu(each) {
+    const more = records.querySelector(`li[data-id="${CSS.escape(each.id)}"] .more`);
+    if (!(more instanceof HTMLButtonElement)) return;
+    menu.hidePopover();
+    opener = more;
+    opened(each);
+    menu.showPopover({ source: more });
+  }
+
   dragToDeck(root, records, {
     record: (id) => shelf.find((each) => each.id === id),
     play: (each) => ask("play", { id: each.id }),
     playNext: (each) => enqueue(each, true),
+    openMenu,
     mirror,
     t,
   });
