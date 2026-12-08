@@ -37,7 +37,7 @@
   .desk #shelf { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
 }
 #shelf:not(.desk *), #shelf:not(.desk *) .quick { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
-#shelf > :not(h2, .count, canvas), #shelf .quick > .sounds { grid-column: 1 / -1; }
+#shelf > :not(h2, .count, canvas, .arrow), #shelf .quick > .sounds { grid-column: 1 / -1; }
 #shelf > h2, #shelf:not(.desk *) .quick > h2, #shelf .count { align-self: baseline; }
 #shelf .count { font: 400 18.667px "Jersey 10", "Archivo", sans-serif; color: #F0DEC0; text-shadow: var(--thin-outline); }
 .desk #shelf .quick > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -95,6 +95,8 @@
 }
 #shelf .on-deck { display: none; font-size: .75rem; color: var(--amber); }
 #shelf [data-on-deck] .on-deck { display: block; }
+#shelf .tag { display: contents; }
+#shelf :is(.song, .about, .arrow) { display: none; }
 #shelf .more {
   position: absolute; top: 2px; right: 2px; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: color-mix(in srgb, var(--vinyl) 72%, transparent);

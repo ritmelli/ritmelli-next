@@ -1,10 +1,11 @@
 import { CELL, boxOf, paint } from "../pixel/engine.js";
 import { BOLD, REGULAR, covers } from "../pixel/letters.js";
-import { caseBody, casePlate, coversSmall, emptyQueue, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
+import { caseBody, casePlate, coversSmall, emptyQueue, shelfArrow, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
 
 const ROUNDING = 1e-3;
+const TWO_DECK = "(min-width: 1400px) and (min-aspect-ratio: 20/19)";
 
 /** @param {string} text */
 const bold = (text) => covers(text, BOLD);
@@ -63,28 +64,68 @@ function plated(queue) {
 
 /**
  * The boards of the shelf under its records, measured at each paint, and painted again when a record comes, goes or
- * goes on the deck, and when the row of the two-deck desk runs sideways: each record within the part of the row in
- * sight.
+ * goes on the deck on the one-deck desk. On the two-deck desk each record sits on its own cream card, so the sheet
+ * paints only the wooden boards.
  * @param {HTMLElement} shelf
  */
 function boarded(shelf) {
   const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > h2"));
   const records = /** @type {HTMLElement} */ (shelf.querySelector(".records"));
+  const twoDeck = matchMedia(TWO_DECK);
+  const staged = () => Boolean(getComputedStyle(shelf).getPropertyValue("--desk-width"));
   /** @type {Sheet} */
   const sheet = (brush) => {
-    const row = cellsIn(shelf, records);
-    const shown = [...records.children].map((li) => cellsIn(shelf, li)).flatMap((box) => {
-      const x = Math.max(box.x, row.x), end = Math.min(box.x + box.width, row.x + row.width);
-      return end > x ? [{ ...box, x, width: end - x }] : [];
-    });
+    const shown = staged() ? [] : [...records.children].map((li) => cellsIn(shelf, li));
     shelfBoards(cellsIn(shelf, title).y, shown)(brush);
   };
-  const again = () => paint(shelf, sheet);
+  let dirty = false;
+  const repaint = () => {
+    if (document.hidden) {
+      dirty = true;
+      return;
+    }
+    dirty = false;
+    paint(shelf, sheet);
+  };
+  const again = () => {
+    if (!staged()) repaint();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (dirty && !document.hidden) repaint();
+  });
   new MutationObserver((changes) => {
     if (changes.some(({ type, target }) => type === "attributes" || target === records)) again();
   }).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
-  records.addEventListener("scroll", again);
-  again();
+  twoDeck.addEventListener("change", repaint);
+  repaint();
+}
+
+/**
+ * The pixel-art faces of the shelf end arrows on the two-deck desk, painted again when either toggles disabled while
+ * the page is shown.
+ * @param {HTMLElement} shelf
+ */
+function arrowed(shelf) {
+  const twoDeck = matchMedia(TWO_DECK);
+  for (const [selector, side] of /** @type {const} */ ([[".prev", -1], [".next", 1]])) {
+    const arrow = /** @type {HTMLButtonElement} */ (shelf.querySelector(selector));
+    let dirty = false;
+    const again = () => {
+      if (document.hidden || !twoDeck.matches) {
+        dirty = true;
+        return;
+      }
+      dirty = false;
+      paint(arrow, shelfArrow(side, arrow.disabled));
+    };
+    const flush = () => {
+      if (dirty) again();
+    };
+    document.addEventListener("visibilitychange", flush);
+    twoDeck.addEventListener("change", flush);
+    new MutationObserver(again).observe(arrow, { attributeFilter: ["disabled"] });
+    again();
+  }
 }
 
 /**
@@ -101,6 +142,7 @@ export function dress(desk, places) {
   plated(places.queue);
   dressed(places.queue, ".empty", coversSmall, emptyQueue);
   boarded(places.shelf);
+  arrowed(places.shelf);
   paint(places.queue, caseBody);
   const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
   const keys = [places.pairing, places.devices, places.shutdown].map(

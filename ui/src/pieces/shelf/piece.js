@@ -14,14 +14,45 @@ const RESUME_PAST_SECONDS = 5;
 const RESUME_BEFORE_END_SECONDS = 10;
 const RESUME_CARDS = 12;
 const KEYS = 9;
+const END_SLOP = 2;
+const STEP_MIN = 120;
+const STEP_SHARE = 0.8;
+const HOP_PX = 6;
+const HOP_MS = 300;
 const SHELF_FILE = "library/shelf.json";
+const TITLE_NOISE = /\s*[([](official( music)? video|official audio|audio|video ?clip|clipe oficial|lyric video|lyrics?|letra|visualizer|videoclipe|v[ií]deo oficial)[)\]]/gi;
+const ARROW_LEFT = '<svg viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v1h-2zM2 1h2v1h-2zM1 2h2v1h-2zM0 3h2v1h-2zM1 4h2v1h-2zM2 5h2v1h-2zM3 6h2v1h-2z"/></svg>';
+const ARROW_RIGHT = '<svg viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h-2zM1 1h2v1h-2zM2 2h2v1h-2zM3 3h2v1h-2zM2 4h2v1h-2zM1 5h2v1h-2zM0 6h2v1h-2z"/></svg>';
 const TYPED = [
   "textarea, select, [contenteditable=true]",
   "input:not([type=range], [type=checkbox], [type=radio], [type=button], [type=submit])",
 ].join(", ");
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const twoDeck = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const sheet = new URL("piece.css", import.meta.url).href;
-document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet }));
+const sheetLink = Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet });
+document.head.append(sheetLink);
+
+/** @param {string} text */
+const fold = (text) => text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+
+/** @param {LibraryRecord} each */
+function splitTitle(each) {
+  const channel = (each.channel ?? "").replace(/ - Topic$/, "");
+  if (each.album_title) return { song: each.album_title, artist: each.album_artist || channel };
+  let song = each.title.replace(TITLE_NOISE, "").trim();
+  let artist = channel;
+  const cut = song.indexOf(" - ");
+  if (cut > 0) {
+    let left = song.slice(0, cut).trim(), right = song.slice(cut + 3).trim();
+    const folded = fold(channel);
+    if (fold(right).includes(folded) && !fold(left).includes(folded)) [left, right] = [right, left];
+    song = right;
+    artist = left;
+  }
+  return { song: song || each.title, artist };
+}
 
 /** @param {number} seconds */
 function clock(seconds) {
@@ -71,6 +102,8 @@ export function mount(root, { send, mirror, t }) {
   root.innerHTML = `<div class="unread" role="status"></div>
 <section class="quick"><h2>${t("shelf.quick")}</h2><p class="count"></p><div class="sounds"></div></section>
 <h2>${t("shelf.title")}</h2><p class="count"></p><ul class="records"></ul>
+<button type="button" class="arrow prev" aria-label="${t("shelf.prev")}" title="${t("shelf.prev")}">${ARROW_LEFT}</button>
+<button type="button" class="arrow next" aria-label="${t("shelf.next")}" title="${t("shelf.next")}">${ARROW_RIGHT}</button>
 <p class="empty"><strong>${t("shelf.empty")}</strong> ${t("shelf.empty_hint")}</p>
 <section class="continue"><h2>${t("shelf.continue_listening")}</h2><div class="cards"></div></section>
 <div class="menu" popover><button class="resume"></button><button class="next">${t("shelf.play_next")}</button>
@@ -88,6 +121,8 @@ export function mount(root, { send, mirror, t }) {
   const part = (name) => /** @type {HTMLElement} */ (root.querySelector(`.${name}`));
   const [unread, quickSounds, sounds, continueListening, cards, records, empty, menu] =
     ["unread", "quick", "sounds", "continue", "cards", "records", "empty", "menu"].map(part);
+  const prev = /** @type {HTMLButtonElement} */ (root.querySelector(".prev"));
+  const next = /** @type {HTMLButtonElement} */ (root.querySelector(".next"));
   const [soundCount, recordCount] = root.querySelectorAll(".count");
   const [toResume, toPlayNext, toQueue, toQuick, toRename, toYoutube, toDelete] = menu.querySelectorAll("button");
   const [renaming, deleting] = root.querySelectorAll("dialog");
@@ -175,17 +210,33 @@ export function mount(root, { send, mirror, t }) {
    * @param {number} index
    */
   function record(each, index) {
+    const li = document.createElement("li");
+    li.dataset.id = each.id;
     const play = made("button", "play");
     play.setAttribute("aria-label", t("shelf.play_from_start", { title: each.title }));
-    play.addEventListener("click", () => ask("play", { id: each.id }));
+    play.title = each.title;
+    play.addEventListener("click", () => {
+      ask("play", { id: each.id });
+      if (twoDeck.matches && root.closest(".desk") && !reducedMotion.matches) {
+        li.animate(
+          [{ transform: "translateY(0)" }, { transform: `translateY(-${HOP_PX}px)`, offset: 0.35 }, { transform: "translateY(0)" }],
+          { duration: HOP_MS, easing: "ease-out" },
+        );
+      }
+    });
     play.append(shelfCover(each));
+    const tag = made("span", "tag");
     if (index < KEYS) {
       const key = made("kbd", "key", String(index + 1));
       key.title = t("shelf.key_hint", { n: index + 1 });
-      play.append(key);
+      tag.append(key);
     }
+    const { song, artist } = splitTitle(each);
     const time = made("span", "time", each.duration ? clock(each.duration) : "");
-    play.append(made("span", "title", each.title), time, made("span", "on-deck", t("shelf.on_deck")));
+    const title = Object.assign(made("span", "title", each.title), { title: each.title });
+    const about = made("span", "about", [artist, time.textContent].filter(Boolean).join(" · "));
+    tag.append(title, made("span", "song", song), about, time, made("span", "on-deck", t("shelf.on_deck")));
+    play.append(tag);
     const more = made("button", "more", "⋯");
     more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
     more.popoverTargetElement = menu;
@@ -194,8 +245,6 @@ export function mount(root, { send, mirror, t }) {
       opener = more;
       opened(each);
     });
-    const li = document.createElement("li");
-    li.dataset.id = each.id;
     li.append(play, more);
     return li;
   }
@@ -228,14 +277,16 @@ export function mount(root, { send, mirror, t }) {
     const li = made("li", "download");
     const sleeve = made("span", "sleeve");
     sleeve.append(made("span", "hole"));
-    li.append(sleeve, made("span", "title", each.label));
+    const tag = made("span", "tag");
+    tag.append(Object.assign(made("span", "title", each.label), { title: each.label }));
     if (each.error) {
       const target = each.id.replace(/^youtube:/, "");
       const retry = made("button", "retry", t("shelf.retry"));
       retry.addEventListener("click", () => ask("save", { query: target, title: each.label }, t("save.started")));
       const failed = said(each.error);
-      li.append(Object.assign(made("p", "error", failed), { title: failed }), retry);
+      tag.append(Object.assign(made("p", "error", failed), { title: failed }), retry);
     }
+    li.append(sleeve, tag);
     return li;
   }
 
@@ -253,10 +304,24 @@ export function mount(root, { send, mirror, t }) {
     return order.flatMap((id) => byId.get(id) ?? []);
   }
 
+  function syncArrows() {
+    const max = records.scrollWidth - records.clientWidth;
+    const atStart = records.scrollLeft <= END_SLOP;
+    const atEnd = records.scrollLeft >= max - END_SLOP;
+    const focused = document.activeElement;
+    prev.disabled = atStart;
+    next.disabled = atEnd;
+    if (focused === prev && atStart) (atEnd ? records.querySelector("button") : next)?.focus();
+    if (focused === next && atEnd) (atStart ? records.querySelector("button") : prev)?.focus();
+  }
+
   function draw() {
     shelf = ordered(mirror.state.library?.shelf ?? []);
     const files = mirror.state.library?.unread ?? [];
-    const fields = shelf.map((each) => [each.id, each.title, each.duration, each.quick, each.last_position, each.thumb]);
+    const fields = shelf.map((each) => [
+      each.id, each.title, each.duration, each.quick, each.last_position, each.thumb,
+      each.channel, each.album_title, each.album_artist,
+    ]);
     const shown = JSON.stringify([fields, files]);
     const downloads = (mirror.state.library?.downloads ?? []).filter((each) => each.status !== "done");
     const downloadsShown = JSON.stringify(downloads.map(({ id, label, status, error }) => [id, label, status, error]));
@@ -290,6 +355,7 @@ export function mount(root, { send, mirror, t }) {
       button.toggleAttribute("data-playing", onTop.has(`shelf:${button.value}`));
     }
     if (root.closest(".desk")) paint(quickSounds, woodenBox(quickSounds));
+    syncArrows();
   }
 
   cancel.addEventListener("click", () => renaming.close());
@@ -297,6 +363,17 @@ export function mount(root, { send, mirror, t }) {
   sounds.addEventListener("scroll", () => {
     if (quickSounds.querySelector(":scope > canvas")) paint(quickSounds, woodenBox(quickSounds));
   });
+  for (const [arrow, side] of /** @type {const} */ ([[prev, -1], [next, 1]])) {
+    arrow.addEventListener("click", () => {
+      records.scrollBy({
+        left: side * Math.max(STEP_MIN, records.clientWidth * STEP_SHARE),
+        behavior: reducedMotion.matches ? "auto" : "smooth",
+      });
+    });
+  }
+  records.addEventListener("scroll", syncArrows, { passive: true });
+  new ResizeObserver(syncArrows).observe(records);
+  sheetLink.addEventListener("load", syncArrows, { once: true });
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);

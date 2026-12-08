@@ -141,3 +141,11 @@ pt = "Adicionado a Sons rápidos."
 ["shelf.quick_removed"]
 en = "Removed from Quick sounds."
 pt = "Removido de Sons rápidos."
+
+["shelf.prev"]
+en = "Previous records"
+pt = "Discos anteriores"
+
+["shelf.next"]
+en = "More records"
+pt = "Mais discos"
