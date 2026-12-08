@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.audio.effects import LoadDeck
@@ -19,17 +21,19 @@ STREAM = Resolved(Resolve("youtube:zyxwvutsrqp", lane="deck.load"), "https://e.c
 
 def test_play_stream_loads_from_the_anchor_with_repeat_in_the_deck_lane() -> None:
     one = Track("mock:one", "One")
-    state = State().put(
-        PlaybackState(one, "loading", repeat=True, anchor=Anchor(0, 30.0))
-    )
+    deck = PlaybackState(one, "loading", repeat=True, anchor=Anchor(0, 30.0))
+    state = State().put(deck)
     load_deck = LoadDeck("memory:mock:one", 30.0, True, None, lane="deck.load")
-    assert play_stream(state, RESOLVED) == Outcome(state, reply_on=load_deck)
+    told = state.put(replace(deck, load_sent=True))
+    assert play_stream(state, RESOLVED) == Outcome(told, reply_on=load_deck)
 
 
 def test_a_deck_with_no_anchor_loads_the_stream_from_second_0() -> None:
-    state = State().put(PlaybackState(Track("mock:one", "One"), "loading"))
+    loading = PlaybackState(Track("mock:one", "One"), "loading")
+    state = State().put(loading)
     deck = LoadDeck("memory:mock:one", 0.0, False, None, lane="deck.load")
-    assert play_stream(state, RESOLVED) == Outcome(state, reply_on=deck)
+    told = state.put(replace(loading, load_sent=True))
+    assert play_stream(state, RESOLVED) == Outcome(told, reply_on=deck)
 
 
 def test_play_stream_cuts_the_anchor_against_the_duration_the_stream_gives() -> None:
@@ -40,7 +44,10 @@ def test_play_stream_cuts_the_anchor_against_the_duration_the_stream_gives() -> 
         Resolve("mock:one", lane="deck.load"), "memory:mock:one", duration=100.0
     )
     told = PlaybackState(
-        Track("mock:one", "One", 100.0), "loading", anchor=Anchor(0, 99.95)
+        Track("mock:one", "One", 100.0),
+        "loading",
+        anchor=Anchor(0, 99.95),
+        load_sent=True,
     )
     load_deck = LoadDeck("memory:mock:one", 99.95, False, None, lane="deck.load")
     assert play_stream(State().put(loading), found) == Outcome(
@@ -63,6 +70,8 @@ def test_the_deck_loads_with_the_loudness_of_its_record_or_of_its_video(
     tag: str | None,
 ) -> None:
     library = LibraryState(shelf=(ONE,), loudness=KEPT)
-    state = State().put(library).put(PlaybackState(track, "loading"))
+    loading = PlaybackState(track, "loading")
+    state = State().put(library).put(loading)
+    told = state.put(replace(loading, load_sent=track is not None))
     load_deck = LoadDeck(found.stream, 0.0, False, lufs, tag, lane="deck.load")
-    assert play_stream(state, found) == Outcome(state, reply_on=load_deck)
+    assert play_stream(state, found) == Outcome(told, reply_on=load_deck)
