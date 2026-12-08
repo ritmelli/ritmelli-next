@@ -16,7 +16,7 @@
     --mold-dark-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cg fill='%231A0B04'%3E%3Crect x='2' y='0' width='8' height='2'/%3E%3Crect x='2' y='10' width='8' height='2'/%3E%3Crect x='0' y='2' width='4' height='2'/%3E%3Crect x='0' y='8' width='4' height='2'/%3E%3Crect x='8' y='2' width='4' height='2'/%3E%3Crect x='8' y='8' width='4' height='2'/%3E%3Crect x='0' y='4' width='2' height='4'/%3E%3Crect x='10' y='4' width='2' height='4'/%3E%3C/g%3E%3Cg fill='%23FFECD6' fill-opacity='0.3'%3E%3Crect x='4' y='2' width='4' height='1'/%3E%3Crect x='4' y='3' width='1' height='1'/%3E%3Crect x='7' y='3' width='1' height='2'/%3E%3Crect x='2' y='4' width='3' height='1'/%3E%3Crect x='2' y='7' width='3' height='1'/%3E%3Crect x='2' y='5' width='1' height='2'/%3E%3C/g%3E%3C/svg%3E") 5 / 5px / 2px stretch;
   }
   .desk #effects[data-mini] .half {
-    container-type: inline-size; gap: 16px; padding: 14px 8px 18px; border-radius: 12px;
+    gap: 16px; padding: 14px 8px 18px; border-radius: 12px;
     background:
       radial-gradient(120% 50% at 12% 0%, rgba(255, 214, 160, .13), rgba(255, 214, 160, 0) 64%),
       linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .26) 100%),
@@ -28,7 +28,7 @@
       inset 2px 0 2px rgba(255, 248, 235, .05), inset -2px 0 3px rgba(0, 0, 0, .35),
       inset 0 -3px 4px rgba(0, 0, 0, .45), 0 0 0 2.5px var(--outline), 0 5px 0 2.5px rgba(20, 8, 2, .5);
   }
-  .desk #effects[data-mini] .group { grid-template-columns: repeat(auto-fill, 80px); gap: 24px 12px; padding: 2px 0 17px; }
+  .desk #effects[data-mini] .group { container-type: inline-size; grid-template-columns: repeat(auto-fill, 80px); justify-content: center; gap: 24px 12px; padding: 2px 0 17px; }
   .desk #effects[data-mini] h3 {
     justify-self: start; margin-bottom: -10px; padding: 2px 9px 2px 11px;
     font: 400 18.667px/.85714 "Jersey 10", "Archivo", sans-serif;
@@ -113,7 +113,6 @@
   }
   .desk #effects[data-mini] .pedal > button[data-mini] { flex: 0 0 80px; margin-bottom: 6px; }
   @container (max-width: 171.98px) {
-    .desk #effects[data-mini] .group { justify-content: center; }
     .desk #effects[data-mini] h3 { padding: 2px 5px 2px 6px; font-size: 12.444px; line-height: 10px; }
   }
 }
