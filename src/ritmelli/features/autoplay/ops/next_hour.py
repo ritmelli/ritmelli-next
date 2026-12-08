@@ -26,6 +26,29 @@ def _active_seed(state: State, played: tuple[Track, ...], /) -> str | None:
     return next((title for title in titles if title is not None), None)
 
 
+def _fallback_seed(state: State, base: str, played: tuple[Track, ...], /) -> str | None:
+    shelved = next(
+        (
+            record.title
+            for record in state[LibraryState].shelf
+            if f"youtube:{record.youtube_id}" == base
+        ),
+        None,
+    )
+    if shelved is not None and (
+        base not in state[QueueState].played
+        or any(
+            not track.similar and VIDEO_KEY.fullmatch(_video(state, track))
+            for track in played
+        )
+    ):
+        return shelved
+    return next(
+        (track.seed_title for track in played if track.seed_title is not None),
+        shelved,
+    )
+
+
 def _seed_title(state: State, /) -> str | None:
     autoplay = state[AutoplayState]
     base = autoplay.found_of
@@ -36,24 +59,16 @@ def _seed_title(state: State, /) -> str | None:
         *((deck,) if deck is not None else ()),
         *reversed(queue.history),
     )
-    if base == autoplay.last_similar and not any(
-        _video(state, each) == base for each in queue.items
-    ):
+    queued = next(
+        (each.seed_title for each in queue.items if each.seed_title is not None),
+        None,
+    )
+    if base == autoplay.last_similar and queued is None:
         return _active_seed(state, played)
     for each in (*played, *queue.items):
         if _video(state, each) == base:
             return each.seed_title if each.similar else each.title
-    for each in (*queue.items, *played):
-        if each.seed_title is not None:
-            return each.seed_title
-    return next(
-        (
-            record.title
-            for record in state[LibraryState].shelf
-            if f"youtube:{record.youtube_id}" == base
-        ),
-        None,
-    )
+    return queued if queued is not None else _fallback_seed(state, base, played)
 
 
 def _listed(state: State, /) -> list[tuple[str, Entry]]:

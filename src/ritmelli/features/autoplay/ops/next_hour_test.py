@@ -73,7 +73,12 @@ def test_a_similar_entry_finds_the_seed_title_in_history_queue_shelf_or_similar(
     )
     other = Record("r0", "Other", 200.0, "other000000", None, None, "")
     record = Record("r1", "Song A", 200.0, "seed0000000", None, None, "")
-    from_shelf = State().put(FOUND).put(LibraryState(shelf=(other, record)))
+    from_shelf = (
+        State()
+        .put(FOUND)
+        .put(LibraryState(shelf=(other, record)))
+        .put(QueueState(played=(SEED,)))
+    )
     queued = (
         Entry("q1", "mock:mine", "Mine"),
         Entry("q2", SIM, "Sim 1", similar=True, seed_title="Song A"),
@@ -88,12 +93,53 @@ def test_a_similar_entry_finds_the_seed_title_in_history_queue_shelf_or_similar(
             )
         )
         .put(LibraryState(shelf=(bridge,)))
+        .put(PlaybackState(Track("shelf:local", "Local"), "playing"))
+        .put(
+            QueueState(
+                history=(
+                    Track(
+                        "youtube:sim00000002",
+                        "Sim 2",
+                        similar=True,
+                        seed_title="Song A",
+                    ),
+                ),
+                played=(SIM,),
+            )
+        )
+    )
+    from_deleted_seed = (
+        State()
+        .put(FOUND)
         .put(
             PlaybackState(
-                Track(
-                    "youtube:sim00000002", "Sim 2", similar=True, seed_title="Song A"
-                ),
-                "playing",
+                Track(SIM, "Sim 1", similar=True, seed_title="Song A"), "playing"
+            )
+        )
+    )
+    from_shelf_over_played = (
+        State()
+        .put(FOUND)
+        .put(LibraryState(shelf=(record,)))
+        .put(
+            PlaybackState(
+                Track(SIM, "Sim 1", similar=True, seed_title="Old"), "playing"
+            )
+        )
+    )
+    from_replayed_shelf = (
+        State()
+        .put(FOUND)
+        .put(LibraryState(shelf=(record,)))
+        .put(
+            PlaybackState(
+                Track(SIM, "Sim 1", similar=True, seed_title="Old"), "playing"
+            )
+        )
+        .put(
+            QueueState(
+                history=(Track("youtube:earl0000000", "Old"),),
+                played=(SEED,),
             )
         )
     )
@@ -104,8 +150,14 @@ def test_a_similar_entry_finds_the_seed_title_in_history_queue_shelf_or_similar(
         from_shelf,
         from_similar,
         from_played_over_shelf,
+        from_deleted_seed,
+        from_shelf_over_played,
+        from_replayed_shelf,
     )
     assert [left_to_add(each)[0].seed_title for each in cases] == [
+        "Song A",
+        "Song A",
+        "Song A",
         "Song A",
         "Song A",
         "Song A",
@@ -149,7 +201,15 @@ def test_a_rollover_to_the_last_similar_track_keeps_the_active_seed_title() -> N
         .put(PlaybackState(Track("youtube:songx000000", "Song X"), "playing"))
         .put(
             QueueState(
-                items=(Entry("q1", SIM, "Sim 1", similar=True, seed_title="Song A"),)
+                items=(
+                    Entry(
+                        "q1",
+                        "youtube:sim00000002",
+                        "Sim 2",
+                        similar=True,
+                        seed_title="Song A",
+                    ),
+                )
             )
         )
     )
