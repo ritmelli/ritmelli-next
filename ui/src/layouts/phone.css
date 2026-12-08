@@ -54,7 +54,6 @@
   #stage[data-halo] + #bar::after { visibility: hidden; }
 }
 #stage[data-pulling] { visibility: visible; transition: none; }
-#stage[data-lifting]:not([data-open]) > * { pointer-events: none; }
 #stage[data-top] { touch-action: pan-down; }
 #stage:focus { outline: none; }
 #stage > header {

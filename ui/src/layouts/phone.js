@@ -200,7 +200,10 @@ export function mount(root, tools) {
   head.append(close);
   head.insertAdjacentHTML("beforeend", PLATE);
   head.append(mute);
-  stage.append(head, ...STAGE.map((id) => places[id]));
+  const rows = STAGE.map((id) => places[id]);
+  const inside = [head, ...rows];
+  for (const each of inside) each.inert = true;
+  stage.append(...inside);
   root.append(...page, stage, strip, places.offline);
   bar(places.bar, tools);
   deck(places.deck, tools);
@@ -236,6 +239,7 @@ export function mount(root, tools) {
     if (!stage.hasAttribute("data-pulling")) land();
     stage.toggleAttribute("data-open", on);
     for (const each of [...page, strip]) each.inert = on;
+    for (const each of inside) each.inert = !on;
     open.setAttribute("aria-expanded", String(on));
     (on ? stage : open).focus({ preventScroll: true });
     syncHalo();
@@ -265,7 +269,6 @@ export function mount(root, tools) {
   close.addEventListener("click", shut);
   const land = lifted(strip, stage, head, raise, syncHalo);
   pulled(stage, shut, land, syncHalo);
-  const rows = STAGE.map((id) => places[id]);
   const last = rows[rows.length - 1];
   const wall = new ResizeObserver(() => {
     const end = last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(stage).paddingBottom);
