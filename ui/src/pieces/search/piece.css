@@ -5,6 +5,23 @@
   background: var(--vinyl); color: var(--ivory); font-size: .9375rem;
 }
 #search input::placeholder { color: var(--ivory-2); opacity: 1; }
+/* The magnifier sits inside the end of the empty field, and the clear key takes its place while the field holds text,
+   as in v0.7.0: Chrome shows its own clear mark only while the field has the focus, so after a tap elsewhere the first
+   tap there only gave the focus back. The left margin of each takes back the gap of the form, its width and 1 px, and
+   its position paints it over a field that has a layer of its own. Enter still searches. */
+#search input:placeholder-shown { padding-right: 46px; }
+#search input:not(:placeholder-shown) { padding-right: 50px; }
+#search input::-webkit-search-cancel-button { display: none; }
+#search :is(.magnifier, .clear) {
+  position: relative; align-self: stretch; margin-block: 1px; margin-right: 1px; border: 0;
+  place-items: center; border-radius: 0 8px 8px 0; background: none;
+}
+#search .magnifier { display: grid; width: 44px; margin-left: -49px; color: var(--ivory-2); }
+#search .clear { display: none; width: 48px; margin-left: -53px; }
+#search :is(.magnifier, .clear):is(:active, .down) { background: rgba(255, 240, 220, .08); }
+#search input:not(:placeholder-shown) + .magnifier { display: none; }
+#search input:not(:placeholder-shown) ~ .clear { display: grid; }
+#search .magnifier svg { width: 1.125rem; height: 1.125rem; }
 #search .found { margin-top: 16px; }
 #search h2 {
   flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -73,11 +90,12 @@
   background: none;
 }
 #search .queue, #search .back { color: var(--ivory-2); }
-#search li svg, #search .back svg { width: 22px; height: 22px; }
+#search li svg, #search .back svg, #search .clear svg { width: 22px; height: 22px; }
 #search .title { text-shadow: 0 2px 0 var(--outline); }
 #search .sub { text-shadow: 0 1.5px 0 var(--outline); }
 #search :is(.save, .queue) > svg { filter: drop-shadow(0 1.5px 0 var(--outline)); }
 @media (hover: hover) {
+  #search .clear:hover { color: #fff; }
   #search button.line:hover, #search .save:hover, #search .queue:hover, #search .back:hover {
     background: rgba(255, 240, 220, .06);
   }
