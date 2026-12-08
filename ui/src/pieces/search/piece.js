@@ -6,13 +6,14 @@ import { pressUnderFinger } from "../press.js";
 import { noticeQueued } from "../queue/queued.js";
 import { paintSave, pressSave, saveButton, saveLook, videoOf } from "../save/button.js";
 
+/** @import { Message } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 /**
  * @typedef {{ref: string, title: string, duration: number | null, channel: string | null, thumb: string | null}} Hit
  */
 /**
- * @typedef {{text: string, link: string | null, hits: readonly Hit[], busy: boolean, failed: string, asked: number,
+ * @typedef {{text: string, link: string | null, hits: readonly Hit[], busy: boolean, failed: Message | null, asked: number,
  *   dry: number, more: boolean, stuck: boolean, end: boolean}} Looked
  */
 
@@ -23,6 +24,7 @@ const LAST = 200;
 const DRY = 2;
 const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
+const RATE_LIMIT = /429|too many/i;
 const TOUCH = matchMedia("(pointer: coarse)");
 const NARROW = matchMedia("(max-width: 899.98px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
@@ -99,13 +101,11 @@ export function mount(root, { send, mirror, t }) {
   /**
    * @param {string} text
    * @param {number} start
-   * @returns {Promise<readonly Hit[] | string>}
+   * @returns {Promise<readonly Hit[] | Message>}
    */
   async function ask(text, start) {
     const reply = await send("search", { text, count: PAGE, start });
-    if (reply.ok) return /** @type {{hits: Hit[]}} */ (reply.data).hits;
-    if (reply.error.key !== NO_REPLY) return said(reply.error);
-    return `${t("search.error.offline")} ${t("search.error.offline_hint")}`;
+    return reply.ok ? /** @type {{hits: Hit[]}} */ (reply.data).hits : reply.error;
   }
 
   /** @param {string} text */
@@ -119,7 +119,7 @@ export function mount(root, { send, mirror, t }) {
     const hits = link ? [pasted(link)] : looked && !looked.link ? looked.hits : [];
     /** @type {Looked} */
     const now = {
-      text, link, hits, busy: !link, failed: "", asked: PAGE, dry: 0, more: false, stuck: false, end: false,
+      text, link, hits, busy: !link, failed: null, asked: PAGE, dry: 0, more: false, stuck: false, end: false,
     };
     looked = now;
     roll.scrollTop = 0;
@@ -129,7 +129,7 @@ export function mount(root, { send, mirror, t }) {
     const first = await ask(text, 0);
     if (looked !== now) return;
     now.busy = false;
-    if (typeof first === "string") now.failed = first;
+    if ("key" in first) now.failed = first;
     else Object.assign(now, { hits: first, end: !first.length });
     draw();
     again();
@@ -142,8 +142,8 @@ export function mount(root, { send, mirror, t }) {
     draw();
     const page = await ask(now.text, now.asked);
     if (looked !== now) return;
-    Object.assign(now, { more: false, stuck: typeof page === "string" });
-    if (typeof page !== "string") {
+    Object.assign(now, { more: false, stuck: "key" in page });
+    if (!("key" in page)) {
       const seen = new Set(now.hits.map((hit) => hit.ref));
       const added = page.filter((hit) => !seen.has(hit.ref));
       now.asked += PAGE;
@@ -171,6 +171,25 @@ export function mount(root, { send, mirror, t }) {
     hide();
   }
 
+  /** @param {Message | null} failed */
+  function showError(failed) {
+    if (!failed) {
+      error.replaceChildren();
+    } else if (failed.key === NO_REPLY) {
+      error.replaceChildren(made("strong", "", `${t("search.error.offline")} `), t("search.error.offline_hint"));
+    } else if (failed.key === "search.failed") {
+      const detail = typeof failed.params.detail === "string" ? failed.params.detail : "";
+      const hint = t(RATE_LIMIT.test(detail) ? "search.error.rate_limit_hint" : "search.error.youtube_hint");
+      error.replaceChildren(
+        made("strong", "", `${t("search.error.youtube")} `),
+        hint,
+        made("small", "detail", t("search.error.detail", { detail })),
+      );
+    } else {
+      error.replaceChildren(made("strong", "", said(failed)));
+    }
+  }
+
   function draw() {
     found.hidden = back.hidden = !looked;
     if (!looked) return;
@@ -179,7 +198,7 @@ export function mount(root, { send, mirror, t }) {
     const empty = failed || hits.length ? "" : t("search.no_results");
     if (busy) status.replaceChildren(made("span", "lamp"), t("search.searching"));
     else status.textContent = link ? t("search.link_hint") : empty;
-    error.textContent = failed;
+    showError(failed);
     const over = end && hits.length ? t("search.end") : "";
     if (more) tail.replaceChildren(made("span", "lamp"), t("search.loading_more"));
     else tail.textContent = stuck ? t("search.more_failed") : over;
