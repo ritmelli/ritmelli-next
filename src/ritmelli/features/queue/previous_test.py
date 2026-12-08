@@ -51,9 +51,7 @@ def test_a_record_on_the_deck_reads_its_second_or_with_no_history_starts_over() 
     )
 
 
-def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past() -> (
-    None
-):
+def test_while_it_loads_it_goes_back_up_to_3_s_and_otherwise_starts_over() -> None:
     history = QueueState(history=(ONE,))
     two = PlaybackState(TWO, "loading", anchor=Anchor(0, 3.0), starting=True)
     back = Entry("q0", "mock:two", "Two", tempo=TWO.tempo)
@@ -66,6 +64,7 @@ def test_while_it_loads_it_goes_back_up_to_3_s_from_its_start_and_refuses_past()
     )
     held = replace(two, status="paused", anchor=Anchor(0, 30.0))
     for start in (State().put(history).put(held), State().put(two)):
+        rewound = replace(start[PlaybackState], anchor=Anchor(0, 0.0))
         assert run(start, Previous()) == Outcome(
-            start, rejected=Rejected("queue.loading")
+            start.put(rewound), result=WentBack("start")
         )
