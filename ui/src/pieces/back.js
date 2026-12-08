@@ -4,16 +4,14 @@ const stack = [];
 
 history.replaceState({ load: LOAD }, "");
 addEventListener("popstate", (event) => {
-  if (event.state && event.state.load !== LOAD) {
-    history.back();
-    return;
-  }
-  const depth = event.state?.depth ?? 0;
+  const foreign = Boolean(event.state && event.state.load !== LOAD);
+  const depth = foreign ? 0 : (event.state?.depth ?? 0);
   if (depth > stack.length) {
     history.back();
     return;
   }
   for (const layer of stack.splice(depth).reverse()) layer.close();
+  if (foreign) history.back();
 });
 
 /**
