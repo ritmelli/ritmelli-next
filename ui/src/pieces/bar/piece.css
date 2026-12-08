@@ -17,7 +17,7 @@
   contain: paint; background: repeating-radial-gradient(circle, #1D1715 0 1px, #120D0C 1px 2.6px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, .45), inset 0 0 0 2px #0E0A09;
 }
-#bar .turn { width: 100%; height: 100%; display: grid; place-items: center; animation: bar-turn 1.8s linear infinite paused; }
+#bar .turn { height: 100%; display: grid; place-items: center; animation: bar-turn 1.8s linear infinite paused; }
 #bar[data-turning] .turn { animation-play-state: running; }
 @keyframes bar-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #bar .turn { animation: none; } }
