@@ -9,9 +9,10 @@ import { tempoOf } from "../tempo.js";
 /** @import { Reply } from "../../send.js" */
 
 const DRAWN_CROSS_PX = 10;
+const TITLE_TAIL = /\s*[([](official( music)? video|official audio|audio|video ?clip|clipe oficial|lyric video|lyrics?|letra|visualizer|videoclipe|v[ií]deo oficial)[)\]]/gi;
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
-const SKELETON = `<header><h2></h2><button type="button" class="clear"></button></header><ol></ol>
+const SKELETON = `<header><h2></h2><span class="count"></span><button type="button" class="clear"></button></header><ol></ol>
 <p class="empty"></p><button type="button" class="autoplay" role="switch"></button>
 <dialog aria-labelledby="queue-clear-asked"><form method="dialog"><p id="queue-clear-asked"></p><button value="no"></button><button value="yes"></button></form></dialog>`;
 const WORDS = [
@@ -51,6 +52,27 @@ function line(className, text) {
   return Object.assign(document.createElement("span"), { className, textContent: text });
 }
 
+/** @param {string} value */
+const fold = (value) => value.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+
+/** @param {QueueEntry} entry */
+function splitTitle(entry) {
+  const channel = (entry.channel ?? "").replace(/ - Topic$/, "");
+  if (entry.album_title) return { song: entry.album_title, artist: entry.album_artist || channel };
+  let song = entry.title.replace(TITLE_TAIL, "").trim();
+  let artist = channel;
+  const cut = song.indexOf(" - ");
+  if (cut > 0) {
+    let left = song.slice(0, cut).trim();
+    let right = song.slice(cut + 3).trim();
+    const home = fold(channel);
+    if (home && fold(right).includes(home) && !fold(left).includes(home)) [left, right] = [right, left];
+    song = right;
+    artist = left;
+  }
+  return { song: song || entry.title, artist };
+}
+
 /**
  * @param {QueueEntry} entry
  * @param {Tools["t"]} t
@@ -58,13 +80,14 @@ function line(className, text) {
  */
 function row(entry, t, video) {
   const { title } = entry;
+  const { song, artist } = splitTitle(entry);
   const li = Object.assign(document.createElement("li"), { className: entry.similar ? "similar" : "" });
   li.dataset.qid = entry.qid;
   const length = entry.duration !== null && clock(entry.duration);
   const about = line("about", "");
   const save = saveButton(video, title);
   const play = button("play", t("queue.play", { title }), "");
-  play.append(cover(entry, true), line("title", title), about);
+  play.append(cover(entry, true), line("title", song), about);
   li.append(play, save, button("remove", t("queue.remove", { title }), CROSS), button("handle", t("queue.move", { title }), GRIP));
   /** @param {State} state */
   const paint = (state) => {
@@ -72,7 +95,7 @@ function row(entry, t, video) {
     save.hidden = !showsSave(state, video, entry.similar);
     if (!save.hidden) paintSave(save, state, t);
     const bpm = tempoOf(entry);
-    const usual = [entry.similar && t("queue.similar"), entry.channel, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
+    const usual = [entry.similar && t("queue.similar"), artist, bpm && t("queue.bpm", { bpm: Math.round(bpm) }), length];
     const text = look === "downloading" ? t("queue.downloading", { percent })
       : look === "retry" ? t("queue.not_downloaded") : usual.filter(Boolean).join(" · ");
     if (about.textContent !== text) about.textContent = text;
@@ -92,6 +115,7 @@ export function mount(root, { send, mirror, t }) {
   const found = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (root.querySelector(selector));
   for (const [selector, key] of WORDS) found(selector).textContent = t(key);
   const [list, clear, empty, autoplay] = [found("ol"), found(".clear"), found(".empty"), found(".autoplay")];
+  const count = found(".count");
   const asked = /** @type {HTMLDialogElement} */ (found("dialog"));
   let last = "";
   let dragging = false;
@@ -107,6 +131,9 @@ export function mount(root, { send, mirror, t }) {
     autoplay.hidden = on === undefined;
     autoplay.setAttribute("aria-checked", String(Boolean(on)));
     clear.hidden = !items.length;
+    const n = items.length.toLocaleString(document.documentElement.lang);
+    const counted = items.length ? t(items.length === 1 ? "queue.count_one" : "queue.count_other", { n }) : "";
+    if (count.textContent !== counted) count.textContent = counted;
     empty.hidden = items.length > 0 || mirror.rev < 0;
     const seen = JSON.stringify(items);
     const built = seen !== last && !dragging;
@@ -151,8 +178,11 @@ export function mount(root, { send, mirror, t }) {
     if (pressed.classList.contains("remove") && (!event.detail || onCross(pressed))) told(send("remove", { qid }));
     if (pressed.classList.contains("save")) pressSave(pressed, { send, mirror, t });
   });
+  const sideways = () => getComputedStyle(list).display === "flex";
   list.addEventListener("keydown", (event) => {
-    const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    const side = sideways();
+    const step = event.key === "ArrowUp" || (side && event.key === "ArrowLeft") ? -1
+      : event.key === "ArrowDown" || (side && event.key === "ArrowRight") ? 1 : 0;
     const li = event.target instanceof Element && event.target.matches(".handle") ? event.target.closest("li") : null;
     if (!step || !li) return;
     event.preventDefault();
@@ -163,25 +193,29 @@ export function mount(root, { send, mirror, t }) {
     const handle = event.target instanceof Element ? event.target.closest(".handle") : null;
     const li = handle?.closest("li");
     if (!(handle instanceof HTMLElement) || !li || event.button > 0) return;
+    const side = sideways();
+    const axis = (/** @type {PointerEvent} */ each) => (side ? each.clientX : each.clientY);
+    const gap = side ? parseFloat(getComputedStyle(list).columnGap) || 0 : 0;
+    const span = (/** @type {HTMLElement} */ each) => (side ? each.offsetWidth + gap : each.offsetHeight);
     const from = [...list.children].indexOf(li);
     const done = new AbortController();
-    let start = event.clientY;
+    let start = axis(event);
     handle.setPointerCapture(event.pointerId);
     dragging = true;
     li.classList.add("dragged");
     handle.addEventListener("pointermove", (moving) => {
-      let dy = (moving.clientY - start) / scale.factor;
+      let delta = (axis(moving) - start) / scale.factor;
       const { previousElementSibling: before, nextElementSibling: after } = li;
-      if (before instanceof HTMLElement && dy < -before.offsetHeight / 2) {
+      if (before instanceof HTMLElement && delta < -span(before) / 2) {
         li.after(before);
-        start -= before.offsetHeight * scale.factor;
-        dy += before.offsetHeight;
-      } else if (after instanceof HTMLElement && dy > after.offsetHeight / 2) {
+        start -= span(before) * scale.factor;
+        delta += span(before);
+      } else if (after instanceof HTMLElement && delta > span(after) / 2) {
         li.before(after);
-        start += after.offsetHeight * scale.factor;
-        dy -= after.offsetHeight;
+        start += span(after) * scale.factor;
+        delta -= span(after);
       }
-      li.style.transform = `translateY(${dy}px)`;
+      li.style.transform = `${side ? "translateX" : "translateY"}(${delta}px)`;
     }, { signal: done.signal });
     const dropped = () => {
       done.abort();
