@@ -166,10 +166,12 @@ export function mount(root, { send, mirror, t }) {
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
     heading.title = heading.textContent = link ? t("search.pasted_link") : t("search.results_for", { query: text });
     const empty = failed || hits.length ? "" : t("search.no_results");
-    status.textContent = busy ? t("search.searching") : link ? t("search.link_hint") : empty;
+    if (busy) status.replaceChildren(made("span", "lamp"), t("search.searching"));
+    else status.textContent = link ? t("search.link_hint") : empty;
     error.textContent = failed;
     const over = end && hits.length ? t("search.end") : "";
-    tail.textContent = more ? t("search.loading_more") : stuck ? t("search.more_failed") : over;
+    if (more) tail.replaceChildren(made("span", "lamp"), t("search.loading_more"));
+    else tail.textContent = stuck ? t("search.more_failed") : over;
     if (hits !== drawn) {
       const grown = drawn.length > 0 && drawn.every((hit, at) => hits[at] === hit);
       const rows = hits.slice(grown ? drawn.length : 0).map((hit) => row(hit, link));
