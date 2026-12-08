@@ -37,9 +37,10 @@ function busy(playback) {
 }
 
 /** @param {Promise<Reply>} sent */
-async function told(sent) {
+async function told(sent, done = "") {
   const reply = await sent;
   if (!reply.ok) notice(reply.error);
+  else if (done) noticeDone(done);
 }
 
 /**
@@ -108,11 +109,9 @@ export function mount(root, { send, mirror, t }) {
     drawTime();
   }
 
-  mute.addEventListener("click", async () => {
+  mute.addEventListener("click", () => {
     const on = !mirror.state.voice?.muted;
-    const reply = await send("mute", { on });
-    if (!reply.ok) notice(reply.error);
-    else noticeDone(t(on ? "bar.muted_notice" : "bar.back_notice"));
+    told(send("mute", { on }), t(on ? "bar.muted_notice" : "bar.back_notice"));
   });
   effect.addEventListener("click", () => told(send("voice_effect", { id: "none" })));
   play.addEventListener("click", () => {
