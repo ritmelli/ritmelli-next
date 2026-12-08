@@ -207,7 +207,7 @@
 #shelf:not(.desk *) > .records:empty { display: none; }
 #shelf:not(.desk *) > .records > li { display: flex; flex-direction: column; container-type: inline-size; }
 #shelf:not(.desk *) > .records > li::after {
-  content: ""; height: 18px; z-index: 2; margin: 0 calc(var(--gap) / -2);
+  content: ""; height: 18px; z-index: 2; margin: 0 calc(var(--gap) / -2); pointer-events: none;
   background:
     linear-gradient(180deg, var(--outline) 0 2px, #F7BC88 2px 4px, #CC7A42 4px 7px, #7E3D1A 7px 8px, transparent 8px),
     var(--grain, none), #77391A;
@@ -215,7 +215,7 @@
 }
 #shelf:not(.desk *) > .records > li:last-child::after { margin-right: -200vw; }
 #shelf:not(.desk *) .records .play {
-  position: relative; height: round(nearest, 100cqw, 1px);
+  position: relative; display: block; height: round(nearest, 100cqw, 1px);
   padding: 0; border-radius: 3px; background: none;
   transition: transform .25s cubic-bezier(.2, .8, .2, 1);
 }
@@ -226,7 +226,7 @@
 #shelf:not(.desk *) .records :is(.cover, .sleeve) {
   margin-bottom: 0; box-shadow: 0 4px 0 rgba(20, 8, 2, .62);
 }
-#shelf:not(.desk *) .records .cover { height: 100%; }
+#shelf:not(.desk *) .records .cover { width: 100%; height: 100%; }
 #shelf:not(.desk *) .records :is(.cover, .sleeve)::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit;
   background: linear-gradient(105deg, rgba(255, 255, 255, .12), transparent 30%), linear-gradient(0deg, rgba(0, 0, 0, .18), transparent 22%);
