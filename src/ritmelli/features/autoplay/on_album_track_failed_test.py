@@ -49,3 +49,22 @@ def test_a_failed_lookup_once_the_measures_ended_measures_the_clip() -> None:
     assert album_lookup_failed(start, failed) == Outcome(
         start.put(after), effects=(Wait(600.0), resolve)
     )
+
+
+def test_a_failed_lookup_frees_its_place_and_picks_the_next_when_on() -> None:
+    clips = tuple(
+        Similar(Hit(f"youtube:next000000{n}", "Next", 200.0, None, None), "video")
+        for n in range(6)
+    )
+    out = (CLIP.ref, *(each.hit.ref for each in clips[:4]))
+    failed = AlbumTrackFailed(FindAlbumTrack(CLIP, "video"), "no network")
+    on = State().put(AutoplayState(found=clips, looking_up=out))
+    done = album_lookup_failed(on, failed)
+    assert done.effects == (Wait(600.0), FindAlbumTrack(clips[4].hit, "video"))
+    assert done.state[AutoplayState].looking_up == (*out[1:], clips[4].hit.ref)
+    off = State().put(AutoplayState(on=False, found=clips, looking_up=out))
+    stopped = album_lookup_failed(off, failed)
+    assert (stopped.effects, stopped.state[AutoplayState].looking_up) == (
+        (Wait(600.0),),
+        out[1:],
+    )

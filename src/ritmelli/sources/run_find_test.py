@@ -1,4 +1,3 @@
-from collections import deque
 from dataclasses import asdict
 from typing import Any
 
@@ -30,8 +29,6 @@ SENT = asdict(HIT)
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     plant_source(monkeypatch)
     monkeypatch.setattr(run, "downloads", None)
-    monkeypatch.setattr(run, "album_lookups_pending", set[str]())
-    monkeypatch.setattr(run, "album_lookups_waiting", deque[Any]())
     calls: list[tuple[Any, ...]] = []
 
     def once(*call: Any) -> None:
@@ -94,36 +91,33 @@ def test_similar_tracks_come_from_a_one_shot_child_after_the_executor_returns(
     assert events == [SimilarFound(effect, (Similar(HIT, "song"),))]
 
 
-def test_an_album_track_out_is_not_asked_again_and_comes_with_its_duration_or_none(
+def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_returns(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     onced = plant_once(monkeypatch)
     effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
-    for asked in (effect, cover, effect):
+    for asked in (effect, effect, cover, cover):
         run.find_album_track(asked, events.append)
     assert events == []
-    (name, request, timeout, _, done), (*_, art) = onced
+    (name, request, timeout, _, done), (*_, none), (*_, art), (*_, kept) = onced
     sent = {"op": "album_track", "hit": SENT, "kind": "video"}
     assert (name, request, timeout) == ("planted", sent, 30.0)
     track = AlbumTrack("youtube:bcdefghijkl", "Paper Moons", "Lumen Vale", None, 180)
     done(asdict(track))
-    art(asdict(track))
-    for asked in (effect, cover):
-        run.find_album_track(asked, events.append)
-    (*_, none), (*_, kept) = onced[2:]
     none(None)
+    art(asdict(track))
     kept(None)
     assert events == [
         AlbumTrackFound(effect, track),
-        AlbumTrackFound(cover, track),
         AlbumTrackFound(effect, None),
+        AlbumTrackFound(cover, track),
         AlbumTrackFound(cover, None),
     ]
     assert capsys.readouterr().err.splitlines() == [
         "audio: 'Paper Moons': the audio version bcdefghijkl (180 s)",
-        "cover: 'Paper Moons': the album one (Lumen Vale - Paper Moons)",
         "audio: 'Paper Moons': only the video",
+        "cover: 'Paper Moons': the album one (Lumen Vale - Paper Moons)",
         "cover: 'Paper Moons': keeping the video one",
     ]
 

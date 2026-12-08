@@ -40,7 +40,12 @@ def test_after_the_measures_a_song_is_measured_and_a_clip_waits_its_album() -> N
     clips = SimilarFound(ASKED, (clip,))
     video = entry("q5", "fits0000001", "video")
     listed = start.put(
-        AutoplayState(found=clips.tracks, found_of=ASKED.ref, settled=True)
+        AutoplayState(
+            found=clips.tracks,
+            found_of=ASKED.ref,
+            looking_up=(clip.hit.ref,),
+            settled=True,
+        )
     )
     queued = listed.put(QueueState(items=(MINE, video), next_qid=6))
     assert similar_found(start, clips) == Outcome(queued, effects=asked)

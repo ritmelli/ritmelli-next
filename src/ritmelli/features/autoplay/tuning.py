@@ -57,3 +57,8 @@ SIMILAR_AGAIN_AFTER = Constant(
     " did. Sooner, a source that stays down is asked in a loop; later, the queue stays"
     " short of similar tracks for longer.",
 )
+ALBUM_LOOKUPS_AT_ONCE = Constant(
+    5,
+    "lookups",
+    why="5 children at once answer about as fast as 1; 17 take 4 times as long.",
+)

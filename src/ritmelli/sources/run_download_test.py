@@ -3,7 +3,6 @@ import re
 import sys
 import threading
 import time
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,13 +12,11 @@ import pytest
 from ritmelli.kernel import Event
 from ritmelli.sources import children, run
 from ritmelli.sources.effects import (
-    AlbumTrackFound,
     ChannelFound,
     DownloadAudio,
     Downloaded,
     DownloadFailed,
     DownloadProgressed,
-    FindAlbumTrack,
     FindChannel,
 )
 from ritmelli.sources.run_find_test import (
@@ -75,40 +72,6 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     events: list[Event] = []
     run.download_audio(effect, events.append)
     assert events == [DownloadFailed(effect, NOT_STARTED)]
-
-
-class WatchedLock:
-    def __init__(self) -> None:
-        self.left = self.now()
-
-    @staticmethod
-    def now() -> tuple[frozenset[str], tuple[Any, ...]]:
-        return frozenset(run.album_lookups_pending), tuple(run.album_lookups_waiting)
-
-    def __enter__(self) -> None:
-        assert self.now() == self.left
-
-    def __exit__(self, *_: object) -> None:
-        self.left = self.now()
-
-
-def test_five_album_lookups_run_at_once_and_each_end_starts_the_next_waiting(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    onced = plant_once(monkeypatch)
-    monkeypatch.setattr(run, "album_lookups_lock", WatchedLock())
-    hits = [replace(HIT, ref=f"planted:{letter * 11}") for letter in "abcdefg"]
-    asked = [FindAlbumTrack(each, "video") for each in hits]
-    events: list[Event] = []
-    cover = FindAlbumTrack(HIT, None, tag="cover")
-    for effect in (*asked, asked[6], cover):
-        run.find_album_track(effect, events.append)
-    started = [request["hit"]["ref"] for _, request, *_ in onced]
-    assert started == [*(each.ref for each in hits[:5]), HIT.ref]
-    for *_, done in onced:
-        done(None)
-    ended = (*asked[:5], cover, *asked[5:])
-    assert events == [AlbumTrackFound(each, None) for each in ended]
 
 
 def test_two_channels_are_asked_of_reserves_side_by_side_and_a_failure_is_logged(
