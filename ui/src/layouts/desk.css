@@ -51,10 +51,13 @@
     container: shelf-wall / size;
   }
 
-  /* The field of the search sits in the top. While its results are open, they take the area of the wall and the wall
-     is hidden, as the results of v0.7.0 took the place of the shelf. */
+  /* The field of the search sits in the top, and its back arrow stays hidden from 900 px, as in v0.7.0 (the one-deck
+     desk uses Back to the shelf, and the two-deck desk closes on a click outside or Escape). While its results are
+     open, they take the area of the wall and the wall is hidden, as the results of v0.7.0 took the place of the
+     shelf. */
   .desk #search { display: contents; }
   .desk #search form { flex: 1 1 420px; }
+  .desk #search .back { display: none; }
   .desk > .top > #mute { margin-left: auto; }
 
   /* The effect board in two halves, one on each side of the mixer, as in v0.7.0. A receiver too narrow for the three
@@ -230,7 +233,7 @@ body { background: var(--house-wall); }
   body { background: #80380D; } .desk::before { background: url(desk-wood.png) 840px 1028px / 1746px 2056px; }
   /* The results drop from the search field in the wooden drawer of v0.7.0, above the pieces around it: the vertical
      grain on a dark wood, a bevel of lighter wood, the outline and a deep shadow. The shelf, the case and the decks
-     stay in sight under it, and Back is hidden. */
+     stay in sight under it. */
   .desk #search .found {
     z-index: 30;
     inset: var(--search-y, 70px) auto 22px var(--search-x, 200px);
@@ -241,7 +244,6 @@ body { background: var(--house-wall); }
     box-shadow:
       inset 0 0 0 5px #7A3C1B, inset 0 0 0 6px rgba(0, 0, 0, .45), 0 0 0 1px var(--outline), 0 22px 44px 6px rgba(0, 0, 0, .72);
   }
-  .desk #search .back { display: none; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: visible; }
   .desk > .turntable { grid-row: 3 / 5; grid-column: 1 / -1; display: grid; grid-template: subgrid / subgrid; }
   .desk > :is(.receiver, .wall) { display: contents; }
