@@ -46,7 +46,7 @@
   .desk #search .found > header { display: flex; gap: 14px; }
   .desk #search h2 { flex: 1 1 0; }
   .desk #search .to-shelf {
-    display: block; padding: .5rem .875rem; border-radius: 7px; white-space: nowrap;
+    display: block; padding: .5rem .875rem; border-radius: 7px;
     background: rgba(255,240,220,.04); border: 1px solid color-mix(in srgb, var(--ivory) 28%, transparent);
     font-size: .9375rem; font-weight: 500;
   }
