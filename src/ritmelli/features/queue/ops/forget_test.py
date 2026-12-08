@@ -21,3 +21,21 @@ def test_the_entries_and_tracks_of_the_ref_leave_the_queue_order_and_history() -
         history=(Track("shelf:r2", "Two"),),
     )
     assert forget(State().put(queue), "shelf:r1") == State().put(left)
+
+
+def test_a_live_link_leaves_the_queue_order_and_history_by_its_video() -> None:
+    link = "youtube:https://www.youtube.com/live/abcdefghijk?si=deck"
+    live = Entry("q1", link, "Live", video="abcdefghijk")
+    queue = QueueState(
+        items=(live, KEPT),
+        shuffle=True,
+        built_order=("q2", "q1"),
+        history=(Track(link, "Live", video="abcdefghijk"), Track("shelf:r2", "Two")),
+    )
+    left = QueueState(
+        items=(KEPT,),
+        shuffle=True,
+        built_order=("q2",),
+        history=(Track("shelf:r2", "Two"),),
+    )
+    assert forget(State().put(queue), "youtube:abcdefghijk") == State().put(left)
