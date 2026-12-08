@@ -83,7 +83,6 @@
     background: url(top-ornament.png) 0 0 / 124px 56px no-repeat; filter: drop-shadow(4px 4px 0 rgba(30, 12, 4, .43));
   }
   #app .desk #search form { max-width: none; padding: 6px; background: #92542D; border-image: var(--mold-plate); }
-  #app .desk #search .back { width: 38px; height: 38px; }
   #app .desk #search .magnifier { color: #C9B79D; }
   #app .desk #search .magnifier svg { stroke-width: 2.75; }
   #app .desk #search input {

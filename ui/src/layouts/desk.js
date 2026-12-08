@@ -13,7 +13,7 @@ import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
 import { mount as visor } from "../pieces/visor/piece.js";
 import { mount as welcome } from "../pieces/welcome/piece.js";
-import { CELL, scale } from "../pixel/engine.js";
+import { CELL, boxOf, scale } from "../pixel/engine.js";
 import { dress } from "./desk-pixel.js";
 
 /** @import { Tools } from "../main.js" */
@@ -23,6 +23,7 @@ const PAST_MOST = 1.012;
 const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
 const LINE_PX = 40;
+const SEARCH_GAP_PX = 10;
 const AREAS = {
   top: ["search", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
@@ -89,6 +90,29 @@ function sideways(row) {
 }
 
 /**
+ * Measures the search field on the two-deck desk so the results drawer drops from it, as v0.7.0 did (dj-desk.js).
+ * @param {HTMLElement} desk
+ * @param {HTMLElement} search
+ */
+function placeSearch(desk, search) {
+  const form = /** @type {HTMLFormElement} */ (search.querySelector("form"));
+  const found = /** @type {HTMLElement} */ (search.querySelector(".found"));
+  const measure = () => {
+    if (!getComputedStyle(desk).getPropertyValue("--desk-width")) return;
+    const box = boxOf(form);
+    desk.style.setProperty("--search-x", `${Math.round(box.left)}px`);
+    desk.style.setProperty("--search-y", `${Math.round(box.bottom + SEARCH_GAP_PX)}px`);
+    desk.style.setProperty("--search-w", `${Math.round(box.width)}px`);
+  };
+  new ResizeObserver(measure).observe(form);
+  new MutationObserver(() => {
+    if (!found.hidden) measure();
+  }).observe(found, { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", measure);
+  measure();
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -118,6 +142,7 @@ export function mount(root, tools) {
   usage(places.usage, tools);
   visor(places.visor, tools);
   dress(desk, places);
+  placeSearch(desk, places.search);
   pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
   sideways(/** @type {HTMLElement} */ (places.shelf.querySelector(".records")));
