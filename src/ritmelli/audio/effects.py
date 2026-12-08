@@ -392,8 +392,7 @@ class Plan:
     track falls on a beat of the one going out; without it, only the volumes cross, and
     `reason`, when set, says why the beat was not used. The next track starts at `at`
     of the one going out, from its own `start`, at `speed` for `held`, then back to 1
-    from 1 + `lift` over `ramp`, on a half cosine plus a bump, zero at both ends, that
-    ends the splice on a block. From `cross`, the one going out stays
+    from 1 + `lift` on a half cosine of `ramp`. From `cross`, the one going out stays
     full for `hold_out` and is silent at `fade_out`; the next one rises in `fade_in` to
     `in_level`, and is full at `full_at`. `bass` holds the start and the end of the
     bass swap. The one going out plays the overlap at `speed_out`: from its second
