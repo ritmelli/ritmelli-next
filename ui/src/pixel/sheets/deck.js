@@ -1675,9 +1675,10 @@ export function dress(root, shown) {
     const lidZoomed = { x0: lid.x0 / zoom, y0: lid.y0 / zoom, x1: lid.x1 / zoom, y1: lid.y1 / zoom };
     const g = lidH >= LID_LEAST ? turntableOf(lidZoomed, Boolean(deck?.track)) : null;
     const box = turnLabel(g, zoom);
-    const ends = [parts.keys[0], parts.keys[parts.keys.length - 1]].map((key) => rel(key, D));
-    const corners = ends[0].x0 > rim + 21 && ends[1].x1 < W - CASE_SHADOW - rim - 12;
-    root.toggleAttribute("data-corners", corners);
+    const keys = parts.keys.filter((key) => key.checkVisibility());
+    const ends = keys.length ? [keys[0], keys[keys.length - 1]].map((key) => rel(key, D)) : [];
+    const corners = beside || (ends.length > 0 && ends[0].x0 > rim + 21 && ends[1].x1 < W - CASE_SHADOW - rim - 12);
+    root.toggleAttribute("data-corners", !beside && corners);
     const letter = side.checkVisibility() ? side.textContent ?? "" : "";
     root.toggleAttribute("data-plaque", Boolean(g && letter));
     const layout = [W, H, rim, lid.x0, lid.y0, lid.x1, lid.y1, g?.record, corners, Boolean(box), letter].join();
@@ -1697,7 +1698,7 @@ export function dress(root, shown) {
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);
     const pausing = root.hasAttribute("data-pausing");
-    for (const key of parts.keys) {
+    for (const key of keys) {
       const R = rel(key, D), down = !key.disabled && key.matches(":active");
       if (key.classList.contains("toggle")) roundKey(brush, R, down, pausing);
       else woodKey(brush, R, down, key);

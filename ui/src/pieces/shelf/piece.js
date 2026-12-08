@@ -282,6 +282,9 @@ export function mount(root, { send, mirror, t }) {
 
   cancel.addEventListener("click", () => renaming.close());
   menu.addEventListener("click", () => menu.hidePopover());
+  sounds.addEventListener("scroll", () => {
+    if (quickSounds.querySelector(":scope > canvas")) paint(quickSounds, woodenBox(quickSounds));
+  });
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);

@@ -127,7 +127,8 @@
      a title or an error on one line, cut at its end, as on the cards of that shelf; the mouse wheel runs the row
      (layouts/desk.js), and neither Continue listening nor the line On deck under the record on the deck shows, as
      there. The quick sounds leave the shelf for the column beside the mixer, as the pads of v0.7.0: fixed, so the grid
-     of the scaled desk places them past the shelf that holds them;
+     of the scaled desk places them past the shelf that holds them, and capped at three rows (330 px without the art),
+     scrolling inside with room for the focus ring so they stay clear of the automatic volume tag below them;
    - the results of the search open over the column of the right deck, from the row of the shelf down, and the shelf
      and that deck hide under them, as the wall does on the one-deck desk.
    The line of readouts under the visor shows the countdown to the transition, as on that desk, so the plate of the
@@ -195,13 +196,20 @@
   .desk #shelf { grid-area: shelf; }
   .desk #shelf:has(> canvas) { gap: 8px; padding-top: 8px; }
   .desk #shelf .quick { position: fixed; grid-area: pads; inset: 0 auto auto 0; }
+  .desk #shelf .quick:has(> canvas) .sounds {
+    width: max-content; max-height: 250px; margin: -6px; padding: 6px;
+    overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none;
+  }
+  .desk #shelf .quick:not(:has(> canvas)) {
+    inset: 0 0 auto 0; max-height: 330px; padding: 6px; overflow-y: auto; overscroll-behavior-y: contain;
+  }
   .desk #shelf .continue, .desk #shelf .records .on-deck { display: none; }
   .desk #shelf .records {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 100px; margin: -8px; padding: 8px;
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
   }
   .desk #shelf .records :is(.title, .error) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .desk #shelf .records .download:has(.error) .sleeve { aspect-ratio: auto; height: 52px; }
+  .desk #shelf .records .download:has(.error) .sleeve { aspect-ratio: auto; height: 44px; }
   .desk #shelf:has(> canvas) > .records { margin-inline: 16px 12px; }
   .desk #shelf:has(> canvas[data-drawn]) .key { position: absolute; top: 12px; left: 12px; }
   .desk #search .found { grid-area: shelf-start / right-start / right-end / right-end; margin: 0; }
