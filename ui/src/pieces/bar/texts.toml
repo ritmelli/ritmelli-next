@@ -26,6 +26,18 @@ pt = "Interrompido por erro"
 en = "Mute voice"
 pt = "Silenciar voz"
 
+["bar.muted_tap"]
+en = "Voice muted: tap to unmute"
+pt = "Voz silenciada: toque para reativar"
+
+["bar.muted_notice"]
+en = "Voice muted: nobody in the game can hear you, but the music keeps playing."
+pt = "Voz silenciada: ninguém no jogo ouve você, mas a música continua tocando."
+
+["bar.back_notice"]
+en = "Your voice is back in the game."
+pt = "A sua voz voltou ao jogo."
+
 ["bar.play"]
 en = "Play"
 pt = "Tocar"
