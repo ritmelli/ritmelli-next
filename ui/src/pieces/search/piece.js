@@ -1,6 +1,7 @@
 import { notice } from "../../notice.js";
 import { NO_REPLY } from "../../send.js";
 import { said } from "../../texts.js";
+import { popBack, pushBack } from "../back.js";
 import { cover } from "../cover.js";
 import { pressUnderFinger } from "../press.js";
 import { noticeQueued } from "../queue/queued.js";
@@ -152,7 +153,10 @@ export function mount(root, { send, mirror, t }) {
     looked = now;
     roll.scrollTop = 0;
     draw();
-    if (NARROW.matches) scrollTo({ top: 0, behavior: REDUCED.matches ? "auto" : "smooth" });
+    if (NARROW.matches) {
+      scrollTo({ top: 0, behavior: REDUCED.matches ? "auto" : "smooth" });
+      pushBack("search", close);
+    }
     if (link) return;
     const first = await ask(text, 0);
     if (looked !== now) return;
@@ -192,6 +196,7 @@ export function mount(root, { send, mirror, t }) {
     clearTimeout(timer);
     looked = null;
     draw();
+    popBack("search");
   }
 
   function close() {
