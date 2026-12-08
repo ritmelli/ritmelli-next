@@ -4,6 +4,7 @@ import { woodenBox } from "../../pixel/sheets/quick.js";
 import { said } from "../../texts.js";
 import { cover } from "../cover.js";
 import { noticeQueued } from "../queue/queued.js";
+import { splitTitle } from "../title.js";
 import { dragToDeck } from "./drag.js";
 
 /** @import { Commands, LibraryDownload, LibraryRecord } from "../../contract.js" */
@@ -27,7 +28,6 @@ const HOLD_MOVE_PX = 8;
 const CONTEXT_GUARD_MS = 800;
 const CLICK_GUARD_MS = 400;
 const SHELF_FILE = "library/shelf.json";
-const TITLE_NOISE = /\s*[([](official( music)? video|official audio|audio|video ?clip|clipe oficial|lyric video|lyrics?|letra|visualizer|videoclipe|v[ií]deo oficial)[)\]]/gi;
 const ARROW_LEFT = '<svg viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v1h-2zM2 1h2v1h-2zM1 2h2v1h-2zM0 3h2v1h-2zM1 4h2v1h-2zM2 5h2v1h-2zM3 6h2v1h-2z"/></svg>';
 const ARROW_RIGHT = '<svg viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h2v1h-2zM1 1h2v1h-2zM2 2h2v1h-2zM3 3h2v1h-2zM2 4h2v1h-2zM1 5h2v1h-2zM0 6h2v1h-2z"/></svg>';
 const TYPED = [
@@ -39,29 +39,6 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const twoDeck = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const sheet = new URL("piece.css", import.meta.url).href;
 document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet }));
-
-/** @param {string} text */
-const fold = (text) => text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
-
-/**
- * @param {LibraryRecord} each
- * @param {string} untitled
- */
-function splitTitle(each, untitled) {
-  const channel = (each.channel ?? "").replace(/ - Topic$/, "");
-  if (each.album_title) return { song: each.album_title, artist: each.album_artist || channel };
-  let song = (each.title || untitled).replace(TITLE_NOISE, "").trim();
-  let artist = channel;
-  const cut = song.indexOf(" - ");
-  if (cut > 0) {
-    let left = song.slice(0, cut).trim(), right = song.slice(cut + 3).trim();
-    const folded = fold(channel);
-    if (fold(right).includes(folded) && !fold(left).includes(folded)) [left, right] = [right, left];
-    song = right;
-    artist = left;
-  }
-  return { song: song || each.title, artist };
-}
 
 /** @param {number} seconds */
 function clock(seconds) {
