@@ -97,27 +97,30 @@ def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_retur
     onced = plant_once(monkeypatch)
     effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
-    for asked in (effect, effect, cover, cover):
-        run.find_album_track(asked, events.append)
+    for asked in (effect, cover):
+        run.find_album_track(asked, lambda event: events.append(event))
     assert events == []
-    (name, request, timeout, _, done), (*_, none), (*_, art), (*_, kept) = onced
+    (name, request, timeout, _, done), (*_, art) = onced
     sent = {"op": "album_track", "hit": SENT, "kind": "video"}
     assert (name, request, timeout) == ("planted", sent, 30.0)
     track = AlbumTrack("youtube:bcdefghijkl", "Paper Moons", "Lumen Vale", None, 180)
     done(asdict(track))
-    none(None)
     art(asdict(track))
+    for asked in (effect, cover):
+        run.find_album_track(asked, events.append)
+    (*_, none), (*_, kept) = onced[2:]
+    none(None)
     kept(None)
     assert events == [
         AlbumTrackFound(effect, track),
-        AlbumTrackFound(effect, None),
         AlbumTrackFound(cover, track),
+        AlbumTrackFound(effect, None),
         AlbumTrackFound(cover, None),
     ]
     assert capsys.readouterr().err.splitlines() == [
         "audio: 'Paper Moons': the audio version bcdefghijkl (180 s)",
-        "audio: 'Paper Moons': only the video",
         "cover: 'Paper Moons': the album one (Lumen Vale - Paper Moons)",
+        "audio: 'Paper Moons': only the video",
         "cover: 'Paper Moons': keeping the video one",
     ]
 

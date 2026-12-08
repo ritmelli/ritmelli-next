@@ -1,6 +1,7 @@
 import math
 import sys
 import threading
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -150,6 +151,7 @@ def _once(
     emit: Emit,
     failed: Callable[[str], Event],
     found: Callable[[Any], Event],
+    gate: Callable[[Callable[[], None]], None] | None = None,
 ) -> None:
     def ended(outcome: Any) -> None:
         missed = isinstance(outcome, SourceFailed)
@@ -157,7 +159,8 @@ def _once(
 
     try:
         name, target = children.split(ref)
-        children.once(name, request(target), timeout, progress, ended)
+        launch = partial(children.once, name, request(target), timeout, progress, ended)
+        launch() if gate is None else gate(launch)
     except Exception as error:
         emit(failed(str(error)))
 
@@ -195,15 +198,19 @@ def _answered(cover: bool, track: AlbumTrack | None) -> str:
     return f"the audio version {track.ref.partition(':')[2]} ({track.duration} s)"
 
 
+_launch_lock = threading.Lock()
+_watched: weakref.WeakSet[Keeper] = weakref.WeakSet()
+
+
+def _sync(_snapshot: object) -> None:
+    with _launch_lock:
+        pass
+
+
 @runs(FindAlbumTrack, rail="sources")
 def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
-    title, cover = effect.hit.title, effect.tag == "cover"
+    ref, title, cover = effect.hit.ref, effect.hit.title, effect.tag == "cover"
     owner = None if cover else getattr(emit, "__self__", None)
-    if isinstance(owner, Keeper) and effect.hit.ref not in wanted_lookups(
-        owner.snapshot().state
-    ):
-        emit(AlbumTrackSkipped(effect))
-        return
     prefix = "cover" if cover else "audio"
 
     def found(answer: Mapping[str, Any] | None) -> Event:
@@ -218,7 +225,20 @@ def find_album_track(effect: FindAlbumTrack, emit: Emit, /) -> None:
     def request(_target: str) -> Mapping[str, Any]:
         return {"op": "album_track", "hit": asdict(effect.hit), "kind": effect.kind}
 
-    _once(effect.hit.ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found)
+    def gate(launch: Callable[[], None]) -> None:
+        if not isinstance(owner, Keeper):
+            launch()
+            return
+        with _launch_lock:
+            if owner not in _watched:
+                _watched.add(owner)
+                owner.subscribe(_sync)
+            if ref in wanted_lookups(owner.snapshot().state):
+                launch()
+                return
+        emit(AlbumTrackSkipped(effect))
+
+    _once(ref, request, FIND_TIMEOUT, lambda _: None, emit, failed, found, gate)
 
 
 @runs(DownloadAudio, rail="sources")

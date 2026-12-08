@@ -13,7 +13,8 @@ import pytest
 import ritmelli.features
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import ALBUM_LOOKUPS_AT_ONCE
-from ritmelli.kernel import Emit, Event, Role, State
+from ritmelli.features.queue.state import QueueState
+from ritmelli.kernel import Event, Role, State
 from ritmelli.kernel.command import discover
 from ritmelli.kernel.effect import EFFECT_PACKAGES, Executor, executors
 from ritmelli.kernel.keeper import Keeper
@@ -26,8 +27,6 @@ from ritmelli.sources.effects import (
     DownloadProgressed,
     FindAlbumTrack,
     FindChannel,
-    SearchFailed,
-    SearchTracks,
     Similar,
 )
 from ritmelli.sources.run_find_test import (
@@ -85,56 +84,60 @@ def test_a_download_whose_child_cannot_start_fails_with_its_reason(
     assert events == [DownloadFailed(effect, NOT_STARTED)]
 
 
-def test_a_queued_autoplay_lookup_skips_when_unwanted_and_covers_stay_independent(
-    monkeypatch: pytest.MonkeyPatch,
+def test_autoplay_lookups_skip_when_invalidated_and_order_launch_with_off(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
 ) -> None:
-    plant_source(monkeypatch)
-    size, opened = int(ALBUM_LOOKUPS_AT_ONCE), list[str]()
-    entered, release = threading.Barrier(3, timeout=1.0), threading.Event()
-    freed, done = threading.Event(), threading.Event()
+    n, opened = int(ALBUM_LOOKUPS_AT_ONCE), list[str]()
+    hits = [replace(HIT, ref=f"planted:{i:011d}", title=f"T{i}") for i in range(n + 1)]
+    both = threading.Barrier(3, timeout=1.0)
+    go, freed, paused, four, in_once, let = (threading.Event() for _ in range(6))
+    hold: dict[str, Any] = {h.ref: lambda: (both.wait(), go.wait(1.0)) for h in hits}
 
-    def once(_name: str, request: dict[str, Any], *_rest: Any) -> None:
-        opened.append(request["hit"]["ref"])
-        if len(opened) == size + 1:
-            done.set()
+    def split(ref: str) -> tuple[str, str]:
+        hold.get(ref, lambda: None)()
+        return ("planted", ref.partition(":")[2])
 
-    def hold(effect: SearchTracks, emit: Emit, /) -> None:
-        entered.wait()
-        release.wait(1.0)
-        emit(SearchFailed(effect, "held"))
+    def once(_n: str, req: dict[str, Any], *_rest: Any) -> None:
+        opened.append(ref := req["hit"]["ref"])
+        four.set() if len(opened) == n else None
+        (in_once.set(), let.wait(1.0)) if ref == hits[-1].ref else None
 
+    monkeypatch.setattr(children, "split", split)
     monkeypatch.setattr(children, "once", once)
-    hits = [replace(HIT, ref=f"planted:{n:011d}", title=f"T{n}") for n in range(size)]
-    s, clips = AutoplayState, tuple(Similar(h, "video") for h in hits)
-    ex = {
-        **executors("mock", EFFECT_PACKAGES),
-        FindAlbumTrack: Executor(FindAlbumTrack, "sources", run.find_album_track),
-        SearchTracks: Executor(SearchTracks, "sources", hold),
-    }
-    keeper = Keeper(discover(ritmelli.features), ex, State().put(s(False, found=clips)))
+    s, find = AutoplayState, Executor(FindAlbumTrack, "sources", run.find_album_track)
+    ex = {**executors("mock", EFFECT_PACKAGES), FindAlbumTrack: find}
+    state = State().put(s(False, found=tuple(Similar(h, "video") for h in hits)))
+    keeper = Keeper(discover(ritmelli.features), ex, state)
+    keeper.subscribe(lambda n: freed.set() if not n.state[s].looking_up else None)
+    request.addfinalizer(keeper.stop)
     keeper.start()
-    try:
-        held = [keeper.submit("search", {"text": k}, Role.PC, k) for k in "ab"]
-        entered.wait()
-        keeper.submit("autoplay", {"on": True}, Role.PHONE, "on1").result()
-        keeper.submit("autoplay", {"on": False}, Role.PHONE, "off").result()
-        keeper.subscribe(lambda n: freed.set() if not n.state[s].looking_up else None)
-        assert opened == []
-        release.set()
-        assert all(r.result() for r in held) and freed.wait(1.0) and opened == []
-        run.find_album_track(FindAlbumTrack(HIT, None, tag="cover"), keeper.post)
-        assert opened == [HIT.ref]
-        keeper.submit("autoplay", {"on": True}, Role.PHONE, "on2").result()
-        assert done.wait(1.0)
-        run.find_album_track(FindAlbumTrack(HIT, "video"), keeper.post)
-        assert (len(opened), set(opened)) == (
-            size + 1,
-            {HIT.ref, *(h.ref for h in hits)},
-        )
-        run.find_album_track(FindAlbumTrack(HIT, "video"), lambda _: None)
-        assert len(opened) == size + 2
-    finally:
-        keeper.stop()
+    assert (
+        not keeper.submit("autoplay", {"on": True}, Role.PHONE, "on1").result().error
+        and both.wait() >= 0
+    )
+    keeper.submit("autoplay", {"on": False}, Role.PHONE, "off1").result()
+    hold.clear()
+    go.set()
+    assert freed.wait(1.0) and opened == [] and vars(keeper)["_emitted"] == {}
+    run.find_album_track(FindAlbumTrack(HIT, None, tag="cover"), keeper.post)
+    go.clear()
+    hold[hits[0].ref] = lambda: (paused.set(), go.wait(1.0))
+    keeper.submit("autoplay", {"on": True}, Role.PHONE, "on2").result()
+    assert opened[0] == HIT.ref and paused.wait(1.0) and four.wait(1.0)
+    q0 = keeper.snapshot().state[QueueState].items[0].qid
+    assert not keeper.submit("remove", {"qid": q0}, Role.PHONE, "rm").result().error
+    go.set()
+    assert (
+        in_once.wait(1.0)
+        and set(keeper.snapshot().state[s].looking_up) == {h.ref for h in hits[1:]}
+        and all(e.hit.ref != hits[0].ref for e, _ in vars(keeper)["_emitted"].values())
+    )
+    off = keeper.submit("autoplay", {"on": False}, Role.PHONE, "off2")
+    with pytest.raises(TimeoutError):
+        off.result(0.05)
+    let.set()
+    assert off.result(1.0).error is None and len(vars(keeper)["_subscribers"]) == 2
+    assert (len(opened), set(opened)) == (n + 1, {HIT.ref, *(h.ref for h in hits[1:])})
 
 
 def test_two_channels_are_asked_of_reserves_side_by_side_and_a_failure_is_logged(

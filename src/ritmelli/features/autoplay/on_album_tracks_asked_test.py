@@ -24,6 +24,5 @@ def test_a_stale_lookup_leaves_looking_up_and_fills_from_the_state_of_now() -> N
     [asked] = ask_album_tracks(Outcome(State(), effects=(CLIP,)))
     moved = State().put(AutoplayState(found=(OTHER,), looking_up=(BUSY, CLIP.hit.ref)))
     end = State().put(AutoplayState(found=(OTHER,), looking_up=(BUSY, OTHER.hit.ref)))
-    assert album_tracks_asked(moved, asked) == Outcome(
-        end, effects=(FindAlbumTrack(OTHER.hit, "video"),)
-    )
+    next_up = (FindAlbumTrack(OTHER.hit, "video"),)
+    assert album_tracks_asked(moved, asked) == Outcome(end, next_up)

@@ -5,8 +5,7 @@ from ritmelli.sources.effects import FindAlbumTrack, Hit, Similar
 
 
 def clip(n: int, /) -> Similar:
-    hit = Hit(f"youtube:clip00000{n:02d}", f"C{n}", 200.0, None, None)
-    return Similar(hit, "video")
+    return Similar(Hit(f"youtube:clip00000{n:02d}", f"C{n}", 200, None, None), "video")
 
 
 def test_at_most_five_lookups_go_out_and_refs_already_out_are_skipped() -> None:
@@ -16,8 +15,7 @@ def test_at_most_five_lookups_go_out_and_refs_already_out_are_skipped() -> None:
     refs = tuple(each.hit.ref for each in clips[:5])
     after = State().put(AutoplayState(found=clips, looking_up=refs))
     first = next_album_lookups(State().put(AutoplayState(found=clips)))
-    assert first == Outcome(after, effects=five)
-    assert next_album_lookups(first.state) == Outcome(first.state)
+    assert first == Outcome(after, five) and next_album_lookups(after) == Outcome(after)
     three = State().put(AutoplayState(found=clips, looking_up=refs[:3]))
     assert next_album_lookups(three) == Outcome(after, effects=five[3:])
 
