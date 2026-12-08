@@ -13,6 +13,9 @@
 .desk > .turntable { grid-area: turntable; }
 .desk > .receiver { grid-area: receiver; }
 .desk > .wall { grid-area: wall; }
+/* On the desk the queue list never scrolls on its own, as in v0.7.0: the wall scrolls it from 900 px and the page
+   scrolls it below. */
+.desk #queue ol { max-height: none; overflow-y: visible; }
 
 /* From 900 px the page never scrolls. On the one-deck desk the height of the screen sets the width of the turntable;
    what is left goes to the wall, which scrolls inside. */
@@ -148,7 +151,6 @@ body { background: var(--house-wall); }
   body { background: #80380D; } .desk::before { background: url(desk-wood.png) 840px 1028px / 1746px 2056px; }
   .desk:has(#effects .pedal) { grid-template-columns: minmax(0, 1fr) calc(23rem + 2 * (3 * 92px + 2 * 6px) + 60px + 24px); }
   .desk #mix { overflow: clip; }
-  .desk #queue ol { max-height: calc(var(--desk-height) / 2); }
   /* The results lie in the wooden drawer of v0.7.0, above the pieces around it: the vertical grain on a dark wood, a
      bevel of lighter wood, the outline and a deep shadow. */
   .desk #search .found {
