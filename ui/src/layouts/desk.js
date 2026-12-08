@@ -9,7 +9,7 @@ import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
 import { encase } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
-import { TWO_DECK, mount as search } from "../pieces/search/piece.js";
+import { NARROW, TWO_DECK, mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
@@ -27,7 +27,6 @@ const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
 const LINE_PX = 40;
 const SEARCH_GAP_PX = 10;
-const NARROW = matchMedia("(max-width: 899.98px)");
 const AREAS = {
   top: ["search", "mute", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],

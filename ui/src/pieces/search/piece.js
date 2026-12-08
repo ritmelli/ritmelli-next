@@ -26,7 +26,7 @@ const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const RATE_LIMIT = /429|too many/i;
 const TOUCH = matchMedia("(pointer: coarse)");
-const NARROW = matchMedia("(max-width: 899.98px)");
+export const NARROW = matchMedia("(max-width: 899.98px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 export const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const SWALLOW_MS = 500;
