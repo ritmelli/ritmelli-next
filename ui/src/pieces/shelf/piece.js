@@ -31,8 +31,7 @@ const TYPED = [
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const twoDeck = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const sheet = new URL("piece.css", import.meta.url).href;
-const sheetLink = Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet });
-document.head.append(sheetLink);
+document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: sheet }));
 
 /** @param {string} text */
 const fold = (text) => text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
@@ -233,9 +232,8 @@ export function mount(root, { send, mirror, t }) {
     }
     const { song, artist } = splitTitle(each);
     const time = made("span", "time", each.duration ? clock(each.duration) : "");
-    const title = Object.assign(made("span", "title", each.title), { title: each.title });
     const about = made("span", "about", [artist, time.textContent].filter(Boolean).join(" · "));
-    tag.append(title, made("span", "song", song), about, time, made("span", "on-deck", t("shelf.on_deck")));
+    tag.append(made("span", "title", each.title), made("span", "song", song), about, time, made("span", "on-deck", t("shelf.on_deck")));
     play.append(tag);
     const more = made("button", "more", "⋯");
     more.setAttribute("aria-label", t("shelf.more", { title: each.title }));
@@ -309,8 +307,8 @@ export function mount(root, { send, mirror, t }) {
     const atStart = records.scrollLeft <= END_SLOP;
     const atEnd = records.scrollLeft >= max - END_SLOP;
     const focused = document.activeElement;
-    prev.disabled = atStart;
-    next.disabled = atEnd;
+    if (prev.disabled !== atStart) prev.disabled = atStart;
+    if (next.disabled !== atEnd) next.disabled = atEnd;
     if (focused === prev && atStart) (atEnd ? records.querySelector("button") : next)?.focus();
     if (focused === next && atEnd) (atStart ? records.querySelector("button") : prev)?.focus();
   }
@@ -373,7 +371,6 @@ export function mount(root, { send, mirror, t }) {
   }
   records.addEventListener("scroll", syncArrows, { passive: true });
   new ResizeObserver(syncArrows).observe(records);
-  sheetLink.addEventListener("load", syncArrows, { once: true });
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);

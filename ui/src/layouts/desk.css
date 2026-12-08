@@ -235,22 +235,23 @@ body { background: var(--house-wall); }
     column-gap: 16px; margin: -6px 20px -8px; padding: 6px 6px 8px;
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
   }
+  .desk #shelf > .empty { margin-inline: 20px; }
   .desk #shelf:has(> canvas) > .records { margin-inline: 20px; }
   .desk #shelf .records li .play {
     display: block; height: 100%; padding: 3px; border-radius: 0; background: #E4D7BF;
     box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45);
   }
-  .desk #shelf .records .cover { height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; }
+  .desk #shelf .records .cover { height: 100%; aspect-ratio: auto; border-radius: 0; }
   .desk #shelf .records .tag {
     position: absolute; z-index: 2; left: 4px; right: 4px; bottom: 4px; height: 34px; display: block;
-    border-image: var(--mold-tag); background: #EFE6D5; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); pointer-events: none;
+    border-image: var(--mold-tag); background: #EFE6D5; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
   }
   .desk #shelf .records li .key {
     position: absolute; left: 6px; top: 5px; width: 13px; height: 14px; display: grid; place-items: center; padding: 0;
     font: 700 .625rem / 1 "Archivo", sans-serif; font-stretch: 85%; color: var(--ink);
     background: #F8F1E4; border: 1.5px solid var(--ink); border-radius: 2px; box-shadow: 0 1.5px 0 var(--ink);
   }
-  .desk #shelf .records li[data-id] .title { position: absolute; inset: 0; font-size: 0; color: transparent; }
+  .desk #shelf .records li[data-id] .title { font-size: 0; }
   .desk #shelf .records :is(.song, .about) {
     position: absolute; left: 6px; right: 22px; display: block;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-stretch: 85%;
@@ -262,12 +263,12 @@ body { background: var(--house-wall); }
   .desk #shelf .records .tag:has(.key) .song { left: 23px; }
   .desk #shelf .records .about { top: 19px; font-size: .625rem; line-height: 1.2; color: #4E3826; }
   .desk #shelf .records li .more {
-    z-index: 3; top: auto; bottom: 9px; right: 7px; width: 18px; height: 24px; display: grid; place-items: center;
+    z-index: 3; top: auto; bottom: 9px; right: 7px; width: 18px; height: 24px;
     padding: 0; border-radius: 0; background: none; color: var(--ink); font-size: .875rem; line-height: 1;
   }
   .desk #shelf .records li .more:focus-visible { outline-color: #8F4A0C; outline-offset: 1px; }
   .desk #shelf .records li.download {
-    padding: 0; border-radius: 0; background: #E4D7BF;
+    border-radius: 0; background: #E4D7BF;
     box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45);
   }
   .desk #shelf .records .download .sleeve {
@@ -276,7 +277,7 @@ body { background: var(--house-wall); }
   .desk #shelf .records .download:has(.error) .sleeve { align-content: start; padding: 12px 0 0; }
   .desk #shelf .records .download:has(.error) .hole { width: 50px; }
   .desk #shelf .records .download .tag {
-    display: grid; align-content: center; gap: 2px; padding: 4px 6px; color: var(--ink); pointer-events: auto;
+    display: grid; align-content: center; gap: 2px; padding: 4px 6px; color: var(--ink);
   }
   .desk #shelf .records .download:has(.error) .tag { height: auto; }
   .desk #shelf .records .download :is(.title, .error) {
@@ -285,26 +286,26 @@ body { background: var(--house-wall); }
   .desk #shelf .records .download .title { font-size: .75rem; line-height: 1.15; }
   .desk #shelf .records .download .error { font-size: .625rem; line-height: 1.2; color: #4E3826; }
   .desk #shelf .records .download .retry {
-    min-height: 20px; font-size: .75rem; font-stretch: 85%; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    min-height: 20px; font-size: .75rem; font-stretch: 85%; font-weight: 700; line-height: 1.2;
     text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent);
   }
   .desk #shelf .records .download .retry:focus-visible { outline-color: #8F4A0C; outline-offset: 1px; }
   .desk #shelf .arrow {
-    position: absolute; z-index: 3; top: 99px; width: 26px; height: 44px; display: grid; place-items: center;
+    position: absolute; top: 99px; width: 26px; height: 44px; display: grid; place-items: center;
     padding: 0; border: 0; border-radius: 4px; color: #F7EBD6; background: var(--grain, none), #66301A;
     border-image: var(--mold-object);
   }
   .desk #shelf .arrow.prev { left: 9px; }
   .desk #shelf .arrow.next { right: 9px; }
   .desk #shelf .arrow:disabled svg { opacity: .3; }
-  .desk #shelf .arrow:is(:active, .down):not(:disabled) { transform: translateY(2px); border-image: var(--mold-object-pressed); }
+  .desk #shelf .arrow:active:not(:disabled) { transform: translateY(2px); border-image: var(--mold-object-pressed); }
   .desk #shelf .arrow:has(> canvas) {
     top: 94px; width: 42px; height: 54px; border-radius: 0; background: none; border-image: none;
   }
   .desk #shelf .arrow.prev:has(> canvas) { left: -8px; }
   .desk #shelf .arrow.next:has(> canvas) { right: -8px; }
   .desk #shelf .arrow:has(> canvas[data-drawn]) svg { display: none; }
-  .desk #shelf .arrow:has(> canvas):is(:active, .down):not(:disabled) { border-image: none; }
+  .desk #shelf .arrow:has(> canvas):active:not(:disabled) { border-image: none; }
   .desk #search .found { grid-area: shelf-start / right-start / right-end / right-end; margin: 0; }
   .desk:has(#search .found:not([hidden])) > .wall { visibility: visible; }
   .desk:has(#search .found:not([hidden])) :is(#shelf, #next_deck:not([data-left]), #deck:has(~ #next_deck[data-left])) {

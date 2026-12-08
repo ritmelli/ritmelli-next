@@ -71,32 +71,33 @@ function plated(queue) {
 function boarded(shelf) {
   const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > h2"));
   const records = /** @type {HTMLElement} */ (shelf.querySelector(".records"));
+  const wide = matchMedia("(min-width: 900px)");
   const twoDeck = matchMedia(TWO_DECK);
-  const staged = () => Boolean(getComputedStyle(shelf).getPropertyValue("--desk-width"));
   /** @type {Sheet} */
   const sheet = (brush) => {
-    const shown = staged() ? [] : [...records.children].map((li) => cellsIn(shelf, li));
+    const shown = twoDeck.matches ? [] : [...records.children].map((li) => cellsIn(shelf, li));
     shelfBoards(cellsIn(shelf, title).y, shown)(brush);
   };
   let dirty = false;
   const repaint = () => {
-    if (document.hidden) {
+    if (document.hidden || !wide.matches) {
       dirty = true;
       return;
     }
     dirty = false;
     paint(shelf, sheet);
   };
-  const again = () => {
-    if (!staged()) repaint();
+  const flush = () => {
+    if (dirty) repaint();
   };
-  document.addEventListener("visibilitychange", () => {
-    if (dirty && !document.hidden) repaint();
-  });
+  const again = () => {
+    if (!twoDeck.matches) repaint();
+  };
+  document.addEventListener("visibilitychange", flush);
+  wide.addEventListener("change", flush);
   new MutationObserver((changes) => {
     if (changes.some(({ type, target }) => type === "attributes" || target === records)) again();
   }).observe(records, { childList: true, subtree: true, attributeFilter: ["data-on-deck"] });
-  twoDeck.addEventListener("change", repaint);
   repaint();
 }
 
@@ -110,12 +111,16 @@ function arrowed(shelf) {
   for (const [selector, side] of /** @type {const} */ ([[".prev", -1], [".next", 1]])) {
     const arrow = /** @type {HTMLButtonElement} */ (shelf.querySelector(selector));
     let dirty = false;
+    /** @type {boolean | null} */
+    let shown = null;
     const again = () => {
       if (document.hidden || !twoDeck.matches) {
         dirty = true;
         return;
       }
       dirty = false;
+      if (shown === arrow.disabled) return;
+      shown = arrow.disabled;
       paint(arrow, shelfArrow(side, arrow.disabled));
     };
     const flush = () => {

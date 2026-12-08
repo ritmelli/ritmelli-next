@@ -3,7 +3,7 @@ const PRESS_MS = 90;
 export const PRESSABLE = [
   "#search :is(button.line, .save, .queue, .back)",
   "#queue :is(.play, .save)",
-  "#shelf :is(.play, .card, .more, .arrow)",
+  "#shelf :is(.play, .card, .more)",
   "#next_deck .buttons button",
   "#stage .close",
 ].join(", ");

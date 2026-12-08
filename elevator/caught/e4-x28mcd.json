@@ -2,5 +2,5 @@
   "caught": [
     {"file": "ui/src/layouts/desk.css", "rule": "css-literal-repeats-a-token", "time": "2026-12-08T07:47:50+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "295b44ff9e9779ff6d0ca506a0b78f1838274bb6c5452135b55de06e45fc6d5e"
+  "fingerprint": "bdc2f2a0327e0393d56144b40e82e03229ae92c7996ce51ccaeae7065b60f13e"
 }
