@@ -153,7 +153,7 @@ export function mount(root, { send, mirror, t }) {
     channel.textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
     const length = deck?.track?.duration ?? 0;
     bar.max = String(length);
-    bar.disabled = !length || Boolean(deck?.starting);
+    bar.disabled = !length;
     part("length").textContent = clock(length);
     const quick = Boolean(deck?.on_top.length);
     root.toggleAttribute("data-pausing", quick || status === "playing" || status === "loading");

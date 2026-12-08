@@ -25,6 +25,7 @@ const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
 const NARROW = matchMedia("(max-width: 899.98px)");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
@@ -122,6 +123,7 @@ export function mount(root, { send, mirror, t }) {
     looked = now;
     roll.scrollTop = 0;
     draw();
+    if (NARROW.matches) scrollTo({ top: 0, behavior: REDUCED.matches ? "auto" : "smooth" });
     if (link) return;
     const first = await ask(text, 0);
     if (looked !== now) return;

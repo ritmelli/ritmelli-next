@@ -15,7 +15,7 @@
 #devices h2, #devices label > span, #devices h3 { font-family: "Jersey 10", "Archivo", sans-serif; font-weight: 400; }
 #devices h2 { font-size: 37.333px; line-height: 36px; }
 #devices label > span, #devices h3 { font-size: 18.667px; line-height: 1.1; }
-#devices dialog button { min-height: 2.75rem; padding: 0 .75rem; }
+#devices dialog button { padding: .5rem 1rem; }
 #devices select {
   appearance: none; min-width: 0; height: 46px; padding: 0 34px 0 12px; border: 3px solid var(--outline); border-radius: 15px;
   border-image: var(--mold-recess); font-size: .9375rem; line-height: normal; text-overflow: ellipsis; color: var(--ivory);
