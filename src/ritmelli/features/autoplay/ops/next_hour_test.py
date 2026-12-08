@@ -12,10 +12,9 @@ CANDIDATE = Similar(Hit("youtube:cand0000001", "Cand", 200.0, "Artist", None), "
 FOUND = AutoplayState(found=(CANDIDATE,), found_of=SEED)
 
 
-def test_a_similar_entry_gets_the_seed_title_from_the_deck_or_a_deleted_record() -> (
+def test_a_similar_entry_gets_the_seed_title_from_a_deleted_or_shelved_deck_track() -> (
     None
 ):
-    on_deck = State().put(FOUND).put(PlaybackState(Track(SEED, "Song A"), "playing"))
     deleted = (
         State()
         .put(FOUND)
@@ -36,11 +35,12 @@ def test_a_similar_entry_gets_the_seed_title_from_the_deck_or_a_deleted_record()
     )
     old = Entry("q1", "mock:x", "X", similar=True, seed_title="Old")
     unseeded = (
-        State().put(AutoplayState(found=(CANDIDATE,))).put(QueueState(items=(old,)))
+        State()
+        .put(AutoplayState(found=(CANDIDATE,), last_similar=SIM))
+        .put(QueueState(items=(old,)))
     )
-    cases = (on_deck, deleted, shelved_link, unseeded)
+    cases = (deleted, shelved_link, unseeded)
     assert [left_to_add(each)[0].seed_title for each in cases] == [
-        "Song A",
         "Deleted",
         "Shelved",
         None,
@@ -71,22 +71,47 @@ def test_a_similar_entry_finds_the_seed_title_in_history_queue_shelf_or_similar(
             )
         )
     )
+    other = Record("r0", "Other", 200.0, "other000000", None, None, "")
     record = Record("r1", "Song A", 200.0, "seed0000000", None, None, "")
-    from_shelf = State().put(FOUND).put(LibraryState(shelf=(record,)))
+    from_shelf = State().put(FOUND).put(LibraryState(shelf=(other, record)))
     queued = (
         Entry("q1", "mock:mine", "Mine"),
         Entry("q2", SIM, "Sim 1", similar=True, seed_title="Song A"),
     )
     from_similar = State().put(FOUND).put(QueueState(items=queued))
-    missing = State().put(FOUND)
-    cases = (from_history, from_queue, earlier_sim, from_shelf, from_similar, missing)
+    bridge = Record("sim1", "Sim 1", 200.0, "sim00000001", None, None, "")
+    from_played_over_shelf = (
+        State()
+        .put(
+            AutoplayState(
+                found=(CANDIDATE,), found_of=SIM, last_similar="youtube:sim00000002"
+            )
+        )
+        .put(LibraryState(shelf=(bridge,)))
+        .put(
+            PlaybackState(
+                Track(
+                    "youtube:sim00000002", "Sim 2", similar=True, seed_title="Song A"
+                ),
+                "playing",
+            )
+        )
+    )
+    cases = (
+        from_history,
+        from_queue,
+        earlier_sim,
+        from_shelf,
+        from_similar,
+        from_played_over_shelf,
+    )
     assert [left_to_add(each)[0].seed_title for each in cases] == [
         "Song A",
         "Song A",
         "Song A",
         "Song A",
         "Song A",
-        None,
+        "Song A",
     ]
 
 
@@ -118,10 +143,28 @@ def test_a_rollover_to_the_last_similar_track_keeps_the_active_seed_title() -> N
             )
         )
     )
-    no_seed = State().put(rolled)
-    cases = (chosen_over_old, sim_over_earlier, past_local, no_seed)
+    previous_past_seed = (
+        State()
+        .put(rolled)
+        .put(PlaybackState(Track("youtube:songx000000", "Song X"), "playing"))
+        .put(
+            QueueState(
+                items=(Entry("q1", SIM, "Sim 1", similar=True, seed_title="Song A"),)
+            )
+        )
+    )
+    saved_sim = Record("sim1", "Sim 1", 200.0, "sim00000001", None, None, "")
+    saved_sim_no_seed = State().put(rolled).put(LibraryState(shelf=(saved_sim,)))
+    cases = (
+        chosen_over_old,
+        sim_over_earlier,
+        past_local,
+        previous_past_seed,
+        saved_sim_no_seed,
+    )
     assert [left_to_add(each)[0].seed_title for each in cases] == [
         "Mine",
+        "Song A",
         "Song A",
         "Song A",
         None,

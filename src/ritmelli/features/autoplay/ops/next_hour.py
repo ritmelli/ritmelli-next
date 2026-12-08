@@ -36,19 +36,22 @@ def _seed_title(state: State, /) -> str | None:
         *((deck,) if deck is not None else ()),
         *reversed(queue.history),
     )
-    if (
-        base == autoplay.last_similar
-        and (active := _active_seed(state, played)) is not None
+    if base == autoplay.last_similar and not any(
+        _video(state, each) == base for each in queue.items
     ):
-        return active
+        return _active_seed(state, played)
     for each in (*played, *queue.items):
         if _video(state, each) == base:
             return each.seed_title if each.similar else each.title
-    for record in state[LibraryState].shelf:
-        if f"youtube:{record.youtube_id}" == base:
-            return record.title
+    for each in (*queue.items, *played):
+        if each.seed_title is not None:
+            return each.seed_title
     return next(
-        (each.seed_title for each in queue.items if each.seed_title is not None),
+        (
+            record.title
+            for record in state[LibraryState].shelf
+            if f"youtube:{record.youtube_id}" == base
+        ),
         None,
     )
 
