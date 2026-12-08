@@ -153,7 +153,7 @@ export function mount(root, { send, mirror, t }) {
     channel.textContent = deck?.track ? deck.track.channel || t("deck.no_channel") : t(hint);
     const length = deck?.track?.duration ?? 0;
     bar.max = String(length);
-    bar.disabled = !length || Boolean(deck?.starting);
+    bar.disabled = !length;
     part("length").textContent = clock(length);
     const quick = Boolean(deck?.on_top.length);
     root.toggleAttribute("data-pausing", quick || status === "playing" || status === "loading");
@@ -239,7 +239,7 @@ export function mount(root, { send, mirror, t }) {
     if (event.code === "Space") {
       event.preventDefault();
       if (!event.repeat) toggle();
-    } else if (event.key === "Escape" && mirror.state.playback?.track) {
+    } else if (event.key === "Escape" && mirror.state.playback?.track && !document.querySelector("#offline:not([hidden])")) {
       event.preventDefault();
       send("stop", {}).then(told);
     }

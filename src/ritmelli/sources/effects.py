@@ -148,6 +148,11 @@ class AlbumTrackFailed(Event):
 
 
 @dataclass(frozen=True)
+class AlbumTrackSkipped(Event):
+    of: FindAlbumTrack
+
+
+@dataclass(frozen=True)
 class DownloadAudio(Effect):
     job: str
     ref: str

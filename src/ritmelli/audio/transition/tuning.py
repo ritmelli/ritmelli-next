@@ -140,6 +140,11 @@ RAMP_CLEAR_S = Constant(
     why="The ramp of the outgoing track ends this long before its beat is placed:"
     " there its speed is already steady.",
 )
+OUT_HEADROOM_S = Constant(
+    12.0,
+    "s",
+    why="The outgoing ramp runs only while it is still this far ahead of the clock.",
+)
 BASS_HZ = Constant(180.0, "Hz", why="Below it, one track at a time: the basses swap.")
 DJ_OUT_BEATS = Constant(
     4, "beats", why="After the bass swap, the outgoing one fades in this many beats."

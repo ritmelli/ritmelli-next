@@ -33,6 +33,7 @@ def went_back(state: State, restart: bool, /) -> Outcome[WentBack]:
             leaving.channel,
             leaving.thumb,
             tempo=leaving.tempo,
+            video=leaving.video,
         )
         state, entry = numbered(state, entry)
         state, _ = place(state, entry, True)

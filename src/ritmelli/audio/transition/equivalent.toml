@@ -93,3 +93,9 @@ file = "src/ritmelli/audio/transition/planner.py"
 function = "refused"
 change = "return False -> pass"
 why = "With no return, refused gives None, which the planner reads as it reads False: the bend is refused either way."
+
+[[mutant]]
+file = "src/ritmelli/audio/transition/render.py"
+function = "render"
+change = "0.5 -> 1.5"
+why = "The backward impulse of the 180 Hz Butterworth filter decays below 1e-115 after one third of a second at 48 kHz. Increasing the lookahead from 0.5 to 1.5 seconds affects the swap only at the floating-point rounding floor."

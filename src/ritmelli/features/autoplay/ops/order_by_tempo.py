@@ -2,9 +2,9 @@ import math
 from dataclasses import replace
 
 from ritmelli.features.autoplay.ops.artists import artists
+from ritmelli.features.autoplay.ops.ask_album_tracks import next_album_lookups
 from ritmelli.features.autoplay.ops.next_hour import next_hour, places
 from ritmelli.features.autoplay.ops.tempo_of import tempo_of
-from ritmelli.features.autoplay.ops.unmeasured import hour_ahead
 from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.autoplay.tuning import AT_END, REACH, SAME_ARTIST
 from ritmelli.features.library.state import Tempo
@@ -15,7 +15,6 @@ from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import Entry, QueueState, SimilarOrderedAfterEnd
 from ritmelli.features.transition.state import TransitionState
 from ritmelli.kernel import Outcome, Result, State
-from ritmelli.sources.effects import FindAlbumTrack
 
 
 def _cost(tempo: Tempo | None, cursor: float | None, no_beat: bool, /) -> float:
@@ -35,17 +34,17 @@ def _free(entry: Entry, held: str | None, /) -> bool:
     return entry.similar and not entry.pinned and entry.qid != held
 
 
-def _tempo(state: State, ref: str, /) -> Tempo | None:
+def _tempo(state: State, item: Entry | Track, /) -> Tempo | None:
     deck = state[PlaybackState].track
-    if deck is not None and deck.ref == ref and deck.tempo is not None:
+    if deck is not None and deck.ref == item.ref and deck.tempo is not None:
         return deck.tempo
-    return tempo_of(state, ref)
+    return tempo_of(state, item.ref, item.video)
 
 
 def _climb(
     state: State, left: list[Entry], before: list[Entry | Track], room: int, /
 ) -> list[Entry]:
-    tempos = [_tempo(state, each.ref) for each in before]
+    tempos = [_tempo(state, each) for each in before]
     nearest = next(iter(tempos), None)
     sides = [each.end or each.start for each in tempos if each is not None]
     known = next((bpm for bpm in sides if bpm is not None), None)
@@ -55,13 +54,13 @@ def _climb(
     chosen: list[Entry] = []
     while left and len(chosen) < room:
         costs = [
-            _cost(_tempo(state, each.ref), cursor, no_beat)
+            _cost(_tempo(state, each), cursor, no_beat)
             + SAME_ARTIST * bool(artists(each) & last)
             for each in left
         ]
         pick = left.pop(costs.index(min(costs)))
         chosen.append(pick)
-        last, tempo = artists(pick), _tempo(state, pick.ref)
+        last, tempo = artists(pick), _tempo(state, pick)
         if tempo is not None:
             cursor = tempo.end or tempo.start or cursor
             no_beat = tempo.end is None
@@ -93,22 +92,17 @@ def _ordered(state: State, hour: bool, /) -> State:
 def order_by_tempo(state: State, /) -> Outcome[Result]:
     autoplay, items = state[AutoplayState], state[QueueState].items
     place = places(state)
-    mine = {place.get(video_of(state, each.ref)) for each in items if not each.similar}
+    mine = {
+        place.get(video_of(state, each.ref, each.video))
+        for each in items
+        if not each.similar
+    }
     found = tuple(each for at, each in enumerate(autoplay.found) if at not in mine)
     if found != autoplay.found:
         state = state.put(replace(autoplay, found=found))
     ordered = _ordered(state, autoplay.on)
-    queued = {each.ref for each in items}
-    came = {each.ref for each in ordered[QueueState].items} - queued
-    ahead = {each.ref for each in hour_ahead(ordered) if autoplay.on and not each.qid}
-    known = {each.ref for each in autoplay.looked_up}
-    failed = {each.hit.ref for each in autoplay.failed_lookups}
-    asked = tuple(
-        FindAlbumTrack(each.hit, each.kind)
-        for each in autoplay.found
-        if each.kind != "song" and each.hit.ref in (came | ahead) - known - failed
-    )
+    asked = next_album_lookups(ordered)
     ended = state[PlaybackState].status == "ended"
     told = (SimilarOrderedAfterEnd(),) if ended else ()
-    events = (*next_changed(state, ordered), *told)
-    return Outcome(ordered, effects=asked, events=events)
+    events = (*next_changed(state, asked.state), *told)
+    return Outcome(asked.state, effects=asked.effects, events=events)

@@ -1,3 +1,4 @@
+import { pressUnderFinger } from "./pieces/press.js";
 import { said } from "./texts.js";
 
 /** @import { Message } from "./contract.js" */
@@ -14,6 +15,7 @@ const act = Object.assign(document.createElement("button"), { type: "button" });
 box.setAttribute("role", "status");
 box.append(lamp, words, act);
 document.body.append(box);
+pressUnderFinger(box, "button");
 let hideTimer = 0;
 /** @type {Action | undefined} */
 let shown;

@@ -49,6 +49,7 @@ anchor = {type = "Anchor | None", default = "None", shown = ["phone", "remote"]}
 on_top = {type = "tuple[QuickSound, ...]", default = "()", shown = ["phone"]}
 gain_db = {type = "float | None", default = "None", shown = ["phone"]}
 starting = {type = "bool", default = "False"}
+load_sent = {type = "bool", default = "False"}
 
 [type.Anchor]
 frame = {type = "int"}
@@ -66,3 +67,5 @@ channel = {type = "str | None", default = "None"}
 thumb = {type = "str | None", default = "None"}
 tempo = {type = "Tempo | None", default = "None"}
 video = {type = "str | None", default = "None"}
+similar = {type = "bool", default = "False"}
+seed_title = {type = "str | None", default = "None"}

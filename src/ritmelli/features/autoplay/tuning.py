@@ -19,13 +19,13 @@ RETRY = Constant(
     " autoplay looks again this often, as v0.7.0 did.",
 )
 REACH = Constant(
-    math.log2(1.05),
+    math.log2(1.05 * 1.02),
     "octaves",
     why="How far the start of a similar track may sit from the end of the track before"
-    " it and still count as on the beat: the 5% the transition stretches the next"
-    " track. Below, that is the limit of the transition; above, the transition goes a"
-    " little further, to about 5.3%. One reach serves both sides, as in v0.7.0, which"
-    " also sped the outgoing track up to 2%; the transition of this line does not.",
+    " it and still count as on the beat: the next track stretched up to 5% and the"
+    " outgoing track changed up to 2%, 7.1% above and about 6.6% below, as in v0.7.0."
+    " The transition goes slightly further on both sides (to about 7.4% above and"
+    " 6.7% below); one symmetric reach serves both.",
 )
 SAME_ARTIST = Constant(
     10.0,
@@ -56,4 +56,9 @@ SIMILAR_AGAIN_AFTER = Constant(
     why="A search for similar tracks that failed is asked again after this, as v0.7.0"
     " did. Sooner, a source that stays down is asked in a loop; later, the queue stays"
     " short of similar tracks for longer.",
+)
+ALBUM_LOOKUPS_AT_ONCE = Constant(
+    5,
+    "lookups",
+    why="5 children at once answer about as fast as 1; 17 take 4 times as long.",
 )

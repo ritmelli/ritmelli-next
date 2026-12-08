@@ -83,8 +83,10 @@ def render(
         stays = np.interp(after[:frames], (start, end), (1.0, 0.0))[:, None]
         high = signal.sosfilt(HIGH_PASS, flat[:frames], axis=0)
         flat[:frames] = high + stays * (flat[:frames] - high)
-        low = signal.sosfiltfilt(LOW_PASS, audio[: end - begins], axis=0)
-        audio[: end - begins] -= stays[begins:end] * low
+        low = signal.sosfiltfilt(
+            LOW_PASS, audio[: end - begins + int(0.5 * RATE)], axis=0
+        )
+        audio[: end - begins] -= stays[begins:end] * low[: end - begins]
     hold = round(plan.hold_out * RATE)
     fade = np.arange(frames - hold) / (frames - hold) * (np.pi / 2)
     flat[:frames] *= gains[0]

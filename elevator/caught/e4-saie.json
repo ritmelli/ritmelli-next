@@ -1,0 +1,7 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/audio/transition/render.py", "rule": "uv run ruff format --check", "time": "2026-12-08T11:44:49+00:00", "tool": "ruff format"},
+    {"file": "src/ritmelli/audio/a_to_b_drop_test.py", "rule": "uv run pytest", "time": "2026-12-08T11:51:59+00:00", "tool": "pytest"}
+  ],
+  "fingerprint": "a2ff824fb9d9ff4e77b45606a4a3c0ba28fb8ae69462d3ece4183b341c4f67f4"
+}

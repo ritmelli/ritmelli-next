@@ -1,6 +1,6 @@
 /**
  * The mixing desk of v0.7.0 under the real elements of the mix piece: the brushed metal panel with its four screws,
- * its shadow on the wall and the groove between the faders and the automatic volume, and each fader upright, with the
+ * its shadow on the wall and the groove between the faders and the crossfader, and each fader upright, with the
  * marks on both sides, the dark rail with the amber rising from its foot, the cream knob, the ring of the keyboard
  * focus and the value under it.
  * It reads where the piece put each element when it draws: the rail runs the length of the range, which the piece.css
@@ -502,7 +502,7 @@ function needle(brush, box, angle, muted) {
 /**
  * The box of each meter in the window of the meters, in the cells of `origin`, 4 cells apart and in the middle, with
  * the element of the meter. None while the meters have no layer of needles, or while a face and its name do not fit
- * in the height of the window, as when the piece.css sets the meters beside Mute voice.
+ * in the height of the window.
  * @param {HTMLElement} piece
  * @param {DOMRect} origin
  */
@@ -550,7 +550,7 @@ export function mixer(piece) {
     });
     const values = faders.map(({ column, foot }) => ({ x0: column - 9, y0: foot + 3, x1: column + 10, y1: foot + 10 }));
     const texts = [...piece.querySelectorAll("label, p")].map(cells).map((box) => ({ ...box, x0: box.x0 - 2, x1: box.x1 + 2 }));
-    const under = cells(/** @type {Element} */ (piece.querySelector(".auto-level"))).y0;
+    const under = cells(/** @type {Element} */ (piece.querySelector(".crossfader"))).y0;
     const split = Math.floor((Math.max(...faders.map(({ foot }) => foot + 8)) + under) / 2);
     const width = brush.width - SHADE, height = brush.height - SHADE;
     wallShadow(brush, width, height);
