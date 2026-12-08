@@ -70,7 +70,7 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function draw() {
-    const { playback, library, voice } = mirror.state;
+    const { playback, library, voice, queue } = mirror.state;
     const track = playback?.track;
     const status = playback?.status;
     const over = Boolean(playback?.on_top.length);
@@ -94,7 +94,7 @@ export function mount(root, { send, mirror, t }) {
     sub.hidden = !effect.hidden;
     const word = busy(playback) || over ? "bar.pause"
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
-    play.disabled = !track && !over;
+    play.disabled = !track && !over && !queue?.history.length;
     play.title = t(word);
     root.toggleAttribute("data-pausing", word === "bar.pause");
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;

@@ -14,6 +14,7 @@ analyzed = {type = "tuple[VideoTempo, ...]", default = "()"}
 analyzing = {type = "str | None", default = "None"}
 analyzing_duration = {type = "float | None", default = "None"}
 looked_up = {type = "tuple[VideoAlbumTrack, ...]", default = "()"}
+looking_up = {type = "tuple[str, ...]", default = "()"}
 failed_lookups = {type = "tuple[Similar, ...]", default = "()"}
 settled = {type = "bool", default = "False"}
 counted = {type = "str | None", default = "None"}

@@ -173,6 +173,9 @@ ECHO_IN_S = Constant(0.005, "s", why="Each echo comes in full but for a click.")
 ECHO_REPEATS = Constant(6, "times", why="Chosen by ear: the echo dies under the next.")
 ECHO_LEVEL = Constant(0.6, "ratio", why="The first echo stays under the next track.")
 ECHO_FALL = Constant(0.5, "ratio", why="Each echo this much of the one before it.")
+ECHO_HEARD_S = Constant(
+    30.0, "s", why="The model hears the beat of the echo on this: 12 s was unsteady."
+)
 RENDER_S = Constant(
     0.15,
     "s",

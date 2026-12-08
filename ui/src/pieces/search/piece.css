@@ -64,6 +64,12 @@
 #search :is(.save, .queue):is(:active, .down) { background: rgba(255, 240, 220, .12); }
 #search .back:is(:active, .down) { background: rgba(255, 240, 220, .08); }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
+/* On the one-deck desk the results lie on the wall of the house (ui/src/layouts/desk.css), as on the wall of v0.7.0:
+   the small texts take the cream that v0.7.0 gave the small texts on its wall, and the error its ivory. */
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
+  .desk #search :is(.status, .more, .sub) { color: var(--cream); }
+  .desk #search .error { color: var(--ivory); }
+}
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
 @media (max-width: 720px) {
   #search .line { grid-template-columns: 60px minmax(0, 1fr); grid-template-rows: 60px; gap: 12px; }

@@ -1,5 +1,6 @@
 @import url(top.css);
-[data-role="phone"] { --bar-height: 74px; --vertical-grain: image-set(url(/t/ritmelli/src/layouts/vertical-grain.webp) 2x); }
+@import url(house-wall.css);
+[data-role="phone"] { --bar-height: 74px; }
 [data-role="phone"] #app { padding-bottom: calc(var(--bar-height) + 24px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) {
   [data-role="phone"] #app { height: 100dvh; display: grid; grid-template: auto minmax(0, auto) minmax(32px, 1fr) / repeat(2, minmax(0, 1fr)); }
@@ -28,9 +29,7 @@
 #stage::before {
   content: ""; position: absolute; left: 0; right: 0; top: 6px; z-index: -1; height: calc(max(100%, var(--content-height)) - 6px);
   will-change: transform;
-  background:
-    linear-gradient(90deg, rgba(40, 14, 0, .55) 0 2px, rgba(255, 150, 40, .22) 2px 3px, transparent 3px) 0 0 / 148px 100%,
-    var(--vertical-grain, none) 0 0 / 420px 900px, #6C3208;
+  background: var(--house-wall);
 }
 #stage[data-open] { transform: none; visibility: visible; transition-delay: 0s; }
 #stage[data-pulling] { transition: none; }
@@ -45,7 +44,6 @@
   mask-clip: no-clip;
 }
 #stage #deck { background: none; }
-#stage #mix :is(small, p) { color: var(--cream); }
 #stage .close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
 #stage .close svg { width: 1.5rem; height: 1.5rem; }
 #stage .close:is(:active, .down) { border-radius: 7px; background: rgba(255, 240, 220, .16); }
