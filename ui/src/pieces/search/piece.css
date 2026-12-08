@@ -83,8 +83,9 @@
   }
   #search .save:not(.saved, .retry):hover, #search .queue:hover, #search .back:hover { color: var(--ivory); }
 }
-#search .save:active, #search .queue:active { background: rgba(255, 240, 220, .12); }
-#search .back:active { background: rgba(255, 240, 220, .08); }
+#search button.line:is(:active, .down) { background: rgba(255, 240, 220, .1); }
+#search :is(.save, .queue):is(:active, .down) { background: rgba(255, 240, 220, .12); }
+#search .back:is(:active, .down) { background: rgba(255, 240, 220, .08); }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
 /* On the one-deck desk the results lie on the wall of the house (ui/src/layouts/desk.css), as on the wall of v0.7.0:
    the small texts take the cream that v0.7.0 gave the small texts on its wall, and the error its ivory. */

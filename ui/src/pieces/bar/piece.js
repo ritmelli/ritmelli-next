@@ -10,7 +10,7 @@ const TICK_MS = 500;
 const PLAY = '<path d="M7 4.5v15l12.5-7.5z"/>';
 const PAUSE = '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>';
 const SHAPE = `<button class="open" type="button"></button>
-<span class="disc" aria-hidden="true"><span class="label"></span></span>
+<span class="disc" aria-hidden="true"><span class="turn"><span class="label"></span></span></span>
 <span class="title" aria-hidden="true"></span>
 <span class="sub" aria-hidden="true"></span>
 <button class="effect" type="button" hidden><span></span><svg viewBox="0 0 8 8" shape-rendering="crispEdges"
@@ -37,9 +37,10 @@ function busy(playback) {
 }
 
 /** @param {Promise<Reply>} sent */
-async function told(sent) {
+async function told(sent, done = "") {
   const reply = await sent;
   if (!reply.ok) notice(reply.error);
+  else if (done) noticeDone(done);
 }
 
 /**
@@ -97,6 +98,7 @@ export function mount(root, { send, mirror, t }) {
     play.disabled = !track && !over && !queue?.history.length;
     play.title = t(word);
     root.toggleAttribute("data-pausing", word === "bar.pause");
+    root.toggleAttribute("data-turning", busy(playback));
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
     const anchored = `${status} ${playback?.anchor?.frame} ${playback?.anchor?.seconds}`;
     if (anchored !== mark) {
@@ -108,11 +110,9 @@ export function mount(root, { send, mirror, t }) {
     drawTime();
   }
 
-  mute.addEventListener("click", async () => {
+  mute.addEventListener("click", () => {
     const on = !mirror.state.voice?.muted;
-    const reply = await send("mute", { on });
-    if (!reply.ok) notice(reply.error);
-    else noticeDone(t(on ? "bar.muted_notice" : "bar.back_notice"));
+    told(send("mute", { on }), t(on ? "bar.muted_notice" : "bar.back_notice"));
   });
   effect.addEventListener("click", () => told(send("voice_effect", { id: "none" })));
   play.addEventListener("click", () => {
