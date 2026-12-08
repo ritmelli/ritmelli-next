@@ -274,7 +274,7 @@ export function mount(root, { send, mirror, t }) {
   showPrompt();
   NARROW.addEventListener("change", showPrompt);
   input.setAttribute("aria-label", t("search.prompt"));
-  back.setAttribute("aria-label", t("search.back_to_shelf"));
+  back.title = t("search.back_to_shelf");
   toShelf.textContent = t("search.back_to_shelf");
   pick(".magnifier").setAttribute("aria-label", t("search.submit"));
   const clear = pick(".clear");

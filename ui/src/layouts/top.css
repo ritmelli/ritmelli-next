@@ -43,7 +43,7 @@
   border-image: var(--mold-recess);
 }
 #app #search input::placeholder { color: #C9B79D; }
-#app #search input:focus-visible { border-image: var(--mold-recess-focus); }
+#app #search input:focus-visible { outline-style: none; border-image: var(--mold-recess-focus); }
 [data-role="phone"] #devices::before {
   content: ""; flex: 1 1 0; max-width: 104px; height: 49px; margin: 0 8px -3px 0; align-self: flex-end;
   pointer-events: none; background: url(top-room.webp) right bottom / contain no-repeat;
