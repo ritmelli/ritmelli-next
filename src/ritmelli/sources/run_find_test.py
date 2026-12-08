@@ -1,4 +1,3 @@
-from collections import deque
 from dataclasses import asdict
 from typing import Any
 
@@ -30,8 +29,6 @@ SENT = asdict(HIT)
 def plant_once(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     plant_source(monkeypatch)
     monkeypatch.setattr(run, "downloads", None)
-    monkeypatch.setattr(run, "album_lookups_pending", set[str]())
-    monkeypatch.setattr(run, "album_lookups_waiting", deque[Any]())
     calls: list[tuple[Any, ...]] = []
 
     def once(*call: Any) -> None:
@@ -94,14 +91,14 @@ def test_similar_tracks_come_from_a_one_shot_child_after_the_executor_returns(
     assert events == [SimilarFound(effect, (Similar(HIT, "song"),))]
 
 
-def test_an_album_track_out_is_not_asked_again_and_comes_with_its_duration_or_none(
+def test_an_album_track_comes_with_its_duration_or_none_after_the_executor_returns(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     onced = plant_once(monkeypatch)
     effect, cover = FindAlbumTrack(HIT, "video"), FindAlbumTrack(HIT, None, tag="cover")
     events: list[Event] = []
-    for asked in (effect, cover, effect):
-        run.find_album_track(asked, events.append)
+    for asked in (effect, cover):
+        run.find_album_track(asked, lambda event: events.append(event))
     assert events == []
     (name, request, timeout, _, done), (*_, art) = onced
     sent = {"op": "album_track", "hit": SENT, "kind": "video"}

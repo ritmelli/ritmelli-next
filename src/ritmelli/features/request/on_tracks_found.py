@@ -58,8 +58,9 @@ def _same_song(song: str, hit: Hit, /) -> bool:
 
 def _other(state: State, hits: tuple[Hit, ...], /) -> Hit | None:
     queue, deck = state[QueueState], state[PlaybackState].track or Track("", "")
-    refs = (*queue.played, *(each.ref for each in queue.items))
-    seen = {video_of(state, deck.ref, deck.video), *(video_of(state, r) for r in refs)}
+    played = (video_of(state, ref) for ref in queue.played)
+    held = (video_of(state, each.ref, each.video) for each in queue.items)
+    seen = {video_of(state, deck.ref, deck.video), *played, *held}
     song = _plain(BRACKETS.sub(" ", deck.title.split(" - ")[-1]), NOT_A_LETTER)
     fits = (hit for hit in hits if hit.ref not in seen and not _same_song(song, hit))
     return next(fits, None)
@@ -111,7 +112,8 @@ def _added(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
 
 def _queued(state: State, track: Track, now: bool, /) -> Outcome[Requested]:
     items, video = state[QueueState].items, video_of(state, track.ref)
-    same = [at for at, each in enumerate(items) if video_of(state, each.ref) == video]
+    held = [video_of(state, each.ref, each.video) for each in items]
+    same = [at for at, each in enumerate(held) if each == video]
     if not same:
         return _added(state, track, now)
     taken = take(state, items[same[0]].qid) if now else None

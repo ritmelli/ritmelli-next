@@ -38,10 +38,6 @@ pt = "Mande a duração em segundos, de 0 até um dia."
 en = "No record played before this one."
 pt = "Nenhum disco tocou antes deste."
 
-["queue.loading"]
-en = "The record is still loading."
-pt = "O disco ainda está carregando."
-
 ["queue.deck_changed"]
 en = "The record on the deck changed. Try again."
 pt = "O disco do prato mudou. Tente de novo."
