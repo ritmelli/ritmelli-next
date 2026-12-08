@@ -75,8 +75,11 @@
   text-shadow: 0 1px 0 rgba(255, 255, 255, .75);
 }
 #queue.lit:not(.desk *) .case h2 { color: #A8561A; }
+#queue:not(.desk *) .case header span.count {
+  overflow: hidden; text-overflow: ellipsis; color: #3A2618; text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+}
 #queue:not(.desk *) .case header button.clear {
-  flex: none; margin-right: 8px; color: var(--ink); text-shadow: none;
+  flex: none; margin-right: 6px; color: var(--ink); text-shadow: none;
   text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent);
 }
 #queue:not(.desk *) .case .lid {
