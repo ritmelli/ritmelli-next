@@ -224,19 +224,19 @@ body { background: var(--house-wall); }
   .desk #queue header { align-items: center; }
   .desk #queue .autoplay { grid-area: 1 / 2; align-self: center; margin-left: 12px; padding: 4px 6px; font-size: .875rem; }
   .desk #queue :is(ol, .empty) { grid-area: 2 / 1 / 3 / -1; }
-  .desk #queue .empty { align-self: start; margin-top: 6px; }
+  .desk #queue .empty { margin-top: 6px; }
   .desk #queue ol {
     display: flex; gap: 10px; max-height: none; padding: 6px;
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
   }
   .desk #queue ol:empty { display: none; }
-  .desk #queue li { position: relative; flex: none; display: block; height: 100%; aspect-ratio: 1; }
+  .desk #queue li { position: relative; flex: none; display: block; aspect-ratio: 1; }
   .desk #queue li::before {
     content: ""; position: absolute; z-index: 1; left: 4px; right: 4px; bottom: 4px; height: 34px; pointer-events: none;
     background: #EFE6D5; border-image: var(--mold-tag); box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
   }
   .desk #queue li.similar::before { background: #F5B851; }
-  .desk #queue li.dragged { z-index: 5; background: none; }
+  .desk #queue li.dragged { z-index: 5; }
   .desk #queue .play {
     position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: end; align-items: stretch;
     padding: 0 26px 9px 10px; border-radius: 0;
@@ -244,7 +244,7 @@ body { background: var(--house-wall); }
   .desk #queue li:has(> .save:not([hidden])) .play { padding-right: 46px; }
   .desk #queue .cover {
     position: absolute; inset: 0; width: auto; height: auto; border: 3px solid #E4D7BF; border-radius: 0;
-    background: #E4D7BF; box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45);
+    background: #E4D7BF; box-shadow: 0 0 0 2px var(--outline), 0 4px 0 2px rgba(0, 0, 0, .45); pointer-events: none;
   }
   .desk #queue .cover:not(:has(img)) { padding-bottom: 34px; font-size: 2.25rem; }
   .desk #queue :is(.title, .about) { position: relative; z-index: 2; font-stretch: 85%; }
@@ -275,7 +275,6 @@ body { background: var(--house-wall); }
   .desk #queue li.dragged .handle { cursor: grabbing; }
   .desk #queue .save:is(:active, .down) { background: color-mix(in srgb, var(--ink) 20%, transparent); }
   @media (hover: hover) {
-    .desk #queue .play:hover { background: none; }
     .desk #queue :is(.remove, .save:not(.saved, .retry)):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
     .desk #queue .save:is(.saved, .retry):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
     .desk #queue .handle:hover { background: #3D271A; color: #FBEFD9; }
