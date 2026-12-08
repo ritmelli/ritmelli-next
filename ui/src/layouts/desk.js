@@ -9,13 +9,13 @@ import { mount as pairing } from "../pieces/pairing/piece.js";
 import { PRESSABLE, pressUnderFinger } from "../pieces/press.js";
 import { restore, whole } from "../pieces/queue/case.js";
 import { mount as queue } from "../pieces/queue/piece.js";
-import { mount as search } from "../pieces/search/piece.js";
+import { TWO_DECK, mount as search } from "../pieces/search/piece.js";
 import { mount as shelf } from "../pieces/shelf/piece.js";
 import { mount as shutdown } from "../pieces/shutdown/piece.js";
 import { mount as usage } from "../pieces/usage/piece.js";
 import { mount as visor } from "../pieces/visor/piece.js";
 import { mount as welcome } from "../pieces/welcome/piece.js";
-import { CELL, scale } from "../pixel/engine.js";
+import { CELL, boxOf, scale } from "../pixel/engine.js";
 import { deskCables } from "../pixel/sheets/cables.js";
 import { dress } from "./desk-pixel.js";
 
@@ -26,7 +26,7 @@ const PAST_MOST = 1.012;
 const KEPT_LEAST = 0.9;
 const ROUNDING = 1e-6;
 const LINE_PX = 40;
-const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
+const SEARCH_GAP_PX = 10;
 const AREAS = {
   top: ["search", "mute", "pairing", "devices", "shutdown"],
   turntable: ["deck", "next_deck", "visor"],
@@ -126,6 +126,37 @@ function wholeCovers(list) {
 }
 
 /**
+ * Measures the search field on the two-deck desk so the results drawer drops from it, as v0.7.0 did (dj-desk.js),
+ * and keeps the pieces covered by the open drawer inert so Tab does not move focus under it.
+ * @param {HTMLElement} desk
+ * @param {Record<string, HTMLElement>} places
+ */
+function placeSearch(desk, places) {
+  const form = /** @type {HTMLFormElement} */ (places.search.querySelector("form"));
+  const found = /** @type {HTMLElement} */ (places.search.querySelector(".found"));
+  const leftEffects = /** @type {HTMLElement} */ (places.effects.querySelector(".half"));
+  const measure = () => {
+    if (!TWO_DECK.matches) return;
+    const box = boxOf(form);
+    desk.style.setProperty("--search-x", `${Math.round(box.left)}px`);
+    desk.style.setProperty("--search-y", `${Math.round(box.bottom + SEARCH_GAP_PX)}px`);
+    desk.style.setProperty("--search-w", `${Math.round(box.width)}px`);
+  };
+  const cover = () => {
+    const open = TWO_DECK.matches && !found.hidden;
+    const swapped = places.next_deck.hasAttribute("data-left");
+    places.queue.inert = places.mix.inert = leftEffects.inert = open;
+    places.deck.inert = open && !swapped;
+    places.next_deck.inert = open && swapped;
+  };
+  new ResizeObserver(measure).observe(form);
+  const watch = new MutationObserver(cover);
+  watch.observe(found, { attributes: true, attributeFilter: ["hidden"] });
+  watch.observe(places.next_deck, { attributes: true, attributeFilter: ["data-left"] });
+  TWO_DECK.addEventListener("change", cover);
+}
+
+/**
  * The Mute voice key of the top bar, as v0.7.0 put it beside the other keys of the desk (index.html, receiver.js).
  * @param {HTMLElement} place
  * @param {Tools} tools
@@ -183,6 +214,7 @@ export function mount(root, tools) {
   visor(places.visor, tools);
   dress(desk, places);
   deskCables(desk, places.deck, places.mix);
+  placeSearch(desk, places);
   pressUnderFinger(desk, "#mute > button, #pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);
   const queueList = /** @type {HTMLElement} */ (places.queue.querySelector("ol"));

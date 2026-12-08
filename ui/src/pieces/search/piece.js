@@ -28,6 +28,12 @@ const RATE_LIMIT = /429|too many/i;
 const TOUCH = matchMedia("(pointer: coarse)");
 const NARROW = matchMedia("(max-width: 899.98px)");
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+export const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
+const SWALLOW_MS = 500;
+const TOUCH_EVENTS = ["touchstart", "touchmove", "touchend"];
+const MODAL = "dialog[open], #offline:not([hidden])";
+const ESCAPE_BLOCKED = `${MODAL}, :popover-open`;
+const OUTSIDE_SKIP = "#notice, :popover-open";
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
 const QUEUE = `<svg viewBox="0 0 24 24" ${STROKE} aria-hidden="true">
 <path d="M4 6.5h12M4 11.5h12M4 16.5h7M17.5 13.5v7M14 17h7"/></svg>`;
@@ -97,6 +103,28 @@ export function mount(root, { send, mirror, t }) {
   /** @type {readonly Hit[]} */
   let drawn = [];
   let timer = 0;
+  /** @type {number | null} */
+  let swallowed = null;
+  let swallowUntil = 0;
+  let touchTimer = 0;
+  const staged = () => Boolean(root.closest(".desk")) && TWO_DECK.matches;
+  const swallowing = () => swallowed !== null && performance.now() < swallowUntil;
+
+  /** @param {Event} event */
+  function swallow(event) {
+    if (!swallowing() || !event.cancelable || !event.isTrusted) return;
+    if (event instanceof MouseEvent && event.type === "click" && !event.detail) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  function watchTouch() {
+    const on = (staged() && Boolean(looked)) || swallowing();
+    for (const type of TOUCH_EVENTS) {
+      if (on) addEventListener(type, swallow, { capture: true, passive: false });
+      else removeEventListener(type, swallow, true);
+    }
+  }
 
   /**
    * @param {string} text
@@ -192,6 +220,7 @@ export function mount(root, { send, mirror, t }) {
 
   function draw() {
     found.hidden = back.hidden = !looked;
+    watchTouch();
     if (!looked) return;
     const { text, link, hits, busy, failed, more, stuck, end } = looked;
     heading.title = heading.textContent = link ? t("search.pasted_link") : t("search.results_for", { query: text });
@@ -307,14 +336,56 @@ export function mount(root, { send, mirror, t }) {
     if (event.pointerType !== "touch" || document.activeElement !== input) return;
     if (!pick("form").contains(/** @type {Node} */ (event.target))) input.blur();
   }, true);
+  addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return;
+    swallowed = null;
+    swallowUntil = 0;
+    const target = event.target instanceof Element ? event.target : null;
+    if (
+      event.button !== 0 ||
+      !staged() ||
+      !looked ||
+      document.querySelector(MODAL) ||
+      (target && (root.contains(target) || target.closest(OUTSIDE_SKIP)))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    swallowed = event.pointerId;
+    swallowUntil = Infinity;
+    input.blur();
+    hide();
+  }, true);
+  for (const type of ["pointerup", "pointercancel"]) {
+    addEventListener(type, (event) => {
+      if (!(event instanceof PointerEvent) || event.pointerId !== swallowed) return;
+      swallowUntil = performance.now() + SWALLOW_MS;
+      clearTimeout(touchTimer);
+      touchTimer = setTimeout(watchTouch, SWALLOW_MS + 100);
+    }, true);
+  }
+  addEventListener("click", swallow, true);
+  addEventListener("contextmenu", swallow, true);
+  TWO_DECK.addEventListener("change", watchTouch);
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    if (root.inert || document.querySelector(ESCAPE_BLOCKED)) {
+      event.preventDefault();
+      return;
+    }
+    close();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !looked || root.inert || document.querySelector("dialog[open], :popover-open")) return;
+    if (event.key !== "Escape" || !looked || root.inert || document.querySelector(ESCAPE_BLOCKED)) return;
     event.stopPropagation();
     const inside = root.contains(document.activeElement);
-    close();
+    if (staged()) {
+      event.preventDefault();
+      hide();
+    } else {
+      close();
+    }
     if (inside) input.focus();
   }, true);
   back.addEventListener("click", close);
