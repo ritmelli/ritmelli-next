@@ -47,4 +47,6 @@ def similar_asked(state: State, event: SimilarAsked, /) -> Outcome[Result]:
     known = _with_tempo_of_video(state, event)
     kept = replace(known[AutoplayState], settled=settled, counted=counted)
     left = order_by_tempo(leave_out_songs(known.put(kept), started))
-    return replace(left, effects=(*ask_similar(left.state), *wait, *left.effects))
+    asked = ask_similar(left.state)
+    effects = (*asked.effects, *wait, *left.effects)
+    return replace(left, state=asked.state, effects=effects)
