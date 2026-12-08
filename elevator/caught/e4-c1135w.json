@@ -1,5 +1,6 @@
 {
   "caught": [
+    {"file": "src/ritmelli/ports/analysis/child_stream_test.py", "rule": "uv run pytest", "time": "2026-12-08T02:46:23+00:00", "tool": "pytest"}
   ],
-  "fingerprint": "9647ab865dce46edbbbdd290c396ad3a9e99edf21ad08f533ac51f3e7e822b08"
+  "fingerprint": "ddb1731573520df0671807fed196663eb648ae272d65311e7264364631e0b2ee"
 }

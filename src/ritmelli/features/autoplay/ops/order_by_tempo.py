@@ -93,7 +93,11 @@ def _ordered(state: State, hour: bool, /) -> State:
 def order_by_tempo(state: State, /) -> Outcome[Result]:
     autoplay, items = state[AutoplayState], state[QueueState].items
     place = places(state)
-    mine = {place.get(video_of(state, each.ref)) for each in items if not each.similar}
+    mine = {
+        place.get(video_of(state, each.ref, each.video))
+        for each in items
+        if not each.similar
+    }
     found = tuple(each for at, each in enumerate(autoplay.found) if at not in mine)
     if found != autoplay.found:
         state = state.put(replace(autoplay, found=found))
