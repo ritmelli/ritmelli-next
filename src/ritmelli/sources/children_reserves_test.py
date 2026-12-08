@@ -130,7 +130,6 @@ def test_a_lookup_passes_over_a_reserve_that_died_and_takes_the_next(
 @pytest.mark.timeout(5)
 def test_a_lookup_during_a_refill_takes_the_live_reserve_and_the_count_still_fills(
     kept: Kept,
-    held: list[threading.Thread],
     opened: list[Child],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -141,13 +140,11 @@ def test_a_lookup_during_a_refill_takes_the_live_reserve_and_the_count_still_fil
     looked = list[Any]()
 
     def read(timeout: float) -> int | None:
-        if not looked:
-            looked.append(children.ask_reserve("fake", ECHO, 1.0))
+        looked.append(children.ask_reserve("fake", ECHO, 1.0))
         return Child.wait(dead, timeout)
 
     monkeypatch.setattr(dead, "wait", read)
     children.warm("fake")
-    replaced(held)
     [(pid, _, seen)] = looked
     told = (opened[2].pid, ["warm", "echo"], children.RESERVES)
     assert (pid, seen, kept.qsize()) == told
