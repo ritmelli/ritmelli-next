@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from ritmelli.features.library.state import Download, LibraryState
 from ritmelli.features.playback.ops.started import NowPlaying
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
@@ -27,7 +29,8 @@ def test_a_new_stream_that_plays_nothing_moves_the_queue_on() -> None:
 
 def test_a_retried_track_that_waits_for_its_download_stays_out_of_history() -> None:
     queue = QueueState(retrying=VIDEO, retries=1)
-    start = State().put(LibraryState(downloads=(RUNNING,))).put(queue).put(LOADING)
+    sent = replace(LOADING, load_sent=True)
+    start = State().put(LibraryState(downloads=(RUNNING,))).put(queue).put(sent)
     assert stream_failed(start, "403", None) == Outcome(
-        start, result=NowPlaying(VIDEO, "Dropped")
+        start.put(LOADING), result=NowPlaying(VIDEO, "Dropped")
     )

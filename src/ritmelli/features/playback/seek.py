@@ -1,7 +1,7 @@
 """Seek: the track on the deck plays from another second of it, cut just before its
 end. Paused, it stays paused; ended, it plays again. While the track loads, the deck
-keeps that second and the track goes there when it starts. With nothing on the deck,
-seek refuses.
+keeps that second; once the load went to the sound, it seeks right away. With nothing
+on the deck, seek refuses.
 See the POST /api/seek in `server.py:2189-2195` of `v0.7.0` and
 `engine.py:3483-3490` of `v0.7.0`.
 """
@@ -28,7 +28,10 @@ class Seek(Command):
             return Outcome(state, rejected=Rejected("playback.nothing_on_deck"))
         seconds = clamped(self.seconds, track.duration)
         if deck.starting:
-            return Outcome(state.put(replace(deck, anchor=Anchor(0, seconds))))
+            seek = (SeekDeck(seconds),) if deck.load_sent else ()
+            return Outcome(
+                state.put(replace(deck, anchor=Anchor(0, seconds))), effects=seek
+            )
         status = "playing" if deck.status == "ended" else deck.status
         seek = SeekDeck(seconds)
         return Outcome(state.put(replace(deck, status=status)), effects=(seek,))

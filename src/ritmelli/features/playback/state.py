@@ -15,6 +15,7 @@ class Track:
     tempo: Tempo | None = None
     video: str | None = None
     similar: bool = False
+    seed_title: str | None = None
 
 
 @dataclass(frozen=True)

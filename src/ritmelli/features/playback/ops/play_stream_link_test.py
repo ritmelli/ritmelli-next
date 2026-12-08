@@ -29,11 +29,13 @@ HEARD = (VideoLoudness(LINK, -14.3),)
 def test_a_link_of_another_site_loads_with_the_loudness_of_its_record_or_of_its_link(
     library: LibraryState, lufs: float
 ) -> None:
-    state = State().put(library).put(PlaybackState(Track(LINK, "Three"), "loading"))
+    deck = PlaybackState(Track(LINK, "Three"), "loading")
+    state = State().put(library).put(deck)
     found = Resolved(Resolve(LINK, lane="deck.load"), "https://e.com/3", "1234567890")
     tag = "youtube:1234567890"
     load_deck = LoadDeck(found.stream, 0.0, False, lufs, tag, lane="deck.load")
-    assert play_stream(state, found) == Outcome(state, reply_on=load_deck)
+    told = state.put(replace(deck, load_sent=True))
+    assert play_stream(state, found) == Outcome(told, reply_on=load_deck)
 
 
 @pytest.mark.parametrize(
@@ -45,7 +47,7 @@ def test_a_pasted_link_plays_with_the_title_and_length_of_its_stream_and_its_cha
 ) -> None:
     state = State().put(PlaybackState(Track(ref, ref.partition(":")[2]), "loading"))
     found = Resolved(Resolve(ref), "https://e.com/3", None, 213.0, "Three", channel)
-    told = PlaybackState(Track(ref, "Three", 213.0, channel), "loading")
+    told = PlaybackState(Track(ref, "Three", 213.0, channel), "loading", load_sent=True)
     load_deck = LoadDeck(found.stream, 0.0, False, None, lane="deck.load")
     assert play_stream(state, found) == Outcome(
         state.put(told), events=wanted, reply_on=load_deck

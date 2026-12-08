@@ -31,3 +31,8 @@ def test_an_empty_deck_refuses_and_one_that_still_loads_keeps_the_cut_second() -
     assert run(loading, Seek(150.0)) == Outcome(
         State().put(replace(loading, anchor=Anchor(0, 99.95)))
     )
+    sent_load = replace(loading, load_sent=True)
+    assert run(sent_load, Seek(150.0)) == Outcome(
+        State().put(replace(sent_load, anchor=Anchor(0, 99.95))),
+        effects=(SeekDeck(99.95),),
+    )

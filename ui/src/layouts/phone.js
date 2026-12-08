@@ -1,4 +1,5 @@
 import { notice, noticeDone } from "../notice.js";
+import { popBack, pushBack } from "../pieces/back.js";
 import { mount as bar } from "../pieces/bar/piece.js";
 import { mount as deck } from "../pieces/deck/piece.js";
 import { mount as devices } from "../pieces/devices/piece.js";
@@ -24,7 +25,6 @@ const LIFT_SHARE = 0.2;
 const LANDED_MS = 450;
 const FLICK_PX = 40;
 const FLICK_PX_PER_MS = 0.5;
-const LOAD = performance.timeOrigin;
 const DOWN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
 stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg>`;
 const PLATE = `<p class="title" aria-hidden="true">
@@ -247,19 +247,14 @@ export function mount(root, tools) {
   function shut() {
     if (!stage.hasAttribute("data-open")) return;
     show(false);
-    history.back();
+    popBack("stage");
   }
   function raise() {
     stage.scrollTop = 0;
-    history.pushState({ load: LOAD }, "");
+    pushBack("stage", () => show(false));
     show(true);
   }
-  history.replaceState({ load: LOAD }, "");
   open.addEventListener("click", raise);
-  addEventListener("popstate", (event) => {
-    if (stage.hasAttribute("data-open")) show(false);
-    if (event.state && event.state.load !== LOAD) history.back();
-  });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !stage.hasAttribute("data-open")) return;
     event.preventDefault();
