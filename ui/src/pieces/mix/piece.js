@@ -12,6 +12,8 @@ const THUMB_PX = 16;
 const UPRIGHT_THUMB_PX = 24;
 const FINGER_PX = 24;
 const MINUS = "−";
+const NONE = "none";
+const PEDAL = "voice-changer";
 const DEFAULT_MIX = { volume: 0.6, monitor_volume: 0.6, monitor: true, auto_level: true };
 const DEFAULT_VOICE = { mic_volume: 1, muted: false };
 const LEVELS = /** @type {const} */ (["mic", "track", "out"]);
@@ -30,6 +32,11 @@ const MARKUP = `
 <span class="meter" data-level="out"><span class="needle"></span><span class="name" data-text="mix.meter.out"></span></span>
 </span>
 <button class="mute" type="button" data-text="mix.mute"></button>
+<button class="effect" type="button">
+<span class="dial" aria-hidden="true"><svg class="marks" viewBox="0 0 40 40"></svg><span class="cap"><span class="pointer"></span></span></span>
+<span class="visor"><span class="sr" data-text="mix.effect_label"></span><span class="name"></span><span class="sr delay-sr"></span><span class="delay" aria-hidden="true"></span></span>
+<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>
+</button>
 <div class="volume"><label for="mix-volume" data-text="mix.volume"></label><output for="mix-volume"></output>
 <input id="mix-volume" type="range" min="0" max="100"></div>
 <div class="monitor-volume"><label for="mix-monitor-volume" data-text="mix.monitor_volume"></label>
@@ -58,6 +65,25 @@ function angleOf(rms) {
 }
 
 /**
+ * @param {number} index
+ * @param {number} total
+ */
+function dialAngle(index, total) {
+  return total > 1 ? -135 + (index * 270) / (total - 1) : 0;
+}
+
+function goEffects() {
+  const effects = document.getElementById("effects");
+  if (!effects) return;
+  const buttons = [...effects.querySelectorAll("button")].filter((button) => button.offsetParent !== null);
+  const target = buttons.find((button) => button.getAttribute("aria-pressed") === "true") ?? buttons[0] ?? null;
+  const behavior = reducedMotion.matches ? "auto" : "smooth";
+  if (getComputedStyle(effects).display !== "contents") effects.scrollIntoView({ block: "start", behavior });
+  else target?.scrollIntoView({ block: "nearest", behavior });
+  target?.focus({ preventScroll: true });
+}
+
+/**
  * @param {HTMLElement} root
  * @param {Tools} tools
  */
@@ -83,7 +109,15 @@ export function mount(root, { send, mirror, t }) {
   let live = false;
   const art = root.closest(".receiver") ? () => pixel.paint(root, mixer(root)) : () => {};
   if (root.closest(".receiver")) dressMeters(root, LEVELS.map((key) => t(`mix.meter.${key}`)));
-  const [mute, autoLevel] = root.querySelectorAll("button");
+  const mute = /** @type {HTMLElement} */ (root.querySelector(".mute"));
+  const effectButton = /** @type {HTMLElement} */ (root.querySelector(".effect"));
+  const marks = /** @type {SVGElement} */ (effectButton.querySelector(".marks"));
+  const pointer = /** @type {HTMLElement} */ (effectButton.querySelector(".pointer"));
+  const effectLabel = /** @type {HTMLElement} */ (effectButton.querySelector(".name"));
+  const effectDelay = /** @type {HTMLElement} */ (effectButton.querySelector(".delay"));
+  const effectDelaySr = /** @type {HTMLElement} */ (effectButton.querySelector(".delay-sr"));
+  const autoLevel = /** @type {HTMLElement} */ (root.querySelector(".auto-level"));
+  let marksCount = 0;
   const autoLevelSaid = /** @type {HTMLElement} */ (root.querySelector("#mix-auto-level"));
   const crossfader = /** @type {HTMLElement} */ (root.querySelector(".crossfader"));
   const sides = crossfader.querySelectorAll(".side");
@@ -214,10 +248,50 @@ export function mount(root, { send, mirror, t }) {
       : playback?.track && playback.repeat ? t("mix.automatic_repeat") : t("mix.automatic_none");
   }
 
+  function drawEffect() {
+    const voice = mirror.state.voice;
+    const id = voice?.effect ?? NONE;
+    const effects = voice?.effects ?? [];
+    const index = id === NONE ? -1 : effects.findIndex((each) => each.id === id);
+    const chosen = index >= 0 ? effects[index] : undefined;
+    const key = `effect.${id}.name`;
+    const named = id === NONE ? t("effects.none") : t(key);
+    const base = (named === key ? id : named).replaceAll("\u00AD", "");
+    const pedal = id === PEDAL ? voice?.pedal : null;
+    const step = pedal?.step ? t(`effects.voice_pedal.${pedal.step}`) : "";
+    const picked = voice?.pedal_voice || pedal?.voices[0];
+    const detail = pedal ? step || (picked ? picked.charAt(0).toUpperCase() + picked.slice(1).toLowerCase() : "") : "";
+    const ms = chosen && chosen.latency_ms > 0 ? Math.round(chosen.latency_ms) : 0;
+    const delay = ms ? `, ${t("effects.delay", { ms })}` : "";
+    effectButton.toggleAttribute("data-on", id !== NONE);
+    effectLabel.textContent = detail ? `${base}: ${detail}` : base;
+    effectDelay.textContent = ms ? `${ms} MS` : "";
+    effectDelaySr.textContent = delay;
+    effectButton.title = t("mix.effect_title", { name: base, delay });
+    const total = effects.length + 1;
+    if (total !== marksCount) {
+      marksCount = total;
+      let html = "";
+      for (let i = 0; i < total; i++) {
+        const rad = (dialAngle(i, total) * Math.PI) / 180;
+        const sin = Math.sin(rad);
+        const cos = Math.cos(rad);
+        html += `<line data-i="${i}" x1="${(20 + 16.4 * sin).toFixed(2)}" y1="${(20 - 16.4 * cos).toFixed(2)}" x2="${(20 + 19.4 * sin).toFixed(2)}" y2="${(20 - 19.4 * cos).toFixed(2)}"/>`;
+      }
+      marks.innerHTML = html;
+    }
+    const active = id === NONE ? 0 : index >= 0 ? index + 1 : -1;
+    pointer.style.setProperty("--angle", `${dialAngle(Math.max(0, active), total)}deg`);
+    for (const line of /** @type {NodeListOf<SVGLineElement>} */ (marks.querySelectorAll("line"))) {
+      line.toggleAttribute("data-on", Number(line.dataset.i) === active);
+    }
+  }
+
   function draw() {
     const { mix, voice } = now();
     for (const each of faders) each();
     mute.setAttribute("aria-pressed", String(voice.muted));
+    drawEffect();
     autoLevel.setAttribute("aria-pressed", String(mix.auto_level));
     autoLevelSaid.textContent = autoLevelText(mix.auto_level);
     voiceMeter.toggleAttribute("data-muted", voice.muted);
@@ -264,6 +338,7 @@ export function mount(root, { send, mirror, t }) {
     soon("mic_volume", () => send("mic_volume", { level }));
   });
   mute.addEventListener("click", () => send("mute", { on: !now().voice.muted }).then(answered));
+  effectButton.addEventListener("click", goEffects);
   autoLevel.addEventListener("click", () => send("auto_level", { on: !now().mix.auto_level }).then(answered));
   crossfader.hidden = plate.hidden = !root.closest(".desk");
   root.addEventListener("focusin", art);

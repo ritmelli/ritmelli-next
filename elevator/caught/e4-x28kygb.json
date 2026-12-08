@@ -1,0 +1,6 @@
+{
+  "caught": [
+    {"file": "ui/src/pieces/mix/piece.css", "rule": "css-literal-repeats-a-token", "time": "2026-12-08T08:10:15+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "52586fc8264d29c0065341d6cfc3f6b50a26c8cb2983dea016a85541571f33e2"
+}

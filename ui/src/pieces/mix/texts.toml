@@ -109,3 +109,11 @@ pt = "A música que está tocando subiu {db} dB."
 ["mix.auto_level_down"]
 en = "The current song was turned down by {db} dB."
 pt = "A música que está tocando desceu {db} dB."
+
+["mix.effect_label"]
+en = "Voice effect: "
+pt = "Efeito de voz: "
+
+["mix.effect_title"]
+en = "Voice effects: {name}{delay} (press 0 to switch back to No effect)"
+pt = "Efeitos de voz: {name}{delay} (a tecla 0 volta para Sem efeito)"
