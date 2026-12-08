@@ -270,7 +270,7 @@ body { background: var(--house-wall); }
     color: #FBEFD9; background: #2B1B12; box-shadow: 0 0 0 2px var(--outline);
   }
   .desk #queue .handle svg { width: 14px; height: 14px; }
-  .desk #queue .handle:focus-visible { outline-offset: 1px; }
+  .desk #queue .handle:focus-visible { outline-offset: 1px; box-shadow: 0 0 0 6px var(--outline); }
   .desk #queue li:is(:hover, :focus-within, .dragged) .handle { opacity: 1; }
   .desk #queue li.dragged .handle { cursor: grabbing; }
   .desk #queue .save:is(:active, .down) { background: color-mix(in srgb, var(--ink) 20%, transparent); }
