@@ -1,12 +1,12 @@
-import { notice } from "../../notice.js";
+import { notice, noticeDone } from "../../notice.js";
 import { cover } from "../cover.js";
+import { pressUnderFinger } from "../press.js";
 
 /** @import { State } from "../../contract.js" */
 /** @import { Tools } from "../../main.js" */
 /** @import { Reply } from "../../send.js" */
 
 const TICK_MS = 500;
-const PRESS_MS = 90;
 const PLAY = '<path d="M7 4.5v15l12.5-7.5z"/>';
 const PAUSE = '<rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/>';
 const SHAPE = `<button class="open" type="button"></button>
@@ -58,17 +58,7 @@ export function mount(root, { send, mirror, t }) {
   let since = 0;
   let covered = "";
   let ticking = 0;
-  let downAt = 0;
-  let lifting = 0;
-  mute.title = t("bar.mute");
-
-  /** @param {boolean} now */
-  function lift(now) {
-    clearTimeout(lifting);
-    const down = root.querySelector(".down");
-    if (now || !down) down?.classList.remove("down");
-    else lifting = setTimeout(() => down.classList.remove("down"), PRESS_MS - (performance.now() - downAt));
-  }
+  mute.setAttribute("aria-label", t("bar.mute"));
 
   function drawTime() {
     const playback = mirror.state.playback;
@@ -80,7 +70,7 @@ export function mount(root, { send, mirror, t }) {
   }
 
   function draw() {
-    const { playback, library, voice } = mirror.state;
+    const { playback, library, voice, queue } = mirror.state;
     const track = playback?.track;
     const status = playback?.status;
     const over = Boolean(playback?.on_top.length);
@@ -96,6 +86,7 @@ export function mount(root, { send, mirror, t }) {
       label.replaceChildren(...(track ? [cover(track, true)] : []));
     }
     mute.setAttribute("aria-pressed", String(Boolean(voice?.muted)));
+    mute.title = t(voice?.muted ? "bar.muted_tap" : "bar.mute");
     const on = voice?.effect ?? "none";
     effectName.textContent = t(`effect.${on}.name`).replaceAll("\u00AD", "");
     effect.setAttribute("aria-label", t("bar.effect_on", { name: effectName.textContent }));
@@ -103,7 +94,7 @@ export function mount(root, { send, mirror, t }) {
     sub.hidden = !effect.hidden;
     const word = busy(playback) || over ? "bar.pause"
       : status === "paused" ? "bar.resume" : status === "ended" ? "bar.again" : "bar.play";
-    play.disabled = !track && !over;
+    play.disabled = !track && !over && !queue?.history.length;
     play.title = t(word);
     root.toggleAttribute("data-pausing", word === "bar.pause");
     icon.innerHTML = word === "bar.pause" ? PAUSE : PLAY;
@@ -117,25 +108,18 @@ export function mount(root, { send, mirror, t }) {
     drawTime();
   }
 
-  mute.addEventListener("click", () => told(send("mute", { on: !mirror.state.voice?.muted })));
+  mute.addEventListener("click", async () => {
+    const on = !mirror.state.voice?.muted;
+    const reply = await send("mute", { on });
+    if (!reply.ok) notice(reply.error);
+    else noticeDone(t(on ? "bar.muted_notice" : "bar.back_notice"));
+  });
   effect.addEventListener("click", () => told(send("voice_effect", { id: "none" })));
   play.addEventListener("click", () => {
     const playback = mirror.state.playback;
     told(playback?.on_top.length && !busy(playback) ? send("pause", {}) : send("toggle", {}));
   });
-  root.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
-    lift(true);
-    const key = event.target instanceof Element ? event.target.closest("button") : null;
-    key?.classList.add("down");
-    downAt = performance.now();
-  });
-  root.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch") lift(false);
-  });
-  root.addEventListener("pointercancel", (event) => {
-    if (event.pointerType === "touch") lift(true);
-  });
+  pressUnderFinger(root, "button");
   mirror.subscribe(draw);
   draw();
 }
