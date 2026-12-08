@@ -14,6 +14,7 @@ import { mount as usage } from "../pieces/usage/piece.js";
 import { mount as visor } from "../pieces/visor/piece.js";
 import { mount as welcome } from "../pieces/welcome/piece.js";
 import { CELL, boxOf, scale } from "../pixel/engine.js";
+import { deskCables } from "../pixel/sheets/cables.js";
 import { dress } from "./desk-pixel.js";
 
 /** @import { Tools } from "../main.js" */
@@ -142,6 +143,7 @@ export function mount(root, tools) {
   usage(places.usage, tools);
   visor(places.visor, tools);
   dress(desk, places);
+  deskCables(desk, places.deck, places.mix);
   placeSearch(desk, places.search);
   pressUnderFinger(desk, "#pairing-open, #devices > button, #shutdown > button");
   pressUnderFinger(root, PRESSABLE);

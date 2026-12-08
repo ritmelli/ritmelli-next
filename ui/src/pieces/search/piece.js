@@ -25,6 +25,7 @@ const PASTED = /^https?:\/\/|youtu\.be\/|youtube\.com\//i;
 const LINK = /(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/;
 const TOUCH = matchMedia("(pointer: coarse)");
 const NARROW = matchMedia("(max-width: 899.98px)");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 const TWO_DECK = matchMedia("(min-width: 1400px) and (min-aspect-ratio: 20/19)");
 const SWALLOW_MS = 500;
 const TOUCH_EVENTS = ["touchstart", "touchmove", "touchend"];
@@ -149,6 +150,7 @@ export function mount(root, { send, mirror, t }) {
     looked = now;
     roll.scrollTop = 0;
     draw();
+    if (NARROW.matches) scrollTo({ top: 0, behavior: REDUCED.matches ? "auto" : "smooth" });
     if (link) return;
     const first = await ask(text, 0);
     if (looked !== now) return;
