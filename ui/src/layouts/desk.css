@@ -173,11 +173,13 @@ body { background: var(--house-wall); }
 }
 
 /* Under 900 px the desk is one column, with no art, and its keys stand at the right edge over the search, as in
-   v0.7.0; the square keys of top.css keep them in one row. */
+   v0.7.0; the square keys of top.css keep them in one row. While the search results are open, the shelf is hidden, as
+   in v0.7.0. */
 @media (max-width: 899.98px) {
   .desk :is(#shelf, #shelf > h2, #queue, #queue h2, #queue .empty) > canvas { display: none; }
   .desk > .top { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
   .desk > .top > #search { order: 1; flex-basis: 100%; min-width: 0; }
   .desk > .top > #search form { max-width: none; }
   .desk > .top > #shutdown { margin-right: 16px; }
+  .desk:has(#search .found:not([hidden])) #shelf { display: none; }
 }
