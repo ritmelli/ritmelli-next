@@ -1,9 +1,10 @@
-from typing import override
+from typing import Any, override
 
 import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from ritmelli.audio.beat import grid
 from ritmelli.audio.beat.downbeat import Downbeat, Times
 from ritmelli.audio.beat.downbeat_test import Echo
 from ritmelli.audio.core.splice import Splice
@@ -11,7 +12,8 @@ from ritmelli.audio.feeder import Kept
 from ritmelli.audio.messages import RATE
 from ritmelli.audio.transition.beat_plan_test import NEXT, SECO, decoded, tone
 from ritmelli.audio.transition.beat_plan_test import no_rubber_band as no_rubber_band
-from ritmelli.audio.transition.fade_plan_test import faded
+from ritmelli.audio.transition.both_plan_test import CAPACITY, NEXT_94, accept
+from ritmelli.audio.transition.fade_plan_test import OUT, faded
 from ritmelli.audio.transition.planner import Planned, plan
 from ritmelli.audio.transition.planner_test import GENERATION, kept
 
@@ -65,3 +67,28 @@ def test_under_a_fade_out_the_model_hears_the_12_s_or_more_before_the_drop(
     )
     assert isinstance(planned, Planned)
     assert (planned.plan.beat, planned.plan.reason) == (reason is None, reason)
+
+
+def test_the_model_places_the_bent_outgoing_beat_when_the_comb_falls_under_3(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scores = iter((2.99, 2.99, 10.0))
+
+    def scored(*args: Any) -> tuple[float, float]:
+        return grid.phase(*args)[0], next(scores)
+
+    monkeypatch.setattr("ritmelli.audio.transition.beat_plan.phase", scored)
+    without = plan(OUT, 0.0, NEXT_94, 0.0, Splice(CAPACITY), GENERATION, bend=accept)
+    with_model = plan(
+        OUT,
+        0.0,
+        NEXT_94,
+        0.0,
+        Splice(CAPACITY),
+        GENERATION,
+        bend=accept,
+        downbeat=Beats(0.6 / 0.987, 0.45),
+    )
+    assert isinstance(without, Planned) and isinstance(with_model, Planned)
+    assert (without.plan.beat, without.plan.reason) == (False, "no_phase")
+    assert (with_model.plan.beat, with_model.plan.reason) == (True, None)
