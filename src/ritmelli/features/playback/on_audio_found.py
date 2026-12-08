@@ -51,7 +51,11 @@ def _swapped(state: State, event: AudioFound, /) -> Outcome[Result]:
         return Outcome(state)
     record = next(each for each in library.shelf if each.id == event.of.record)
     ref = f"shelf:{record.id}"
-    track = replace(record_track(state, record), similar=on_air.similar)
+    track = replace(
+        record_track(state, record),
+        similar=on_air.similar,
+        seed_title=on_air.seed_title,
+    )
     deck = replace(state[PlaybackState], track=track)
     swap = SwapStream(event.stream, record.duration)
     changed = DeckChanged(moved=False)

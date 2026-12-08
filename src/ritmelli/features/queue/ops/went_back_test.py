@@ -29,7 +29,9 @@ def test_a_pasted_link_goes_back_to_the_queue_with_the_video_its_stream_gave() -
 
 
 def test_a_similar_track_goes_back_to_the_queue_with_its_similar_mark() -> None:
-    similar = PlaybackState(Track("mock:two", "Two", similar=True), "playing")
+    similar = PlaybackState(
+        Track("mock:two", "Two", similar=True, seed_title="One"), "playing"
+    )
     start = State().put(QueueState(history=(ONE,))).put(similar)
-    back = Entry("q0", "mock:two", "Two", similar=True)
+    back = Entry("q0", "mock:two", "Two", similar=True, seed_title="One")
     assert went_back(start, False).state[QueueState].items == (back,)
