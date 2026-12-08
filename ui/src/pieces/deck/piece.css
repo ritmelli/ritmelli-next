@@ -246,10 +246,10 @@
 }
 :is(#deck, #next_deck)[data-plaque]:has(> canvas[data-drawn]) .side { position: absolute; color: transparent; background: none; border-image: none; box-shadow: none; }
 /* On the phone, the lid where the sheet draws the turntable, where the stage of v0.7.0 drew it: 22 px under the header
-   of the stage, 6 px past the gap of the stage, as wide as the stage within its sides up to 340 px, 5 by 4, in the
-   middle, and 18 px above the wooden frame of the glass. */
-#deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(6px + min(100%, 340px) * .8 + 18px); }
-#deck:not(.desk *) > .lid { position: absolute; top: 6px; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }
+   of the stage, as wide as the stage within its sides up to 340 px, 5 by 4, in the middle, and 18 px above the wooden
+   frame of the glass. */
+#deck:not(.desk *):has(> .lid) { position: relative; padding-top: calc(min(100%, 340px) * .8 + 18px); }
+#deck:not(.desk *) > .lid { position: absolute; inset-inline: 0; width: min(100%, 340px); aspect-ratio: 5 / 4; margin-inline: auto; }
 /* Under the turntable, the two brass feet of v0.7.0, each with its hard shadow under it alone. As there, they hang from
    1 px under the top of the outline at the bottom of the case, 25 px in from its sides: the case the sheet draws ends
    4 px inside the right and the bottom of the lid, past its shadow, and its outline is 2 px tall. */
