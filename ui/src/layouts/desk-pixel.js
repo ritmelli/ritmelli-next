@@ -1,7 +1,9 @@
 import { CELL, boxOf, paint } from "../pixel/engine.js";
 import { BOLD, REGULAR, covers } from "../pixel/letters.js";
 import { board } from "../pixel/sheets/board.js";
-import { caseBody, casePlate, coversSmall, emptyQueue, shelfArrow, shelfBoards, shelfPlate } from "../pixel/sheets/wall.js";
+import {
+  caseBody, casePlate, coversSmall, emptyQueue, shelfArrow, shelfBoards, shelfPlate, shelfPlateWidth,
+} from "../pixel/sheets/wall.js";
 
 /** @import { Sheet } from "../pixel/engine.js" */
 
@@ -35,14 +37,16 @@ function cellsIn(host, part) {
 }
 
 /**
- * The plate of Up next with the count of the queue, painted again when the count changes while the page is shown and
- * at least 900 px wide, or when either holds again after a change. When a face lacks a letter of the title or of the
- * count, the bare plate stays without pixel letters and both show over it in HTML.
- * @param {HTMLElement} queue
+ * A plate with its title and count, painted again when the count changes while the page is shown and at least 900 px wide,
+ * or when either holds again after a change. When a face lacks a letter of the title or of the count, the bare plate
+ * stays without pixel letters and both show over it in HTML.
+ * @param {HTMLElement} head
+ * @param {(title?: string, count?: string) => Sheet} sheet
+ * @param {((title: string, count: string) => number) | null} [width]
  */
-function plated(queue) {
-  const title = /** @type {HTMLElement} */ (queue.querySelector("h2"));
-  const count = /** @type {HTMLElement} */ (queue.querySelector(".count"));
+function plated(head, sheet, width = null) {
+  const title = /** @type {HTMLElement} */ (head.querySelector(":scope > h2"));
+  const count = /** @type {HTMLElement} */ (head.querySelector(":scope > .count"));
   const plate = Object.assign(document.createElement("div"), { className: "plate" });
   title.before(plate);
   plate.append(title, count);
@@ -57,7 +61,11 @@ function plated(queue) {
     const [text, counted] = [title.textContent, count.textContent];
     const fits = bold(text) && covers(counted, REGULAR);
     plate.toggleAttribute("data-drawn", fits);
-    paint(plate, fits ? casePlate(text, counted) : casePlate());
+    if (width) {
+      if (fits) plate.style.setProperty("--plate-w", `${width(text, counted) * CELL}px`);
+      else plate.style.removeProperty("--plate-w");
+    }
+    paint(plate, fits ? sheet(text, counted) : sheet());
   };
   const flush = () => {
     if (dirty) again();
@@ -75,7 +83,7 @@ function plated(queue) {
  * @param {HTMLElement} shelf
  */
 function boarded(shelf) {
-  const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > h2"));
+  const title = /** @type {HTMLElement} */ (shelf.querySelector(":scope > .plate"));
   const records = /** @type {HTMLElement} */ (shelf.querySelector(".records"));
   const wide = matchMedia("(min-width: 900px)");
   const twoDeck = matchMedia(TWO_DECK);
@@ -155,8 +163,8 @@ function arrowed(shelf) {
  * @param {Record<string, HTMLElement>} places
  */
 export function dress(desk, places) {
-  dressed(places.shelf, ":scope > h2", bold, shelfPlate);
-  plated(places.queue);
+  plated(places.shelf, shelfPlate, shelfPlateWidth);
+  plated(/** @type {HTMLElement} */ (places.queue.querySelector("header")), casePlate);
   dressed(places.queue, ".empty", coversSmall, emptyQueue);
   boarded(places.shelf);
   arrowed(places.shelf);

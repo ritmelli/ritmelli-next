@@ -54,6 +54,7 @@ const SHELF = {
 const SHELF_LETTERS = rgb(246, 227, 194);
 const SHELF_LETTERS_SHADOW = rgb(14, 7, 3);
 const SHELF_DROP = rgb(12, 2, 0, 128);
+const SHELF_PAD = 10;
 const DROP = 2;
 const BOARDS_OVER_TITLE = 3;
 const HANDLE_WIDTH = 68;
@@ -219,14 +220,30 @@ function writeSmall(brush, text, x, baseline, color) {
 }
 
 /**
- * The plate of the shelf with its title, and the shadow of the plate one cell to the right and one down.
+ * Width of the shelf plate in cells for a title and count that fit its faces.
  * @param {string} title
+ * @param {string} [count]
+ */
+export function shelfPlateWidth(title, count = "") {
+  const after = count && `· ${count}`;
+  const text = advance(title, BOLD) + (after ? COUNT_GAP + advance(after, REGULAR) : 0) - 1;
+  return SHELF_PAD + text + SHELF_PAD + 1;
+}
+
+/**
+ * The plate of the shelf with its title and count, and the shadow of the plate one cell to the right and one down.
+ * With no arguments, paints the bare plate.
+ * @param {string} [title]
+ * @param {string} [count]
  * @returns {Sheet}
  */
-export const shelfPlate = (title) => (brush) => {
+export const shelfPlate = (title = "", count = "") => (brush) => {
   dropped(brush, SHELF_DROP, 1, (lifted) => lay(lifted, SHELF, 0, 0, brush.width - 1));
-  write(brush, title, BOLD, 10, 15, SHELF_LETTERS_SHADOW);
-  write(brush, title, BOLD, 10, 14, SHELF_LETTERS);
+  const after = count && `· ${count}`;
+  for (const [color, dy] of /** @type {const} */ ([[SHELF_LETTERS_SHADOW, 1], [SHELF_LETTERS, 0]])) {
+    const pen = write(brush, title, BOLD, SHELF_PAD, 14 + dy, color);
+    write(brush, after, REGULAR, pen + COUNT_GAP, 14 + dy, color);
+  }
 };
 
 /**

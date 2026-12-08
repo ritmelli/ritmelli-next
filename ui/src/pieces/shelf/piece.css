@@ -3,7 +3,7 @@
   display: grid; gap: 6px; padding: 10px 14px; font-size: .9375rem;
   border-left: 3px solid var(--signal); border-radius: 6px; background: var(--rosewood-2);
 }
-#shelf > h2, #shelf section > h2 {
+#shelf > h2, #shelf > .plate > h2, #shelf section > h2 {
   font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ivory-2);
 }
 /* Under 900 px the shelf of the desk has no art, and its small texts sit on the wall of the house
@@ -14,8 +14,8 @@
 /* Where no drawn plate or box carries them, the titles take the pixel letter of v0.7.0 with its outline: out of the
    desk; on the desk, Continue listening out of the two-deck desk, which hid it, and the title of the shelf under 900 px,
    where the desk hides its plate. The count of the quick sounds and of the shelf sits on the line of their title, in
-   the letter at half the size, outlined with no shadow below; next to a title the art carries, it is for screen readers
-   only. */
+   the letter at half the size, outlined with no shadow below; on the two-deck desk the quick sounds count stays for
+   screen readers only so the wooden box beside the mixer keeps its height. */
 #shelf {
   --title-letter: 400 37.333px / 36px "Jersey 10", "Archivo", sans-serif;
   --thin-outline: 2px 0 0 var(--outline), -2px 0 0 var(--outline), 0 2px 0 var(--outline), 0 -2px 0 var(--outline),
@@ -31,18 +31,18 @@
   }
 }
 @media (max-width: 899.98px) {
-  .desk #shelf > h2 {
+  .desk #shelf > h2, .desk #shelf > .plate > h2 {
     font: var(--title-letter); letter-spacing: 0; text-transform: none; color: #FBEFD9; text-shadow: var(--title-outline);
   }
-  .desk #shelf { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
 }
-#shelf:not(.desk *), #shelf:not(.desk *) .quick { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
+#shelf, #shelf .quick:not(:has(> canvas)) { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
 #shelf > :not(h2, .count, canvas, .arrow), #shelf .quick > .sounds { grid-column: 1 / -1; }
-#shelf > h2, #shelf:not(.desk *) .quick > h2, #shelf .count { align-self: baseline; }
+#shelf > h2, #shelf > .plate > h2, #shelf .quick:not(:has(> canvas)) > h2, #shelf .count { align-self: baseline; }
 #shelf .count { font: 400 18.667px "Jersey 10", "Archivo", sans-serif; color: #F0DEC0; text-shadow: var(--thin-outline); }
-.desk #shelf .quick > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (min-width: 900px) {
-  .desk #shelf > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 1400px) and (min-aspect-ratio: 20/19) {
+  .desk #shelf .quick > .count {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
 }
 #shelf .quick { display: grid; gap: 8px; }
 #shelf .sounds { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -183,6 +183,13 @@
 #shelf .quick > canvas { z-index: -1; }
 #shelf .quick:has(> canvas) h2 { position: absolute; inset: 26px 4px auto 0; text-align: center; pointer-events: none; }
 #shelf .quick:has(> canvas) h2[data-drawn] { opacity: 0; }
+@media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
+  .desk #shelf .quick:has(> canvas) { padding-top: 84px; }
+  .desk #shelf .quick:has(> canvas) > .count {
+    position: absolute; inset: 54px 18px auto 14px; line-height: 1; text-align: center; pointer-events: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
 #shelf .quick:has(> canvas) .sounds { display: grid; grid-template-columns: repeat(3, 50px); gap: 8px 6px; }
 #shelf .quick:has(> canvas) .sound {
   display: grid; grid-template: 50px 20px / minmax(0, 1fr); align-items: stretch; gap: 4px;
