@@ -17,9 +17,11 @@
 }
 /* Under 900 px the field above already shows what was searched: the title is for screen readers only. */
 @media (max-width: 899.98px) { #search h2 { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); } }
-#search .status, #search .error, #search .more { padding-top: 8px; color: var(--ivory-2); }
+#search .status, #search .error, #search .more { padding-top: 8px; }
+#search .status, #search .more, #search .error .detail { color: var(--ivory-2); }
 #search .status, #search .error { max-width: 60ch; }
-#search .error { color: var(--signal); }
+#search .error strong { color: var(--signal); }
+#search .error .detail { display: block; margin-top: 8px; font-size: .8125rem; overflow-wrap: anywhere; }
 #search .status:empty, #search .error:empty { display: none; }
 #search ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 #search li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; align-items: center; column-gap: 2px; }
@@ -88,10 +90,11 @@
 #search .back:is(:active, .down) { background: rgba(255, 240, 220, .08); }
 #search .more { min-height: 44px; padding-bottom: 4px; font-size: .875rem; text-align: center; }
 /* On the one-deck desk the results lie on the wall of the house (ui/src/layouts/desk.css), as on the wall of v0.7.0:
-   the small texts take the cream that v0.7.0 gave the small texts on its wall, and the error its ivory. */
+   the small texts take the cream that v0.7.0 gave the small texts on its wall, and the error headline a lighter signal
+   red that reads 4.5:1 on the wall. */
 @media not ((min-width: 1400px) and (min-aspect-ratio: 20/19)) {
-  .desk #search :is(.status, .more, .sub) { color: var(--cream); }
-  .desk #search .error { color: var(--ivory); }
+  .desk #search :is(.status, .more, .sub, .detail) { color: var(--cream); }
+  .desk #search .error strong { color: #FFD1C6; }
 }
 @media (min-width: 900px) { #search .roll { max-height: 60vh; overflow-y: auto; } }
 @media (max-width: 720px) {
