@@ -234,7 +234,8 @@ export function mount(root, { send, mirror, t }) {
       const target = each.id.replace(/^youtube:/, "");
       const retry = made("button", "retry", t("shelf.retry"));
       retry.addEventListener("click", () => ask("save", { query: target, title: each.label }, t("save.started")));
-      li.append(made("p", "error", said(each.error)), retry);
+      const failed = said(each.error);
+      li.append(Object.assign(made("p", "error", failed), { title: failed }), retry);
     }
     return li;
   }
@@ -294,6 +295,9 @@ export function mount(root, { send, mirror, t }) {
 
   cancel.addEventListener("click", () => renaming.close());
   menu.addEventListener("click", () => menu.hidePopover());
+  sounds.addEventListener("scroll", () => {
+    if (quickSounds.querySelector(":scope > canvas")) paint(quickSounds, woodenBox(quickSounds));
+  });
   document.addEventListener("keydown", (event) => {
     const each = /^[1-9]$/.test(event.key) ? shelf[Number(event.key) - 1] : undefined;
     const typing = /** @type {Element} */ (event.target).closest(TYPED);
