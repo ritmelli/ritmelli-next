@@ -32,7 +32,7 @@ def play_stream(state: State, found: Resolved | AudioFound, /) -> Outcome[NowPla
         return Outcome(state, reply_on=load_deck)
     anchor = None if deck.anchor is None else replace(deck.anchor, seconds=start)
     wanted = (ChannelWanted(),) if wants_channel(track) else ()
-    told = state.put(replace(deck, track=track, anchor=anchor))
+    told = state.put(replace(deck, track=track, anchor=anchor, load_sent=True))
     counted = state[AutoplayState].counted
     given = track.video != prior
     if given and ref_by_video(track.ref, track.video) != counted:
