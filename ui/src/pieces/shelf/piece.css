@@ -131,6 +131,8 @@
   text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ivory) 40%, transparent); text-underline-offset: 3px;
 }
 #shelf .empty { color: var(--ivory-2); }
+#shelf:where(:not(.desk *)) > h2, #shelf:where(:not(.desk *)) section > h2, #shelf:not(.desk *) :is(.from, .empty) { color: var(--cream); }
+#shelf:not(.desk *) .empty strong { display: block; margin-bottom: 4px; color: var(--ivory); font-size: 1.125rem; font-weight: 600; }
 #shelf .menu {
   position-area: bottom span-left; position-try-fallbacks: flip-block; margin: 4px 0; padding: 4px;
   border: 1px solid var(--aluminium-dark); border-radius: 6px; color: var(--ivory); background: var(--rosewood);

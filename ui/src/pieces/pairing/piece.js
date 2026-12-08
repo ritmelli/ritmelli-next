@@ -18,7 +18,8 @@ const SCREEN = `<form class="screen" novalidate>
 <p class="message" role="status"></p>
 <button class="send" type="submit" data-text="pairing.connect"></button>
 </form>`;
-const PANEL = `<button id="pairing-open" type="button" data-text="pairing.open"></button>
+const PHONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg>`;
+const PANEL = `<button id="pairing-open" type="button">${PHONE}<span data-text="pairing.open"></span></button>
 <dialog aria-labelledby="pairing-title"><form method="dialog">
 <h2 id="pairing-title" data-text="pairing.title"></h2>
 <p class="no-network" data-text="pairing.no_network" hidden></p>
@@ -201,7 +202,9 @@ function panel(root, { send, mirror, t }) {
     pick("ul").replaceChildren(...phones.map(row));
   }
 
-  pick("#pairing-open").addEventListener("click", () => {
+  const open = pick("#pairing-open");
+  open.title = t("pairing.title");
+  open.addEventListener("click", () => {
     say(message, "");
     dialog.showModal();
     showPairing();

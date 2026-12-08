@@ -20,7 +20,7 @@ def advance(
         return None
     state, track = taken
     state, read = retire(state)
-    if any(item.qid == qid and not item.similar for item in items):
-        state = follow(state, track)
+    similar = any(item.qid == qid and item.similar for item in items)
+    state = follow(state, track, similar=similar)
     state, resolve = load(state, track, 0.0, False)
     return state, read, resolve
