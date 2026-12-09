@@ -1,0 +1,9 @@
+{
+  "caught": [
+    {"file": "src/ritmelli/sources/youtube/conftest.py", "rule": "uv run python tools/check_layout.py", "time": "2026-12-09T13:40:12+00:00", "tool": "python tools/check_layout.py"},
+    {"file": "installer/third_party_components_test.py", "rule": "uv run pytest", "time": "2026-12-09T13:42:30+00:00", "tool": "pytest"},
+    {"file": "src/ritmelli/ports/voice_dll/run_test.py", "rule": "uv run pytest", "time": "2026-12-09T13:47:15+00:00", "tool": "pytest"},
+    {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-09T13:58:37+00:00", "tool": "python tools/lint/run.py"}
+  ],
+  "fingerprint": "6b8638f1225e34ef5adbcf66330aa5fbbc5b9430bdfb8f6cb49a41d1625d341c"
+}

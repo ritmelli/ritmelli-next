@@ -2,6 +2,7 @@ import pytest
 
 from ritmelli.sources.youtube import address, client, warm
 from ritmelli.sources.youtube.fakes_test import FakeMusic, plant_music, plant_youtube_dl
+from ritmelli.sources.youtube.fakes_test import attested_apart as attested_apart
 
 HEAD = ["HEAD https://www.youtube.com/robots.txt", "read", "closed"]
 

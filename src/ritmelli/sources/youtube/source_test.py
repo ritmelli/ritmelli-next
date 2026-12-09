@@ -9,6 +9,7 @@ import pytest
 from ritmelli.sources import child, youtube
 from ritmelli.sources.youtube import address, client, source
 from ritmelli.sources.youtube.fakes_test import FakeMusic, plant_music, plant_youtube_dl
+from ritmelli.sources.youtube.fakes_test import attested_apart as attested_apart
 
 VIDEO = "abcdefghijk"
 WATCH = f"https://www.youtube.com/watch?v={VIDEO}"
