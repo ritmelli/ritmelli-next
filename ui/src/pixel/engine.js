@@ -117,9 +117,10 @@ export function paint(host, sheet) {
 
 /** @param {HTMLElement} host */
 function painterOf(host) {
-  const canvas = document.createElement("canvas");
+  const canvas = Object.assign(document.createElement("canvas"), { width: 0, height: 0 });
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = CANVAS;
+  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
   /** @type {Sheet | null} */
   let sheet = null;
   const size = () => [Math.floor(host.clientWidth / CELL), Math.floor(host.clientHeight / CELL)];
@@ -131,15 +132,17 @@ function painterOf(host) {
       canvas.remove();
       return;
     }
-    Object.assign(canvas, { width, height });
-    Object.assign(canvas.style, { width: `${width * CELL}px`, height: `${height * CELL}px` });
+    if (canvas.width !== width || canvas.height !== height) {
+      Object.assign(canvas, { width, height });
+      Object.assign(canvas.style, { width: `${width * CELL}px`, height: `${height * CELL}px` });
+    }
     if (canvas.parentElement !== host) host.append(canvas);
     if (!width || !height) return;
     const brush = { cells: new Uint32Array(width * height), width, height };
     sheet(brush);
     colored = brush.cells.findIndex((color) => color >>> 24 > 0);
     const image = new ImageData(new Uint8ClampedArray(brush.cells.buffer), width, height);
-    /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d")).putImageData(image, 0, 0);
+    ctx.putImageData(image, 0, 0);
     canvas.dataset.drawn = "";
   };
   new ResizeObserver(() => {

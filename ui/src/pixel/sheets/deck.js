@@ -105,6 +105,7 @@ const SCROLL_CELLS_S = 12;
 const SCROLL_PAUSE_S = 2;
 const BLINK_MS = 450;
 const SCROLL_MS = 1000 / SCROLL_CELLS_S;
+const SNAP_EPS = 0.05;
 const GRID = { font: '300px "VT323"', unit: 24 };
 const TURN_MS = 1800;
 const TURN_STEPS = 64;
@@ -1125,9 +1126,10 @@ export function rel(element, D) {
  * @param {string} text
  * @param {Box} screen
  * @param {string} status
+ * @param {number} wall
  */
-function stateLabel(brush, text, screen, status) {
-  const lit = status === "playing" || (status === "loading" && !(Math.floor(Date.now() / BLINK_MS) % 2));
+function stateLabel(brush, text, screen, status, wall) {
+  const lit = status === "playing" || (status === "loading" && !(Math.floor(wall / BLINK_MS) % 2));
   const lx0 = screen.x0 + 3, w = Math.min(widthOf(text, false) + 17, screen.x1 - lx0), ly1 = screen.y0 + 1, ly0 = ly1 - 13;
   boxShadow(brush, lx0, ly0, lx0 + w, ly1, 1, 1, 2);
   box(brush, lx0, ly0, lx0 + w, ly1, CREAM.base, CREAM.light, CREAM.shade, 2);
@@ -1593,6 +1595,7 @@ export function dress(root, shown) {
   let named = "";
   let since = 0;
   let ticker = 0;
+  let tickFrame = 0;
   let pace = 0;
   let turns = 0;
   let turnStart = -1;
@@ -1685,15 +1688,15 @@ export function dress(root, shown) {
   }
 
   /**
-   * Paints the canvas of the cover when the turn reaches another of its 64 steps, or `again`: with the palette, the
-   * frame of that step; without it, the label turned as a whole, cell by cell.
+   * Paints the canvas of the cover when the turn reaches another of its 64 steps, or when `step` is reset (new label,
+   * visibility return, or context restoration): with the palette, the frame of that step; without it, the label turned
+   * as a whole, cell by cell.
    * @param {number} now
-   * @param {boolean} again
    */
-  function show(now, again) {
+  function show(now) {
     if (!label || document.hidden || !seen) return;
     const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
-    if (at === step && !again) return;
+    if (at === step || !labelCanvas.checkVisibility()) return;
     step = at;
     const pen = context(labelCanvas);
     if (label.palette) {
@@ -1712,7 +1715,7 @@ export function dress(root, shown) {
   function spin() {
     const now = performance.now();
     spinning = turnStart >= 0 && label && seen ? requestAnimationFrame(spin) : 0;
-    show(now, false);
+    show(now);
   }
 
   /**
@@ -1725,6 +1728,7 @@ export function dress(root, shown) {
   function turnLabel(g, zoom) {
     const track = shown()?.track, spare = spareOf(track), src = track?.thumb || spare;
     if (src !== cover.src) load(src, spare);
+    const prev = label;
     /** @type {Box | null} */
     let hole = null;
     if (g?.record && cover.image) {
@@ -1732,12 +1736,16 @@ export function dress(root, shown) {
       const { size } = label, x0 = Math.round(g.cx - size / 2), y0 = Math.round(g.cy - size / 2), px = zoom * CELL;
       [hole, center] = [{ x0, y0, x1: x0 + size, y1: y0 + size }, [g.cx - x0, g.cy - y0]];
       if (labelCanvas.width !== size) Object.assign(labelCanvas, { width: size, height: size });
-      Object.assign(labelCanvas.style, { left: `${x0 * px}px`, top: `${y0 * px}px`, width: `${size * px}px`, height: `${size * px}px` });
+      const left = `${x0 * px}px`, top = `${y0 * px}px`, dim = `${size * px}px`;
+      if (labelCanvas.style.left !== left || labelCanvas.style.top !== top || labelCanvas.style.width !== dim) {
+        Object.assign(labelCanvas.style, { left, top, width: dim, height: dim });
+      }
     } else label = null;
     labelCanvas.hidden = !label;
+    if (label !== prev) step = -1;
     const now = performance.now();
     steer(now);
-    show(now, true);
+    if (step < 0) show(now);
     if (turnStart >= 0 && label && !spinning) spinning = requestAnimationFrame(spin);
     return hole;
   }
@@ -1769,11 +1777,45 @@ export function dress(root, shown) {
   }
 
   function snap() {
-    const r = boxOf(root), x = r.left + scrollX - shiftX, y = r.top + scrollY - shiftY;
-    const nx = Math.round(x / 2) * 2 - x, ny = Math.round(y / 2) * 2 - y;
-    if (Math.abs(nx - shiftX) < 0.01 && Math.abs(ny - shiftY) < 0.01) return;
+    const r = boxOf(root), posX = r.left + scrollX, posY = r.top + scrollY;
+    const axis = (/** @type {number} */ pos, /** @type {number} */ shift) => (
+      Math.abs(Math.round(pos / CELL) * CELL - pos) < SNAP_EPS ? shift : Math.round((pos - shift) / CELL) * CELL - (pos - shift)
+    );
+    const nx = axis(posX, shiftX), ny = axis(posY, shiftY);
+    if (nx === shiftX && ny === shiftY) return;
     [shiftX, shiftY] = [nx, ny];
     root.style.translate = `${nx}px ${ny}px`;
+  }
+
+  function clearTick() {
+    clearTimeout(ticker);
+    cancelAnimationFrame(tickFrame);
+    ticker = 0;
+    tickFrame = 0;
+  }
+
+  function tick() {
+    tickFrame = 0;
+    redraw();
+  }
+
+  /**
+   * @param {number} every
+   * @param {number} left
+   */
+  function schedule(every, left) {
+    if (!every || document.hidden) {
+      clearTick();
+      pace = every;
+      return;
+    }
+    if (every === pace && (ticker || tickFrame)) return;
+    clearTick();
+    pace = every;
+    ticker = setTimeout(() => {
+      ticker = 0;
+      tickFrame = requestAnimationFrame(tick);
+    }, Math.ceil(left));
   }
 
   /** @param {Brush} brush */
@@ -1809,15 +1851,17 @@ export function dress(root, shown) {
     brush.cells.set(base);
     const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     const title = SHORT.get(written) ?? written;
-    if (title !== named) [named, since] = [title, performance.now()];
+    const now = performance.now();
+    if (title !== named) [named, since] = [title, now];
     const turn = widthOf(title + SEPARATOR, false);
-    const inTurn = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
+    const inTurn = ((now - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
     const shift = inTurn < SCROLL_PAUSE_S ? 0 : Math.floor((inTurn - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
     const channel = parts.channel.textContent?.trim() ?? "";
     const tempo = [...parts.tempo.children].map((each) => each.textContent ?? "");
     const save = /** @type {HTMLElement | null} */ (root.querySelector(".save:not([hidden])"));
     const scrolls = titleScreen(brush, screen, title, shift, SHORT.get(channel) ?? channel, tempo, save);
-    stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
+    const wall = Date.now();
+    stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status, wall);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);
     const pausing = root.hasAttribute("data-pausing");
@@ -1828,9 +1872,7 @@ export function dress(root, shown) {
     }
     if (g) zoomed(brush, zoom, (big) => arm(big, g, aim(g)));
     const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
-    if (every === pace) return;
-    clearInterval(ticker);
-    [pace, ticker] = [every, every && setInterval(redraw, every)];
+    schedule(every, every ? every - ((scrolls ? now - since : wall) % every) : 0);
   }
 
   /**
@@ -1878,11 +1920,16 @@ export function dress(root, shown) {
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
   host.prepend(labelCanvas);
   labelCanvas.after(printedPlate);
+  labelCanvas.addEventListener("contextrestored", () => {
+    step = -1;
+    show(performance.now());
+  });
   if (!desk) {
     host.setAttribute("aria-hidden", "true");
     root.prepend(host);
     const again = () => {
       settle = true;
+      step = -1;
       redraw();
     };
     new IntersectionObserver((entries) => {
@@ -1895,6 +1942,14 @@ export function dress(root, shown) {
   root.addEventListener("pointerdown", () => requestAnimationFrame(redraw));
   for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => requestAnimationFrame(redraw));
   new MutationObserver(redraw).observe(part("buttons"), { subtree: true, attributeFilter: ["class"] });
+  document.addEventListener("visibilitychange", () => {
+    clearTick();
+    if (!document.hidden) {
+      step = -1;
+      show(performance.now());
+      if (pace) tickFrame = requestAnimationFrame(tick);
+    }
+  });
   document.fonts.load(GRID.font).then(() => {
     gridReady = true;
     redraw();
