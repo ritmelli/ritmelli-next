@@ -7,9 +7,24 @@ from ritmelli.features.autoplay.ops.order_by_tempo import order_by_tempo
 from ritmelli.features.autoplay.ops.unanswered import unanswered
 from ritmelli.features.autoplay.ops.unmeasured import unmeasured
 from ritmelli.features.autoplay.state import AutoplayState
+from ritmelli.features.playback.state import PlaybackState
+from ritmelli.features.queue.ops.video_of import video_of
 from ritmelli.features.queue.state import QueueState
 from ritmelli.kernel import Outcome, Result, State, on
 from ritmelli.sources.effects import SimilarFound
+
+
+def _seed_title(
+    state: State, autoplay: AutoplayState, base: str | None, /
+) -> str | None:
+    if autoplay.seed_title is not None:
+        return autoplay.seed_title
+    deck = state[PlaybackState].track
+    return (
+        (deck.seed_title if deck.similar else deck.title)
+        if deck is not None and video_of(state, deck.ref, deck.video) == base
+        else None
+    )
 
 
 @on(SimilarFound)
@@ -28,7 +43,8 @@ def similar_found(state: State, event: SimilarFound, /) -> Outcome[Result]:
     base = last if not listed and last is not None else radio
     if left_to_add(state):
         listed, base = autoplay.found, autoplay.found_of
-    listing = replace(autoplay, found=listed, found_of=base)
+    seed = _seed_title(state, autoplay, base)
+    listing = replace(autoplay, found=listed, found_of=base, seed_title=seed)
     ordered = order_by_tempo(answered.put(listing))
     first = next(iter(unmeasured(ordered.state)), None)
     waits = first in unanswered(ordered.state)

@@ -80,7 +80,7 @@ def test_an_idle_or_ended_deck_plays_the_entry_now_and_it_leaves_both_orders() -
     left = QueueState(
         (Q1,), shuffle=True, built_order=("q1",), next_qid=4, seed=6912158355717386040
     )
-    followed = AutoplayState(found_of=VIDEO)
+    followed = AutoplayState(found_of=VIDEO, seed_title="X")
     assert run(queue, video) == Outcome(
         State().put(left).put(loading).put(followed),
         effects=(Resolve("youtube:abcdefghijk", lane="deck.load"),),

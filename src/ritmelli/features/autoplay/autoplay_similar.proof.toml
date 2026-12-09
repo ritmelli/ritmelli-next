@@ -2,7 +2,7 @@
 next_qid = 7
 items = [
     {qid = "q1", ref = "youtube:dQw4w9WgXcQ", title = "Mine"},
-    {qid = "q2", ref = "youtube:abcdefghijk", title = "Similar", similar = true},
+    {qid = "q2", ref = "youtube:abcdefghijk", title = "Similar", similar = true, seed_title = "Old"},
     {qid = "q3", ref = "mock:one", title = "One", similar = true},
     {qid = "q4", ref = "mock:six", title = "Six", similar = true},
     {qid = "q5", ref = "mock:seven", title = "Seven", similar = true},
@@ -42,7 +42,21 @@ state = {"queue.items" = []}
 
 [[step]]
 role = "pc"
+command = "previous"
+args = {}
+reply = {ok = true, data = {did = "previous"}}
+state = {"playback.track" = {ref = "youtube:abcdefghijk", similar = true, seed_title = "Old"}}
+
+[[step]]
+role = "pc"
+command = "clear"
+args = {}
+reply = {ok = true}
+state = {"queue.items" = []}
+
+[[step]]
+role = "pc"
 command = "autoplay"
 args = {on = true}
 reply = {ok = true}
-state = {"queue.items" = [{qid = "q11", ref = "mock:one", seed_title = "Mine"}, {qid = "q12", ref = "mock:four", seed_title = "Mine"}, {qid = "q13", ref = "mock:five", seed_title = "Mine"}]}
+state = {"queue.items" = [{qid = "q12", ref = "mock:one", seed_title = "Mine"}, {qid = "q13", ref = "mock:four", seed_title = "Mine"}, {qid = "q14", ref = "mock:five", seed_title = "Mine"}]}

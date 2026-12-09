@@ -102,7 +102,12 @@ def test_an_answer_after_the_deck_end_tells_the_queue() -> None:
     deck = PlaybackState(Track("youtube:seed0000000", "Seed"), "ended")
     added = replace(entry("q0", "fits0000001"), seed_title="Seed")
     queue = QueueState(items=(added,), next_qid=1)
-    listed = AutoplayState(found=found.tracks, found_of=ASKED.ref)
+    listed = AutoplayState(found=found.tracks, found_of=ASKED.ref, seed_title="Seed")
     after = State().put(listed).put(queue).put(deck)
     told = (NextChanged(), SimilarOrderedAfterEnd())
     assert similar_found(State().put(deck), found) == Outcome(after, events=told)
+    live = Track("youtube:https://a/b", "Live", video="seed0000000", similar=True)
+    rolled = similar_found(
+        State().put(PlaybackState(replace(live, seed_title="Seed"), "ended")), found
+    )
+    assert rolled.state[AutoplayState].seed_title == "Seed"

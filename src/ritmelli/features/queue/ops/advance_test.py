@@ -58,18 +58,20 @@ def test_a_chosen_video_or_live_takes_the_similar_out_a_similar_or_mock_not() ->
     live = Entry("q4", link, "Live", video="ccccccccccc")
     found = (Similar(Hit(two.ref, "Two", None, None, None), "song"),)
     base = "youtube:base0000001"
-    start = State().put(AutoplayState(found=found, found_of=base))
+    start = State().put(AutoplayState(found=found, found_of=base, seed_title="Base"))
     queues = ((video, two), (two, Q1, three), (Q1, two), (live, two))
     taken = [advance(start.put(QueueState(items=each))) for each in queues]
     left = [each and each[0][QueueState].items for each in taken]
     autoplay = [each and each[0][AutoplayState] for each in taken]
-    seen = [a and (len(a.found), a.found_of, a.last_similar) for a in autoplay]
+    seen = [
+        a and (len(a.found), a.found_of, a.last_similar, a.seed_title) for a in autoplay
+    ]
     assert (left, seen) == (
         [(), (Q1, three), (two,), ()],
         [
-            (0, video.ref, None),
-            (1, base, two.ref),
-            (1, base, None),
-            (0, "youtube:ccccccccccc", None),
+            (0, video.ref, None, "One"),
+            (1, base, two.ref, "Base"),
+            (1, base, None, "Base"),
+            (0, "youtube:ccccccccccc", None, "Live"),
         ],
     )

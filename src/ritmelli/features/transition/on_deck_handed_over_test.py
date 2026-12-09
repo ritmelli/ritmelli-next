@@ -35,7 +35,7 @@ def test_the_next_track_takes_the_deck_and_the_overlap_keeps_the_plan() -> None:
     on_air = PlaybackState(two, "playing", anchor=Anchor(9, 0.5))
     left = State().put(on_air).put(QueueState(history=(ONE,))).put(_overlap(TWO))
     assert deck_handed_over(state, HANDED) == Outcome(
-        left.put(AutoplayState(found_of=two.ref)),
+        left.put(AutoplayState(found_of=two.ref, seed_title="Two")),
         effects=(ADOPTED,),
         events=(
             DeckHeard("youtube:bbbbbbbbbbb", 0.5, True),

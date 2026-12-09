@@ -123,7 +123,9 @@ def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
     )
     filled = start.put(QueueState(items=(slow, fast), next_qid=2))
     listed = filled.put(
-        AutoplayState(found=tracks, found_of=ASKED.ref, analyzed=analyzed)
+        AutoplayState(
+            found=tracks, found_of=ASKED.ref, analyzed=analyzed, seed_title="Deck"
+        )
     )
     found = SimilarFound(ASKED, tracks)
     assert similar_found(start, found) == Outcome(listed, events=(NextChanged(),))

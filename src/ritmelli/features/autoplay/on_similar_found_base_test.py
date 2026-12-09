@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from ritmelli.features.autoplay.on_similar_found import similar_found
@@ -57,16 +59,16 @@ def test_a_short_radio_of_the_chosen_track_goes_on_to_the_last_similar_track(
 
 
 def _asking(last: str, /) -> State:
-    used = AutoplayState(
-        found=(USED,), found_of=BASE, last_similar=last, asking_similar=True
-    )
+    used = AutoplayState(found=(USED,), found_of=BASE, last_similar=last)
+    used = replace(used, asking_similar=True, seed_title="Seed")
     return State().put(DECK).put(QueueState(played=(USED.hit.ref,))).put(used)
 
 
 def test_the_radio_of_the_last_similar_track_is_the_list_after_a_newer_one() -> None:
     done = similar_found(_asking(NEWER), answer(LAST, 2))
-    autoplay, queued = done.state[AutoplayState], done.state[QueueState].items
-    assert (autoplay.found_of, len(queued), radios(done)) == (LAST, 2, [NEWER])
+    a, queued = done.state[AutoplayState], done.state[QueueState].items
+    assert (a.found_of, a.seed_title, len(queued)) == (LAST, "Seed", 2)
+    assert radios(done) == [NEWER]
 
 
 def test_an_empty_radio_of_the_last_similar_track_keeps_the_used_list() -> None:
