@@ -107,25 +107,27 @@ def test_a_file_that_would_not_open_fails_and_the_next_comes_drawn_in_base64(
     assert events.get(timeout=1) == WaveformDrawn(B, whole)
 
 
-def test_a_stream_comes_with_the_waveform_either_feeder_kept_or_fails_with_none(
+def test_a_stream_merges_the_waveform_across_feeders_or_fails_with_none(
     request: pytest.FixtureRequest,
 ) -> None:
-    played, next_up = DrawWaveform("https://a"), DrawWaveform("https://b")
-    other, audio = DrawWaveform("https://c"), noise(1.5, 2)
-    first, second = Tape(audio, None), Tape(audio, None)
-    sound = attached(request, opener(first, second), drawer(), list[Event]().append)
+    played = DrawWaveform("youtube:a", kept=True)
+    other = DrawWaveform("youtube:c", kept=True)
+    jumped, replay = noise(0.5, 1), noise(2.0, 2)
+    tapes = (Tape(jumped, None), Tape(replay, None))
+    sound = attached(request, opener(*tapes), drawer(), list[Event]().append)
     sound.start()
-    sound.feed(0, Feed(1, "https://a", 0.0, False, False))
-    sound.send(Load(7, 0, 1, 0.0))
-    assert first.closed.wait(1)
-    sound.feed(1, Feed(1, "https://b", 0.0, False, False))
-    sound.send(Load(8, 1, 1, 0.0))
-    assert second.closed.wait(1)
-    events, whole = SimpleQueue[Event](), encoded(columns(audio.mean(axis=1), RATE))
+    sound.feed(0, Feed(1, "https://a?sig=1", 10.0, False, False, "youtube:a"))
+    sound.send(Load(7, 0, 1, 10.0))
+    assert tapes[0].closed.wait(1)
+    sound.feed(1, Feed(2, "https://a?sig=2", 0.0, False, False, "youtube:a"))
+    sound.send(Load(8, 1, 2, 0.0))
+    assert tapes[1].closed.wait(1)
+    expected = np.zeros((315, 3), np.uint8)
+    expected[:60] = columns(replay.mean(axis=1), RATE)
+    expected[300:] = columns(jumped.mean(axis=1), RATE)
+    events = SimpleQueue[Event]()
     run.draw_waveform(played, events.put)
-    assert events.get(timeout=1) == WaveformDrawn(played, whole)
-    run.draw_waveform(next_up, events.put)
-    assert events.get(timeout=1) == WaveformDrawn(next_up, whole)
+    assert events.get(timeout=1) == WaveformDrawn(played, encoded(expected))
     run.draw_waveform(other, events.put)
     failed = WaveformFailed(other, "no waveform of the stream was kept")
     assert events.get(timeout=1) == failed

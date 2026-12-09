@@ -1,12 +1,15 @@
 import math
+from collections import OrderedDict
 from collections.abc import Callable
 from itertools import pairwise
+from threading import Lock
 
 import numpy as np
 from numpy.typing import NDArray
 
 from ritmelli.audio.messages import RATE
 from ritmelli.audio.tuning import (
+    WAVE_CACHE,
     WAVE_FLOOR_DB,
     WAVE_HIGH_HZ,
     WAVE_LOW_HZ,
@@ -62,3 +65,26 @@ class Accumulator:
             self._write(first, columns(sound[skip : skip + count * size], RATE))
         self._pending = [sound[skip + count * size :]]
         self._start = (first + count) * WAVE_STEP_S
+
+
+class Waveforms:
+    def __init__(self) -> None:
+        self._kept: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
+        self._lock = Lock()
+
+    def get(self, key: str) -> NDArray[np.uint8] | None:
+        with self._lock:
+            return self._kept.get(key)
+
+    def write(self, key: str, first: int, found: NDArray[np.uint8]) -> None:
+        with self._lock:
+            kept = self._kept.get(key)
+            end = first + len(found)
+            wave = np.zeros((end if kept is None else max(end, len(kept)), 3), np.uint8)
+            if kept is not None:
+                wave[: len(kept)] = kept
+            wave[first:end] = found
+            self._kept[key] = wave
+            self._kept.move_to_end(key)
+            if len(self._kept) > WAVE_CACHE:
+                self._kept.popitem(last=False)

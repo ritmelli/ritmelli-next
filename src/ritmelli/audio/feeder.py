@@ -23,9 +23,8 @@ from ritmelli.audio.tuning import (
     LOUDNESS_LATE_GUESS_S,
     SWAP_PREROLL_S,
     SWAP_WINDOW,
-    WAVE_CACHE,
 )
-from ritmelli.audio.waveform import Accumulator
+from ritmelli.audio.waveform import Accumulator, Waveforms
 
 
 class Decoder(Protocol):
@@ -223,6 +222,7 @@ class Feeder:
         ahead: int,
         stream_ahead: int,
         measures: dict[str, tuple[float, bool]],
+        waves: Waveforms | None = None,
     ) -> None:
         self._deck = deck
         self._open = open_decoder
@@ -233,7 +233,7 @@ class Feeder:
         self._wanted: tuple[int, bool] | None = None
         self._running: Callable[[], bool] = lambda: False
         self._decoder: Decoder | None = None
-        self._waves: OrderedDict[str, NDArray[np.uint8]] = OrderedDict()
+        self._waves = Waveforms() if waves is None else waves
         self._keeping: int | None = None
         self._reading: Reading | None = None
         self._prepared: dict[int, int] = {}
@@ -335,9 +335,6 @@ class Feeder:
         if decoder is not None:
             threading.Thread(target=decoder.close).start()
 
-    def waveform(self, stream: str) -> NDArray[np.uint8] | None:
-        return self._waves.get(stream)
-
     def run(self, running: Callable[[], bool]) -> None:
         self._running = running
         while running():
@@ -380,7 +377,7 @@ class Feeder:
         feed = reading.feed
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
-        write = partial(self._write, feed.stream)
+        write = partial(self._waves.write, feed.tag or feed.stream)
         accumulator = Accumulator(feed.seconds, write) if http else None
         frames = 0
         reason = "the decoder gave no audio"
@@ -485,17 +482,6 @@ class Feeder:
         elif reading.kept is None:
             blocks = [*self._deck.pending(generation), *reading.waiting]
             reading.kept = (reading.count - len(blocks), blocks)
-
-    def _write(self, stream: str, first: int, found: NDArray[np.uint8]) -> None:
-        kept = self._waves.get(stream, np.zeros((first, 3), np.uint8))
-        end = first + len(found)
-        wave = np.zeros((max(end, len(kept)), 3), np.uint8)
-        wave[: len(kept)] = kept
-        wave[first:end] = found
-        self._waves[stream] = wave
-        self._waves.move_to_end(stream)
-        if len(self._waves) > WAVE_CACHE:
-            self._waves.popitem(last=False)
 
     def _put(self, reading: Reading, block: NDArray[np.float32], limit: int) -> bool:
         kept = self._capacity - self._deck.space()

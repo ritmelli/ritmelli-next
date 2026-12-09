@@ -18,8 +18,9 @@ class SetMusicGain(Effect):
 class LoadDeck(Effect):
     """The deck opens the stream and plays it from second `start`, repeat on or off.
     `lufs` is the loudness already measured for the track, or None. Each load brings
-    its own. `tag` belongs to whoever asks, the ref the loudness of the track is kept
-    under: it comes back in `of`, and the feeder keeps its measures by it."""
+    its own. `tag` belongs to whoever asks, the ref the loudness and the stream
+    waveform of the track are kept under: it comes back in `of`, and the feeder keeps
+    them by it."""
 
     stream: str
     start: float
@@ -232,9 +233,12 @@ class FilterReaderBack(Event, feature="devices"):
 
 @dataclass(frozen=True)
 class DrawWaveform(Effect):
-    """The sound draws the waveform of the stream on a thread of its own."""
+    """The sound draws the waveform of `stream` on a thread of its own: decoded from the
+    file when `kept` is false, or read from what a feeder kept under `stream` when
+    true."""
 
     stream: str
+    kept: bool = False
 
 
 @dataclass(frozen=True)

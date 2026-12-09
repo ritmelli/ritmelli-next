@@ -7,8 +7,10 @@ request drops the one still waiting."""
 from dataclasses import dataclass
 
 from ritmelli.features.playback.on_waveform_drawn import Columns
-from ritmelli.features.playback.ops.find_stream import find_stream
+from ritmelli.features.playback.ops.draw_waveform import draw_waveform
+from ritmelli.features.playback.ops.waveform_key import waveform_key
 from ritmelli.kernel import Command, Outcome, Role, State, command
+from ritmelli.storage.effects import FindAudio
 
 
 @command(roles={Role.PC}, example={"ref": "shelf:r1"})
@@ -20,4 +22,7 @@ class Waveform(Command):
     ref: str
 
     def apply(self, state: State, /) -> Outcome[Columns]:
-        return Outcome(state, reply_on=find_stream(self.ref, "playback.waveform"))
+        record = self.ref.removeprefix("shelf:")
+        if record != self.ref:
+            return Outcome(state, reply_on=FindAudio(record, lane="playback.waveform"))
+        return draw_waveform(state, waveform_key(state, self.ref), kept=True)

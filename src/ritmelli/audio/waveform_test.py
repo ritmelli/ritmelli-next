@@ -1,11 +1,16 @@
 import math
+import threading
+from collections import OrderedDict
+from collections.abc import Callable
+from typing import override
 
 import numpy as np
 import pytest
 from numpy.typing import NDArray
 
 from ritmelli.audio.messages import BLOCK, CHANNELS, RATE
-from ritmelli.audio.waveform import Accumulator, columns
+from ritmelli.audio.run_transition_race_test import Contended
+from ritmelli.audio.waveform import Accumulator, Waveforms, columns
 
 
 def tone(hz: float, amplitude: float, seconds: float, rate: int) -> NDArray[np.float32]:
@@ -68,3 +73,42 @@ def test_the_accumulator_writes_the_columns_each_second_from_its_start() -> None
     assert [first for first, _ in written] == [96, 125, 155]
     whole = columns(sound[480:].mean(axis=1), RATE)
     assert np.array_equal(np.concatenate([found for _, found in written]), whole)
+
+
+def test_a_waveform_write_and_read_wait_for_a_write_in_progress(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lock, got = Contended(), list[NDArray[np.uint8] | None]()
+    first, later = np.full((3, 3), 10, np.uint8), np.full((3, 3), 20, np.uint8)
+    peers: list[threading.Thread] = []
+
+    def peer(work: Callable[[], None], done: str) -> None:
+        work()
+        lock.step(done)
+
+    class Paused(OrderedDict[str, NDArray[np.uint8]]):
+        @override
+        def __setitem__(self, key: str, value: NDArray[np.uint8], /) -> None:
+            if not peers:
+                for work, done in (
+                    (lambda: got.append(waves.get("a")), "r"),
+                    (lambda: waves.write("a", 5, later), "w"),
+                ):
+                    with lock.moved:
+                        lock.steps.clear()
+                    peers.append(threading.Thread(target=peer, args=(work, done)))
+                    peers[-1].start()
+                    assert lock.until("waits", done)
+            super().__setitem__(key, value)
+
+    monkeypatch.setattr("ritmelli.audio.waveform.Lock", lambda: lock)
+    monkeypatch.setattr("ritmelli.audio.waveform.OrderedDict", Paused)
+    waves = Waveforms()
+    waves.write("a", 0, first)
+    for thread in peers:
+        thread.join(1)
+    expected = np.zeros((8, 3), np.uint8)
+    expected[:3], expected[5:] = first, later
+    kept = waves.get("a")
+    assert got[0] is not None and np.array_equal(got[0][:3], first)
+    assert kept is not None and np.array_equal(kept, expected)
