@@ -1687,8 +1687,9 @@ export function dress(root, shown) {
   }
 
   /**
-   * Paints the canvas of the cover when the turn reaches another of its 64 steps, or after a new label: with the
-   * palette, the frame of that step; without it, the label turned as a whole, cell by cell.
+   * Paints the canvas of the cover when the turn reaches another of its 64 steps, or when `step` is reset (new label,
+   * visibility return, or context restoration): with the palette, the frame of that step; without it, the label turned
+   * as a whole, cell by cell.
    * @param {number} now
    */
   function show(now) {
@@ -1912,11 +1913,16 @@ export function dress(root, shown) {
   for (const child of root.children) watcher.observe(child, { subtree: true, childList: true, characterData: true });
   host.prepend(labelCanvas);
   labelCanvas.after(printedPlate);
+  labelCanvas.addEventListener("contextrestored", () => {
+    step = -1;
+    show(performance.now());
+  });
   if (!desk) {
     host.setAttribute("aria-hidden", "true");
     root.prepend(host);
     const again = () => {
       settle = true;
+      step = -1;
       redraw();
     };
     new IntersectionObserver((entries) => {
@@ -1932,7 +1938,8 @@ export function dress(root, shown) {
   document.addEventListener("visibilitychange", () => {
     clearTick();
     if (!document.hidden) {
-      if (step < 0) show(performance.now());
+      step = -1;
+      show(performance.now());
       if (pace) tickFrame = requestAnimationFrame(tick);
     }
   });
