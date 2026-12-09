@@ -97,3 +97,23 @@ def test_a_stream_cued_inside_a_block_after_its_last_frame_keeps_its_whole_measu
         deck.switch(1, INSIDE / RATE)
         assert tape.closed.wait(1)
     assert [whole for _, whole in measures.values()] == [True]
+
+
+def test_a_tagged_stream_keeps_its_waveform_under_its_tag_across_urls() -> None:
+    first, later = noise(1.0, 1), noise(0.5, 2)
+    tapes = (Tape(first, None), Tape(later, None))
+    deck = Deck(150)
+    feeder = Feeder(deck, opener(*tapes), 150, 150, {})
+    with feeding(feeder):
+        deck.switch(1, 0.0)
+        feeder.ask(Feed(1, "https://a?sig=1", 0.0, False, False, "youtube:abc"))
+        assert tapes[0].closed.wait(1)
+        deck.switch(2, 10.0)
+        feeder.ask(Feed(2, "https://a?sig=2", 10.0, False, False, "youtube:abc"))
+        assert tapes[1].closed.wait(1)
+    expected = np.zeros((315, 3), np.uint8)
+    expected[:30] = columns(first.mean(axis=1), RATE)
+    expected[300:] = columns(later.mean(axis=1), RATE)
+    wave = feeder.waveform("youtube:abc")
+    assert wave is not None and np.array_equal(wave, expected)
+    assert feeder.waveform("https://a?sig=1") is None

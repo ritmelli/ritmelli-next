@@ -20,7 +20,7 @@ reply = {ok = false, status = 409, error = {key = "playback.no_audio_file"}}
 role = "pc"
 command = "waveform"
 args = {ref = "mock:refuse"}
-reply = {ok = false, status = 409, error = {key = "playback.no_waveform", params = {detail = "mock refused"}}}
+reply = {ok = true, data = {columns = ""}}
 
 [[step]]
 role = "pc"

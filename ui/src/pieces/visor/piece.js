@@ -18,6 +18,7 @@ import { bpmText, tempoOf } from "../tempo.js";
 const STEP_S = 1 / 30;
 const WHOLE_S = 1;
 const AGAIN_MS = 2000;
+const RETRIES = 5;
 const NEAR_S = 10;
 const DRAG_PX = 3;
 const LOUD_SHARE = 0.05;
@@ -229,7 +230,7 @@ export function mount(root, { send, mirror, t }) {
   /** @type {Promise<unknown>} */
   let asking = Promise.resolve();
   let asked = false;
-  let refused = false;
+  let retries = 0;
   let stalled = false;
   let again = 0;
   let mark = "";
@@ -513,10 +514,13 @@ export function mount(root, { send, mirror, t }) {
     waveform(ref).then((reply) => {
       if (ref !== onDeck) return;
       if (!reply.ok) {
-        if (!refused && !ref.startsWith("shelf:")) again = setTimeout(ask, AGAIN_MS, ref, had);
-        refused = true;
+        if (retries < RETRIES && !ref.startsWith("shelf:")) {
+          retries++;
+          again = setTimeout(ask, AGAIN_MS, ref, had);
+        }
         return;
       }
+      retries = 0;
       const got = { ref, ...shaped(/** @type {{columns: string}} */ (reply.data).columns) };
       wave = got;
       wake();
@@ -573,16 +577,16 @@ export function mount(root, { send, mirror, t }) {
       clearTimeout(again);
       const kept = ref === next?.ref;
       wave = kept ? next : null;
-      [onDeck, asked, refused, stalled] = [ref, kept, false, kept && !ref.startsWith("shelf:")];
+      [onDeck, asked, retries, stalled] = [ref, kept, 0, kept && !ref.startsWith("shelf:")];
     }
     if (ref && !asked && !deck?.starting) {
       asked = true;
       ask(ref, 0);
     }
     const first = (mirror.state.transition?.coming && mirror.state.queue?.items[0]?.ref) || "";
-    if (first && first !== queued) {
+    if (first !== queued) {
       [queued, next] = [first, null];
-      askNext(first);
+      if (first) askNext(first);
     }
     wake();
   }

@@ -335,8 +335,8 @@ class Feeder:
         if decoder is not None:
             threading.Thread(target=decoder.close).start()
 
-    def waveform(self, stream: str) -> NDArray[np.uint8] | None:
-        return self._waves.get(stream)
+    def waveform(self, key: str) -> NDArray[np.uint8] | None:
+        return self._waves.get(key)
 
     def run(self, running: Callable[[], bool]) -> None:
         self._running = running
@@ -380,7 +380,7 @@ class Feeder:
         feed = reading.feed
         http = feed.stream.startswith("http")
         limit = self._stream_ahead if http else self._ahead
-        write = partial(self._write, feed.stream)
+        write = partial(self._write, feed.tag or feed.stream)
         accumulator = Accumulator(feed.seconds, write) if http else None
         frames = 0
         reason = "the decoder gave no audio"
@@ -486,14 +486,14 @@ class Feeder:
             blocks = [*self._deck.pending(generation), *reading.waiting]
             reading.kept = (reading.count - len(blocks), blocks)
 
-    def _write(self, stream: str, first: int, found: NDArray[np.uint8]) -> None:
-        kept = self._waves.get(stream, np.zeros((first, 3), np.uint8))
+    def _write(self, key: str, first: int, found: NDArray[np.uint8]) -> None:
+        kept = self._waves.get(key, np.zeros((first, 3), np.uint8))
         end = first + len(found)
         wave = np.zeros((max(end, len(kept)), 3), np.uint8)
         wave[: len(kept)] = kept
         wave[first:end] = found
-        self._waves[stream] = wave
-        self._waves.move_to_end(stream)
+        self._waves[key] = wave
+        self._waves.move_to_end(key)
         if len(self._waves) > WAVE_CACHE:
             self._waves.popitem(last=False)
 

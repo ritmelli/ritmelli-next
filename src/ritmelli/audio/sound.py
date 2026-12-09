@@ -196,7 +196,7 @@ class Sound:
         self._journal, self._journal_told = journal, False
         self._hour = Hour()
         self._open_waveform, self._waveform_rate = open_waveform, waveform_rate
-        self._asked, self._asking = deque[tuple[str, Done]](), Condition()
+        self._asked, self._asking = deque[tuple[str, bool, Done]](), Condition()
         self._drawing: Decoder | None = None
         self._planning = Condition()
         self._preparing: Prepare | None = None
@@ -232,7 +232,7 @@ class Sound:
         drawing = self._drawing
         if drawing is not None:
             drawing.close()
-        for _, done in waiting:
+        for _, _, done in waiting:
             done(None, "stopped")
         for thread in self._threads:
             thread.join(1.0)
@@ -264,9 +264,9 @@ class Sound:
     def meter(self) -> Meter | None:
         return self._meter
 
-    def waveform(self, stream: str, done: Done) -> None:
+    def waveform(self, stream: str, done: Done, kept: bool) -> None:
         with self._asking:
-            self._asked.append((stream, done))
+            self._asked.append((stream, kept, done))
             self._asking.notify()
 
     def quick_sound(self, token: int, stream: str, seconds: float) -> None:
@@ -316,7 +316,7 @@ class Sound:
     def _running(self) -> bool:
         return not self._stopped.is_set()
 
-    def _waiting(self) -> list[tuple[str, Done]]:
+    def _waiting(self) -> list[tuple[str, bool, Done]]:
         with self._asking:
             self._asking.wait_for(lambda: self._asked or self._stopped.is_set())
             waiting = [*self._asked]
@@ -325,27 +325,30 @@ class Sound:
 
     def _draw(self) -> None:
         for waiting in iter(self._waiting, []):
-            *older, (stream, done) = waiting
-            for _, superseded in older:
+            *older, (stream, kept, done) = waiting
+            for _, _, superseded in older:
                 superseded(None, "superseded")
-            self._answer(stream, done)
+            self._answer(stream, kept, done)
 
-    def _answer(self, stream: str, done: Done) -> None:
+    def _answer(self, stream: str, kept: bool, done: Done) -> None:
         try:
-            found, reason = self._found(stream), ""
+            found, reason = self._found(stream, kept), ""
         except Exception as error:
             found, reason = None, str(error)
         if not self._running():
             found, reason = None, "stopped"
         done(found, reason)
 
-    def _found(self, stream: str) -> NDArray[np.uint8]:
-        if not stream.startswith("http"):
+    def _found(self, stream: str, kept: bool) -> NDArray[np.uint8]:
+        if not kept:
             return self._decoded(stream)
-        for feeder in self._feeders:
-            kept = feeder.waveform(stream)
-            if kept is not None:
-                return kept
+        waves = [
+            wave
+            for feeder in self._feeders
+            if (wave := feeder.waveform(stream)) is not None
+        ]
+        if waves:
+            return max(waves, key=len)
         raise LookupError("no waveform of the stream was kept")
 
     def _decoded(self, stream: str) -> NDArray[np.uint8]:
