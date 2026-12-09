@@ -35,6 +35,7 @@ class AutoplayState:
     failed_lookups: tuple[Similar, ...] = ()
     settled: bool = False
     counted: str | None = None
+    seed_title: str | None = None
 
 
 @dataclass(frozen=True)
