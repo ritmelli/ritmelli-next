@@ -88,6 +88,7 @@ def test_an_attestation_keeps_the_visitor_only_when_the_player_sent_its_attestat
     monkeypatch.setattr(attested, "clock", lambda: now)
     for name in ("ritmelli-edge-old", "ritmelli-edge-60", "other-old"):
         (root / name).mkdir()
+        (root / name / "net.json").write_bytes(b"")
     (root / "ritmelli-edge-file").write_bytes(b"")
     for name, age in (("ritmelli-edge-60", 60), ("ritmelli-edge-old", 61)):
         os.utime(root / name, (now - age, now - age))
@@ -102,10 +103,11 @@ def test_an_attestation_keeps_the_visitor_only_when_the_player_sent_its_attestat
         ("<html></html>", PLAYED, "attested-0", "attested-0"),
     ]
     for page, log, before, after in cases:
-        plant(before, 0.0 if before is None else now)
+        at = now if before is None else now - 1
+        plant(before, 0.0 if before is None else at)
         monkeypatch.setattr(attested, "run", edge_run(asked, page, log))
         attested.attest(PROGRAM)
-        assert kept() == {"visitor": after, "at": now, "running": False}
+        assert kept() == {"visitor": after, "at": at, "running": False}
     left = ["other-old", "ritmelli-edge-60", "ritmelli-edge-file", "visitor.json"]
     assert sorted(path.name for path in root.iterdir()) == left
     plant(None, 0.0)
