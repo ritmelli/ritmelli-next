@@ -1,5 +1,7 @@
 """The visitor a YouTube player attested: Edge plays a video headless, and its player
-sends /api/stats/atr for the VISITOR_DATA of the page. Every child shares it through one
+sends /api/stats/atr for the VISITOR_DATA of the page. YouTube trusts it only with a
+mouse and a user agent that does not say HeadlessChrome: Edge shows its user agent,
+then plays with Chrome in place of HeadlessChrome. Every child shares it through one
 file, since a child lives at most an hour. A thread attests, since a child answers one
 request after the other; one a killed child left running starts again past TIMEOUT."""
 
@@ -18,9 +20,13 @@ from ritmelli.ports.process.run import run
 from ritmelli.storage import disk
 
 PAGE = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+SHOW_AGENT = "data:text/html,<script>document.write(navigator.userAgent)</script>"
+AGENT = re.compile(r"Mozilla/5\.0 [^<]+")
+POINTER = "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
 VISITOR_DATA = re.compile(r'"VISITOR_DATA":"([^"]+)"')
 ATTESTATION = b"/api/stats/atr"
 EDGE = Path("Microsoft", "Edge", "Application", "msedge.exe")
+HEADLESS = ("--headless=new", "--no-first-run", "--dump-dom")
 PROGRAM_FOLDERS = ("ProgramFiles(x86)", "ProgramFiles")
 FOLDER_PREFIX = "ritmelli-edge-"
 BUDGET = Constant(20000, "ms", why="Edge attested within it on the owner's PC.")
@@ -85,20 +91,21 @@ def attest(program: Path) -> None:
         prefix=FOLDER_PREFIX, dir=place.parent, ignore_cleanup_errors=True
     ) as folder:
         log = Path(folder, "net.json")
-        argv = [
-            str(program),
-            "--headless=new",
-            "--mute-audio",
-            "--autoplay-policy=no-user-gesture-required",
-            "--no-first-run",
-            f"--user-data-dir={folder}",
-            f"--log-net-log={log}",
-            f"--virtual-time-budget={int(BUDGET)}",
-            "--dump-dom",
-            PAGE,
-        ]
+        browser = [str(program), *HEADLESS, f"--user-data-dir={folder}"]
         try:
-            _, page = run(argv, TIMEOUT)
+            shown = AGENT.search(run([*browser, SHOW_AGENT], TIMEOUT / 2)[1])
+            agent = shown[0].replace("HeadlessChrome", "Chrome") if shown else ""
+            argv = [
+                *browser,
+                "--mute-audio",
+                "--autoplay-policy=no-user-gesture-required",
+                f"--blink-settings={POINTER}",
+                f"--user-agent={agent}",
+                f"--log-net-log={log}",
+                f"--virtual-time-budget={int(BUDGET)}",
+                PAGE,
+            ]
+            page = run(argv, TIMEOUT / 2)[1] if agent else ""
         except OSError:
             page = ""
         found = VISITOR_DATA.search(page)

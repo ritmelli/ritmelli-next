@@ -3,6 +3,7 @@ import os
 import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import IO, Any
 
 import pytest
@@ -22,6 +23,8 @@ USUAL = {"url": "https://media.example/usual", "id": VIDEO}
 PROGRAM = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
 PAGE = '<script>ytcfg.set({"VISITOR_DATA":"attested-1","HL":"en"})</script>'
 PLAYED = b'{"url":"https://www.youtube.com/api/stats/atr?ns=yt&docid=jNQXAC9IVRw"}'
+SHOWN = "<html><body>Mozilla/5.0 (Windows) HeadlessChrome/158 Edg/158</body></html>"
+PROBE = "data:text/html,<script>document.write(navigator.userAgent)</script>"
 PLACE = attested.place
 START = attested.start
 
@@ -38,10 +41,12 @@ def plant(visitor: str | None, at: float) -> None:
     attested.place.write_text(written, encoding="utf-8")
 
 
-def edge_run(asked: list[list[str]], page: str, log: bytes) -> Run:
+def edge_run(asked: list[list[str]], page: str, log: bytes, shown: str = SHOWN) -> Run:
     def run(argv: Sequence[str], timeout: float) -> tuple[int, str]:
-        assert timeout == attested.TIMEOUT
+        assert timeout == 30
         asked.append(list(argv))
+        if argv[-1] == attested.SHOW_AGENT:
+            return 0, shown
         named = next(arg for arg in argv if arg.startswith("--log-net-log="))
         Path(named.partition("=")[2]).write_bytes(log)
         return 0, page
@@ -110,34 +115,39 @@ def test_an_attestation_keeps_the_visitor_only_when_the_player_sent_its_attestat
         assert kept() == {"visitor": after, "at": at, "running": False}
     left = ["other-old", "ritmelli-edge-60", "ritmelli-edge-file", "visitor.json"]
     assert sorted(path.name for path in root.iterdir()) == left
-    plant(None, 0.0)
-    monkeypatch.setattr(attested, "run", late)
-    attested.attest(PROGRAM)
-    assert kept() == {"visitor": None, "at": now, "running": False}
-    folder = Path(asked[0][5].partition("=")[2])
-    assert asked[0] == [
-        str(PROGRAM),
-        "--headless=new",
-        "--mute-audio",
-        "--autoplay-policy=no-user-gesture-required",
-        "--no-first-run",
-        f"--user-data-dir={folder}",
-        f"--log-net-log={folder / 'net.json'}",
-        "--virtual-time-budget=20000",
-        "--dump-dom",
-        "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    for failed in (late, edge_run([], PAGE, PLAYED, "<html></html>")):
+        plant(None, 0.0)
+        monkeypatch.setattr(attested, "run", failed)
+        attested.attest(PROGRAM)
+        assert kept() == {"visitor": None, "at": now, "running": False}
+    folder = Path(asked[0][4].partition("=")[2])
+    edge = [str(PROGRAM), "--headless=new", "--no-first-run", "--dump-dom"]
+    edge.append(f"--user-data-dir={folder}")
+    assert asked[:2] == [
+        [*edge, PROBE],
+        [
+            *edge,
+            "--mute-audio",
+            "--autoplay-policy=no-user-gesture-required",
+            "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+            "--user-agent=Mozilla/5.0 (Windows) Chrome/158 Edg/158",
+            f"--log-net-log={folder / 'net.json'}",
+            "--virtual-time-budget=20000",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+        ],
     ]
     assert folder.parent == attested.place.parent
     assert (folder.name.startswith("ritmelli-edge-"), folder.exists()) == (True, False)
     held: list[IO[bytes]] = []
 
     def holding(argv: Sequence[str], timeout: float) -> tuple[int, str]:
-        held.append(Path(argv[5].partition("=")[2], "held.bin").open("wb"))
+        held.append(Path(argv[4].partition("=")[2], "held.bin").open("wb"))
         return edge_run([], PAGE, PLAYED)(argv, timeout)
 
     monkeypatch.setattr(attested, "run", holding)
     attested.attest(PROGRAM)
-    held[0].close()
+    for each in held:
+        each.close()
     assert kept()["visitor"] == "attested-1"
 
 
@@ -147,17 +157,13 @@ def test_one_attestation_at_a_time_a_dead_one_redone_and_a_new_one_past_the_trus
     now = [1000.0]
     begun: Begun = []
 
-    class Thread:
-        def __init__(self, target: Callable[[], None]) -> None:
-            self.target = target
-
-        def start(self) -> None:
-            begun.append(self.target)
+    def thread(target: Callable[[], None]) -> SimpleNamespace:
+        return SimpleNamespace(start=lambda: begun.append(target))
 
     monkeypatch.setattr(attested, "clock", lambda: now[0])
     monkeypatch.setattr(attested, "edge", lambda: PROGRAM)
     monkeypatch.setattr(attested, "start", START)
-    monkeypatch.setattr(attested.threading, "Thread", Thread)
+    monkeypatch.setattr(attested.threading, "Thread", thread)
     attested.refresh()
     for wait, page in ((60.0, "<html></html>"), (600.0, PAGE), (2400.0, PAGE)):
         now[0] += wait - 1
@@ -209,9 +215,6 @@ def test_edge_in_either_folder_and_nothing_starts_without_it_or_with_a_held_file
     def held(_: object, __: object) -> None:
         raise PermissionError(13, "the file is open in another process")
 
-    def held_read(_: Path) -> attested.disk.Unreadable:
-        return attested.disk.Unreadable("the file is open in another process")
-
     plant("attested-1", attested.clock())
     monkeypatch.setattr(attested.disk, "TRIES", 1)
     monkeypatch.setattr(attested.os, "replace", held)
@@ -221,7 +224,8 @@ def test_edge_in_either_folder_and_nothing_starts_without_it_or_with_a_held_file
     names = sorted(path.name for path in tmp_path.iterdir())
     assert names == ["plain", "visitor.json", "x86"]
     monkeypatch.setattr(attested.os, "replace", swap)
-    monkeypatch.setattr(attested.disk, "read", held_read)
+    attested.place.write_text("{", encoding="utf-8")
     attested.forget("attested-1")
     attested.refresh()
-    assert (attested_apart, attested.visitor(), kept()["at"]) == ([], None, 0.0)
+    assert (attested_apart, attested.visitor()) == ([], None)
+    assert attested.place.read_text(encoding="utf-8") == "{"
