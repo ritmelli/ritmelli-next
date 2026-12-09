@@ -1695,7 +1695,7 @@ export function dress(root, shown) {
   function show(now) {
     if (!label || document.hidden || !seen) return;
     const at = Math.round(turnsAt(now) * TURN_STEPS) % TURN_STEPS;
-    if (at === step) return;
+    if (at === step || !labelCanvas.checkVisibility()) return;
     step = at;
     const pen = context(labelCanvas);
     if (label.palette) {
