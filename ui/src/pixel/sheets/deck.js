@@ -1126,9 +1126,10 @@ export function rel(element, D) {
  * @param {string} text
  * @param {Box} screen
  * @param {string} status
+ * @param {number} wall
  */
-function stateLabel(brush, text, screen, status) {
-  const lit = status === "playing" || (status === "loading" && !(Math.floor(Date.now() / BLINK_MS) % 2));
+function stateLabel(brush, text, screen, status, wall) {
+  const lit = status === "playing" || (status === "loading" && !(Math.floor(wall / BLINK_MS) % 2));
   const lx0 = screen.x0 + 3, w = Math.min(widthOf(text, false) + 17, screen.x1 - lx0), ly1 = screen.y0 + 1, ly0 = ly1 - 13;
   boxShadow(brush, lx0, ly0, lx0 + w, ly1, 1, 1, 2);
   box(brush, lx0, ly0, lx0 + w, ly1, CREAM.base, CREAM.light, CREAM.shade, 2);
@@ -1795,11 +1796,14 @@ export function dress(root, shown) {
 
   function tick() {
     tickFrame = 0;
-    if (!document.hidden) redraw();
+    redraw();
   }
 
-  /** @param {number} every */
-  function schedule(every) {
+  /**
+   * @param {number} every
+   * @param {number} left
+   */
+  function schedule(every, left) {
     if (!every || document.hidden) {
       clearTick();
       pace = every;
@@ -1811,7 +1815,7 @@ export function dress(root, shown) {
     ticker = setTimeout(() => {
       ticker = 0;
       tickFrame = requestAnimationFrame(tick);
-    }, every);
+    }, Math.ceil(left));
   }
 
   /** @param {Brush} brush */
@@ -1847,15 +1851,17 @@ export function dress(root, shown) {
     brush.cells.set(base);
     const written = parts.title.querySelector(".marquee > span")?.textContent ?? "";
     const title = SHORT.get(written) ?? written;
-    if (title !== named) [named, since] = [title, performance.now()];
+    const now = performance.now();
+    if (title !== named) [named, since] = [title, now];
     const turn = widthOf(title + SEPARATOR, false);
-    const inTurn = ((performance.now() - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
+    const inTurn = ((now - since) / 1000) % (SCROLL_PAUSE_S + turn / SCROLL_CELLS_S);
     const shift = inTurn < SCROLL_PAUSE_S ? 0 : Math.floor((inTurn - SCROLL_PAUSE_S) * SCROLL_CELLS_S) % turn;
     const channel = parts.channel.textContent?.trim() ?? "";
     const tempo = [...parts.tempo.children].map((each) => each.textContent ?? "");
     const save = /** @type {HTMLElement | null} */ (root.querySelector(".save:not([hidden])"));
     const scrolls = titleScreen(brush, screen, title, shift, SHORT.get(channel) ?? channel, tempo, save);
-    stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status);
+    const wall = Date.now();
+    stateLabel(brush, (parts.status.textContent ?? "").trim().toUpperCase(), screen, status, wall);
     clock(brush, parts.times, D);
     track(brush, parts.bar, D);
     const pausing = root.hasAttribute("data-pausing");
@@ -1865,7 +1871,8 @@ export function dress(root, shown) {
       else woodKey(brush, R, down, key);
     }
     if (g) zoomed(brush, zoom, (big) => arm(big, g, aim(g)));
-    schedule(scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0);
+    const every = scrolls ? SCROLL_MS : status === "loading" ? BLINK_MS : 0;
+    schedule(every, every ? every - ((scrolls ? now - since : wall) % every) : 0);
   }
 
   /**
