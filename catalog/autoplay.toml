@@ -18,6 +18,7 @@ looking_up = {type = "tuple[str, ...]", default = "()"}
 failed_lookups = {type = "tuple[Similar, ...]", default = "()"}
 settled = {type = "bool", default = "False"}
 counted = {type = "str | None", default = "None"}
+seed_title = {type = "str | None", default = "None"}
 
 [type.VideoAlbumTrack]
 ref = {type = "str"}
