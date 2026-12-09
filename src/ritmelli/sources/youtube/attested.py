@@ -1,7 +1,7 @@
 """The visitor a YouTube player attested: Edge plays a video headless, and its player
 sends /api/stats/atr for the VISITOR_DATA of the page. Every child shares it through one
 file, since a child lives at most an hour. A thread attests, since a child answers one
-request after the other; the mark a killed child left running is redone past TIMEOUT."""
+request after the other; one a killed child left running starts again past TIMEOUT."""
 
 import contextlib
 import os
@@ -81,7 +81,9 @@ def _sweep() -> None:
 
 def attest(program: Path) -> None:
     _sweep()
-    with tempfile.TemporaryDirectory(prefix=FOLDER_PREFIX, dir=place.parent) as folder:
+    with tempfile.TemporaryDirectory(
+        prefix=FOLDER_PREFIX, dir=place.parent, ignore_cleanup_errors=True
+    ) as folder:
         log = Path(folder, "net.json")
         argv = [
             str(program),
@@ -101,7 +103,10 @@ def attest(program: Path) -> None:
             page = ""
         found = VISITOR_DATA.search(page)
         played = log.is_file() and ATTESTATION in log.read_bytes()
-        _write(found.group(1) if found and played else None, clock(), running=False)
+        if found and played:
+            _write(found.group(1), clock(), running=False)
+        elif visitor() is None:
+            _write(None, clock(), running=False)
 
 
 def refresh() -> None:

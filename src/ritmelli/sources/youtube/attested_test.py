@@ -3,7 +3,7 @@ import os
 import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import pytest
 
@@ -40,6 +40,7 @@ def plant(visitor: str | None, at: float) -> None:
 
 def edge_run(asked: list[list[str]], page: str, log: bytes) -> Run:
     def run(argv: Sequence[str], timeout: float) -> tuple[int, str]:
+        assert timeout == attested.TIMEOUT
         asked.append(list(argv))
         named = next(arg for arg in argv if arg.startswith("--log-net-log="))
         Path(named.partition("=")[2]).write_bytes(log)
@@ -83,21 +84,34 @@ def test_after_a_not_a_bot_on_the_music_visitor_the_fast_stream_asks_with_the_at
 def test_an_attestation_keeps_the_visitor_only_when_the_player_sent_its_attestation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(attested, "clock", lambda: 1000.0)
+    root, now = attested.place.parent, 2_000_000_000.0
+    monkeypatch.setattr(attested, "clock", lambda: now)
+    for name in ("ritmelli-edge-old", "ritmelli-edge-60", "other-old"):
+        (root / name).mkdir()
+    (root / "ritmelli-edge-file").write_bytes(b"")
+    for name, age in (("ritmelli-edge-60", 60), ("ritmelli-edge-old", 61)):
+        os.utime(root / name, (now - age, now - age))
+    for name in ("other-old", "ritmelli-edge-file"):
+        os.utime(root / name, (now - 61, now - 61))
     asked: list[list[str]] = []
+    qoe = b'{"url":"https://www.youtube.com/api/stats/qoe?ns=yt"}'
     cases = [
-        (PAGE, PLAYED, "attested-1"),
-        (PAGE, b'{"url":"https://www.youtube.com/api/stats/qoe?ns=yt"}', None),
-        ("<html></html>", PLAYED, None),
+        (PAGE, PLAYED, None, "attested-1"),
+        (PAGE, qoe, None, None),
+        ("<html></html>", PLAYED, None, None),
+        ("<html></html>", PLAYED, "attested-0", "attested-0"),
     ]
-    for page, log, visitor in cases:
+    for page, log, before, after in cases:
+        plant(before, 0.0 if before is None else now)
         monkeypatch.setattr(attested, "run", edge_run(asked, page, log))
         attested.attest(PROGRAM)
-        assert kept() == {"visitor": visitor, "at": 1000.0, "running": False}
-    plant("attested-1", 0.0)
+        assert kept() == {"visitor": after, "at": now, "running": False}
+    left = ["other-old", "ritmelli-edge-60", "ritmelli-edge-file", "visitor.json"]
+    assert sorted(path.name for path in root.iterdir()) == left
+    plant(None, 0.0)
     monkeypatch.setattr(attested, "run", late)
     attested.attest(PROGRAM)
-    assert kept() == {"visitor": None, "at": 1000.0, "running": False}
+    assert kept() == {"visitor": None, "at": now, "running": False}
     folder = Path(asked[0][5].partition("=")[2])
     assert asked[0] == [
         str(PROGRAM),
@@ -113,6 +127,16 @@ def test_an_attestation_keeps_the_visitor_only_when_the_player_sent_its_attestat
     ]
     assert folder.parent == attested.place.parent
     assert (folder.name.startswith("ritmelli-edge-"), folder.exists()) == (True, False)
+    held: list[IO[bytes]] = []
+
+    def holding(argv: Sequence[str], timeout: float) -> tuple[int, str]:
+        held.append(Path(argv[5].partition("=")[2], "held.bin").open("wb"))
+        return edge_run([], PAGE, PLAYED)(argv, timeout)
+
+    monkeypatch.setattr(attested, "run", holding)
+    attested.attest(PROGRAM)
+    held[0].close()
+    assert kept()["visitor"] == "attested-1"
 
 
 def test_one_attestation_at_a_time_a_dead_one_redone_and_a_new_one_past_the_trust(
@@ -143,11 +167,23 @@ def test_one_attestation_at_a_time_a_dead_one_redone_and_a_new_one_past_the_trus
         monkeypatch.setattr(attested, "run", edge_run([], page, PLAYED))
         begun[-1]()
     assert attested.visitor() == "attested-1"
+    attested.forget("attested-0")
+    assert attested.visitor() == "attested-1"
     now[0] += 2400.0
     assert attested.visitor() is None
+    for wrong in ({"visitor": 1}, {"at": "x"}, {"running": 1}):
+        shaped = {"visitor": "v", "at": now[0], "running": False} | wrong
+        attested.place.write_text(json.dumps(shaped), encoding="utf-8")
+        assert attested.visitor() is None
+    now[0] = 599.0
+    attested.refresh()
+    assert len(begun) == 4
+    now[0] = 600.0
+    attested.refresh()
+    assert len(begun) == 5
 
 
-def test_edge_under_either_program_folder_none_writes_nothing_and_the_file_sits_in_temp(
+def test_edge_in_either_folder_and_nothing_starts_without_it_or_with_a_held_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, attested_apart: Begun
 ) -> None:
     plain, x86 = tmp_path / "plain", tmp_path / "x86"
@@ -155,40 +191,17 @@ def test_edge_under_either_program_folder_none_writes_nothing_and_the_file_sits_
     monkeypatch.delenv("ProgramFiles(x86)", raising=False)
     plant_music(monkeypatch, FakeMusic("visitor-1", {}))
     attested.refresh()
-    assert (attested.edge(), attested_apart, attested.place.exists()) == (
-        None,
-        [],
-        False,
-    )
+    assert (attested.edge(), attested_apart) == (None, [])
+    assert not attested.place.exists()
     fast = address.stream_options(True)["extractor_args"]["youtube"]
     assert fast["visitor_data"] == ["visitor-1"]
-    for root in (plain, x86):
-        monkeypatch.setenv(
-            "ProgramFiles(x86)" if root == x86 else "ProgramFiles", str(root)
-        )
+    for name, root in (("ProgramFiles", plain), ("ProgramFiles(x86)", x86)):
+        monkeypatch.setenv(name, str(root))
         program = root / "Microsoft" / "Edge" / "Application" / "msedge.exe"
         program.parent.mkdir(parents=True)
         program.write_bytes(b"")
         assert attested.edge() == program
     assert PLACE.parent == Path(tempfile.gettempdir())
-
-
-def test_a_file_of_another_shape_holds_no_visitor_and_a_held_one_is_left_as_it_is(
-    monkeypatch: pytest.MonkeyPatch, attested_apart: Begun
-) -> None:
-    now = [100.0]
-    monkeypatch.setattr(attested, "clock", lambda: now[0])
-    monkeypatch.setattr(attested, "edge", lambda: PROGRAM)
-    for text in ("[]", "null", '{"visitor": 1, "at": "x", "running": true}'):
-        attested.place.write_text(text, encoding="utf-8")
-        assert attested.visitor() is None
-    attested.refresh()
-    now[0] = 600.0
-    attested.refresh()
-    assert (len(attested_apart), kept()["running"]) == (1, True)
-    plant("attested-1", now[0])
-    attested.forget("attested-0")
-    assert kept()["visitor"] == "attested-1"
     swap = os.replace
 
     def held(_: object, __: object) -> None:
@@ -197,33 +210,16 @@ def test_a_file_of_another_shape_holds_no_visitor_and_a_held_one_is_left_as_it_i
     def held_read(_: Path) -> attested.disk.Unreadable:
         return attested.disk.Unreadable("the file is open in another process")
 
+    plant("attested-1", attested.clock())
     monkeypatch.setattr(attested.disk, "TRIES", 1)
     monkeypatch.setattr(attested.os, "replace", held)
     attested.forget("attested-1")
     plant(None, 0.0)
     attested.refresh()
-    assert [path.name for path in attested.place.parent.iterdir()] == ["visitor.json"]
+    names = sorted(path.name for path in tmp_path.iterdir())
+    assert names == ["plain", "visitor.json", "x86"]
     monkeypatch.setattr(attested.os, "replace", swap)
     monkeypatch.setattr(attested.disk, "read", held_read)
     attested.forget("attested-1")
     attested.refresh()
-    assert (len(attested_apart), kept()["at"]) == (1, 0.0)
-
-
-def test_an_attestation_removes_the_edge_folders_a_killed_child_left_behind(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    root, now = attested.place.parent, 2_000_000_000.0
-    monkeypatch.setattr(attested, "clock", lambda: now)
-    ages = {"ritmelli-edge-old": 61, "ritmelli-edge-60": 60, "ritmelli-edge-new": 0}
-    for name, age in {**ages, "other-old": 61}.items():
-        (root / name).mkdir()
-        (root / name / "net.json").write_bytes(b"")
-        os.utime(root / name, (now - age, now - age))
-    (root / "ritmelli-edge-file").write_bytes(b"")
-    os.utime(root / "ritmelli-edge-file", (now - 61, now - 61))
-    monkeypatch.setattr(attested, "run", edge_run([], PAGE, PLAYED))
-    attested.attest(PROGRAM)
-    left = sorted(path.name for path in root.iterdir())
-    named = ["other-old", "ritmelli-edge-60", "ritmelli-edge-file", "ritmelli-edge-new"]
-    assert left == [*named, "visitor.json"]
+    assert (attested_apart, attested.visitor(), kept()["at"]) == ([], None, 0.0)

@@ -5,5 +5,5 @@
     {"file": "src/ritmelli/ports/voice_dll/run_test.py", "rule": "uv run pytest", "time": "2026-12-09T13:47:15+00:00", "tool": "pytest"},
     {"file": "tools/lint/line_copied_between_scripts.py", "rule": "line-copied-between-scripts", "time": "2026-12-09T13:58:37+00:00", "tool": "python tools/lint/run.py"}
   ],
-  "fingerprint": "6b8638f1225e34ef5adbcf66330aa5fbbc5b9430bdfb8f6cb49a41d1625d341c"
+  "fingerprint": "332c685f6a3de22addd2b0ff26f0b98f5e84848bdf35f8bded226cbc5d5179be"
 }
