@@ -29,6 +29,14 @@ def downloaded(state: State, event: Downloaded, /) -> Outcome[Result]:
         for each in library.downloads
     )
     state = state.put(replace(library, shelf=shelf, downloads=downloads))
+    deck, autoplay = state[PlaybackState].track, state[AutoplayState]
+    if (
+        deck is not None
+        and deck.ref == event.of.ref
+        and not deck.similar
+        and autoplay.found_of == hit.ref
+    ):
+        state = state.put(replace(autoplay, seed_title=hit.title))
     saved = SaveShelf(shelf, (AudioFile(video, event.file),))
     track = record_track(state, record)
     on_air = positioned(state)
