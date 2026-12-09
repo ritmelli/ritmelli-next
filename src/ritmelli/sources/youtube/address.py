@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ritmelli.kernel import Constant
-from ritmelli.sources.youtube import client, errors, ids
+from ritmelli.sources.youtube import attested, client, errors, ids
 
 AUDIO = "bestaudio[protocol^=http]/bestaudio/best"
 ANY_AUDIO = "bestaudio/best"
@@ -33,7 +33,7 @@ def stream_options(fast: bool) -> dict[str, Any]:
         "format": AUDIO,
     }
     if fast:
-        visitor = client.music().headers.get("X-Goog-Visitor-Id")
+        visitor = attested.visitor() or client.music().headers.get("X-Goog-Visitor-Id")
         if not visitor:
             raise RuntimeError("no YouTube Music visitor id")
         chosen["extractor_args"] = {
@@ -67,11 +67,16 @@ def _attempt(target: str, audio: str) -> dict[str, str | float | None]:
     before = breaker
     fast = ""
     if breaker < TRIP:
+        asked = attested.visitor()
         try:
             found = _stream(target, stream_options(True))
         except Exception as error:
             fast = str(error)
-            breaker = int(TRIP) if "not a bot" in fast else breaker + 1
+            if "not a bot" in fast:
+                breaker = int(TRIP)
+                attested.forget(asked)
+            else:
+                breaker += 1
         else:
             breaker = 0
             return found
@@ -85,6 +90,7 @@ def _attempt(target: str, audio: str) -> dict[str, str | float | None]:
 
 def resolve(text: str) -> dict[str, str | float | None]:
     target = ids.target(text)
+    attested.refresh()
     failed: list[Exception] = []
     for audio in ATTEMPTS:
         if failed:

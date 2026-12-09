@@ -1,8 +1,10 @@
+from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from ritmelli.sources.youtube import client
+from ritmelli.sources.youtube import attested, client
 
 
 class FakeResponse:
@@ -91,6 +93,20 @@ def plant_youtube_dl(
     monkeypatch.setattr(client, "YoutubeDL", build)
     monkeypatch.setattr(client, "kept_ydls", {})
     return made
+
+
+@pytest.fixture(autouse=True)
+def attested_apart(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> list[Callable[[], None]]:
+    def no_edge(argv: Sequence[str], timeout: float) -> tuple[int, str]:
+        raise TimeoutError(f"{argv[0]} ran in a test, past {timeout} s")
+
+    started: list[Callable[[], None]] = []
+    monkeypatch.setattr(attested, "place", tmp_path / "visitor.json")
+    monkeypatch.setattr(attested, "start", started.append)
+    monkeypatch.setattr(attested, "run", no_edge)
+    return started
 
 
 def plant_music(monkeypatch: pytest.MonkeyPatch, *fakes: FakeMusic) -> None:
