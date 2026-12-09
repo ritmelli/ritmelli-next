@@ -34,15 +34,11 @@ def play_stream(state: State, found: Resolved | AudioFound, /) -> Outcome[NowPla
     anchor = None if deck.anchor is None else replace(deck.anchor, seconds=start)
     wanted = (ChannelWanted(),) if wants_channel(track) else ()
     told = state.put(replace(deck, track=track, anchor=anchor, load_sent=True))
-    autoplay = told[AutoplayState]
+    ap = told[AutoplayState]
     given = track.video != prior
-    if given and ref_by_video(track.ref, track.video) != autoplay.counted:
+    if given and ref_by_video(track.ref, track.video) != ap.counted:
         told = follow(told, track)
-    elif (
-        track.title != prior_title
-        and not track.similar
-        and autoplay.found_of == track.ref
-    ):
-        told = told.put(replace(autoplay, seed_title=track.title))
+    elif track.title != prior_title and not track.similar and ap.found_of == track.ref:
+        told = told.put(replace(ap, seed_title=track.title))
     events = (*wanted, *next_changed(state, told))
     return Outcome(told, events=events, reply_on=load_deck)

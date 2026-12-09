@@ -72,19 +72,12 @@ def test_a_live_link_drops_the_similar_entries_once_its_stream_gives_its_id() ->
 
 
 def test_a_resolved_title_updates_only_a_matching_chosen_seed_title() -> None:
-    ref = "youtube:abcdefghijk"
+    ref, raw = "youtube:abcdefghijk", Track("youtube:abcdefghijk", "abcdefghijk")
     found = Resolved(Resolve(ref), "https://e.com/3", None, 213.0, "Three")
     seed = AutoplayState(found_of=ref, seed_title="Old")
     other = replace(seed, found_of="youtube:other000001")
-    raw = Track(ref, "abcdefghijk")
-    cases = (
-        (seed, raw),
-        (seed, Track(ref, "Three")),
-        (seed, replace(raw, similar=True)),
-        (other, raw),
-    )
-    got = [
-        play_stream(State().put(a).put(PlaybackState(t, "loading")), found).state
-        for a, t in cases
-    ]
-    assert [s[AutoplayState].seed_title for s in got] == ["Three", "Old", "Old", "Old"]
+    same, sim = Track(ref, "Three"), replace(raw, similar=True)
+    cases = ((seed, raw), (seed, same), (seed, sim), (other, raw))
+    states = [State().put(a).put(PlaybackState(t, "loading")) for a, t in cases]
+    got = [play_stream(s, found).state[AutoplayState].seed_title for s in states]
+    assert got == ["Three", "Old", "Old", "Old"]
