@@ -115,12 +115,8 @@ def test_the_similar_tracks_measured_before_go_in_by_tempo() -> None:
     )
     start = State().put(deck).put(AutoplayState(analyzed=analyzed))
     tracks = (similar("fits0000001"), similar("fits0000002"))
-    slow = replace(
-        entry("q0", "fits0000002"), tempo=Tempo(101.0, 101.0), seed_title="Deck"
-    )
-    fast = replace(
-        entry("q1", "fits0000001"), tempo=Tempo(140.0, 140.0), seed_title="Deck"
-    )
+    slow = replace(entry("q0", "fits0000002"), tempo=Tempo(101.0, 101.0))
+    fast = replace(entry("q1", "fits0000001"), tempo=Tempo(140.0, 140.0))
     filled = start.put(QueueState(items=(slow, fast), next_qid=2))
     listed = filled.put(
         AutoplayState(found=tracks, found_of=ASKED.ref, analyzed=analyzed)

@@ -1,6 +1,9 @@
+from ritmelli.features.autoplay.state import AutoplayState
 from ritmelli.features.library.on_downloaded import downloaded
 from ritmelli.features.library.state import LibraryState, Record
 from ritmelli.features.playback.state import Anchor, PlaybackState, Track
+from ritmelli.features.queue.state import Entry, QueueState
+from ritmelli.features.transition.state import NextChanged
 from ritmelli.kernel import Outcome, State
 from ritmelli.sources.effects import DownloadAudio, Downloaded, Hit
 from ritmelli.storage.effects import AudioFile, SaveShelf
@@ -18,3 +21,28 @@ def test_an_ended_deck_of_the_downloaded_track_does_not_reload() -> None:
         start.put(LibraryState(shelf=(RECORD,))),
         effects=(SaveShelf((RECORD,), (AudioFile("two", "two.mock"),)),),
     )
+
+
+def test_a_download_updates_a_chosen_seed_or_starts_an_unresolved_live_radio() -> None:
+    vid, live = "youtube:bbbbbbbbbbb", "youtube:https://youtube.com/live/bbbbbbbbbbb"
+    hit = Hit(vid, "Two", 180.0, "Channel", "thumb")
+    ev = Downloaded(DownloadAudio(vid, vid), "b.webm", hit, ADDED)
+    lv = Downloaded(DownloadAudio(live, live), "b.webm", hit, ADDED)
+    seed = AutoplayState(found_of=vid, seed_title="Old")
+    other = AutoplayState(found_of="youtube:other000001", seed_title="Old")
+    tail = QueueState(items=(Entry("q1", "youtube:similar0001", "S", similar=True),))
+    cases = (
+        (ev, seed, PlaybackState(Track(vid, "u"), "playing")),
+        (ev, seed, PlaybackState(Track(vid, "u", similar=True), "playing")),
+        (ev, other, PlaybackState(Track(vid, "u"), "playing")),
+        (ev, seed, PlaybackState(Track("mock:one", "One"), "playing")),
+        (ev, seed, PlaybackState()),
+        (lv, other, PlaybackState(Track(live, "L"), "loading", anchor=Anchor(0, 0.0))),
+        (lv, other, PlaybackState(Track(live, "L"), "playing")),
+        (lv, other, PlaybackState(Track(live, "L"), "ended")),
+        (lv, other, PlaybackState(Track(live, "L", video="bbbbbbbbbbb"), "playing")),
+    )
+    out = [downloaded(State().put(a).put(tail).put(d), e) for e, a, d in cases]
+    got = [(o.state[AutoplayState].seed_title, NextChanged() in o.events) for o in out]
+    want = [("Two", False), *[("Old", False)] * 4, *[("Two", True)] * 3, ("Old", False)]
+    assert got == want

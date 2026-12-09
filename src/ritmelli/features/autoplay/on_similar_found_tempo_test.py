@@ -100,8 +100,7 @@ def test_a_late_answer_falls_while_the_list_has_a_track_left_and_fills_from_it(
 def test_an_answer_after_the_deck_end_tells_the_queue() -> None:
     found = SimilarFound(ASKED, (similar("fits0000001"),))
     deck = PlaybackState(Track("youtube:seed0000000", "Seed"), "ended")
-    added = replace(entry("q0", "fits0000001"), seed_title="Seed")
-    queue = QueueState(items=(added,), next_qid=1)
+    queue = QueueState(items=(entry("q0", "fits0000001"),), next_qid=1)
     listed = AutoplayState(found=found.tracks, found_of=ASKED.ref)
     after = State().put(listed).put(queue).put(deck)
     told = (NextChanged(), SimilarOrderedAfterEnd())

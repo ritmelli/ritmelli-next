@@ -17,5 +17,7 @@ def follow(state: State, track: Track, /, similar: bool = False) -> State:
         return state.put(replace(autoplay, last_similar=video))
     if state[QueueState].played[-1:] != (video,):
         dropped = drop_similar(state)
-        return dropped.put(replace(autoplay, found=(), found_of=video))
+        return dropped.put(
+            replace(autoplay, found=(), found_of=video, seed_title=track.title)
+        )
     return state
