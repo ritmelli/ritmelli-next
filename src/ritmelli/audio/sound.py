@@ -74,7 +74,7 @@ from ritmelli.audio.tuning import (
     TONE_RAMP_S,
     TONE_S,
 )
-from ritmelli.audio.waveform import Done, columns
+from ritmelli.audio.waveform import Done, Waveforms, columns
 
 BLOCKS_AN_HOUR = 3600 * RATE // BLOCK
 PLAYING = ("playing", "planning", "overlap")
@@ -172,8 +172,9 @@ class Sound:
         self._on_deck: list[tuple[str, ...]] = [(), ()]
         self._holding = Lock()
         measures = self._measures = dict[str, tuple[float, bool]]()
+        waves = self._waves = Waveforms()
         self._feeders = [
-            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures)
+            Feeder(deck, self._claimed, int(AHEAD), int(STREAM_AHEAD), measures, waves)
             for deck in decks
         ]
         levels = self._levels = Levels(DECAY)
@@ -342,13 +343,9 @@ class Sound:
     def _found(self, stream: str, kept: bool) -> NDArray[np.uint8]:
         if not kept:
             return self._decoded(stream)
-        waves = [
-            wave
-            for feeder in self._feeders
-            if (wave := feeder.waveform(stream)) is not None
-        ]
-        if waves:
-            return max(waves, key=len)
+        wave = self._waves.get(stream)
+        if wave is not None:
+            return wave
         raise LookupError("no waveform of the stream was kept")
 
     def _decoded(self, stream: str) -> NDArray[np.uint8]:
