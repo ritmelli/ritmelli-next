@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The version of the test build, 0.900.N
+        description: The version to build (0.900.N for a test build, any other x.y.z for a release)
         required: true
 
 permissions:
@@ -45,7 +45,11 @@ jobs:
         run: |
           # the ui step writes this file into ui/src, and the exe goes without it: "The page in the exe" checks that
           $null = New-Item -ItemType File ui\src\contract.d.ts
-          installer\build.ps1 -Version $env:VERSION -Channel test
+          if ($env:VERSION -match '^0\.900\.\d+$') {
+            installer\build.ps1 -Version $env:VERSION -Channel test
+          } else {
+            installer\build.ps1 -Version $env:VERSION
+          }
       - name: The exe
         shell: powershell
         run: |
@@ -220,7 +224,7 @@ jobs:
         with:
           name: build-${{ env.VERSION }}
           path: ${{ runner.temp }}/build
-      - name: The setup without the hook, then with it, over itself, and uninstalled
+      - name: The setup without the hook (test builds), then with it, over itself, and uninstalled
         shell: powershell
         run: installer\e2e\clean_machine.ps1 -Build "$env:RUNNER_TEMP\build"
 

@@ -1,5 +1,5 @@
-# The test build that clean_machine.ps1 and machine_setup.ps1 install on a clean machine: its setup, checked
-# against build-info.json, its silent install, and the hook it needs. Dot-source it; it dot-sources crossing_photo.ps1.
+# The build that clean_machine.ps1 and machine_setup.ps1 install on a clean machine: its setup, checked
+# against build-info.json, its silent install, and the hook a test build needs. Dot-source it; it dot-sources crossing_photo.ps1.
 . "$PSScriptRoot\crossing_photo.ps1"
 $Silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 
