@@ -43,15 +43,18 @@ function Get-Listeners([string]$Address) {
   Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
 }
 
-# The events of the app for 3 s, by the curl.exe of Windows, each with its name and its data.
-function Read-Events([string]$Site, [string[]]$More = @()) {
-  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', '3') + $More + "$Site/api/events")).Out
+# The events of the app for $Seconds s (default 3), by the curl.exe of Windows, each with its name and its data.
+function Read-Events([string]$Site, [string[]]$More = @(), [double]$Seconds = 3) {
+  $limit = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.##}', [math]::Max(0.1, $Seconds))
+  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', $limit) + $More + "$Site/api/events")).Out
   foreach ($m in [regex]::Matches($out, '(?m)^event: (\w+)\ndata: (.*)$')) {
     [pscustomobject]@{ Name = $m.Groups[1].Value; Data = $m.Groups[2].Value | ConvertFrom-Json }
   }
 }
 
-function Get-Caps([string]$Site, [string[]]$More = @()) { (Read-Events $Site $More | Where-Object Name -eq 'caps' | Select-Object -First 1).Data }
+function Get-Caps([string]$Site, [string[]]$More = @(), [double]$Seconds = 3) {
+  (Read-Events $Site $More $Seconds | Where-Object Name -eq 'caps' | Select-Object -First 1).Data
+}
 
 function Send-Command([string]$Site, [string]$Name, $Body = @{}, [hashtable]$Headers = @{},
   [Microsoft.PowerShell.Commands.WebRequestSession]$Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new(),
