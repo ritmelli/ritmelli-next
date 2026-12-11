@@ -10,13 +10,16 @@
 # neither ritmelli.exe nor a voice file. The uninstaller then takes it all out, and of the
 # lines the setups left in its log, each RunOnceId runs once.
 # Last, it installs once more with no folder given, without the hook for a release: it must
-# go to the default.
+# go to the default. Then it opens the installed ritmelli.exe with no argument on a draft
+# data folder, waits for 127.0.0.1:8799, checks caps as pc and the version of the listening
+# executable against build-info.json, shuts it down through the API, and checks that it and
+# its children exited.
 # Usage: clean_machine.ps1 -Build <the folder with build-info.json and the setup>
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
-# Get-Build, Install, the test hook and, from crossing_photo.ps1, Read-State, Compare-State, Get-Busy,
-# Invoke-Uninstall and the names v0.7.0 left
+# Get-Build, Install, the test hook, Get-Listeners, Get-Caps, Send-Command and, from crossing_photo.ps1,
+# Read-State, Compare-State, Get-Busy, Wait-Until, Invoke-Uninstall and the names v0.7.0 left
 . "$PSScriptRoot\test_build.ps1"
 $info, $setup = Get-Build $Build
 $app = Join-Path $env:ProgramFiles 'Ritmelli-2'
@@ -173,8 +176,93 @@ try {
   $where = (Get-ItemProperty -LiteralPath $Is1).InstallLocation
   if ($where -ne "$env:ProgramFiles\Ritmelli\") { throw "with nothing installed before$how, the setup went to '$where'" }
   "with nothing installed before$how, the setup went to $where"
+
+  $defaultApp = $where.TrimEnd('\')
+  $exe = Join-Path $defaultApp 'ritmelli.exe'
+  $draft = Join-Path $logs "app-$PID"
+  $localDraft = (New-Item -ItemType Directory -Force (Join-Path $draft 'local')).FullName
+  $cacheDraft = (New-Item -ItemType Directory -Force (Join-Path $draft 'cache')).FullName
+  $appLogs = Join-Path $localDraft 'Ritmelli\logs'
+  $janela = [WildcardPattern]::Escape("$localDraft\Ritmelli\janela")
+  $pc = 'http://127.0.0.1:8799'
+  $opened = $null
+  $children = {
+    @(Get-CimInstance Win32_Process | Where-Object {
+      $_.ParentProcessId -eq $opened.Id -or $_.ExecutablePath -like "$defaultApp\*" -or
+      ($_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -like "*$janela*")
+    })
+  }
+  try {
+    $start = [Diagnostics.ProcessStartInfo]::new($exe)
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = $defaultApp
+    $start.EnvironmentVariables['LOCALAPPDATA'] = $localDraft
+    $start.EnvironmentVariables['XDG_CACHE_HOME'] = $cacheDraft
+    $opened = [Diagnostics.Process]::Start($start)
+
+    $listener = Wait-Until 90 {
+      if ($opened.HasExited) { return 'exited' }
+      Get-Listeners '127.0.0.1' | Select-Object -First 1
+    }
+    if ($listener -eq 'exited') { throw "the installed app exited with $($opened.ExitCode) before 127.0.0.1:8799 listened" }
+    if (-not $listener) { throw '127.0.0.1:8799 did not listen in 90 s' }
+    $owner = Get-CimInstance Win32_Process -Filter "ProcessId = $($listener.OwningProcess)"
+    if ($listener.OwningProcess -ne $opened.Id -or -not $owner -or $owner.ExecutablePath -ne $exe) {
+      throw "127.0.0.1:8799 listens by pid $($listener.OwningProcess) ($($owner.ExecutablePath)), not $exe pid $($opened.Id)"
+    }
+    $caps = Wait-Until 30 {
+      if ($opened.HasExited) { return 'exited' }
+      Get-Caps $pc
+    }
+    if ($caps -eq 'exited') { throw "the installed app exited with $($opened.ExitCode) before /api/events answered" }
+    if (-not $caps) { throw '/api/events gave no caps event in 30 s' }
+    if ($caps.role -ne 'pc' -or $caps.commands -notcontains 'shutdown') {
+      throw "/api/events caps answered role '$($caps.role)' with commands '$($caps.commands -join ', ')', not pc with shutdown"
+    }
+    $runningVersion = (Get-Item -LiteralPath $owner.ExecutablePath).VersionInfo.ProductVersion
+    if ($runningVersion -ne $info.version) {
+      throw "the listening $exe has version '$runningVersion', not '$($info.version)'"
+    }
+
+    # shutdown before the window shows closes nothing (ports/window/run.py appends on shown): wait until focus_window sees it
+    $ready = Wait-Until 60 {
+      if ($opened.HasExited) { return 'exited' }
+      try {
+        $null = Send-Command $pc 'focus_window' -Timeout 5
+        $true
+      } catch {
+        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 409) { $false } else { throw }
+      }
+    }
+    if ($ready -eq 'exited') { throw "the installed app exited with $($opened.ExitCode) before shutdown" }
+    $null = Send-Command $pc 'shutdown' -Timeout 10
+    $note = if ($ready) { '' } else { ' (focus_window never saw a window in 60 s)' }
+    if (-not (Wait-Until 30 { $opened.HasExited })) { throw "the installed app did not exit in 30 s after shutdown$note" }
+    if ($opened.ExitCode -ne 0) { throw "the installed app exited with $($opened.ExitCode) after shutdown, not 0" }
+    if (-not (Wait-Until 30 { -not (& $children) })) {
+      $leftover = (& $children | ForEach-Object { "$($_.Name) ($($_.ProcessId))" }) -join ', '
+      throw "children still running 30 s after shutdown: $leftover"
+    }
+    "opened $exe (pid $($opened.Id)), 127.0.0.1:8799 answered caps as $($caps.role), version $runningVersion, shutdown exited with 0 and left no children"
+  } catch {
+    $logFiles = @(if (Test-Path -LiteralPath $appLogs) { Get-ChildItem -LiteralPath $appLogs -File -ErrorAction SilentlyContinue })
+    if ($logFiles) {
+      foreach ($f in $logFiles) {
+        "--- $($f.Name) ---"
+        Get-Content -LiteralPath $f.FullName -Tail 40 -ErrorAction SilentlyContinue
+      }
+    } else {
+      "no app logs in $appLogs"
+    }
+    throw
+  } finally {
+    if ($opened -and -not $opened.HasExited) { Stop-Process -Id $opened.Id -Force -ErrorAction SilentlyContinue }
+    if ($opened) {
+      & $children | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    }
+  }
 } finally {
   Remove-TestHook
 }
-# the netsh of the photo exits with 1 without the rule, and the step would end with it
+# netsh without the rule (1) and curl on the event stream (28) leave a non-zero $LASTEXITCODE
 exit 0
