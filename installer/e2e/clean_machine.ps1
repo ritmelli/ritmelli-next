@@ -9,7 +9,8 @@
 # With GitHub cut in hosts, a third over the file spoiled again exits with 1 and changes
 # neither ritmelli.exe nor a voice file. The uninstaller then takes it all out, and of the
 # lines the setups left in its log, each RunOnceId runs once.
-# Last, it installs once more with no folder given: it must go to the default.
+# Last, it installs once more with no folder given, without the hook for a release: it must
+# go to the default.
 # Usage: clean_machine.ps1 -Build <the folder with build-info.json and the setup>
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
@@ -161,10 +162,17 @@ try {
   if ($diff -or (Test-Path "$env:ProgramFiles\Ritmelli*")) { $diff; throw 'the uninstaller left the lines above, or a folder' }
   "the uninstaller ran the five lines once each, skipped the $skipped of the first setup, and took it all out"
 
+  if ($info.channel -eq 'production') {
+    Remove-TestHook
+    if (Test-Path -LiteralPath $RitmelliKey) { throw "Remove-TestHook left $RitmelliKey" }
+    $how = ' and without the hook'
+  } else {
+    $how = ''
+  }
   Install $setup 0 (Join-Path $logs 'default.log')
   $where = (Get-ItemProperty -LiteralPath $Is1).InstallLocation
-  if ($where -ne "$env:ProgramFiles\Ritmelli\") { throw "with nothing installed before, the setup went to '$where'" }
-  "with nothing installed before, the setup went to $where"
+  if ($where -ne "$env:ProgramFiles\Ritmelli\") { throw "with nothing installed before$how, the setup went to '$where'" }
+  "with nothing installed before$how, the setup went to $where"
 } finally {
   Remove-TestHook
 }
