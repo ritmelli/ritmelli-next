@@ -1,7 +1,8 @@
 # The setup of a build on a clean machine, as an administrator. It refuses a PC where
-# Ritmelli is. Without the hook, the setup exits with 1 and changes nothing. With it, a
-# folder outside Program Files fails the protected folder rule: the setup exits with 7 and
-# changes nothing. Then it installs in silence into a folder that is not the default, and
+# Ritmelli is. For a test build, without the hook, the setup exits with 1 and changes
+# nothing; for a release, that check does not apply. With the hook, a folder outside
+# Program Files fails the protected folder rule: the setup exits with 7 and changes
+# nothing. Then it installs in silence into a folder that is not the default, and
 # again over itself, as an update does: it must find that folder alone. The first install
 # downloads each file of the voice manifest; the second, over a spoiled voice file and a
 # release folder that left the manifest, downloads that file alone and removes that folder.
@@ -55,14 +56,20 @@ function Test-Voices([string]$Log, [string[]]$Expected, [string]$Who) {
 }
 
 $before = Read-State $app
-$log = Join-Path $logs 'no-hook.log'
-Install $setup 1 $log
-$diff = @(Compare-State $before (Read-State $app) '')
-$refused = Select-String -LiteralPath $log -Pattern 'test build: no Manifesto' -Quiet
-if ($diff -or (Test-Path "$env:ProgramFiles\Ritmelli*") -or -not $refused) {
-  $diff; throw 'without the hook, the setup changed the lines above, made a folder, or did not say why it refused'
+if ($info.channel -eq 'test') {
+  $log = Join-Path $logs 'no-hook.log'
+  Install $setup 1 $log
+  $diff = @(Compare-State $before (Read-State $app) '')
+  $refused = Select-String -LiteralPath $log -Pattern 'test build: no Manifesto' -Quiet
+  if ($diff -or (Test-Path "$env:ProgramFiles\Ritmelli*") -or -not $refused) {
+    $diff; throw 'without the hook, the setup changed the lines above, made a folder, or did not say why it refused'
+  }
+  'without the hook, the setup exited with 1 and changed nothing'
+} elseif ($info.channel -eq 'production') {
+  'release build: the check without the hook does not apply'
+} else {
+  throw "build-info.json has unknown channel '$($info.channel)'"
 }
-'without the hook, the setup exited with 1 and changed nothing'
 
 Set-TestHook
 try {
