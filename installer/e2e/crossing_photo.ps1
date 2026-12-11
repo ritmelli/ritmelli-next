@@ -40,11 +40,13 @@ function Invoke-Tool([string]$Exe, [string[]]$Argv) {
 
 function Wait-Until([int]$Seconds, [scriptblock]$Done) {
   $end = (Get-Date).AddSeconds($Seconds)
-  while (($left = ($end - (Get-Date)).TotalSeconds) -gt 0) {
+  while ($true) {
+    $left = [math]::Max(0.0, ($end - (Get-Date)).TotalSeconds)
     $r = & $Done $left
     if ($r) { return $r }
-    $wait = [math]::Min(1000, [int](($end - (Get-Date)).TotalMilliseconds))
-    if ($wait -gt 0) { Start-Sleep -Milliseconds $wait }
+    $wait = [math]::Min(1000, [int][math]::Ceiling(($end - (Get-Date)).TotalMilliseconds))
+    if ($wait -le 0) { return }
+    Start-Sleep -Milliseconds $wait
   }
 }
 

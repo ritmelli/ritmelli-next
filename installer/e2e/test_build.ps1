@@ -43,10 +43,13 @@ function Get-Listeners([string]$Address) {
   Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
 }
 
+function Format-Seconds([double]$Seconds) {
+  [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.##}', [math]::Max(0.1, $Seconds))
+}
+
 # The events of the app for $Seconds s (default 3), by the curl.exe of Windows, each with its name and its data.
 function Read-Events([string]$Site, [string[]]$More = @(), [double]$Seconds = 3) {
-  $limit = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.##}', [math]::Max(0.1, $Seconds))
-  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', $limit) + $More + "$Site/api/events")).Out
+  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', (Format-Seconds $Seconds)) + $More + "$Site/api/events")).Out
   foreach ($m in [regex]::Matches($out, '(?m)^event: (\w+)\ndata: (.*)$')) {
     [pscustomobject]@{ Name = $m.Groups[1].Value; Data = $m.Groups[2].Value | ConvertFrom-Json }
   }

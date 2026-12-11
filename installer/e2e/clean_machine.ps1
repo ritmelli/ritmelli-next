@@ -19,8 +19,8 @@
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
-# Get-Build, Install, the test hook, Get-Listeners, Get-Caps, Send-Command and, from crossing_photo.ps1,
-# Read-State, Compare-State, Get-Busy, Get-WebView2, Wait-Until, Invoke-Uninstall and the names v0.7.0 left
+# Get-Build, Install, the test hook, Get-Listeners, Format-Seconds, Get-Caps, Send-Command and, from crossing_photo.ps1,
+# Invoke-Tool, Read-State, Compare-State, Get-Busy, Get-WebView2, Wait-Until, Invoke-Uninstall and the names v0.7.0 left
 . "$PSScriptRoot\test_build.ps1"
 $info, $setup = Get-Build $Build
 $app = Join-Path $env:ProgramFiles 'Ritmelli-2'
@@ -219,7 +219,6 @@ try {
     $caps = Wait-Until 30 {
       param([double]$Left)
       if ($opened.HasExited) { return $true }
-      if ($Left -lt 0.2) { return $false }
       Get-Caps $pc -Seconds ([math]::Min(3, $Left))
     }
     if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before /api/events answered" }
@@ -246,14 +245,11 @@ try {
     $ready = Wait-Until 60 {
       param([double]$Left)
       if ($opened.HasExited) { return $true }
-      $timeout = [math]::Min(5, [int][math]::Floor($Left))
-      if ($timeout -lt 1) { return $false }
-      try {
-        $null = Send-Command $pc 'focus_window' -Timeout $timeout
-        $true
-      } catch {
-        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 409) { $false } else { throw }
-      }
+      $r = Invoke-Tool curl.exe @('-s', '-m', (Format-Seconds ([math]::Min(5, $Left))), '-o', 'NUL', '-w', '%{http_code}', '-X', 'POST', '-H', 'Content-Type: application/json', '-d', '{}', "$pc/api/command/focus_window")
+      if ($r.Code -eq 0 -and $r.Out -eq '200') { return $true }
+      if ($r.Code -eq 28 -or ($r.Code -eq 0 -and $r.Out -eq '409')) { return $false }
+      if ($opened.HasExited) { return $true }
+      throw "focus_window failed (curl $($r.Code), HTTP $($r.Out))"
     }
     if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before shutdown" }
     $null = Send-Command $pc 'shutdown' -Timeout 10
