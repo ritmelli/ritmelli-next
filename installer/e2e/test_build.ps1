@@ -1,5 +1,6 @@
-# The build that clean_machine.ps1 and machine_setup.ps1 install on a clean machine: its setup, checked
-# against build-info.json, its silent install, and the hook a test build needs. Dot-source it; it dot-sources crossing_photo.ps1.
+# The build that clean_machine.ps1, machine_setup.ps1 and run_mode.ps1 install: its setup, checked
+# against build-info.json, its silent install, the hook a test build needs, and helpers to talk to
+# the running app on port 8799. Dot-source it; it dot-sources crossing_photo.ps1.
 . "$PSScriptRoot\crossing_photo.ps1"
 $Silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
 
@@ -36,4 +37,31 @@ function Set-TestHook {
 # The hook goes with HKLM\SOFTWARE\Ritmelli, and whatever the setup left there.
 function Remove-TestHook {
   Remove-Item -LiteralPath $RitmelliKey -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+function Get-Listeners([string]$Address) {
+  Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
+}
+
+function Format-Seconds([double]$Seconds) {
+  [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.##}', [math]::Max(0.1, $Seconds))
+}
+
+# The events of the app for $Seconds s (default 3), by the curl.exe of Windows, each with its name and its data.
+function Read-Events([string]$Site, [string[]]$More = @(), [double]$Seconds = 3) {
+  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', (Format-Seconds $Seconds)) + $More + "$Site/api/events")).Out
+  foreach ($m in [regex]::Matches($out, '(?m)^event: (\w+)\ndata: (.*)$')) {
+    [pscustomobject]@{ Name = $m.Groups[1].Value; Data = $m.Groups[2].Value | ConvertFrom-Json }
+  }
+}
+
+function Get-Caps([string]$Site, [string[]]$More = @(), [double]$Seconds = 3) {
+  (Read-Events $Site $More $Seconds | Where-Object Name -eq 'caps' | Select-Object -First 1).Data
+}
+
+function Send-Command([string]$Site, [string]$Name, $Body = @{}, [hashtable]$Headers = @{},
+  [Microsoft.PowerShell.Commands.WebRequestSession]$Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new(),
+  [int]$Timeout = 100) {
+  $json = $Body | ConvertTo-Json -Compress
+  Invoke-WebRequest "$Site/api/command/$Name" -Method Post -ContentType 'application/json' -Body $json -Headers $Headers -WebSession $Session -TimeoutSec $Timeout -UseBasicParsing
 }

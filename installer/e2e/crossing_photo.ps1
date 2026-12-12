@@ -178,9 +178,9 @@ function Get-Busy([string]$App) {
 }
 
 # The WebView2 of a window on the data folder. It outlives its ritmelli.exe by a few seconds.
-function Get-WebView2 {
-  $data = [WildcardPattern]::Escape("$Local\janela")
-  @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object CommandLine -like "*$data*")
+function Get-WebView2([string]$Data = $Local) {
+  $janela = [WildcardPattern]::Escape("$Data\janela")
+  @(Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object CommandLine -like "*$janela*")
 }
 
 # The app that v0.7.0 opened again closes on its shutdown, as its Turn off button does. A shutdown that comes before

@@ -16,7 +16,8 @@ param([Parameter(Mandatory)][string]$Proof, [Parameter(Mandatory)][string]$Setup
   [string]$Memory = '')
 $ErrorActionPreference = 'Stop'
 $asked = $Proof, $Setup
-# Install, Read-Build, the photo and the finish; dot-sourced, crossing_photo.ps1 empties $Proof and $Setup
+# Install, Read-Build, Get-Listeners, Read-Events, Get-Caps, Send-Command, the photo and the finish;
+# dot-sourced, crossing_photo.ps1 empties $Proof and $Setup
 . "$PSScriptRoot\test_build.ps1"
 $Proof, $Setup = (Resolve-Proof $asked[0]), $asked[1]
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Net.Http
@@ -31,9 +32,6 @@ $SharingViolation = 0x80070020
 $AlertQuery = "SELECT * FROM __InstanceCreationEvent WITHIN 0.5 WHERE TargetInstance ISA 'Win32_Process' AND TargetInstance.Name = 'rundll32.exe'"
 $NoCancel = [Threading.CancellationToken]::None
 
-function Get-Listeners([string]$Address) {
-  Get-NetTCPConnection -LocalPort 8799 -State Listen -ErrorAction SilentlyContinue | Where-Object { -not $Address -or $_.LocalAddress -eq $Address }
-}
 # The test build as the shortcut opens it: $Exe with no argument. Its --source children and a round of the update task
 # have one. Before R2 and after the finish, $Exe is v0.7.0, which the same shortcut opens: that one stays out.
 # The version is read from the file $Exe: a process that is starting has its command line but no ExecutablePath yet.
@@ -101,21 +99,7 @@ function Save-Window($Window, [string]$File) {
   if (-not $printed) { throw 'PrintWindow gave no picture of the window' }
 }
 
-# The events of the app for 3 s, by the curl.exe of Windows, each with its name and its data.
-function Read-Events([string]$Site, [string[]]$More = @()) {
-  $out = (Invoke-Tool curl.exe (@('-s', '-N', '-m', '3') + $More + "$Site/api/events")).Out
-  foreach ($m in [regex]::Matches($out, '(?m)^event: (\w+)\ndata: (.*)$')) {
-    [pscustomobject]@{ Name = $m.Groups[1].Value; Data = $m.Groups[2].Value | ConvertFrom-Json }
-  }
-}
-function Get-Caps([string]$Site, [string[]]$More = @()) { (Read-Events $Site $More | Where-Object Name -eq 'caps' | Select-Object -First 1).Data }
 function Get-PcState { (Read-Events $Pc | Where-Object Name -eq 'state' | Select-Object -First 1).Data.state }
-
-function Send-Command([string]$Site, [string]$Name, $Body = @{}, [hashtable]$Headers = @{},
-  [Microsoft.PowerShell.Commands.WebRequestSession]$Session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()) {
-  $json = $Body | ConvertTo-Json -Compress
-  Invoke-WebRequest "$Site/api/command/$Name" -Method Post -ContentType 'application/json' -Body $json -Headers $Headers -WebSession $Session -UseBasicParsing
-}
 
 function Send-Page($Socket, [string]$Method, $Params = @{}) {
   $sent = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = $Method; params = $Params } | ConvertTo-Json -Compress))
