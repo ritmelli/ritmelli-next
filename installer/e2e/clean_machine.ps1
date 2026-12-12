@@ -10,17 +10,17 @@
 # neither ritmelli.exe nor a voice file. The uninstaller then takes it all out, and of the
 # lines the setups left in its log, each RunOnceId runs once.
 # Last, it installs once more with no folder given, without the hook for a release: it must
-# go to the default. Then it opens the installed ritmelli.exe with no argument on a draft
-# data folder, waits for 127.0.0.1:8799, checks caps as pc, the version of the listening
-# executable against build-info.json, and run.log/run.err (voz.dll loaded and, without a
-# graphics card, the voice changer pedal off), shuts it down through the API, and checks
-# that it and its children exited.
+# go to the default. Then it checks the version that the installed ritmelli.exe --describe
+# writes against build-info.json, opens it with no argument on a draft data folder, waits
+# for 127.0.0.1:8799, checks caps as pc, voz.dll loaded in the process, and run.log/run.err
+# (without a graphics card, the voice changer pedal off), shuts it down through the API, and
+# checks that it and its children exited.
 # Usage: clean_machine.ps1 -Build <the folder with build-info.json and the setup>
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
 # Get-Build, Install, the test hook, Get-Listeners, Format-Seconds, Get-Caps, Send-Command and, from crossing_photo.ps1,
-# Invoke-Tool, Read-State, Compare-State, Get-Busy, Get-WebView2, Wait-Until, Invoke-Uninstall and the names v0.7.0 left
+# Invoke-Tool, Read-State, Compare-State, Get-Busy, Get-WebView2, Invoke-Uninstall and the names v0.7.0 left
 . "$PSScriptRoot\test_build.ps1"
 $info, $setup = Get-Build $Build
 $app = Join-Path $env:ProgramFiles 'Ritmelli-2'
@@ -58,6 +58,18 @@ function Test-Voices([string]$Log, [string[]]$Expected, [string]$Who) {
   $mb = [math]::Round((@($voiceFiles | Where-Object { $_.Path -in $got }) | Measure-Object Size -Sum).Sum / 1e6)
   "$Who downloaded $($got.Count) voice files, $mb MB, and each has its sha256:"
   foreach ($f in $voiceFiles) { "  $($f.Label): $($read[$f.Label])" }
+}
+
+# Clock-measured wait with a final try at the deadline and no sleep after it; passes the seconds left to $Done.
+function Wait-Deadline([int]$Seconds, [scriptblock]$Done) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while ($true) {
+    $result = & $Done ([math]::Max(0.0, ($deadline - (Get-Date)).TotalSeconds))
+    if ($result) { return $result }
+    $sleepMs = [math]::Min(1000, [int][math]::Ceiling(($deadline - (Get-Date)).TotalMilliseconds))
+    if ($sleepMs -le 0) { return }
+    Start-Sleep -Milliseconds $sleepMs
+  }
 }
 
 $before = Read-State $app
@@ -184,6 +196,7 @@ try {
   $localDraft = (New-Item -ItemType Directory -Force (Join-Path $draft 'local')).FullName
   $cacheDraft = (New-Item -ItemType Directory -Force (Join-Path $draft 'cache')).FullName
   $appLogs = Join-Path $localDraft 'Ritmelli\logs'
+  $describeFile = Join-Path $draft 'describe.json'
   $pc = 'http://127.0.0.1:8799'
   $opened = $null
   $children = {
@@ -199,6 +212,18 @@ try {
     try {
       $env:LOCALAPPDATA = $localDraft
       $env:XDG_CACHE_HOME = $cacheDraft
+      $described = Start-Process -FilePath $exe -ArgumentList '--describe', "`"$describeFile`"" -WorkingDirectory $defaultApp -PassThru
+      $null = $described.Handle
+      if (-not $described.WaitForExit(30000)) {
+        Stop-Process -Id $described.Id -Force -ErrorAction SilentlyContinue
+        throw "$exe --describe did not exit in 30 s"
+      }
+      if ($described.ExitCode -ne 0) { throw "$exe --describe exited with $($described.ExitCode)" }
+      if (-not (Test-Path -LiteralPath $describeFile)) { throw "$exe --describe wrote no $describeFile" }
+      $appVersion = (Get-Content -LiteralPath $describeFile -Raw -Encoding UTF8 | ConvertFrom-Json).version
+      if ($appVersion -ne $info.version) {
+        throw "$exe --describe wrote version '$appVersion', not '$($info.version)'"
+      }
       $opened = Start-Process -FilePath $exe -WorkingDirectory $defaultApp -PassThru
       $null = $opened.Handle
     } finally {
@@ -206,7 +231,7 @@ try {
       $env:XDG_CACHE_HOME = $oldCache
     }
 
-    $listener = Wait-Until 90 {
+    $listener = Wait-Deadline 90 {
       if ($opened.HasExited) { return $true }
       Get-Listeners '127.0.0.1' | Select-Object -First 1
     }
@@ -216,7 +241,7 @@ try {
     if ($listener.OwningProcess -ne $opened.Id -or $owner.ExecutablePath -ne $exe) {
       throw "127.0.0.1:8799 listens by pid $($listener.OwningProcess) ($($owner.ExecutablePath)), not $exe pid $($opened.Id)"
     }
-    $caps = Wait-Until 30 {
+    $caps = Wait-Deadline 30 {
       param([double]$Left)
       if ($opened.HasExited) { return $true }
       Get-Caps $pc -Seconds ([math]::Min(3, $Left))
@@ -226,23 +251,20 @@ try {
     if ($caps.role -ne 'pc' -or $caps.commands -notcontains 'shutdown') {
       throw "/api/events caps answered role '$($caps.role)' with commands '$($caps.commands -join ', ')', not pc with shutdown"
     }
-    $runningVersion = (Get-Item -LiteralPath $owner.ExecutablePath).VersionInfo.ProductVersion
-    if ($runningVersion -ne $info.version) {
-      throw "the listening $exe has version '$runningVersion', not '$($info.version)'"
+    $vozDll = Join-Path $defaultApp '_internal\microfone\voz.dll'
+    if (-not ((Get-Process -Id $opened.Id).Modules | Where-Object FileName -eq $vozDll)) {
+      throw "the installed app did not load $vozDll"
     }
     $runLog, $runErr = (Join-Path $appLogs 'run.log'), (Join-Path $appLogs 'run.err')
     if (-not (Test-Path -LiteralPath $runLog) -or -not (Test-Path -LiteralPath $runErr)) {
       throw "the installed app wrote no run.log/run.err in $appLogs"
-    }
-    if (Select-String -LiteralPath $runErr -Pattern 'voice effect: no voz\.dll' -Quiet) {
-      throw 'the installed app did not load voz.dll'
     }
     if (-not (Select-String -LiteralPath $runErr -Pattern 'voice changer pedal off: no graphics card for DirectML' -Quiet)) {
       throw 'without a graphics card, the installed app did not log that the voice changer pedal is off'
     }
 
     # shutdown before the window shows closes nothing (ports/window/run.py appends on shown): wait until focus_window sees it
-    $ready = Wait-Until 60 {
+    $ready = Wait-Deadline 60 {
       param([double]$Left)
       if ($opened.HasExited) { return $true }
       $r = Invoke-Tool curl.exe @('-s', '-m', (Format-Seconds ([math]::Min(5, $Left))), '-o', 'NUL', '-w', '%{http_code}', '-X', 'POST', '-H', 'Content-Type: application/json', '-d', '{}', "$pc/api/command/focus_window")
@@ -254,13 +276,13 @@ try {
     if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before shutdown" }
     $null = Send-Command $pc 'shutdown' -Timeout 10
     $note = if ($ready) { '' } else { ' (focus_window never saw a window in 60 s)' }
-    if (-not (Wait-Until 30 { $opened.HasExited })) { throw "the installed app did not exit in 30 s after shutdown$note" }
+    if (-not (Wait-Deadline 30 { $opened.HasExited })) { throw "the installed app did not exit in 30 s after shutdown$note" }
     if ($opened.ExitCode -ne 0) { throw "the installed app exited with $($opened.ExitCode) after shutdown, not 0" }
-    if (-not (Wait-Until 30 { -not (& $children) })) {
+    if (-not (Wait-Deadline 30 { -not (& $children) })) {
       $leftover = (& $children | ForEach-Object { "$($_.Name) ($($_.ProcessId))" }) -join ', '
       throw "children still running 30 s after shutdown: $leftover"
     }
-    "opened $exe (pid $($opened.Id)), 127.0.0.1:8799 answered caps as $($caps.role), version $runningVersion, voz.dll loaded, voice changer pedal off (no graphics card), shutdown exited with 0 and left no children"
+    "opened $exe (pid $($opened.Id)), 127.0.0.1:8799 answered caps as $($caps.role), --describe version $appVersion, voz.dll loaded, voice changer pedal off (no graphics card), shutdown exited with 0 and left no children"
   } catch {
     $logFiles = @(if (Test-Path -LiteralPath $appLogs) { Get-ChildItem -LiteralPath $appLogs -File -ErrorAction SilentlyContinue })
     if ($logFiles) {
