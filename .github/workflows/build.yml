@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 env:
-  VERSION: ${{ inputs.version || '0.900.0' }}
+  VERSION: ${{ inputs.version || '1.0.0' }}
 
 jobs:
   build:
