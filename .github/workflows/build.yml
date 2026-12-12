@@ -224,7 +224,7 @@ jobs:
         with:
           name: build-${{ env.VERSION }}
           path: ${{ runner.temp }}/build
-      - name: The setup without the hook (test builds), then with it, over itself, and uninstalled
+      - name: The setup without the hook (test builds), then with it, over itself, uninstalled, and the installed app opened and closed
         shell: powershell
         run: installer\e2e\clean_machine.ps1 -Build "$env:RUNNER_TEMP\build"
 
