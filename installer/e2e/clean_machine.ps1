@@ -13,13 +13,15 @@
 # go to the default. Then it checks the version that the installed ritmelli.exe --describe
 # writes against build-info.json, opens it with no argument on a draft data folder, waits
 # for 127.0.0.1:8799, checks caps as pc, voz.dll loaded in the process, and run.log/run.err
-# (without a graphics card, the voice changer pedal off), shuts it down through the API, and
-# checks that it and its children exited.
+# (without a graphics card, the voice changer pedal off), waits for its Ritmelli window,
+# checks that a second start with no argument exits with 0 and leaves the first listening,
+# closes the window, and checks that it exited with 0, 127.0.0.1:8799 stopped answering, and
+# no children remain.
 # Usage: clean_machine.ps1 -Build <the folder with build-info.json and the setup>
 #Requires -RunAsAdministrator
 param([Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
-# Get-Build, Install, the test hook, Get-Listeners, Format-Seconds, Get-Caps, Send-Command and, from crossing_photo.ps1,
+# Get-Build, Install, the test hook, Get-Listeners, Get-Caps and, from crossing_photo.ps1,
 # Invoke-Tool, Read-State, Compare-State, Get-Busy, Get-WebView2, Invoke-Uninstall and the names v0.7.0 left
 . "$PSScriptRoot\test_build.ps1"
 $info, $setup = Get-Build $Build
@@ -198,38 +200,44 @@ try {
   $appLogs = Join-Path $localDraft 'Ritmelli\logs'
   $describeFile = Join-Path $draft 'describe.json'
   $pc = 'http://127.0.0.1:8799'
-  $opened = $null
+  $opened, $second = $null, $null
   $children = {
     @(
       @(Get-CimInstance Win32_Process | Where-Object {
-        $_.ParentProcessId -eq $opened.Id -or $_.ExecutablePath -like "$defaultApp\*"
+        ($opened -and $_.ParentProcessId -eq $opened.Id) -or
+        ($second -and $_.ParentProcessId -eq $second.Id) -or
+        $_.ExecutablePath -like "$defaultApp\*"
       }) + @(Get-WebView2 "$localDraft\Ritmelli") |
         Group-Object ProcessId | ForEach-Object { $_.Group[0] }
     )
   }
-  try {
+  function Start-InDraft([string[]]$Argv) {
     $oldLocal, $oldCache = $env:LOCALAPPDATA, $env:XDG_CACHE_HOME
     try {
       $env:LOCALAPPDATA = $localDraft
       $env:XDG_CACHE_HOME = $cacheDraft
-      $described = Start-Process -FilePath $exe -ArgumentList '--describe', "`"$describeFile`"" -WorkingDirectory $defaultApp -PassThru
-      $null = $described.Handle
-      if (-not $described.WaitForExit(30000)) {
-        Stop-Process -Id $described.Id -Force -ErrorAction SilentlyContinue
-        throw "$exe --describe did not exit in 30 s"
-      }
-      if ($described.ExitCode -ne 0) { throw "$exe --describe exited with $($described.ExitCode)" }
-      if (-not (Test-Path -LiteralPath $describeFile)) { throw "$exe --describe wrote no $describeFile" }
-      $appVersion = (Get-Content -LiteralPath $describeFile -Raw -Encoding UTF8 | ConvertFrom-Json).version
-      if ($appVersion -ne $info.version) {
-        throw "$exe --describe wrote version '$appVersion', not '$($info.version)'"
-      }
-      $opened = Start-Process -FilePath $exe -WorkingDirectory $defaultApp -PassThru
-      $null = $opened.Handle
+      $p = if ($Argv) { Start-Process -FilePath $exe -ArgumentList $Argv -WorkingDirectory $defaultApp -PassThru }
+           else { Start-Process -FilePath $exe -WorkingDirectory $defaultApp -PassThru }
+      $null = $p.Handle
+      $p
     } finally {
       $env:LOCALAPPDATA = $oldLocal
       $env:XDG_CACHE_HOME = $oldCache
     }
+  }
+  try {
+    $described = Start-InDraft '--describe', "`"$describeFile`""
+    if (-not $described.WaitForExit(30000)) {
+      Stop-Process -Id $described.Id -Force -ErrorAction SilentlyContinue
+      throw "$exe --describe did not exit in 30 s"
+    }
+    if ($described.ExitCode -ne 0) { throw "$exe --describe exited with $($described.ExitCode)" }
+    if (-not (Test-Path -LiteralPath $describeFile)) { throw "$exe --describe wrote no $describeFile" }
+    $appVersion = (Get-Content -LiteralPath $describeFile -Raw -Encoding UTF8 | ConvertFrom-Json).version
+    if ($appVersion -ne $info.version) {
+      throw "$exe --describe wrote version '$appVersion', not '$($info.version)'"
+    }
+    $opened = Start-InDraft
 
     $listener = Wait-Deadline 90 {
       if ($opened.HasExited) { return $true }
@@ -263,26 +271,43 @@ try {
       throw 'without a graphics card, the installed app did not log that the voice changer pedal is off'
     }
 
-    # shutdown before the window shows closes nothing (ports/window/run.py appends on shown): wait until focus_window sees it
-    $ready = Wait-Deadline 60 {
-      param([double]$Left)
+    $window = Wait-Deadline 90 {
       if ($opened.HasExited) { return $true }
-      $r = Invoke-Tool curl.exe @('-s', '-m', (Format-Seconds ([math]::Min(5, $Left))), '-o', 'NUL', '-w', '%{http_code}', '-X', 'POST', '-H', 'Content-Type: application/json', '-d', '{}', "$pc/api/command/focus_window")
-      if ($r.Code -eq 0 -and $r.Out -eq '200') { return $true }
-      if ($r.Code -eq 28 -or ($r.Code -eq 0 -and $r.Out -eq '409')) { return $false }
-      if ($opened.HasExited) { return $true }
-      throw "focus_window failed (curl $($r.Code), HTTP $($r.Out))"
+      $opened.Refresh()
+      $opened.MainWindowTitle -eq 'Ritmelli'
     }
-    if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before shutdown" }
-    $null = Send-Command $pc 'shutdown' -Timeout 10
-    $note = if ($ready) { '' } else { ' (focus_window never saw a window in 60 s)' }
-    if (-not (Wait-Deadline 30 { $opened.HasExited })) { throw "the installed app did not exit in 30 s after shutdown$note" }
-    if ($opened.ExitCode -ne 0) { throw "the installed app exited with $($opened.ExitCode) after shutdown, not 0" }
+    if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before its window opened" }
+    if (-not $window) {
+      $opened.Refresh()
+      throw "the installed app did not open a window titled Ritmelli in 90 s (title '$($opened.MainWindowTitle)')"
+    }
+
+    $second = Start-InDraft
+    if (-not $second.WaitForExit(20000)) { throw "a second start of $exe did not exit in 20 s" }
+    if ($second.ExitCode -ne 0) { throw "a second start of $exe exited with $($second.ExitCode), not 0" }
+    if ($opened.HasExited) { throw "a second start of $exe killed the first (exit $($opened.ExitCode))" }
+    $stillListening = @(Get-Listeners '127.0.0.1')
+    if ($stillListening.Count -ne 1 -or $stillListening[0].OwningProcess -ne $opened.Id) {
+      $pids = ($stillListening | ForEach-Object OwningProcess) -join ', '
+      throw "after a second start, 127.0.0.1:8799 listens by pid '$pids', not $($opened.Id)"
+    }
+
+    $opened.Refresh()
+    if (-not $opened.CloseMainWindow()) {
+      if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before CloseMainWindow" }
+      throw "CloseMainWindow did not send the close message to pid $($opened.Id)"
+    }
+    if (-not $opened.WaitForExit(30000)) { throw 'closing the window did not stop the installed app in 30 s' }
+    if ($opened.ExitCode -ne 0) { throw "the installed app exited with $($opened.ExitCode) after closing its window, not 0" }
+    $probe = Invoke-Tool curl.exe @('-s', '-m', '5', '-o', 'NUL', '-w', '%{http_code}', "$pc/api/contract")
+    if ($probe.Code -ne 7) {
+      throw "127.0.0.1:8799 did not refuse connections after closing the window (curl $($probe.Code), HTTP $($probe.Out))"
+    }
     if (-not (Wait-Deadline 30 { -not (& $children) })) {
       $leftover = (& $children | ForEach-Object { "$($_.Name) ($($_.ProcessId))" }) -join ', '
-      throw "children still running 30 s after shutdown: $leftover"
+      throw "children still running 30 s after closing the window: $leftover"
     }
-    "opened $exe (pid $($opened.Id)), 127.0.0.1:8799 answered caps as $($caps.role), --describe version $appVersion, voz.dll loaded, voice changer pedal off (no graphics card), shutdown exited with 0 and left no children"
+    "opened $exe (pid $($opened.Id)), 127.0.0.1:8799 answered caps as $($caps.role), --describe version $appVersion, voz.dll loaded, voice changer pedal off (no graphics card), window titled Ritmelli, second start exited with 0 while first kept listening, CloseMainWindow exited with 0, 127.0.0.1:8799 stopped answering and left no children"
   } catch {
     $logFiles = @(if (Test-Path -LiteralPath $appLogs) { Get-ChildItem -LiteralPath $appLogs -File -ErrorAction SilentlyContinue })
     if ($logFiles) {
@@ -295,13 +320,14 @@ try {
     }
     throw
   } finally {
+    if ($second -and -not $second.HasExited) { Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue }
     if ($opened -and -not $opened.HasExited) { Stop-Process -Id $opened.Id -Force -ErrorAction SilentlyContinue }
-    if ($opened) {
+    if ($opened -or $second) {
       & $children | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     }
   }
 } finally {
   Remove-TestHook
 }
-# netsh without the rule (1) and curl on the event stream (28) leave a non-zero $LASTEXITCODE
+# netsh without the rule (1) and curl on the event stream (28) or closed port (7) leave a non-zero $LASTEXITCODE
 exit 0
