@@ -204,7 +204,7 @@ try {
   $children = {
     @(
       @(Get-CimInstance Win32_Process | Where-Object {
-        ($opened -and $_.ParentProcessId -eq $opened.Id) -or
+        $_.ParentProcessId -eq $opened.Id -or
         ($second -and $_.ParentProcessId -eq $second.Id) -or
         $_.ExecutablePath -like "$defaultApp\*"
       }) + @(Get-WebView2 "$localDraft\Ritmelli") |
@@ -277,10 +277,7 @@ try {
       $opened.MainWindowTitle -eq 'Ritmelli'
     }
     if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before its window opened" }
-    if (-not $window) {
-      $opened.Refresh()
-      throw "the installed app did not open a window titled Ritmelli in 90 s (title '$($opened.MainWindowTitle)')"
-    }
+    if (-not $window) { throw "the installed app did not open a window titled Ritmelli in 90 s (title '$($opened.MainWindowTitle)')" }
 
     $second = Start-InDraft
     if (-not $second.WaitForExit(20000)) { throw "a second start of $exe did not exit in 20 s" }
@@ -293,8 +290,8 @@ try {
     }
 
     $opened.Refresh()
+    if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before CloseMainWindow" }
     if (-not $opened.CloseMainWindow()) {
-      if ($opened.HasExited) { throw "the installed app exited with $($opened.ExitCode) before CloseMainWindow" }
       throw "CloseMainWindow did not send the close message to pid $($opened.Id)"
     }
     if (-not $opened.WaitForExit(30000)) { throw 'closing the window did not stop the installed app in 30 s' }
@@ -322,7 +319,7 @@ try {
   } finally {
     if ($second -and -not $second.HasExited) { Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue }
     if ($opened -and -not $opened.HasExited) { Stop-Process -Id $opened.Id -Force -ErrorAction SilentlyContinue }
-    if ($opened -or $second) {
+    if ($opened) {
       & $children | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     }
   }
